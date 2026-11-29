@@ -1,0 +1,178 @@
+
+(function () {
+  'use strict';
+
+  var PROJECT_URL = 'https://lgqqdtbctaabhvokztmh.supabase.co';
+  var PUBLISHABLE_KEY = 'sb_publishable_nPws8wXK9aHSvI9b2oHl6Q_6yGLpFkh';
+
+  var path = window.location.pathname.replace(/\/+$/, '') || '/';
+  var isLoginPage = path === '/login';
+  var isProtectedPage = path === '/dashboard' || path === '/properties';
+
+  if (!isLoginPage && !isProtectedPage) return;
+
+  function loadSupabase() {
+    return new Promise(function (resolve, reject) {
+      if (window.supabase && window.supabase.createClient) {
+        resolve();
+        return;
+      }
+
+      var script = document.createElement('script');
+      script.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
+      script.onload = resolve;
+      script.onerror = function () {
+        reject(new Error('Could not load Supabase service.'));
+      };
+
+      document.head.appendChild(script);
+    });
+  }
+
+  function showMessage(message, success) {
+    var box = document.getElementById('sf-login-message');
+
+    if (!box) {
+      alert(message);
+      return;
+    }
+
+    box.textContent = message;
+    box.style.display = 'block';
+    box.style.padding = '12px';
+    box.style.marginTop = '15px';
+    box.style.borderRadius = '7px';
+    box.style.background = success ? '#edf6ed' : '#fff0f0';
+    box.style.color = success ? '#315b35' : '#9b2929';
+  }
+
+  function setButtonLoading(button, loading) {
+    if (!button) return;
+
+    button.disabled = loading;
+    button.textContent = loading ? 'Signing in...' : 'Sign In';
+  }
+
+  async function getValidProfile(client, userId) {
+    var result = await client
+      .from('profiles')
+      .select('company_id, role, is_active')
+      .eq('id', userId)
+      .maybeSingle();
+
+    if (result.error) throw result.error;
+
+    var profile = result.data;
+
+    if (
+      !profile ||
+      profile.is_active !== true ||
+      !profile.company_id ||
+      !['owner', 'admin', 'employee'].includes(profile.role)
+    ) {
+      throw new Error('Your account is pending approval or inactive. Contact your administrator.');
+    }
+
+    return profile;
+  }
+
+  async function start() {
+    await loadSupabase();
+
+    var client = window.supabase.createClient(
+      PROJECT_URL,
+      PUBLISHABLE_KEY
+    );
+
+    window.StayFlowSupabase = client;
+
+    if (isLoginPage) {
+      var form = document.getElementById('sf-login-form');
+
+      if (!form) return;
+
+      var emailInput = document.getElementById('sf-email');
+      var passwordInput = document.getElementById('sf-password');
+      var button = document.getElementById('sf-login-button');
+
+      var existingSession = await client.auth.getSession();
+
+      if (existingSession.data.session) {
+        try {
+          await getValidProfile(
+            client,
+            existingSession.data.session.user.id
+          );
+
+          window.location.replace('/dashboard');
+          return;
+        } catch (error) {
+          await client.auth.signOut();
+        }
+      }
+
+      if (form.dataset.connected === '1') return;
+      form.dataset.connected = '1';
+
+      form.addEventListener('submit', async function (event) {
+        event.preventDefault();
+
+        setButtonLoading(button, true);
+
+        try {
+          var login = await client.auth.signInWithPassword({
+            email: emailInput.value.trim(),
+            password: passwordInput.value
+          });
+
+          if (login.error) throw login.error;
+
+          await getValidProfile(client, login.data.user.id);
+
+          showMessage('Login successful. Redirecting...', true);
+
+          window.location.replace('/dashboard');
+
+        } catch (error) {
+          await client.auth.signOut();
+
+          showMessage(
+            error.message || 'Login failed. Please try again.',
+            false
+          );
+
+          setButtonLoading(button, false);
+        }
+      });
+    }
+
+    if (isProtectedPage) {
+      var sessionResult = await client.auth.getSession();
+      var session = sessionResult.data.session;
+
+      if (!session) {
+        window.location.replace('/login');
+        return;
+      }
+
+      try {
+        await getValidProfile(client, session.user.id);
+      } catch (error) {
+        await client.auth.signOut();
+        window.location.replace('/login');
+      }
+    }
+  }
+
+  start().catch(function (error) {
+    if (isLoginPage) {
+      showMessage(
+        error.message || 'Unable to connect to the login service.',
+        false
+      );
+    } else if (isProtectedPage) {
+      window.location.replace('/login');
+    }
+  });
+
+})();
