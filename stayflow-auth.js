@@ -6,8 +6,14 @@
   var PUBLISHABLE_KEY = 'sb_publishable_nPws8wXK9aHSvI9b2oHl6Q_6yGLpFkh';
 
   var path = window.location.pathname.replace(/\/+$/, '') || '/';
+
   var isLoginPage = path === '/login';
-  var isProtectedPage = path === '/dashboard' || path === '/properties';
+  var isCompaniesPage = path === '/companies';
+
+  var isProtectedPage =
+    path === '/dashboard' ||
+    path === '/properties' ||
+    isCompaniesPage;
 
   if (!isLoginPage && !isProtectedPage) return;
 
@@ -56,7 +62,7 @@
   async function getValidProfile(client, userId) {
     var result = await client
       .from('profiles')
-      .select('company_id, role, is_active')
+      .select('company_id, role, is_active, is_super_admin')
       .eq('id', userId)
       .maybeSingle();
 
@@ -70,7 +76,9 @@
       !profile.company_id ||
       !['owner', 'admin', 'employee'].includes(profile.role)
     ) {
-      throw new Error('Your account is pending approval or inactive. Contact your administrator.');
+      throw new Error(
+        'Your account is pending approval or inactive. Contact your administrator.'
+      );
     }
 
     return profile;
@@ -156,7 +164,16 @@
       }
 
       try {
-        await getValidProfile(client, session.user.id);
+        var profile = await getValidProfile(
+          client,
+          session.user.id
+        );
+
+        if (isCompaniesPage && profile.is_super_admin !== true) {
+          window.location.replace('/dashboard');
+          return;
+        }
+
       } catch (error) {
         await client.auth.signOut();
         window.location.replace('/login');
