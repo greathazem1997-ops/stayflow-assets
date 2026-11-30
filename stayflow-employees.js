@@ -4,19 +4,28 @@
 
   var root = document.getElementById('sf-employees');
   if (!root || root.dataset.initialized === '1') return;
-  root.dataset.initialized = '1';
 
-  var modal = document.getElementById('sf-employee-modal');
-  var form = document.getElementById('sf-employee-form');
-  var saveButton = document.getElementById('sf-employee-save');
-  var notice = document.getElementById('sf-employee-notice');
-  var rows = document.getElementById('sf-employee-rows');
+  root.dataset.initialized = '1';
 
   var db = null;
   var currentProfile = null;
   var companies = [];
   var employees = [];
   var companySelect = null;
+
+  var modal = null;
+  var form = null;
+  var saveButton = null;
+  var notice = null;
+  var rows = null;
+
+  function getElements() {
+    modal = document.getElementById('sf-employee-modal');
+    form = document.getElementById('sf-employee-form');
+    saveButton = document.getElementById('sf-employee-save');
+    notice = document.getElementById('sf-employee-notice');
+    rows = document.getElementById('sf-employee-rows');
+  }
 
   function showNotice(message, type) {
     if (!notice) return;
@@ -46,14 +55,30 @@
   }
 
   function addCompanyField() {
-    if (!form || !currentProfile || !currentProfile.is_super_admin) {
+    if (!currentProfile || currentProfile.is_super_admin !== true) {
       return;
     }
 
-    if (document.getElementById('sf-employee-company')) return;
+    getElements();
+
+    if (!form) {
+      console.error('Employees: employee form was not found.');
+      return;
+    }
+
+    var existing = document.getElementById('sf-employee-company');
+
+    if (existing) {
+      companySelect = existing;
+      return;
+    }
 
     var grid = form.querySelector('.sf-emp-form-grid');
-    if (!grid) return;
+
+    if (!grid) {
+      console.error('Employees: form grid was not found.');
+      return;
+    }
 
     var field = document.createElement('div');
     field.className = 'sf-emp-field full';
@@ -68,16 +93,26 @@
     var placeholder = document.createElement('option');
     placeholder.value = '';
     placeholder.textContent = 'Select a company';
-    companySelect.appendChild(placeholder);
 
+    companySelect.appendChild(placeholder);
     field.appendChild(label);
     field.appendChild(companySelect);
 
-    grid.parentNode.insertBefore(field, grid);
+    grid.insertBefore(field, grid.firstChild);
+
+    console.log('Employees: Company field created.');
   }
 
   async function loadCompanies() {
-    if (!currentProfile || !currentProfile.is_super_admin) return;
+    if (!currentProfile || currentProfile.is_super_admin !== true) {
+      return;
+    }
+
+    addCompanyField();
+
+    if (!companySelect) {
+      throw new Error('Could not create the Company field.');
+    }
 
     var result = await db
       .from('companies')
@@ -88,10 +123,6 @@
     if (result.error) throw result.error;
 
     companies = result.data || [];
-
-    if (!companySelect) addCompanyField();
-
-    if (!companySelect) return;
 
     companySelect.innerHTML = '';
 
@@ -106,19 +137,30 @@
       option.textContent = company.name;
       companySelect.appendChild(option);
     });
+
+    if (!companies.length) {
+      showNotice('No active companies were found.', 'error');
+    }
+
+    console.log('Employees: Companies loaded:', companies.length);
   }
 
   function updateStats() {
     var total = employees.length;
+
     var active = employees.filter(function (employee) {
       return employee.is_active === true;
     }).length;
 
     var inactive = total - active;
 
-    document.getElementById('sf-emp-total').textContent = total;
-    document.getElementById('sf-emp-active').textContent = active;
-    document.getElementById('sf-emp-inactive').textContent = inactive;
+    var totalEl = document.getElementById('sf-emp-total');
+    var activeEl = document.getElementById('sf-emp-active');
+    var inactiveEl = document.getElementById('sf-emp-inactive');
+
+    if (totalEl) totalEl.textContent = total;
+    if (activeEl) activeEl.textContent = active;
+    if (inactiveEl) inactiveEl.textContent = inactive;
   }
 
   function createCell(value, className) {
@@ -152,6 +194,7 @@
     if (!filtered.length) {
       var tr = document.createElement('tr');
       var td = document.createElement('td');
+
       td.colSpan = 8;
 
       var empty = document.createElement('div');
@@ -170,18 +213,17 @@
       var tr = document.createElement('tr');
 
       tr.appendChild(createCell(employee.full_name, 'sf-emp-name'));
-
-      // Email is stored in Supabase Auth, not in the profiles table.
       tr.appendChild(createCell('—'));
-
       tr.appendChild(createCell(employee.phone));
       tr.appendChild(createCell(employee.department));
       tr.appendChild(createCell(employee.job_title));
 
       var role = document.createElement('td');
       var roleBadge = document.createElement('span');
+
       roleBadge.className = 'sf-emp-role';
       roleBadge.textContent = employee.role || 'employee';
+
       role.appendChild(roleBadge);
       tr.appendChild(role);
 
@@ -229,6 +271,8 @@
   }
 
   async function initialize() {
+    getElements();
+
     db = window.StayFlowSupabase;
 
     if (!db) {
@@ -270,15 +314,19 @@
       return;
     }
 
-    if (currentProfile.is_super_admin) {
+    if (currentProfile.is_super_admin === true) {
       addCompanyField();
       await loadCompanies();
     }
 
     await loadEmployees();
+
+    console.log('Employees: Initialization completed.');
   }
 
   window.sfOpenEmployeeModal = function () {
+    getElements();
+
     if (!modal) return;
 
     hideNotice();
@@ -294,133 +342,170 @@
   };
 
   window.sfCloseEmployeeModal = function () {
+    getElements();
+
     if (!modal) return;
 
     modal.classList.remove('open');
 
     if (form) form.reset();
+
+    if (companySelect) companySelect.value = '';
+
     hideNotice();
   };
 
-  if (modal) {
-    modal.addEventListener('click', function (event) {
-      if (event.target === modal) {
+  function bindEvents() {
+    getElements();
+
+    if (modal) {
+      modal.addEventListener('click', function (event) {
+        if (event.target === modal) {
+          window.sfCloseEmployeeModal();
+        }
+      });
+    }
+
+    document.addEventListener('keydown', function (event) {
+      if (
+        event.key === 'Escape' &&
+        modal &&
+        modal.classList.contains('open')
+      ) {
         window.sfCloseEmployeeModal();
       }
     });
-  }
 
-  document.addEventListener('keydown', function (event) {
-    if (
-      event.key === 'Escape' &&
-      modal &&
-      modal.classList.contains('open')
-    ) {
-      window.sfCloseEmployeeModal();
-    }
-  });
+    if (form) {
+      form.addEventListener('submit', async function (event) {
+        event.preventDefault();
 
-  if (form) {
-    form.addEventListener('submit', async function (event) {
-      event.preventDefault();
-
-      if (!db || !currentProfile) {
-        showNotice('System is not ready. Refresh the page.', 'error');
-        return;
-      }
-
-      var fullName = getValue('sf-employee-name');
-      var email = getValue('sf-employee-email').toLowerCase();
-      var password = document.getElementById('sf-employee-password').value;
-      var phone = getValue('sf-employee-phone');
-      var department = getValue('sf-employee-department');
-      var jobTitle = getValue('sf-employee-job-title');
-
-      if (!fullName || !email || !password) {
-        showNotice('Please complete all required fields.', 'error');
-        return;
-      }
-
-      if (password.length < 8) {
-        showNotice('Password must be at least 8 characters.', 'error');
-        return;
-      }
-
-      var body = {
-        full_name: fullName,
-        email: email,
-        password: password,
-        phone: phone,
-        department: department,
-        job_title: jobTitle
-      };
-
-      if (currentProfile.is_super_admin) {
-        body.company_id = companySelect ? companySelect.value : '';
-
-        if (!body.company_id) {
-          showNotice('Please select a company.', 'error');
+        if (!db || !currentProfile) {
+          showNotice('System is not ready. Refresh the page.', 'error');
           return;
         }
-      }
 
-      saveButton.disabled = true;
-      saveButton.textContent = 'Creating...';
+        var fullName = getValue('sf-employee-name');
+        var email = getValue('sf-employee-email').toLowerCase();
 
-      try {
-        var result = await db.functions.invoke('create-employee', {
-          body: body
-        });
+        var passwordEl = document.getElementById('sf-employee-password');
+        var password = passwordEl ? passwordEl.value : '';
 
-        if (result.error) {
-          var message = result.error.message || 'Could not create employee.';
+        var phone = getValue('sf-employee-phone');
+        var department = getValue('sf-employee-department');
+        var jobTitle = getValue('sf-employee-job-title');
 
-          if (result.error.context) {
-            try {
-              var details = await result.error.context.json();
-              if (details.error) message = details.error;
-            } catch (e) {}
+        if (!fullName || !email || !password) {
+          showNotice('Please complete all required fields.', 'error');
+          return;
+        }
+
+        if (password.length < 8) {
+          showNotice('Password must be at least 8 characters.', 'error');
+          return;
+        }
+
+        var body = {
+          full_name: fullName,
+          email: email,
+          password: password,
+          phone: phone,
+          department: department,
+          job_title: jobTitle
+        };
+
+        if (currentProfile.is_super_admin === true) {
+          var companyElement = document.getElementById('sf-employee-company');
+
+          body.company_id = companyElement ? companyElement.value : '';
+
+          if (!body.company_id) {
+            showNotice('Please select a company.', 'error');
+            return;
+          }
+        }
+
+        if (saveButton) {
+          saveButton.disabled = true;
+          saveButton.textContent = 'Creating...';
+        }
+
+        try {
+          var result = await db.functions.invoke('create-employee', {
+            body: body
+          });
+
+          if (result.error) {
+            var message =
+              result.error.message || 'Could not create employee.';
+
+            if (result.error.context) {
+              try {
+                var details = await result.error.context.json();
+                if (details.error) message = details.error;
+              } catch (e) {}
+            }
+
+            throw new Error(message);
           }
 
-          throw new Error(message);
+          if (result.data && result.data.error) {
+            throw new Error(result.data.error);
+          }
+
+          showNotice('Employee created successfully.', 'success');
+
+          await loadEmployees();
+
+          if (form) form.reset();
+
+          if (companySelect) companySelect.value = '';
+
+          setTimeout(function () {
+            window.sfCloseEmployeeModal();
+          }, 1200);
+
+        } catch (error) {
+          console.error('Create employee error:', error);
+
+          showNotice(
+            error.message || 'An unexpected error occurred.',
+            'error'
+          );
+
+        } finally {
+          if (saveButton) {
+            saveButton.disabled = false;
+            saveButton.textContent = 'Create Employee';
+          }
         }
+      });
+    }
 
-        if (result.data && result.data.error) {
-          throw new Error(result.data.error);
-        }
+    var searchInput = document.getElementById('sf-employee-search');
 
-        showNotice('Employee created successfully.', 'success');
+    if (searchInput) {
+      searchInput.addEventListener('input', renderEmployees);
+    }
+  }
 
-        await loadEmployees();
+  function start() {
+    bindEvents();
 
-        if (form) form.reset();
+    initialize().catch(function (error) {
+      console.error('Employees initialization error:', error);
 
-        if (companySelect) companySelect.value = '';
-
-        setTimeout(function () {
-          window.sfCloseEmployeeModal();
-        }, 1200);
-
-      } catch (error) {
-        console.error('Create employee error:', error);
-        showNotice(error.message || 'An unexpected error occurred.', 'error');
-
-      } finally {
-        saveButton.disabled = false;
-        saveButton.textContent = 'Create Employee';
-      }
+      showNotice(
+        error.message || 'Could not load employees.',
+        'error'
+      );
     });
   }
 
-  var searchInput = document.getElementById('sf-employee-search');
-
-  if (searchInput) {
-    searchInput.addEventListener('input', renderEmployees);
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', start);
+  } else {
+    start();
   }
-
-  initialize().catch(function (error) {
-    console.error('Employees initialization error:', error);
-    showNotice(error.message || 'Could not load employees.', 'error');
-  });
 
 })();
