@@ -3,11 +3,13 @@
   'use strict';
 
   var root = document.getElementById('sf-reservations');
+
   if (!root || root.dataset.initialized === '1') return;
   root.dataset.initialized = '1';
 
   var db = null;
   var profile = null;
+
   var reservations = [];
   var properties = [];
   var guests = [];
@@ -17,16 +19,66 @@
   var statusFilter = document.getElementById('sf-res-status-filter');
   var propertyFilter = document.getElementById('sf-res-property-filter');
 
+  var modal = document.getElementById('sf-res-modal');
+  var form = document.getElementById('sf-res-form');
+
+  var newButton = document.getElementById('sf-res-new-btn');
+  var closeButton = document.getElementById('sf-res-close-btn');
+  var cancelButton = document.getElementById('sf-res-cancel-btn');
+  var overlay = document.getElementById('sf-res-modal-overlay');
+  var saveButton = document.getElementById('sf-res-save-btn');
+
+  var formProperty = document.getElementById('sf-res-form-property');
+  var formGuest = document.getElementById('sf-res-form-guest');
+  var newGuestFields = document.getElementById('sf-res-new-guest-fields');
+
+  var formMessage = document.getElementById('sf-res-form-message');
+
+  var isSaving = false;
+
+  /* ==============================
+     GENERAL HELPERS
+  ============================== */
+
   function showNotice(message) {
     var box = document.getElementById('sf-res-notice');
+
     if (!box) return;
+
     box.textContent = message;
     box.style.display = 'block';
   }
 
   function hideNotice() {
     var box = document.getElementById('sf-res-notice');
+
     if (box) box.style.display = 'none';
+  }
+
+  function showFormMessage(message, type) {
+    if (!formMessage) return;
+
+    formMessage.textContent = message;
+    formMessage.style.display = 'block';
+
+    formMessage.style.padding = '12px';
+    formMessage.style.marginTop = '12px';
+    formMessage.style.borderRadius = '8px';
+
+    if (type === 'success') {
+      formMessage.style.background = '#E7F1E5';
+      formMessage.style.color = '#365B32';
+    } else {
+      formMessage.style.background = '#FCE8E6';
+      formMessage.style.color = '#A33A32';
+    }
+  }
+
+  function hideFormMessage() {
+    if (!formMessage) return;
+
+    formMessage.textContent = '';
+    formMessage.style.display = 'none';
   }
 
   function escapeHTML(value) {
@@ -39,6 +91,11 @@
         "'": '&#39;'
       }[c];
     });
+  }
+
+  function getValue(id) {
+    var element = document.getElementById(id);
+    return element ? element.value.trim() : '';
   }
 
   function waitForStayFlowReady(timeoutMs) {
@@ -77,6 +134,7 @@
     if (!value) return '—';
 
     var parts = value.split('-');
+
     if (parts.length !== 3) return value;
 
     return parts[2] + '/' + parts[1] + '/' + parts[0];
@@ -118,6 +176,10 @@
     });
   }
 
+  /* ==============================
+     FILTERING
+  ============================== */
+
   function getFilteredReservations() {
     var search = searchInput ? searchInput.value.trim().toLowerCase() : '';
     var status = statusFilter ? statusFilter.value : 'all';
@@ -144,6 +206,10 @@
     });
   }
 
+  /* ==============================
+     STATISTICS
+  ============================== */
+
   function renderStats() {
     var total = reservations.length;
 
@@ -168,9 +234,14 @@
 
     Object.keys(ids).forEach(function (id) {
       var element = document.getElementById(id);
+
       if (element) element.textContent = ids[id];
     });
   }
+
+  /* ==============================
+     TABLE
+  ============================== */
 
   function renderTable() {
     if (!tableBody) return;
@@ -184,11 +255,13 @@
           ? 'No reservations match your filters.'
           : 'No reservations found yet.') +
         '</td></tr>';
+
       return;
     }
 
     tableBody.innerHTML = filtered.map(function (reservation) {
       var guest = getGuest(reservation.guest_id);
+
       var guestName = guest ? guest.full_name : 'Unknown Guest';
       var guestPhone = guest ? guest.phone : '';
 
@@ -201,19 +274,29 @@
             escapeHTML(guestPhone) +
           '</span>' +
         '</td>' +
+
         '<td>' + escapeHTML(getPropertyName(reservation.property_id)) + '</td>' +
         '<td>' + formatDate(reservation.check_in) + '</td>' +
         '<td>' + formatDate(reservation.check_out) + '</td>' +
         '<td>' + escapeHTML(reservation.booking_source) + '</td>' +
-        '<td>' + formatMoney(reservation.total_amount, reservation.currency) + '</td>' +
+
+        '<td>' +
+          formatMoney(reservation.total_amount, reservation.currency) +
+        '</td>' +
+
         '<td><span class="sf-res-status ' +
           getStatusClass(reservation.reservation_status) + '">' +
           escapeHTML(reservation.reservation_status) +
         '</span></td>' +
+
         '<td>' + escapeHTML(reservation.payment_status) + '</td>' +
       '</tr>';
     }).join('');
   }
+
+  /* ==============================
+     PROPERTY & GUEST DROPDOWNS
+  ============================== */
 
   function populatePropertyFilter() {
     if (!propertyFilter) return;
@@ -229,6 +312,41 @@
     propertyFilter.innerHTML = options;
   }
 
+  function populateReservationProperties() {
+    if (!formProperty) return;
+
+    var options = '<option value="">Select Property</option>';
+
+    properties.forEach(function (property) {
+      options += '<option value="' + escapeHTML(property.id) + '">' +
+        escapeHTML(property.property_name) +
+      '</option>';
+    });
+
+    formProperty.innerHTML = options;
+  }
+
+  function populateGuests() {
+    if (!formGuest) return;
+
+    var options =
+      '<option value="">Select Existing Guest</option>' +
+      '<option value="new">+ Add New Guest</option>';
+
+    guests.forEach(function (guest) {
+      options += '<option value="' + escapeHTML(guest.id) + '">' +
+        escapeHTML(guest.full_name) +
+        ' - ' + escapeHTML(guest.phone) +
+      '</option>';
+    });
+
+    formGuest.innerHTML = options;
+  }
+
+  /* ==============================
+     LOAD DATABASE DATA
+  ============================== */
+
   async function loadProperties() {
     var result = await db
       .from('properties')
@@ -239,19 +357,23 @@
     if (result.error) throw result.error;
 
     properties = result.data || [];
+
     populatePropertyFilter();
+    populateReservationProperties();
   }
 
   async function loadGuests() {
     var result = await db
       .from('guests')
-      .select('id, full_name, phone')
+      .select('id, full_name, phone, email, nationality')
       .eq('company_id', profile.company_id)
       .order('created_at', { ascending: false });
 
     if (result.error) throw result.error;
 
     guests = result.data || [];
+
+    populateGuests();
   }
 
   async function loadReservations() {
@@ -271,8 +393,348 @@
 
     renderStats();
     renderTable();
+
     hideNotice();
   }
+
+  /* ==============================
+     MODAL
+  ============================== */
+
+  function openModal() {
+    if (!modal) return;
+
+    if (form) form.reset();
+
+    hideFormMessage();
+
+    if (newGuestFields) {
+      newGuestFields.style.display = 'none';
+    }
+
+    if (modal) {
+      modal.style.display = 'block';
+    }
+
+    if (saveButton) {
+      saveButton.disabled = false;
+      saveButton.textContent = 'Create Reservation';
+    }
+
+    isSaving = false;
+  }
+
+  function closeModal() {
+    if (!modal || isSaving) return;
+
+    modal.style.display = 'none';
+
+    if (form) form.reset();
+
+    hideFormMessage();
+
+    if (newGuestFields) {
+      newGuestFields.style.display = 'none';
+    }
+  }
+
+  function toggleNewGuestFields() {
+    if (!formGuest || !newGuestFields) return;
+
+    newGuestFields.style.display =
+      formGuest.value === 'new' ? 'block' : 'none';
+  }
+
+  /* ==============================
+     FORM VALIDATION
+  ============================== */
+
+  function validateReservationForm() {
+    var propertyId = getValue('sf-res-form-property');
+    var guestId = getValue('sf-res-form-guest');
+
+    var checkIn = getValue('sf-res-checkin');
+    var checkOut = getValue('sf-res-checkout');
+
+    var adults = Number(getValue('sf-res-adults'));
+    var children = Number(getValue('sf-res-children') || 0);
+
+    var total = Number(getValue('sf-res-total'));
+    var paid = Number(getValue('sf-res-paid') || 0);
+
+    if (!propertyId) {
+      return 'Please select a property.';
+    }
+
+    if (!properties.some(function (p) {
+      return String(p.id) === String(propertyId);
+    })) {
+      return 'The selected property is not available in your company account.';
+    }
+
+    if (!guestId) {
+      return 'Please select a guest or add a new guest.';
+    }
+
+    if (guestId !== 'new' && !getGuest(guestId)) {
+      return 'The selected guest could not be found.';
+    }
+
+    if (guestId === 'new') {
+      if (!getValue('sf-res-guest-name')) {
+        return 'Please enter the guest full name.';
+      }
+
+      if (!getValue('sf-res-guest-phone')) {
+        return 'Please enter the guest phone number.';
+      }
+    }
+
+    if (!checkIn || !checkOut) {
+      return 'Please select both check-in and check-out dates.';
+    }
+
+    if (checkOut <= checkIn) {
+      return 'Check-out must be after check-in.';
+    }
+
+    if (!Number.isInteger(adults) || adults < 1) {
+      return 'At least one adult is required.';
+    }
+
+    if (!Number.isInteger(children) || children < 0) {
+      return 'Children must be zero or a positive whole number.';
+    }
+
+    if (!Number.isFinite(total) || total < 0) {
+      return 'Please enter a valid total amount.';
+    }
+
+    if (!Number.isFinite(paid) || paid < 0) {
+      return 'Please enter a valid paid amount.';
+    }
+
+    if (paid > total) {
+      return 'Paid amount cannot be greater than total amount.';
+    }
+
+    if (!getValue('sf-res-source')) {
+      return 'Please select a booking source.';
+    }
+
+    return null;
+  }
+
+  /* ==============================
+     PAYMENT STATUS
+  ============================== */
+
+  function calculatePaymentStatus(total, paid) {
+    if (paid <= 0) {
+      return 'Unpaid';
+    }
+
+    if (total > 0 && paid >= total) {
+      return 'Paid';
+    }
+
+    return 'Partially Paid';
+  }
+
+  /* ==============================
+     CHECK DATE OVERLAP
+  ============================== */
+
+  async function checkDateConflict(propertyId, checkIn, checkOut) {
+    var result = await db
+      .from('reservations')
+      .select('id, check_in, check_out, reservation_status')
+      .eq('company_id', profile.company_id)
+      .eq('property_id', propertyId)
+      .lt('check_in', checkOut)
+      .gt('check_out', checkIn)
+      .neq('reservation_status', 'Cancelled')
+      .neq('reservation_status', 'No Show')
+      .limit(1);
+
+    if (result.error) throw result.error;
+
+    return result.data && result.data.length > 0;
+  }
+
+  /* ==============================
+     CREATE NEW GUEST
+  ============================== */
+
+  async function createGuest() {
+    var guestData = {
+      company_id: profile.company_id,
+      full_name: getValue('sf-res-guest-name'),
+      phone: getValue('sf-res-guest-phone'),
+      email: getValue('sf-res-guest-email') || null,
+      nationality: getValue('sf-res-guest-nationality') || null
+    };
+
+    var result = await db
+      .from('guests')
+      .insert(guestData)
+      .select('id')
+      .single();
+
+    if (result.error) throw result.error;
+
+    return result.data.id;
+  }
+
+  /* ==============================
+     CREATE RESERVATION
+  ============================== */
+
+  async function createReservation(event) {
+    if (event) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+
+    if (isSaving) return;
+
+    hideFormMessage();
+
+    var validationError = validateReservationForm();
+
+    if (validationError) {
+      showFormMessage(validationError, 'error');
+      return;
+    }
+
+    var propertyId = getValue('sf-res-form-property');
+    var guestSelection = getValue('sf-res-form-guest');
+
+    var checkIn = getValue('sf-res-checkin');
+    var checkOut = getValue('sf-res-checkout');
+
+    var total = Number(getValue('sf-res-total'));
+    var paid = Number(getValue('sf-res-paid') || 0);
+
+    var currency = getValue('sf-res-currency') || 'EGP';
+
+    var status = getValue('sf-res-status') || 'Pending';
+
+    var paymentStatus = calculatePaymentStatus(total, paid);
+
+    isSaving = true;
+
+    if (saveButton) {
+      saveButton.disabled = true;
+      saveButton.textContent = 'Saving...';
+    }
+
+    var guestWasCreated = false;
+
+    try {
+      showFormMessage('Checking property availability...', 'success');
+
+      var conflict = await checkDateConflict(
+        propertyId,
+        checkIn,
+        checkOut
+      );
+
+      if (conflict) {
+        throw new Error(
+          'This property already has a reservation during the selected dates.'
+        );
+      }
+
+      var guestId = guestSelection;
+
+      if (guestSelection === 'new') {
+        showFormMessage('Creating guest record...', 'success');
+
+        guestId = await createGuest();
+        guestWasCreated = true;
+      }
+
+      var reservationData = {
+        company_id: profile.company_id,
+        property_id: propertyId,
+        guest_id: guestId,
+
+        check_in: checkIn,
+        check_out: checkOut,
+
+        adults: Number(getValue('sf-res-adults')),
+        children: Number(getValue('sf-res-children') || 0),
+
+        reservation_status: status,
+        booking_source: getValue('sf-res-source'),
+
+        total_amount: total,
+        paid_amount: paid,
+        currency: currency,
+        payment_status: paymentStatus,
+
+        special_requests: getValue('sf-res-special') || null,
+        internal_notes: getValue('sf-res-notes') || null
+      };
+
+      showFormMessage('Saving reservation...', 'success');
+
+      var result = await db
+        .from('reservations')
+        .insert(reservationData)
+        .select('id')
+        .single();
+
+      if (result.error) {
+        if (guestWasCreated) {
+          throw new Error(
+            'The guest was created, but the reservation could not be saved. ' +
+            'The guest record remains in your Guests list. Details: ' +
+            result.error.message
+          );
+        }
+
+        throw result.error;
+      }
+
+      showFormMessage('Reservation created successfully.', 'success');
+
+      await loadGuests();
+      await loadReservations();
+
+      if (form) form.reset();
+
+      if (newGuestFields) {
+        newGuestFields.style.display = 'none';
+      }
+
+      window.setTimeout(function () {
+        if (modal) modal.style.display = 'none';
+        hideFormMessage();
+      }, 700);
+
+    } catch (error) {
+      console.error('StayFlow Create Reservation Error:', error);
+
+      showFormMessage(
+        error.message || 'Could not create reservation.',
+        'error'
+      );
+
+    } finally {
+      isSaving = false;
+
+      if (saveButton) {
+        saveButton.disabled = false;
+        saveButton.textContent = 'Create Reservation';
+      }
+    }
+  }
+
+  /* ==============================
+     EVENTS
+  ============================== */
 
   function bindEvents() {
     if (searchInput) {
@@ -286,13 +748,61 @@
     if (propertyFilter) {
       propertyFilter.addEventListener('change', renderTable);
     }
+
+    if (newButton) {
+      newButton.addEventListener('click', openModal);
+    }
+
+    if (closeButton) {
+      closeButton.addEventListener('click', closeModal);
+    }
+
+    if (cancelButton) {
+      cancelButton.addEventListener('click', closeModal);
+    }
+
+    if (overlay) {
+      overlay.addEventListener('click', closeModal);
+    }
+
+    if (formGuest) {
+      formGuest.addEventListener('change', toggleNewGuestFields);
+    }
+
+    if (form) {
+      form.addEventListener('submit', createReservation);
+    }
+
+    var checkInInput = document.getElementById('sf-res-checkin');
+    var checkOutInput = document.getElementById('sf-res-checkout');
+
+    if (checkInInput && checkOutInput) {
+      checkInInput.addEventListener('change', function () {
+        checkOutInput.min = checkInInput.value;
+
+        if (checkOutInput.value && checkOutInput.value <= checkInInput.value) {
+          checkOutInput.value = '';
+        }
+      });
+    }
+
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape' && modal && modal.style.display !== 'none') {
+        closeModal();
+      }
+    });
   }
+
+  /* ==============================
+     INITIALIZE
+  ============================== */
 
   async function initialize() {
     try {
       db = await waitForStayFlowReady(15000);
 
       var sessionResult = await db.auth.getSession();
+
       if (sessionResult.error) throw sessionResult.error;
 
       var session = sessionResult.data && sessionResult.data.session;
@@ -312,8 +822,12 @@
 
       profile = profileResult.data;
 
-      if (!profile || profile.is_active !== true || !profile.company_id ||
-          ['owner', 'admin', 'employee'].indexOf(profile.role) === -1) {
+      if (
+        !profile ||
+        profile.is_active !== true ||
+        !profile.company_id ||
+        ['owner', 'admin', 'employee'].indexOf(profile.role) === -1
+      ) {
         window.location.replace('/login');
         return;
       }
@@ -336,4 +850,5 @@
   }
 
   initialize();
+
 })();
