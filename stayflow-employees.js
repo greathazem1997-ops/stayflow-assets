@@ -71,7 +71,7 @@
       return;
     }
 
-    var existing = document.getElementById('sf-employee-company');
+    var existing = getInput('sf-employee-company');
 
     if (existing) {
       companySelect = existing;
@@ -86,7 +86,6 @@
 
     companySelect = document.createElement('select');
     companySelect.id = 'sf-employee-company';
-    companySelect.required = true;
 
     var placeholder = document.createElement('option');
     placeholder.value = '';
@@ -241,6 +240,7 @@
     var td = document.createElement('td');
 
     var isSuperAdmin = currentProfile.is_super_admin === true;
+    var isOwner = currentProfile.role === 'owner';
     var isOwnAccount = employee.id === currentProfile.id;
     var isSuperAdminTarget = employee.is_super_admin === true;
 
@@ -249,7 +249,10 @@
       return td;
     }
 
-    if (!isSuperAdmin && employee.role !== 'employee') {
+    var canManageTarget = isSuperAdmin ||
+      (isOwner && employee.role === 'employee');
+
+    if (!canManageTarget) {
       td.textContent = '—';
       return td;
     }
@@ -261,6 +264,7 @@
     );
 
     editButton.dataset.userId = employee.id;
+    td.appendChild(editButton);
 
     var statusButton = createActionButton(
       employee.is_active ? 'Deactivate' : 'Activate',
@@ -269,10 +273,16 @@
     );
 
     statusButton.dataset.userId = employee.id;
-    statusButton.dataset.active = String(employee.is_active);
-
-    td.appendChild(editButton);
     td.appendChild(statusButton);
+
+    var deleteButton = createActionButton(
+      'Delete',
+      'sf-employee-delete',
+      '#9B3030'
+    );
+
+    deleteButton.dataset.userId = employee.id;
+    td.appendChild(deleteButton);
 
     return td;
   }
@@ -285,12 +295,17 @@
     var search = getValue('sf-employee-search').toLowerCase();
 
     var filtered = employees.filter(function (employee) {
+      var company = companies.find(function (item) {
+        return item.id === employee.company_id;
+      });
+
       var text = [
         employee.full_name,
         employee.phone,
         employee.department,
         employee.job_title,
-        employee.role
+        employee.role,
+        company ? company.name : ''
       ].join(' ').toLowerCase();
 
       return text.indexOf(search) !== -1;
@@ -439,33 +454,35 @@
   function setModalMode(mode) {
     var title = getInput('sf-employee-modal-title');
 
+    var emailField = getField('sf-employee-email');
+    var passwordField = getField('sf-employee-password');
+    var companyField = getInput('sf-employee-company');
+    var companyWrapper = companyField
+      ? companyField.closest('.sf-emp-field')
+      : null;
+
     if (mode === 'edit') {
       if (title) title.textContent = 'Edit Employee Details';
       if (saveButton) saveButton.textContent = 'Save Changes';
 
-      var emailField = getField('sf-employee-email');
-      var passwordField = getField('sf-employee-password');
-      var companyField = getInput('sf-employee-company');
-
       if (emailField) emailField.style.display = 'none';
       if (passwordField) passwordField.style.display = 'none';
 
-      if (companyField && companyField.closest('.sf-emp-field')) {
-        companyField.closest('.sf-emp-field').style.display = 'none';
+      if (companyWrapper) {
+        companyWrapper.style.display =
+          currentProfile && currentProfile.is_super_admin === true
+            ? ''
+            : 'none';
       }
     } else {
       if (title) title.textContent = 'Add New Employee';
       if (saveButton) saveButton.textContent = 'Create Employee';
 
-      var emailField = getField('sf-employee-email');
-      var passwordField = getField('sf-employee-password');
-      var companyField = getInput('sf-employee-company');
-
       if (emailField) emailField.style.display = '';
       if (passwordField) passwordField.style.display = '';
 
-      if (companyField && companyField.closest('.sf-emp-field')) {
-        companyField.closest('.sf-emp-field').style.display = '';
+      if (companyWrapper) {
+        companyWrapper.style.display = '';
       }
     }
   }
@@ -520,6 +537,10 @@
       var el = getInput(id);
       if (el) el.value = values[id];
     });
+
+    if (companySelect) {
+      companySelect.value = employee.company_id || '';
+    }
 
     setModalMode('edit');
     modal.classList.add('open');
@@ -580,13 +601,25 @@
 
     try {
       if (editingEmployee) {
-        await invokeFunction('update-employee-details', {
+        var updateBody = {
           user_id: editingEmployee.id,
           full_name: fullName,
           phone: phone,
           department: department,
           job_title: jobTitle
-        });
+        };
+
+        if (currentProfile.is_super_admin === true) {
+          var selectedCompany = getInput('sf-employee-company');
+
+          if (!selectedCompany || !selectedCompany.value) {
+            throw new Error('Please select a company.');
+          }
+
+          updateBody.company_id = selectedCompany.value;
+        }
+
+        await invokeFunction('update-employee-details', updateBody);
 
         showNotice('Employee details updated successfully.', 'success');
 
@@ -683,6 +716,48 @@
       if (button) {
         button.disabled = false;
         button.textContent = nextStatus ? 'Activate' : 'Deactivate';
+      }
+    }
+  }
+
+  async function deleteEmployee(employee, button) {
+    if (!employee) return;
+
+    var confirmed = window.confirm(
+      'WARNING: This will permanently delete the account of ' +
+      (employee.full_name || 'this user') +
+      ' and cannot be undone.\n\nAre you sure you want to continue?'
+    );
+
+    if (!confirmed) return;
+
+    if (button) {
+      button.disabled = true;
+      button.textContent = 'Deleting...';
+    }
+
+    try {
+      await invokeFunction('delete-employee', {
+        user_id: employee.id
+      });
+
+      showNotice(
+        'User deleted successfully.',
+        'success'
+      );
+
+      await loadEmployees();
+
+    } catch (error) {
+      console.error('Delete employee error:', error);
+      showNotice(
+        error.message || 'Could not delete this user.',
+        'error'
+      );
+
+      if (button) {
+        button.disabled = false;
+        button.textContent = 'Delete';
       }
     }
   }
@@ -805,6 +880,20 @@
 
           if (employeeToToggle) {
             toggleEmployeeStatus(employeeToToggle, toggleButton);
+          }
+
+          return;
+        }
+
+        var deleteButton = event.target.closest('.sf-employee-delete');
+
+        if (deleteButton) {
+          var employeeToDelete = employees.find(function (item) {
+            return item.id === deleteButton.dataset.userId;
+          });
+
+          if (employeeToDelete) {
+            deleteEmployee(employeeToDelete, deleteButton);
           }
         }
       });
