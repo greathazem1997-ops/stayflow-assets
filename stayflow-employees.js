@@ -172,6 +172,90 @@
     return td;
   }
 
+  function createRoleActions(employee) {
+    var td = document.createElement('td');
+
+    var isSuperAdmin =
+      currentProfile.is_super_admin === true;
+
+    var isOwnAccount =
+      employee.id === currentProfile.id;
+
+    var isSuperAdminTarget =
+      employee.is_super_admin === true;
+
+    if (isOwnAccount || isSuperAdminTarget) {
+      td.textContent = '—';
+      return td;
+    }
+
+    var options = isSuperAdmin
+      ? ['employee', 'admin', 'owner']
+      : ['employee'];
+
+    var select = document.createElement('select');
+    select.className = 'sf-role-select';
+    select.style.padding = '7px';
+    select.style.border = '1px solid #D9DCCF';
+    select.style.borderRadius = '6px';
+    select.style.background = '#FFFFFF';
+    select.style.color = '#292B25';
+    select.style.maxWidth = '110px';
+
+    options.forEach(function (roleName) {
+      var option = document.createElement('option');
+      option.value = roleName;
+      option.textContent =
+        roleName.charAt(0).toUpperCase() + roleName.slice(1);
+
+      if (employee.role === roleName) {
+        option.selected = true;
+      }
+
+      select.appendChild(option);
+    });
+
+    var button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = 'Save';
+    button.className = 'sf-role-save';
+
+    button.style.marginLeft = '6px';
+    button.style.padding = '7px 10px';
+    button.style.border = 'none';
+    button.style.borderRadius = '6px';
+    button.style.background = '#59663A';
+    button.style.color = '#FFFFFF';
+    button.style.cursor = 'pointer';
+
+    button.dataset.userId = employee.id;
+    button.dataset.currentRole = employee.role || 'employee';
+
+    if (
+      select.value === button.dataset.currentRole
+    ) {
+      button.disabled = true;
+      button.style.opacity = '0.5';
+      button.style.cursor = 'not-allowed';
+    }
+
+    select.addEventListener('change', function () {
+      var unchanged =
+        select.value === button.dataset.currentRole;
+
+      button.disabled = unchanged;
+      button.style.opacity = unchanged ? '0.5' : '1';
+      button.style.cursor = unchanged
+        ? 'not-allowed'
+        : 'pointer';
+    });
+
+    td.appendChild(select);
+    td.appendChild(button);
+
+    return td;
+  }
+
   function renderEmployees() {
     if (!rows) return;
 
@@ -241,7 +325,7 @@
       status.appendChild(statusBadge);
       tr.appendChild(status);
 
-      tr.appendChild(createCell('—'));
+      tr.appendChild(createRoleActions(employee));
 
       rows.appendChild(tr);
     });
@@ -251,9 +335,9 @@
     var query = db
       .from('profiles')
       .select(
-        'id, company_id, full_name, phone, department, job_title, role, is_active'
+        'id, company_id, full_name, phone, department, job_title, role, is_active, is_super_admin'
       )
-      .eq('role', 'employee')
+      .in('role', ['employee', 'admin', 'owner'])
       .order('created_at', { ascending: false });
 
     if (!currentProfile.is_super_admin) {
@@ -268,6 +352,69 @@
 
     updateStats();
     renderEmployees();
+  }
+
+  async function updateEmployeeRole(userId, newRole, button) {
+    if (!db || !currentProfile) {
+      showNotice('System is not ready.', 'error');
+      return;
+    }
+
+    if (button) {
+      button.disabled = true;
+      button.textContent = 'Saving...';
+    }
+
+    try {
+      var result = await db.functions.invoke(
+        'update-employee-role',
+        {
+          body: {
+            user_id: userId,
+            role: newRole
+          }
+        }
+      );
+
+      if (result.error) {
+        var message =
+          result.error.message || 'Could not update employee role.';
+
+        if (result.error.context) {
+          try {
+            var details = await result.error.context.json();
+            if (details.error) message = details.error;
+          } catch (e) {}
+        }
+
+        throw new Error(message);
+      }
+
+      if (result.data && result.data.error) {
+        throw new Error(result.data.error);
+      }
+
+      showNotice(
+        'Employee role updated successfully.',
+        'success'
+      );
+
+      await loadEmployees();
+
+    } catch (error) {
+      console.error('Update employee role error:', error);
+
+      showNotice(
+        error.message || 'Could not update employee role.',
+        'error'
+      );
+
+    } finally {
+      if (button) {
+        button.disabled = false;
+        button.textContent = 'Save';
+      }
+    }
   }
 
   async function initialize() {
@@ -415,9 +562,12 @@
         };
 
         if (currentProfile.is_super_admin === true) {
-          var companyElement = document.getElementById('sf-employee-company');
+          var companyElement =
+            document.getElementById('sf-employee-company');
 
-          body.company_id = companyElement ? companyElement.value : '';
+          body.company_id = companyElement
+            ? companyElement.value
+            : '';
 
           if (!body.company_id) {
             showNotice('Please select a company.', 'error');
@@ -479,6 +629,33 @@
             saveButton.textContent = 'Create Employee';
           }
         }
+      });
+    }
+
+    if (rows) {
+      rows.addEventListener('click', function (event) {
+        var button = event.target.closest('.sf-role-save');
+
+        if (!button || button.disabled) return;
+
+        var userId = button.dataset.userId;
+        var select = button.parentElement.querySelector('.sf-role-select');
+
+        if (!userId || !select) return;
+
+        var newRole = select.value;
+        var currentRole = button.dataset.currentRole;
+
+        if (newRole === currentRole) return;
+
+        var confirmed = window.confirm(
+          'Are you sure you want to change this employee role to ' +
+          newRole.toUpperCase() + '?'
+        );
+
+        if (!confirmed) return;
+
+        updateEmployeeRole(userId, newRole, button);
       });
     }
 
