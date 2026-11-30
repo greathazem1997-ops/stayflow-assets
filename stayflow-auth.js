@@ -10,7 +10,11 @@
   var isLoginPage = path === '/login';
   var isCompaniesPage = path === '/companies';
 
-var isProtectedPage = path === '/dashboard' || path === '/properties' || path === '/companies';    isCompaniesPage;
+  var isProtectedPage =
+    path === '/dashboard' ||
+    path === '/properties' ||
+    path === '/companies' ||
+    path === '/employees';
 
   if (!isLoginPage && !isProtectedPage) return;
 
