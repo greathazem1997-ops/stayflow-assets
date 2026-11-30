@@ -14,7 +14,8 @@
     path === '/dashboard' ||
     path === '/properties' ||
     path === '/companies' ||
-    path === '/employees';
+    path === '/employees' ||
+    path === '/reservations';
 
   if (!isLoginPage && !isProtectedPage) return;
 
@@ -187,7 +188,6 @@
     return client;
   }
 
-  // Promise مشتركة تنتظر انتهاء تهيئة Supabase والتحقق من الجلسة
   window.StayFlowReady = start();
 
   window.StayFlowReady.catch(function (error) {
