@@ -908,8 +908,7 @@
     db = window.StayFlowSupabase;
 
     if (!db) {
-      showNotice('Supabase connection was not found. Please refresh the page.', 'error');
-      return;
+      throw new Error('Supabase connection was not found. Please refresh the page.');
     }
 
     var authResult = await db.auth.getUser();
@@ -1070,13 +1069,26 @@
     }
   }
 
-  function start() {
+  async function start() {
     bindEvents();
 
-    initialize().catch(function (error) {
+    try {
+      if (!window.StayFlowReady) {
+        throw new Error('Authentication service is not initialized.');
+      }
+
+      await window.StayFlowReady;
+
+      await initialize();
+
+    } catch (error) {
       console.error('Employees initialization error:', error);
-      showNotice(error.message || 'Could not load employees.', 'error');
-    });
+
+      showNotice(
+        error.message || 'Could not load employees.',
+        'error'
+      );
+    }
   }
 
   if (document.readyState === 'loading') {
