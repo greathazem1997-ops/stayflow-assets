@@ -412,9 +412,7 @@
       newGuestFields.style.display = 'none';
     }
 
-    if (modal) {
-      modal.style.display = 'block';
-    }
+    modal.style.display = 'block';
 
     if (saveButton) {
       saveButton.disabled = false;
@@ -770,6 +768,10 @@
     }
 
     if (form) {
+      // Prevent native browser validation while the modal is hidden.
+      // Custom validation remains active inside createReservation().
+      form.noValidate = true;
+
       form.addEventListener('submit', createReservation);
     }
 
