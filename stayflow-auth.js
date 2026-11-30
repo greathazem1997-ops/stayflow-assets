@@ -27,7 +27,9 @@
 
       var script = document.createElement('script');
       script.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
+
       script.onload = resolve;
+
       script.onerror = function () {
         reject(new Error('Could not load Supabase service.'));
       };
@@ -178,11 +180,19 @@
       } catch (error) {
         await client.auth.signOut();
         window.location.replace('/login');
+        throw error;
       }
     }
+
+    return client;
   }
 
-  start().catch(function (error) {
+  // Promise مشتركة تنتظر انتهاء تهيئة Supabase والتحقق من الجلسة
+  window.StayFlowReady = start();
+
+  window.StayFlowReady.catch(function (error) {
+    console.error('StayFlow Auth initialization error:', error);
+
     if (isLoginPage) {
       showMessage(
         error.message || 'Unable to connect to the login service.',
