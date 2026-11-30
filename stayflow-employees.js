@@ -4,7 +4,6 @@
 
   var root = document.getElementById('sf-employees');
   if (!root || root.dataset.initialized === '1') return;
-
   root.dataset.initialized = '1';
 
   var db = null;
@@ -14,14 +13,13 @@
   var companySelect = null;
 
   var modal = null;
-  var form = null;
   var saveButton = null;
   var notice = null;
   var rows = null;
+  var editingEmployee = null;
 
   function getElements() {
     modal = document.getElementById('sf-employee-modal');
-    form = document.getElementById('sf-employee-form');
     saveButton = document.getElementById('sf-employee-save');
     notice = document.getElementById('sf-employee-notice');
     rows = document.getElementById('sf-employee-rows');
@@ -54,15 +52,22 @@
     return el ? el.value.trim() : '';
   }
 
+  function getInput(id) {
+    return document.getElementById(id);
+  }
+
+  function getField(id) {
+    var el = getInput(id);
+    return el ? el.closest('.sf-emp-field') : null;
+  }
+
   function addCompanyField() {
-    if (!currentProfile || currentProfile.is_super_admin !== true) {
-      return;
-    }
+    if (!currentProfile || currentProfile.is_super_admin !== true) return;
 
-    getElements();
+    var grid = root.querySelector('.sf-emp-form-grid');
 
-    if (!form) {
-      console.error('Employees: employee form was not found.');
+    if (!grid) {
+      console.error('Employees: form grid was not found.');
       return;
     }
 
@@ -70,13 +75,6 @@
 
     if (existing) {
       companySelect = existing;
-      return;
-    }
-
-    var grid = form.querySelector('.sf-emp-form-grid');
-
-    if (!grid) {
-      console.error('Employees: form grid was not found.');
       return;
     }
 
@@ -99,14 +97,10 @@
     field.appendChild(companySelect);
 
     grid.insertBefore(field, grid.firstChild);
-
-    console.log('Employees: Company field created.');
   }
 
   async function loadCompanies() {
-    if (!currentProfile || currentProfile.is_super_admin !== true) {
-      return;
-    }
+    if (!currentProfile || currentProfile.is_super_admin !== true) return;
 
     addCompanyField();
 
@@ -137,12 +131,6 @@
       option.textContent = company.name;
       companySelect.appendChild(option);
     });
-
-    if (!companies.length) {
-      showNotice('No active companies were found.', 'error');
-    }
-
-    console.log('Employees: Companies loaded:', companies.length);
   }
 
   function updateStats() {
@@ -152,15 +140,13 @@
       return employee.is_active === true;
     }).length;
 
-    var inactive = total - active;
-
-    var totalEl = document.getElementById('sf-emp-total');
-    var activeEl = document.getElementById('sf-emp-active');
-    var inactiveEl = document.getElementById('sf-emp-inactive');
+    var totalEl = getInput('sf-emp-total');
+    var activeEl = getInput('sf-emp-active');
+    var inactiveEl = getInput('sf-emp-inactive');
 
     if (totalEl) totalEl.textContent = total;
     if (activeEl) activeEl.textContent = active;
-    if (inactiveEl) inactiveEl.textContent = inactive;
+    if (inactiveEl) inactiveEl.textContent = total - active;
   }
 
   function createCell(value, className) {
@@ -172,17 +158,30 @@
     return td;
   }
 
+  function createActionButton(label, className, background) {
+    var button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = label;
+    button.className = className;
+
+    button.style.padding = '7px 9px';
+    button.style.border = 'none';
+    button.style.borderRadius = '6px';
+    button.style.background = background;
+    button.style.color = '#FFFFFF';
+    button.style.cursor = 'pointer';
+    button.style.fontSize = '11px';
+    button.style.margin = '2px';
+
+    return button;
+  }
+
   function createRoleActions(employee) {
     var td = document.createElement('td');
 
-    var isSuperAdmin =
-      currentProfile.is_super_admin === true;
-
-    var isOwnAccount =
-      employee.id === currentProfile.id;
-
-    var isSuperAdminTarget =
-      employee.is_super_admin === true;
+    var isSuperAdmin = currentProfile.is_super_admin === true;
+    var isOwnAccount = employee.id === currentProfile.id;
+    var isSuperAdminTarget = employee.is_super_admin === true;
 
     if (isOwnAccount || isSuperAdminTarget) {
       td.textContent = '—';
@@ -199,8 +198,7 @@
     select.style.border = '1px solid #D9DCCF';
     select.style.borderRadius = '6px';
     select.style.background = '#FFFFFF';
-    select.style.color = '#292B25';
-    select.style.maxWidth = '110px';
+    select.style.maxWidth = '105px';
 
     options.forEach(function (roleName) {
       var option = document.createElement('option');
@@ -208,50 +206,73 @@
       option.textContent =
         roleName.charAt(0).toUpperCase() + roleName.slice(1);
 
-      if (employee.role === roleName) {
-        option.selected = true;
-      }
+      if (employee.role === roleName) option.selected = true;
 
       select.appendChild(option);
     });
 
-    var button = document.createElement('button');
-    button.type = 'button';
-    button.textContent = 'Save';
-    button.className = 'sf-role-save';
+    var roleButton = createActionButton(
+      'Save Role',
+      'sf-role-save',
+      '#59663A'
+    );
 
-    button.style.marginLeft = '6px';
-    button.style.padding = '7px 10px';
-    button.style.border = 'none';
-    button.style.borderRadius = '6px';
-    button.style.background = '#59663A';
-    button.style.color = '#FFFFFF';
-    button.style.cursor = 'pointer';
+    roleButton.dataset.userId = employee.id;
+    roleButton.dataset.currentRole = employee.role || 'employee';
 
-    button.dataset.userId = employee.id;
-    button.dataset.currentRole = employee.role || 'employee';
-
-    if (
-      select.value === button.dataset.currentRole
-    ) {
-      button.disabled = true;
-      button.style.opacity = '0.5';
-      button.style.cursor = 'not-allowed';
+    if (select.value === roleButton.dataset.currentRole) {
+      roleButton.disabled = true;
+      roleButton.style.opacity = '0.5';
     }
 
     select.addEventListener('change', function () {
-      var unchanged =
-        select.value === button.dataset.currentRole;
-
-      button.disabled = unchanged;
-      button.style.opacity = unchanged ? '0.5' : '1';
-      button.style.cursor = unchanged
-        ? 'not-allowed'
-        : 'pointer';
+      var unchanged = select.value === roleButton.dataset.currentRole;
+      roleButton.disabled = unchanged;
+      roleButton.style.opacity = unchanged ? '0.5' : '1';
     });
 
     td.appendChild(select);
-    td.appendChild(button);
+    td.appendChild(roleButton);
+
+    return td;
+  }
+
+  function createEmployeeActions(employee) {
+    var td = document.createElement('td');
+
+    var isSuperAdmin = currentProfile.is_super_admin === true;
+    var isOwnAccount = employee.id === currentProfile.id;
+    var isSuperAdminTarget = employee.is_super_admin === true;
+
+    if (isOwnAccount || isSuperAdminTarget) {
+      td.textContent = '—';
+      return td;
+    }
+
+    if (!isSuperAdmin && employee.role !== 'employee') {
+      td.textContent = '—';
+      return td;
+    }
+
+    var editButton = createActionButton(
+      'Edit',
+      'sf-employee-edit',
+      '#59663A'
+    );
+
+    editButton.dataset.userId = employee.id;
+
+    var statusButton = createActionButton(
+      employee.is_active ? 'Deactivate' : 'Activate',
+      'sf-employee-toggle',
+      employee.is_active ? '#A44848' : '#477044'
+    );
+
+    statusButton.dataset.userId = employee.id;
+    statusButton.dataset.active = String(employee.is_active);
+
+    td.appendChild(editButton);
+    td.appendChild(statusButton);
 
     return td;
   }
@@ -278,7 +299,6 @@
     if (!filtered.length) {
       var tr = document.createElement('tr');
       var td = document.createElement('td');
-
       td.colSpan = 8;
 
       var empty = document.createElement('div');
@@ -325,8 +345,20 @@
       status.appendChild(statusBadge);
       tr.appendChild(status);
 
-      tr.appendChild(createRoleActions(employee));
+      var actions = document.createElement('td');
 
+      var roleActions = createRoleActions(employee);
+      var employeeActions = createEmployeeActions(employee);
+
+      while (roleActions.firstChild) {
+        actions.appendChild(roleActions.firstChild);
+      }
+
+      while (employeeActions.firstChild) {
+        actions.appendChild(employeeActions.firstChild);
+      }
+
+      tr.appendChild(actions);
       rows.appendChild(tr);
     });
   }
@@ -354,65 +386,303 @@
     renderEmployees();
   }
 
-  async function updateEmployeeRole(userId, newRole, button) {
-    if (!db || !currentProfile) {
-      showNotice('System is not ready.', 'error');
-      return;
+  async function invokeFunction(name, body) {
+    var result = await db.functions.invoke(name, { body: body });
+
+    if (result.error) {
+      var message = result.error.message || 'Request failed.';
+
+      if (result.error.context) {
+        try {
+          var details = await result.error.context.json();
+          if (details.error) message = details.error;
+        } catch (e) {}
+      }
+
+      throw new Error(message);
     }
 
+    if (result.data && result.data.error) {
+      throw new Error(result.data.error);
+    }
+
+    return result.data;
+  }
+
+  async function updateEmployeeRole(userId, newRole, button) {
     if (button) {
       button.disabled = true;
       button.textContent = 'Saving...';
     }
 
     try {
-      var result = await db.functions.invoke(
-        'update-employee-role',
-        {
-          body: {
-            user_id: userId,
-            role: newRole
+      await invokeFunction('update-employee-role', {
+        user_id: userId,
+        role: newRole
+      });
+
+      showNotice('Employee role updated successfully.', 'success');
+      await loadEmployees();
+
+    } catch (error) {
+      console.error('Update employee role error:', error);
+      showNotice(error.message || 'Could not update employee role.', 'error');
+
+    } finally {
+      if (button) {
+        button.disabled = false;
+        button.textContent = 'Save Role';
+      }
+    }
+  }
+
+  function setModalMode(mode) {
+    var title = getInput('sf-employee-modal-title');
+
+    if (mode === 'edit') {
+      if (title) title.textContent = 'Edit Employee Details';
+      if (saveButton) saveButton.textContent = 'Save Changes';
+
+      var emailField = getField('sf-employee-email');
+      var passwordField = getField('sf-employee-password');
+      var companyField = getInput('sf-employee-company');
+
+      if (emailField) emailField.style.display = 'none';
+      if (passwordField) passwordField.style.display = 'none';
+
+      if (companyField && companyField.closest('.sf-emp-field')) {
+        companyField.closest('.sf-emp-field').style.display = 'none';
+      }
+    } else {
+      if (title) title.textContent = 'Add New Employee';
+      if (saveButton) saveButton.textContent = 'Create Employee';
+
+      var emailField = getField('sf-employee-email');
+      var passwordField = getField('sf-employee-password');
+      var companyField = getInput('sf-employee-company');
+
+      if (emailField) emailField.style.display = '';
+      if (passwordField) passwordField.style.display = '';
+
+      if (companyField && companyField.closest('.sf-emp-field')) {
+        companyField.closest('.sf-emp-field').style.display = '';
+      }
+    }
+  }
+
+  function openAddModal() {
+    getElements();
+
+    if (!modal) return;
+
+    editingEmployee = null;
+    hideNotice();
+
+    var fields = [
+      'sf-employee-name',
+      'sf-employee-email',
+      'sf-employee-password',
+      'sf-employee-phone',
+      'sf-employee-department',
+      'sf-employee-job-title'
+    ];
+
+    fields.forEach(function (id) {
+      var el = getInput(id);
+      if (el) el.value = '';
+    });
+
+    if (companySelect) companySelect.value = '';
+
+    setModalMode('add');
+    modal.classList.add('open');
+
+    var nameInput = getInput('sf-employee-name');
+    if (nameInput) nameInput.focus();
+  }
+
+  function openEditModal(employee) {
+    getElements();
+
+    if (!modal || !employee) return;
+
+    editingEmployee = employee;
+    hideNotice();
+
+    var values = {
+      'sf-employee-name': employee.full_name || '',
+      'sf-employee-phone': employee.phone || '',
+      'sf-employee-department': employee.department || '',
+      'sf-employee-job-title': employee.job_title || ''
+    };
+
+    Object.keys(values).forEach(function (id) {
+      var el = getInput(id);
+      if (el) el.value = values[id];
+    });
+
+    setModalMode('edit');
+    modal.classList.add('open');
+
+    var nameInput = getInput('sf-employee-name');
+    if (nameInput) nameInput.focus();
+  }
+
+  function closeModal() {
+    getElements();
+
+    if (!modal) return;
+
+    modal.classList.remove('open');
+    editingEmployee = null;
+
+    setModalMode('add');
+    hideNotice();
+
+    [
+      'sf-employee-name',
+      'sf-employee-email',
+      'sf-employee-password',
+      'sf-employee-phone',
+      'sf-employee-department',
+      'sf-employee-job-title'
+    ].forEach(function (id) {
+      var el = getInput(id);
+      if (el) el.value = '';
+    });
+
+    if (companySelect) companySelect.value = '';
+  }
+
+  window.sfOpenEmployeeModal = openAddModal;
+  window.sfCloseEmployeeModal = closeModal;
+
+  async function saveEmployee() {
+    if (!db || !currentProfile) {
+      showNotice('System is not ready. Refresh the page.', 'error');
+      return;
+    }
+
+    var fullName = getValue('sf-employee-name');
+    var phone = getValue('sf-employee-phone');
+    var department = getValue('sf-employee-department');
+    var jobTitle = getValue('sf-employee-job-title');
+
+    if (!fullName) {
+      showNotice('Please enter the employee name.', 'error');
+      return;
+    }
+
+    if (saveButton) {
+      saveButton.disabled = true;
+      saveButton.textContent = editingEmployee ? 'Saving...' : 'Creating...';
+    }
+
+    try {
+      if (editingEmployee) {
+        await invokeFunction('update-employee-details', {
+          user_id: editingEmployee.id,
+          full_name: fullName,
+          phone: phone,
+          department: department,
+          job_title: jobTitle
+        });
+
+        showNotice('Employee details updated successfully.', 'success');
+
+      } else {
+        var email = getValue('sf-employee-email').toLowerCase();
+        var passwordEl = getInput('sf-employee-password');
+        var password = passwordEl ? passwordEl.value : '';
+
+        if (!email || !password) {
+          throw new Error('Please complete all required fields.');
+        }
+
+        if (password.length < 8) {
+          throw new Error('Password must be at least 8 characters.');
+        }
+
+        var body = {
+          full_name: fullName,
+          email: email,
+          password: password,
+          phone: phone,
+          department: department,
+          job_title: jobTitle
+        };
+
+        if (currentProfile.is_super_admin === true) {
+          var companyElement = getInput('sf-employee-company');
+          body.company_id = companyElement ? companyElement.value : '';
+
+          if (!body.company_id) {
+            throw new Error('Please select a company.');
           }
         }
-      );
 
-      if (result.error) {
-        var message =
-          result.error.message || 'Could not update employee role.';
+        await invokeFunction('create-employee', body);
 
-        if (result.error.context) {
-          try {
-            var details = await result.error.context.json();
-            if (details.error) message = details.error;
-          } catch (e) {}
-        }
-
-        throw new Error(message);
+        showNotice('Employee created successfully.', 'success');
       }
 
-      if (result.data && result.data.error) {
-        throw new Error(result.data.error);
+      await loadEmployees();
+
+      setTimeout(function () {
+        closeModal();
+      }, 1000);
+
+    } catch (error) {
+      console.error('Save employee error:', error);
+      showNotice(error.message || 'Could not save employee.', 'error');
+
+    } finally {
+      if (saveButton) {
+        saveButton.disabled = false;
+        saveButton.textContent = editingEmployee ? 'Save Changes' : 'Create Employee';
       }
+    }
+  }
+
+  async function toggleEmployeeStatus(employee, button) {
+    var nextStatus = !employee.is_active;
+    var action = nextStatus ? 'activate' : 'deactivate';
+
+    var confirmed = window.confirm(
+      'Are you sure you want to ' + action + ' ' +
+      (employee.full_name || 'this employee') + '?'
+    );
+
+    if (!confirmed) return;
+
+    if (button) {
+      button.disabled = true;
+      button.textContent = 'Updating...';
+    }
+
+    try {
+      await invokeFunction('update-employee-details', {
+        user_id: employee.id,
+        is_active: nextStatus
+      });
 
       showNotice(
-        'Employee role updated successfully.',
+        nextStatus
+          ? 'Employee account activated successfully.'
+          : 'Employee account deactivated successfully.',
         'success'
       );
 
       await loadEmployees();
 
     } catch (error) {
-      console.error('Update employee role error:', error);
-
-      showNotice(
-        error.message || 'Could not update employee role.',
-        'error'
-      );
+      console.error('Toggle employee status error:', error);
+      showNotice(error.message || 'Could not update employee status.', 'error');
 
     } finally {
       if (button) {
         button.disabled = false;
-        button.textContent = 'Save';
+        button.textContent = nextStatus ? 'Activate' : 'Deactivate';
       }
     }
   }
@@ -423,10 +693,7 @@
     db = window.StayFlowSupabase;
 
     if (!db) {
-      showNotice(
-        'Supabase connection was not found. Please refresh the page.',
-        'error'
-      );
+      showNotice('Supabase connection was not found. Please refresh the page.', 'error');
       return;
     }
 
@@ -471,195 +738,79 @@
     console.log('Employees: Initialization completed.');
   }
 
-  window.sfOpenEmployeeModal = function () {
-    getElements();
-
-    if (!modal) return;
-
-    hideNotice();
-    modal.classList.add('open');
-
-    var nameInput = document.getElementById('sf-employee-name');
-
-    if (nameInput) {
-      setTimeout(function () {
-        nameInput.focus();
-      }, 100);
-    }
-  };
-
-  window.sfCloseEmployeeModal = function () {
-    getElements();
-
-    if (!modal) return;
-
-    modal.classList.remove('open');
-
-    if (form) form.reset();
-
-    if (companySelect) companySelect.value = '';
-
-    hideNotice();
-  };
-
   function bindEvents() {
     getElements();
 
     if (modal) {
       modal.addEventListener('click', function (event) {
-        if (event.target === modal) {
-          window.sfCloseEmployeeModal();
-        }
+        if (event.target === modal) closeModal();
       });
     }
 
     document.addEventListener('keydown', function (event) {
-      if (
-        event.key === 'Escape' &&
-        modal &&
-        modal.classList.contains('open')
-      ) {
-        window.sfCloseEmployeeModal();
+      if (event.key === 'Escape' && modal && modal.classList.contains('open')) {
+        closeModal();
       }
     });
 
-    if (form) {
-      form.addEventListener('submit', async function (event) {
+    if (saveButton) {
+      saveButton.addEventListener('click', function (event) {
         event.preventDefault();
-
-        if (!db || !currentProfile) {
-          showNotice('System is not ready. Refresh the page.', 'error');
-          return;
-        }
-
-        var fullName = getValue('sf-employee-name');
-        var email = getValue('sf-employee-email').toLowerCase();
-
-        var passwordEl = document.getElementById('sf-employee-password');
-        var password = passwordEl ? passwordEl.value : '';
-
-        var phone = getValue('sf-employee-phone');
-        var department = getValue('sf-employee-department');
-        var jobTitle = getValue('sf-employee-job-title');
-
-        if (!fullName || !email || !password) {
-          showNotice('Please complete all required fields.', 'error');
-          return;
-        }
-
-        if (password.length < 8) {
-          showNotice('Password must be at least 8 characters.', 'error');
-          return;
-        }
-
-        var body = {
-          full_name: fullName,
-          email: email,
-          password: password,
-          phone: phone,
-          department: department,
-          job_title: jobTitle
-        };
-
-        if (currentProfile.is_super_admin === true) {
-          var companyElement =
-            document.getElementById('sf-employee-company');
-
-          body.company_id = companyElement
-            ? companyElement.value
-            : '';
-
-          if (!body.company_id) {
-            showNotice('Please select a company.', 'error');
-            return;
-          }
-        }
-
-        if (saveButton) {
-          saveButton.disabled = true;
-          saveButton.textContent = 'Creating...';
-        }
-
-        try {
-          var result = await db.functions.invoke('create-employee', {
-            body: body
-          });
-
-          if (result.error) {
-            var message =
-              result.error.message || 'Could not create employee.';
-
-            if (result.error.context) {
-              try {
-                var details = await result.error.context.json();
-                if (details.error) message = details.error;
-              } catch (e) {}
-            }
-
-            throw new Error(message);
-          }
-
-          if (result.data && result.data.error) {
-            throw new Error(result.data.error);
-          }
-
-          showNotice('Employee created successfully.', 'success');
-
-          await loadEmployees();
-
-          if (form) form.reset();
-
-          if (companySelect) companySelect.value = '';
-
-          setTimeout(function () {
-            window.sfCloseEmployeeModal();
-          }, 1200);
-
-        } catch (error) {
-          console.error('Create employee error:', error);
-
-          showNotice(
-            error.message || 'An unexpected error occurred.',
-            'error'
-          );
-
-        } finally {
-          if (saveButton) {
-            saveButton.disabled = false;
-            saveButton.textContent = 'Create Employee';
-          }
-        }
+        saveEmployee();
       });
     }
 
     if (rows) {
       rows.addEventListener('click', function (event) {
-        var button = event.target.closest('.sf-role-save');
+        var roleButton = event.target.closest('.sf-role-save');
 
-        if (!button || button.disabled) return;
+        if (roleButton && !roleButton.disabled) {
+          var select = roleButton.parentElement.querySelector('.sf-role-select');
+          if (!select) return;
 
-        var userId = button.dataset.userId;
-        var select = button.parentElement.querySelector('.sf-role-select');
+          var newRole = select.value;
+          var currentRole = roleButton.dataset.currentRole;
 
-        if (!userId || !select) return;
+          if (newRole === currentRole) return;
 
-        var newRole = select.value;
-        var currentRole = button.dataset.currentRole;
+          var confirmed = window.confirm(
+            'Are you sure you want to change this employee role to ' +
+            newRole.toUpperCase() + '?'
+          );
 
-        if (newRole === currentRole) return;
+          if (confirmed) {
+            updateEmployeeRole(roleButton.dataset.userId, newRole, roleButton);
+          }
 
-        var confirmed = window.confirm(
-          'Are you sure you want to change this employee role to ' +
-          newRole.toUpperCase() + '?'
-        );
+          return;
+        }
 
-        if (!confirmed) return;
+        var editButton = event.target.closest('.sf-employee-edit');
 
-        updateEmployeeRole(userId, newRole, button);
+        if (editButton) {
+          var employeeToEdit = employees.find(function (item) {
+            return item.id === editButton.dataset.userId;
+          });
+
+          if (employeeToEdit) openEditModal(employeeToEdit);
+          return;
+        }
+
+        var toggleButton = event.target.closest('.sf-employee-toggle');
+
+        if (toggleButton) {
+          var employeeToToggle = employees.find(function (item) {
+            return item.id === toggleButton.dataset.userId;
+          });
+
+          if (employeeToToggle) {
+            toggleEmployeeStatus(employeeToToggle, toggleButton);
+          }
+        }
       });
     }
 
-    var searchInput = document.getElementById('sf-employee-search');
+    var searchInput = getInput('sf-employee-search');
 
     if (searchInput) {
       searchInput.addEventListener('input', renderEmployees);
@@ -671,11 +822,7 @@
 
     initialize().catch(function (error) {
       console.error('Employees initialization error:', error);
-
-      showNotice(
-        error.message || 'Could not load employees.',
-        'error'
-      );
+      showNotice(error.message || 'Could not load employees.', 'error');
     });
   }
 
