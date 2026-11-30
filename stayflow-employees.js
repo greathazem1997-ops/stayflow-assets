@@ -905,10 +905,13 @@
   async function initialize() {
     getElements();
 
-    db = window.StayFlowSupabase;
-
+    // Supabase is assigned after StayFlowReady resolves.
     if (!db) {
-      throw new Error('Supabase connection was not found. Please refresh the page.');
+      db = window.StayFlowSupabase;
+    }
+
+    if (!db || !db.auth) {
+      throw new Error('Supabase client is not available.');
     }
 
     var authResult = await db.auth.getUser();
@@ -1069,15 +1072,55 @@
     }
   }
 
+  // Wait for the Auth script to publish and complete StayFlowReady.
+  function waitForStayFlowReady(timeoutMs) {
+    return new Promise(function (resolve, reject) {
+      var attempts = 0;
+      var maxAttempts = Math.ceil(timeoutMs / 100);
+
+      var timer = setInterval(function () {
+        attempts++;
+
+        if (
+          window.StayFlowReady &&
+          typeof window.StayFlowReady.then === 'function'
+        ) {
+          clearInterval(timer);
+
+          window.StayFlowReady.then(function (client) {
+            var supabaseClient = client || window.StayFlowSupabase;
+
+            if (!supabaseClient || !supabaseClient.auth) {
+              reject(new Error(
+                'Supabase client is not available after authentication initialization.'
+              ));
+              return;
+            }
+
+            resolve(supabaseClient);
+          }).catch(function (error) {
+            reject(error);
+          });
+
+          return;
+        }
+
+        if (attempts >= maxAttempts) {
+          clearInterval(timer);
+
+          reject(new Error(
+            'Authentication service did not initialize. Check stayflow-auth.js loading.'
+          ));
+        }
+      }, 100);
+    });
+  }
+
   async function start() {
     bindEvents();
 
     try {
-      if (!window.StayFlowReady) {
-        throw new Error('Authentication service is not initialized.');
-      }
-
-      await window.StayFlowReady;
+      db = await waitForStayFlowReady(15000);
 
       await initialize();
 
