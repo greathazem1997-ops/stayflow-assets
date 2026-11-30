@@ -312,3 +312,127 @@
     flex-wrap: wrap;
   }
 }
+
+
+/* ========================================
+   RESERVATION MODAL
+======================================== */
+
+#sf-res-modal {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 999999;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(25, 28, 20, 0.62);
+  overflow-y: auto;
+}
+
+#sf-res-modal .sf-res-modal-dialog {
+  position: relative;
+  width: 100%;
+  max-width: 760px;
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
+  margin: auto;
+  padding: 28px;
+  background: #F7F4EC;
+  border-radius: 14px;
+  box-shadow: 0 20px 60px rgba(0,0,0,.25);
+}
+
+#sf-res-modal .sf-res-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 22px;
+}
+
+#sf-res-modal .sf-res-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 15px;
+}
+
+#sf-res-modal .sf-res-form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+
+#sf-res-modal .sf-res-form-group.full-width {
+  grid-column: 1 / -1;
+}
+
+#sf-res-modal label {
+  font-size: 12px;
+  font-weight: 700;
+  color: #292B25;
+}
+
+#sf-res-modal input,
+#sf-res-modal select,
+#sf-res-modal textarea {
+  width: 100%;
+  min-height: 42px;
+  padding: 10px 12px;
+  border: 1px solid #D9D8CC;
+  border-radius: 7px;
+  background: #fff;
+  color: #292B25;
+  font: 13px Arial, sans-serif;
+}
+
+#sf-res-modal textarea {
+  min-height: 85px;
+  resize: vertical;
+}
+
+#sf-res-modal .sf-res-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+#sf-res-modal button {
+  cursor: pointer;
+}
+
+#sf-res-modal .sf-res-save-btn {
+  background: #59663A;
+  color: #fff;
+  border: 0;
+  border-radius: 7px;
+  padding: 12px 22px;
+}
+
+#sf-res-modal .sf-res-cancel-btn {
+  background: #fff;
+  color: #292B25;
+  border: 1px solid #D9D8CC;
+  border-radius: 7px;
+  padding: 12px 22px;
+}
+
+@media(max-width:600px) {
+  #sf-res-modal {
+    padding: 10px;
+  }
+
+  #sf-res-modal .sf-res-modal-dialog {
+    padding: 18px;
+    max-height: calc(100vh - 20px);
+  }
+
+  #sf-res-modal .sf-res-form {
+    grid-template-columns: 1fr;
+  }
+
+  #sf-res-modal .sf-res-form-group.full-width {
+    grid-column: auto;
+  }
+}
