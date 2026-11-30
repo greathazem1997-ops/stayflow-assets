@@ -98,38 +98,55 @@
     grid.insertBefore(field, grid.firstChild);
   }
 
+  function getCompanyName(companyId) {
+    if (!companyId) return '—';
+
+    var company = companies.find(function (item) {
+      return item.id === companyId;
+    });
+
+    return company ? company.name : '—';
+  }
+
   async function loadCompanies() {
-    if (!currentProfile || currentProfile.is_super_admin !== true) return;
+    if (!currentProfile) return;
 
-    addCompanyField();
-
-    if (!companySelect) {
-      throw new Error('Could not create the Company field.');
+    if (currentProfile.is_super_admin === true) {
+      addCompanyField();
     }
 
-    var result = await db
+    var query = db
       .from('companies')
-      .select('id, name')
-      .eq('is_active', true)
+      .select('id, name, is_active')
       .order('name');
+
+    if (currentProfile.is_super_admin !== true) {
+      query = query.eq('id', currentProfile.company_id);
+    }
+
+    var result = await query;
 
     if (result.error) throw result.error;
 
     companies = result.data || [];
 
-    companySelect.innerHTML = '';
+    if (currentProfile.is_super_admin === true && companySelect) {
+      companySelect.innerHTML = '';
 
-    var placeholder = document.createElement('option');
-    placeholder.value = '';
-    placeholder.textContent = 'Select a company';
-    companySelect.appendChild(placeholder);
+      var placeholder = document.createElement('option');
+      placeholder.value = '';
+      placeholder.textContent = 'Select a company';
+      companySelect.appendChild(placeholder);
 
-    companies.forEach(function (company) {
-      var option = document.createElement('option');
-      option.value = company.id;
-      option.textContent = company.name;
-      companySelect.appendChild(option);
-    });
+      companies.forEach(function (company) {
+        if (company.is_active !== true) return;
+
+        var option = document.createElement('option');
+        option.value = company.id;
+        option.textContent = company.name;
+        companySelect.appendChild(option);
+      });
+    }
   }
 
   function updateStats() {
@@ -250,10 +267,6 @@
       return td;
     }
 
-    /*
-     * Super Admin can grant or revoke Super Admin permission.
-     * A Super Admin target gets only the revoke action.
-     */
     if (isSuperAdmin) {
       if (isSuperAdminTarget) {
         var removeButton = createActionButton(
@@ -311,10 +324,6 @@
       return td;
     }
 
-    /*
-     * Owner and Admin can edit employee accounts.
-     * Only Owner can delete employee accounts.
-     */
     var canManageEmployee =
       (isOwner || isAdmin) &&
       employee.role === 'employee' &&
@@ -365,9 +374,7 @@
     var search = getValue('sf-employee-search').toLowerCase();
 
     var filtered = employees.filter(function (employee) {
-      var company = companies.find(function (item) {
-        return item.id === employee.company_id;
-      });
+      var companyName = getCompanyName(employee.company_id);
 
       var text = [
         employee.full_name,
@@ -375,7 +382,7 @@
         employee.department,
         employee.job_title,
         employee.role,
-        company ? company.name : '',
+        companyName,
         employee.is_super_admin ? 'super admin' : ''
       ].join(' ').toLowerCase();
 
@@ -385,7 +392,7 @@
     if (!filtered.length) {
       var tr = document.createElement('tr');
       var td = document.createElement('td');
-      td.colSpan = 8;
+      td.colSpan = 9;
 
       var empty = document.createElement('div');
       empty.className = 'sf-empty';
@@ -403,6 +410,10 @@
       var tr = document.createElement('tr');
 
       tr.appendChild(createCell(employee.full_name, 'sf-emp-name'));
+      tr.appendChild(createCell(
+        getCompanyName(employee.company_id),
+        'sf-emp-company'
+      ));
       tr.appendChild(createCell('—'));
       tr.appendChild(createCell(employee.phone));
       tr.appendChild(createCell(employee.department));
@@ -932,11 +943,7 @@
       return;
     }
 
-    if (currentProfile.is_super_admin === true) {
-      addCompanyField();
-      await loadCompanies();
-    }
-
+    await loadCompanies();
     await loadEmployees();
 
     console.log('Employees: Initialization completed.');
