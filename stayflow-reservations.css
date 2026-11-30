@@ -27,6 +27,8 @@
   box-sizing: border-box;
 }
 
+/* HEADER */
+
 #sf-reservations .sf-res-header {
   display: flex;
   justify-content: space-between;
@@ -65,6 +67,8 @@
   background: var(--olive-dark);
 }
 
+/* STATISTICS */
+
 #sf-reservations .sf-res-stats {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -97,6 +101,8 @@
   color: var(--muted);
   margin-top: 7px;
 }
+
+/* TABLE PANEL */
 
 #sf-reservations .sf-res-panel {
   background: var(--white);
@@ -195,6 +201,8 @@
   margin-top: 5px;
 }
 
+/* RESERVATION STATUS */
+
 #sf-reservations .sf-res-status {
   display: inline-block;
   padding: 6px 10px;
@@ -245,6 +253,8 @@
   font-size: 11px;
 }
 
+/* NOTICE */
+
 #sf-reservations .sf-res-notice {
   display: none;
   padding: 13px 16px;
@@ -254,6 +264,222 @@
   border-radius: 8px;
   font-size: 12px;
 }
+
+/* ========================================
+   NEW RESERVATION MODAL
+======================================== */
+
+/* Main modal layer */
+
+#sf-reservations #sf-res-modal {
+  display: none;
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  z-index: 999999 !important;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  margin: 0 !important;
+  background: rgba(25, 28, 20, 0.65) !important;
+  overflow-y: auto;
+  isolation: isolate;
+}
+
+/* Dark overlay */
+
+#sf-reservations #sf-res-modal .sf-res-modal-overlay {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100%;
+  height: 100%;
+  background: rgba(25, 28, 20, 0.65) !important;
+  z-index: 0;
+}
+
+/* Modal content */
+
+#sf-reservations #sf-res-modal .sf-res-modal-content {
+  position: relative !important;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  max-width: 760px;
+  max-height: calc(100vh - 40px);
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
+  margin: auto;
+  padding: 28px;
+  background: #F7F4EC !important;
+  color: #292B25;
+  border: 1px solid #E5E4DA;
+  border-radius: 14px;
+  box-shadow: 0 20px 60px rgba(0,0,0,.25);
+}
+
+/* Modal header */
+
+#sf-reservations #sf-res-modal .sf-res-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 10px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid #E5E4DA;
+}
+
+#sf-reservations #sf-res-modal .sf-res-modal-header h2 {
+  margin: 0 0 6px;
+  font-size: 21px;
+  color: #292B25;
+}
+
+#sf-reservations #sf-res-modal .sf-res-modal-header p {
+  margin: 0;
+  font-size: 12px;
+  color: #858779;
+}
+
+/* Form sections */
+
+#sf-reservations #sf-res-modal .sf-res-form-section {
+  display: block;
+  padding: 18px 0;
+  border-bottom: 1px solid #E5E4DA;
+}
+
+#sf-reservations #sf-res-modal .sf-res-form-section h3 {
+  margin: 0 0 16px;
+  font-size: 15px;
+  color: #59663A;
+}
+
+/* Form labels */
+
+#sf-reservations #sf-res-modal label {
+  display: block;
+  margin: 12px 0 7px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #292B25;
+}
+
+/* Form controls */
+
+#sf-reservations #sf-res-modal input,
+#sf-reservations #sf-res-modal select,
+#sf-reservations #sf-res-modal textarea {
+  display: block;
+  width: 100%;
+  min-height: 42px;
+  padding: 10px 12px;
+  border: 1px solid #D9D8CC;
+  border-radius: 7px;
+  background: #FFFFFF;
+  color: #292B25;
+  font: 13px Arial, sans-serif;
+  outline: none;
+}
+
+#sf-reservations #sf-res-modal input:focus,
+#sf-reservations #sf-res-modal select:focus,
+#sf-reservations #sf-res-modal textarea:focus {
+  border-color: #59663A;
+}
+
+#sf-reservations #sf-res-modal textarea {
+  min-height: 85px;
+  resize: vertical;
+}
+
+/* Date and number fields grid */
+
+#sf-reservations #sf-res-modal .sf-res-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+#sf-reservations #sf-res-modal .sf-res-form-grid > div {
+  min-width: 0;
+}
+
+/* New guest fields */
+
+#sf-reservations #sf-res-modal #sf-res-new-guest-fields {
+  margin-top: 12px;
+}
+
+/* Form message */
+
+#sf-reservations #sf-res-modal #sf-res-form-message {
+  margin-top: 15px;
+  padding: 12px;
+  border-radius: 7px;
+  font-size: 12px;
+}
+
+/* Modal buttons */
+
+#sf-reservations #sf-res-modal .sf-res-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+#sf-reservations #sf-res-modal button {
+  cursor: pointer;
+  font-family: Arial, sans-serif;
+}
+
+#sf-reservations #sf-res-modal #sf-res-save-btn {
+  background: #59663A;
+  color: #FFFFFF;
+  border: 0;
+  border-radius: 7px;
+  padding: 12px 22px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+#sf-reservations #sf-res-modal #sf-res-save-btn:hover {
+  background: #46532E;
+}
+
+#sf-reservations #sf-res-modal #sf-res-save-btn:disabled {
+  opacity: .6;
+  cursor: not-allowed;
+}
+
+#sf-reservations #sf-res-modal #sf-res-cancel-btn {
+  background: #FFFFFF;
+  color: #292B25;
+  border: 1px solid #D9D8CC;
+  border-radius: 7px;
+  padding: 12px 22px;
+  font-size: 13px;
+}
+
+#sf-reservations #sf-res-modal #sf-res-close-btn {
+  background: #FFFFFF;
+  color: #292B25;
+  border: 1px solid #D9D8CC;
+  border-radius: 7px;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  font-size: 22px;
+  line-height: 1;
+}
+
+/* ========================================
+   RESPONSIVE
+======================================== */
 
 @media (max-width: 900px) {
   #sf-reservations {
@@ -311,128 +537,26 @@
   #sf-reservations .sf-res-pagination {
     flex-wrap: wrap;
   }
-}
 
-
-/* ========================================
-   RESERVATION MODAL
-======================================== */
-
-#sf-res-modal {
-  display: none;
-  position: fixed;
-  inset: 0;
-  z-index: 999999;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
-  background: rgba(25, 28, 20, 0.62);
-  overflow-y: auto;
-}
-
-#sf-res-modal .sf-res-modal-dialog {
-  position: relative;
-  width: 100%;
-  max-width: 760px;
-  max-height: calc(100vh - 40px);
-  overflow-y: auto;
-  margin: auto;
-  padding: 28px;
-  background: #F7F4EC;
-  border-radius: 14px;
-  box-shadow: 0 20px 60px rgba(0,0,0,.25);
-}
-
-#sf-res-modal .sf-res-modal-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 22px;
-}
-
-#sf-res-modal .sf-res-form {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 15px;
-}
-
-#sf-res-modal .sf-res-form-group {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  min-width: 0;
-}
-
-#sf-res-modal .sf-res-form-group.full-width {
-  grid-column: 1 / -1;
-}
-
-#sf-res-modal label {
-  font-size: 12px;
-  font-weight: 700;
-  color: #292B25;
-}
-
-#sf-res-modal input,
-#sf-res-modal select,
-#sf-res-modal textarea {
-  width: 100%;
-  min-height: 42px;
-  padding: 10px 12px;
-  border: 1px solid #D9D8CC;
-  border-radius: 7px;
-  background: #fff;
-  color: #292B25;
-  font: 13px Arial, sans-serif;
-}
-
-#sf-res-modal textarea {
-  min-height: 85px;
-  resize: vertical;
-}
-
-#sf-res-modal .sf-res-modal-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 10px;
-  margin-top: 22px;
-}
-
-#sf-res-modal button {
-  cursor: pointer;
-}
-
-#sf-res-modal .sf-res-save-btn {
-  background: #59663A;
-  color: #fff;
-  border: 0;
-  border-radius: 7px;
-  padding: 12px 22px;
-}
-
-#sf-res-modal .sf-res-cancel-btn {
-  background: #fff;
-  color: #292B25;
-  border: 1px solid #D9D8CC;
-  border-radius: 7px;
-  padding: 12px 22px;
-}
-
-@media(max-width:600px) {
-  #sf-res-modal {
+  #sf-reservations #sf-res-modal {
     padding: 10px;
   }
 
-  #sf-res-modal .sf-res-modal-dialog {
+  #sf-reservations #sf-res-modal .sf-res-modal-content {
     padding: 18px;
     max-height: calc(100vh - 20px);
+    max-height: calc(100dvh - 20px);
   }
 
-  #sf-res-modal .sf-res-form {
+  #sf-reservations #sf-res-modal .sf-res-form-grid {
     grid-template-columns: 1fr;
   }
 
-  #sf-res-modal .sf-res-form-group.full-width {
-    grid-column: auto;
+  #sf-reservations #sf-res-modal .sf-res-modal-actions {
+    flex-wrap: wrap;
+  }
+
+  #sf-reservations #sf-res-modal .sf-res-modal-actions button {
+    flex: 1;
   }
 }
