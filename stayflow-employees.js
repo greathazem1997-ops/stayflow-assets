@@ -241,48 +241,118 @@
 
     var isSuperAdmin = currentProfile.is_super_admin === true;
     var isOwner = currentProfile.role === 'owner';
+    var isAdmin = currentProfile.role === 'admin';
     var isOwnAccount = employee.id === currentProfile.id;
     var isSuperAdminTarget = employee.is_super_admin === true;
 
-    if (isOwnAccount || isSuperAdminTarget) {
+    if (isOwnAccount) {
       td.textContent = '—';
       return td;
     }
 
-    var canManageTarget = isSuperAdmin ||
-      (isOwner && employee.role === 'employee');
+    /*
+     * Super Admin can grant or revoke Super Admin permission.
+     * A Super Admin target gets only the revoke action.
+     */
+    if (isSuperAdmin) {
+      if (isSuperAdminTarget) {
+        var removeButton = createActionButton(
+          'Remove Super Admin',
+          'sf-super-admin-remove',
+          '#9B3030'
+        );
 
-    if (!canManageTarget) {
+        removeButton.dataset.userId = employee.id;
+        td.appendChild(removeButton);
+        return td;
+      }
+
+      var editButton = createActionButton(
+        'Edit',
+        'sf-employee-edit',
+        '#59663A'
+      );
+
+      editButton.dataset.userId = employee.id;
+      td.appendChild(editButton);
+
+      var statusButton = createActionButton(
+        employee.is_active ? 'Deactivate' : 'Activate',
+        'sf-employee-toggle',
+        employee.is_active ? '#A44848' : '#477044'
+      );
+
+      statusButton.dataset.userId = employee.id;
+      td.appendChild(statusButton);
+
+      var deleteButton = createActionButton(
+        'Delete',
+        'sf-employee-delete',
+        '#9B3030'
+      );
+
+      deleteButton.dataset.userId = employee.id;
+      td.appendChild(deleteButton);
+
+      if (
+        ['owner', 'admin'].includes(employee.role) &&
+        employee.is_active === true
+      ) {
+        var promoteButton = createActionButton(
+          'Make Super Admin',
+          'sf-super-admin-promote',
+          '#46522D'
+        );
+
+        promoteButton.dataset.userId = employee.id;
+        td.appendChild(promoteButton);
+      }
+
+      return td;
+    }
+
+    /*
+     * Owner and Admin can edit employee accounts.
+     * Only Owner can delete employee accounts.
+     */
+    var canManageEmployee =
+      (isOwner || isAdmin) &&
+      employee.role === 'employee' &&
+      employee.is_super_admin !== true;
+
+    if (!canManageEmployee) {
       td.textContent = '—';
       return td;
     }
 
-    var editButton = createActionButton(
+    var employeeEditButton = createActionButton(
       'Edit',
       'sf-employee-edit',
       '#59663A'
     );
 
-    editButton.dataset.userId = employee.id;
-    td.appendChild(editButton);
+    employeeEditButton.dataset.userId = employee.id;
+    td.appendChild(employeeEditButton);
 
-    var statusButton = createActionButton(
+    var employeeStatusButton = createActionButton(
       employee.is_active ? 'Deactivate' : 'Activate',
       'sf-employee-toggle',
       employee.is_active ? '#A44848' : '#477044'
     );
 
-    statusButton.dataset.userId = employee.id;
-    td.appendChild(statusButton);
+    employeeStatusButton.dataset.userId = employee.id;
+    td.appendChild(employeeStatusButton);
 
-    var deleteButton = createActionButton(
-      'Delete',
-      'sf-employee-delete',
-      '#9B3030'
-    );
+    if (isOwner) {
+      var employeeDeleteButton = createActionButton(
+        'Delete',
+        'sf-employee-delete',
+        '#9B3030'
+      );
 
-    deleteButton.dataset.userId = employee.id;
-    td.appendChild(deleteButton);
+      employeeDeleteButton.dataset.userId = employee.id;
+      td.appendChild(employeeDeleteButton);
+    }
 
     return td;
   }
@@ -305,7 +375,8 @@
         employee.department,
         employee.job_title,
         employee.role,
-        company ? company.name : ''
+        company ? company.name : '',
+        employee.is_super_admin ? 'super admin' : ''
       ].join(' ').toLowerCase();
 
       return text.indexOf(search) !== -1;
@@ -341,7 +412,9 @@
       var roleBadge = document.createElement('span');
 
       roleBadge.className = 'sf-emp-role';
-      roleBadge.textContent = employee.role || 'employee';
+      roleBadge.textContent = employee.is_super_admin
+        ? 'Super Admin'
+        : (employee.role || 'employee');
 
       role.appendChild(roleBadge);
       tr.appendChild(role);
@@ -382,7 +455,7 @@
     var query = db
       .from('profiles')
       .select(
-        'id, company_id, full_name, phone, department, job_title, role, is_active, is_super_admin'
+        'id, company_id, full_name, phone, department, job_title, role, is_active, is_super_admin, created_at'
       )
       .in('role', ['employee', 'admin', 'owner'])
       .order('created_at', { ascending: false });
@@ -447,6 +520,65 @@
       if (button) {
         button.disabled = false;
         button.textContent = 'Save Role';
+      }
+    }
+  }
+
+  async function manageSuperAdmin(employee, makeSuperAdmin, button) {
+    if (!employee || !currentProfile || currentProfile.is_super_admin !== true) {
+      showNotice('Only Super Admin can manage this permission.', 'error');
+      return;
+    }
+
+    if (employee.id === currentProfile.id) {
+      showNotice('You cannot change your own Super Admin permission.', 'error');
+      return;
+    }
+
+    var actionText = makeSuperAdmin
+      ? 'grant Super Admin permission to'
+      : 'remove Super Admin permission from';
+
+    var confirmed = window.confirm(
+      'Are you sure you want to ' + actionText + ' ' +
+      (employee.full_name || 'this user') + '?'
+    );
+
+    if (!confirmed) return;
+
+    if (button) {
+      button.disabled = true;
+      button.textContent = 'Updating...';
+    }
+
+    try {
+      await invokeFunction('manage-super-admin', {
+        user_id: employee.id,
+        is_super_admin: makeSuperAdmin
+      });
+
+      showNotice(
+        makeSuperAdmin
+          ? 'Super Admin permission granted successfully.'
+          : 'Super Admin permission removed successfully.',
+        'success'
+      );
+
+      await loadEmployees();
+
+    } catch (error) {
+      console.error('Manage Super Admin error:', error);
+
+      showNotice(
+        error.message || 'Could not update Super Admin permission.',
+        'error'
+      );
+
+      if (button) {
+        button.disabled = false;
+        button.textContent = makeSuperAdmin
+          ? 'Make Super Admin'
+          : 'Remove Super Admin';
       }
     }
   }
@@ -741,15 +873,12 @@
         user_id: employee.id
       });
 
-      showNotice(
-        'User deleted successfully.',
-        'success'
-      );
-
+      showNotice('User deleted successfully.', 'success');
       await loadEmployees();
 
     } catch (error) {
       console.error('Delete employee error:', error);
+
       showNotice(
         error.message || 'Could not delete this user.',
         'error'
@@ -855,6 +984,34 @@
 
           if (confirmed) {
             updateEmployeeRole(roleButton.dataset.userId, newRole, roleButton);
+          }
+
+          return;
+        }
+
+        var promoteButton = event.target.closest('.sf-super-admin-promote');
+
+        if (promoteButton) {
+          var employeeToPromote = employees.find(function (item) {
+            return item.id === promoteButton.dataset.userId;
+          });
+
+          if (employeeToPromote) {
+            manageSuperAdmin(employeeToPromote, true, promoteButton);
+          }
+
+          return;
+        }
+
+        var removeSuperAdminButton = event.target.closest('.sf-super-admin-remove');
+
+        if (removeSuperAdminButton) {
+          var employeeToDemote = employees.find(function (item) {
+            return item.id === removeSuperAdminButton.dataset.userId;
+          });
+
+          if (employeeToDemote) {
+            manageSuperAdmin(employeeToDemote, false, removeSuperAdminButton);
           }
 
           return;
