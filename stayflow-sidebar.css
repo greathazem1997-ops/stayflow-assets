@@ -1,0 +1,210 @@
+
+/* ========================================
+   STAYFLOW - SHARED SIDEBAR
+   Shared navigation for all dashboard pages
+======================================== */
+
+.sf-shared-layout {
+    display: flex;
+    min-height: 100vh;
+    width: 100%;
+    font-family: Inter, Arial, sans-serif;
+}
+
+.sf-shared-sidebar {
+    --sf-olive: #59663A;
+    --sf-olive-dark: #46532E;
+    --sf-cream: #F7F4EC;
+
+    width: 245px;
+    min-width: 245px;
+    min-height: 100vh;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    background: var(--sf-olive);
+    color: #fff;
+    padding: 28px 16px 20px;
+    z-index: 1000;
+    transition: transform .25s ease;
+}
+
+.sf-shared-brand {
+    padding: 0 12px 30px;
+}
+
+.sf-shared-brand-name {
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: 2px;
+    line-height: 1.2;
+}
+
+.sf-shared-brand-subtitle {
+    margin-top: 7px;
+    color: #D8DDCC;
+    font-size: 9px;
+    letter-spacing: 1.35px;
+    line-height: 1.5;
+}
+
+.sf-shared-nav-label {
+    padding: 0 12px;
+    margin: 8px 0 10px;
+    color: #D0D6C2;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1.4px;
+}
+
+.sf-shared-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.sf-shared-nav-link {
+    min-height: 43px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 12px;
+    border-radius: 7px;
+    color: #F1F2EB !important;
+    text-decoration: none !important;
+    font-size: 13px;
+    font-weight: 500;
+    transition: background .2s ease, color .2s ease;
+}
+
+.sf-shared-nav-link:hover {
+    background: rgba(255,255,255,.11);
+    color: #fff !important;
+}
+
+.sf-shared-nav-link.active {
+    background: rgba(255,255,255,.19);
+    color: #fff !important;
+    font-weight: 700;
+}
+
+.sf-shared-nav-icon {
+    width: 20px;
+    min-width: 20px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 17px;
+}
+
+.sf-shared-nav-link.disabled {
+    opacity: .65;
+    cursor: default;
+}
+
+.sf-shared-nav-link.disabled:hover {
+    background: transparent;
+}
+
+.sf-shared-soon {
+    margin-left: auto;
+    color: #E0E4D5;
+    font-size: 8px;
+    font-weight: 700;
+    letter-spacing: .5px;
+}
+
+.sf-shared-nav-spaced {
+    margin-top: 28px;
+}
+
+.sf-shared-sidebar-bottom {
+    margin-top: auto;
+    padding: 25px 12px 5px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    color: #D8DDCC;
+    font-size: 10px;
+}
+
+.sf-shared-sidebar-bottom strong {
+    color: #fff;
+    font-size: 11px;
+    letter-spacing: 1px;
+}
+
+.sf-shared-mobile-header {
+    display: none;
+}
+
+.sf-shared-mobile-overlay {
+    display: none;
+}
+
+@media (max-width: 900px) {
+    .sf-shared-layout {
+        display: block;
+    }
+
+    .sf-shared-sidebar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        width: 270px;
+        min-width: 270px;
+        height: 100vh;
+        overflow-y: auto;
+        transform: translateX(-100%);
+        box-shadow: 5px 0 25px rgba(0,0,0,.12);
+    }
+
+    .sf-shared-sidebar.sf-sidebar-open {
+        transform: translateX(0);
+    }
+
+    .sf-shared-mobile-header {
+        height: 58px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 17px;
+        background: var(--sf-cream, #F7F4EC);
+        border-bottom: 1px solid #E9E6DC;
+        position: relative;
+        z-index: 900;
+    }
+
+    .sf-shared-mobile-brand {
+        color: #59663A;
+        font-size: 17px;
+        font-weight: 800;
+        letter-spacing: 1.5px;
+    }
+
+    .sf-shared-mobile-button {
+        width: 39px;
+        height: 39px;
+        border: 0;
+        border-radius: 7px;
+        background: #59663A;
+        color: #fff;
+        font-size: 21px;
+        cursor: pointer;
+    }
+
+    .sf-shared-mobile-overlay.sf-overlay-open {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 950;
+        background: rgba(0,0,0,.38);
+    }
+}
+
+@media (min-width: 901px) {
+    .sf-shared-sidebar {
+        position: relative;
+    }
+}
