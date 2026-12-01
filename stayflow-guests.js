@@ -11,6 +11,7 @@
   var profile = null;
   var guests = [];
   var returningGuestsCount = 0;
+  var guestReservationCounts = {};
 
   var tableBody = document.getElementById('sf-guests-table-body');
   var searchInput = document.getElementById('sf-guests-search');
@@ -43,19 +44,29 @@
       var timer = setInterval(function () {
         attempts++;
 
-        if (window.StayFlowReady) {
+        var client = window.StayFlowSupabase;
+
+        if (
+          client &&
+          typeof client.from === 'function' &&
+          client.auth
+        ) {
           clearInterval(timer);
 
           Promise.resolve(window.StayFlowReady)
-            .then(function (client) {
-              var connection = client || window.StayFlowSupabase;
+            .then(function () {
+              var readyClient = window.StayFlowSupabase;
 
-              if (!connection) {
-                reject(new Error('Supabase client was not initialized.'));
+              if (
+                !readyClient ||
+                typeof readyClient.from !== 'function' ||
+                !readyClient.auth
+              ) {
+                reject(new Error('Supabase client was not initialized correctly.'));
                 return;
               }
 
-              resolve(connection);
+              resolve(readyClient);
             })
             .catch(reject);
 
@@ -76,6 +87,13 @@
       '</td></tr>';
   }
 
+  function isValidReservation(status) {
+    var normalized = String(status || '').toLowerCase().trim();
+
+    return normalized !== 'cancelled' &&
+           normalized !== 'no show';
+  }
+
   /* ==============================
      STATISTICS
   ============================== */
@@ -87,7 +105,11 @@
 
     if (newElement) {
       var now = new Date();
-      var firstDay = new Date(now.getFullYear(), now.getMonth(), 1);
+      var firstDay = new Date(
+        now.getFullYear(),
+        now.getMonth(),
+        1
+      );
 
       var newGuests = guests.filter(function (guest) {
         if (!guest.created_at) return false;
@@ -104,32 +126,87 @@
   }
 
   /* ==============================
-     LOAD RETURNING GUESTS
+     LOAD RESERVATION COUNTS
   ============================== */
 
   async function loadReturningGuests() {
-    var result = await db
-      .from('reservations')
-      .select('guest_id')
-      .eq('company_id', profile.company_id)
-      .not('guest_id', 'is', null);
+    var allReservations = [];
+    var pageSize = 1000;
+    var offset = 0;
 
-    if (result.error) throw result.error;
+    guestReservationCounts = {};
 
-    var reservationCounts = {};
+    while (true) {
+      var result = await db
+        .from('reservations')
+        .select('guest_id, reservation_status')
+        .eq('company_id', profile.company_id)
+        .not('guest_id', 'is', null)
+        .range(offset, offset + pageSize - 1);
 
-    (result.data || []).forEach(function (reservation) {
-      var guestId = reservation.guest_id;
+      if (result.error) throw result.error;
 
-      if (!guestId) return;
+      var batch = result.data || [];
 
-      reservationCounts[guestId] =
-        (reservationCounts[guestId] || 0) + 1;
+      allReservations = allReservations.concat(batch);
+
+      if (batch.length < pageSize) break;
+
+      offset += pageSize;
+    }
+
+    allReservations.forEach(function (reservation) {
+      if (!reservation.guest_id) return;
+
+      if (!isValidReservation(reservation.reservation_status)) {
+        return;
+      }
+
+      var guestId = String(reservation.guest_id);
+
+      guestReservationCounts[guestId] =
+        (guestReservationCounts[guestId] || 0) + 1;
     });
 
-    returningGuestsCount = Object.keys(reservationCounts).filter(function (guestId) {
-      return reservationCounts[guestId] > 1;
+    returningGuestsCount = guests.filter(function (guest) {
+      return (guestReservationCounts[String(guest.id)] || 0) >= 2;
     }).length;
+  }
+
+  /* ==============================
+     GUEST TYPE BADGE
+  ============================== */
+
+  function getGuestTypeBadge(guest) {
+    var count = guestReservationCounts[String(guest.id)] || 0;
+
+    if (count >= 2) {
+      return '<span style="' +
+        'display:inline-block;' +
+        'margin-top:5px;' +
+        'padding:3px 9px;' +
+        'border-radius:20px;' +
+        'background:#e8eddf;' +
+        'color:#46532e;' +
+        'font-size:10px;' +
+        'font-weight:600;' +
+        '">' +
+        'Returning Guest' +
+        '</span>';
+    }
+
+    return '<span style="' +
+      'display:inline-block;' +
+      'margin-top:5px;' +
+      'padding:3px 9px;' +
+      'border-radius:20px;' +
+      'background:#f0eee7;' +
+      'color:#777467;' +
+      'font-size:10px;' +
+      'font-weight:600;' +
+      '">' +
+      'New Guest' +
+      '</span>';
   }
 
   /* ==============================
@@ -160,7 +237,7 @@
 
       tableBody.innerHTML =
         '<tr><td colspan="5" class="sf-guests-empty">' +
-        message +
+        escapeHTML(message) +
         '</td></tr>';
 
       return;
@@ -168,11 +245,21 @@
 
     tableBody.innerHTML = filtered.map(function (guest) {
       return '<tr>' +
-        '<td><strong>' + escapeHTML(guest.full_name) + '</strong></td>' +
+
+        '<td>' +
+          '<strong>' + escapeHTML(guest.full_name) + '</strong>' +
+          '<br>' +
+          getGuestTypeBadge(guest) +
+        '</td>' +
+
         '<td>' + escapeHTML(guest.phone || '—') + '</td>' +
+
         '<td>' + escapeHTML(guest.email || '—') + '</td>' +
+
         '<td>' + escapeHTML(guest.nationality || '—') + '</td>' +
+
         '<td><span class="sf-guests-action-placeholder">—</span></td>' +
+
       '</tr>';
     }).join('');
   }
@@ -250,6 +337,7 @@
       }
 
       bindEvents();
+
       await loadGuests();
 
     } catch (error) {
