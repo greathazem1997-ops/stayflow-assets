@@ -10,12 +10,14 @@
   var db = null;
   var profile = null;
   var guests = [];
+  var returningGuestsCount = 0;
 
   var tableBody = document.getElementById('sf-guests-table-body');
   var searchInput = document.getElementById('sf-guests-search');
 
   var totalElement = document.getElementById('sf-guests-total');
   var newElement = document.getElementById('sf-guests-new');
+  var returningElement = document.getElementById('sf-guests-returning');
 
   /* ==============================
      HELPERS
@@ -95,6 +97,39 @@
 
       newElement.textContent = newGuests;
     }
+
+    if (returningElement) {
+      returningElement.textContent = returningGuestsCount;
+    }
+  }
+
+  /* ==============================
+     LOAD RETURNING GUESTS
+  ============================== */
+
+  async function loadReturningGuests() {
+    var result = await db
+      .from('reservations')
+      .select('guest_id')
+      .eq('company_id', profile.company_id)
+      .not('guest_id', 'is', null);
+
+    if (result.error) throw result.error;
+
+    var reservationCounts = {};
+
+    (result.data || []).forEach(function (reservation) {
+      var guestId = reservation.guest_id;
+
+      if (!guestId) return;
+
+      reservationCounts[guestId] =
+        (reservationCounts[guestId] || 0) + 1;
+    });
+
+    returningGuestsCount = Object.keys(reservationCounts).filter(function (guestId) {
+      return reservationCounts[guestId] > 1;
+    }).length;
   }
 
   /* ==============================
@@ -156,6 +191,8 @@
     if (result.error) throw result.error;
 
     guests = result.data || [];
+
+    await loadReturningGuests();
 
     renderStats();
     renderTable();
