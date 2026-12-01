@@ -11,11 +11,12 @@
   var isCompaniesPage = path === '/companies';
 
   var isProtectedPage =
-  path === '/dashboard' ||
-  path === '/properties' ||
-  path === '/companies' ||
-  path === '/employees' ||
-  path === '/reservations';
+    path === '/dashboard' ||
+    path === '/properties' ||
+    path === '/companies' ||
+    path === '/employees' ||
+    path === '/reservations' ||
+    path === '/guests';
 
   if (!isLoginPage && !isProtectedPage) return;
 
