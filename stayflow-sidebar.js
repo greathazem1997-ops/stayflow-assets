@@ -2,6 +2,7 @@
 /* ========================================
    STAYFLOW - SHARED SIDEBAR
    Shared navigation controller
+   Includes Supabase Logout
 ======================================== */
 
 (function () {
@@ -36,6 +37,49 @@
             ]
         }
     ];
+
+    /* ========================================
+       LOGOUT
+    ======================================== */
+
+    async function handleLogout(button, messageElement) {
+        if (button.disabled) return;
+
+        const supabase = window.StayFlowSupabase;
+
+        if (!supabase || !supabase.auth) {
+            messageElement.textContent =
+                'Unable to connect to the authentication service. Please refresh the page.';
+            return;
+        }
+
+        button.disabled = true;
+        button.textContent = 'Signing out...';
+        messageElement.textContent = '';
+
+        try {
+            const { error } = await supabase.auth.signOut();
+
+            if (error) {
+                throw error;
+            }
+
+            window.location.replace('/login');
+
+        } catch (error) {
+            console.error('StayFlow logout error:', error);
+
+            messageElement.textContent =
+                error.message || 'Logout failed. Please try again.';
+
+            button.disabled = false;
+            button.textContent = '↪  Logout';
+        }
+    }
+
+    /* ========================================
+       CREATE SIDEBAR
+    ======================================== */
 
     function createSidebar() {
         const sidebar = document.createElement('aside');
@@ -77,6 +121,47 @@
                 </nav>
             `).join('')}
 
+            <div class="sf-shared-logout-area"
+                 style="padding: 14px 16px 10px; margin-top: auto;">
+
+                <button
+                    type="button"
+                    class="sf-shared-logout-button"
+                    id="sf-shared-logout-button"
+                    style="
+                        width: 100%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        gap: 9px;
+                        padding: 11px 14px;
+                        border: 1px solid #D8D8CC;
+                        border-radius: 8px;
+                        background: #F7F4EC;
+                        color: #59663A;
+                        font-size: 13px;
+                        font-weight: 600;
+                        cursor: pointer;
+                        transition: all 0.2s ease;
+                    "
+                >
+                    ↪  Logout
+                </button>
+
+                <div
+                    id="sf-shared-logout-message"
+                    role="status"
+                    aria-live="polite"
+                    style="
+                        color: #B54747;
+                        font-size: 11px;
+                        line-height: 1.5;
+                        margin-top: 7px;
+                        text-align: center;
+                    "
+                ></div>
+            </div>
+
             <div class="sf-shared-sidebar-bottom">
                 <strong>STAYFLOW CRM</strong>
                 <span>Property Management</span>
@@ -87,9 +172,17 @@
         return sidebar;
     }
 
+    /* ========================================
+       INITIALIZE SIDEBAR
+    ======================================== */
+
     function initializeSidebar() {
         const layout = document.querySelector(
-            '#sf-dashboard .sf-dashboard-layout, #sf-properties .sf-layout, #sf-guests .sf-layout'
+            '#sf-dashboard .sf-dashboard-layout, ' +
+            '#sf-properties .sf-layout, ' +
+            '#sf-guests .sf-layout, ' +
+            '#sf-reservations .sf-layout, ' +
+            '#sf-reservations .sf-dashboard-layout'
         );
 
         if (!layout || layout.querySelector('.sf-shared-sidebar')) return;
@@ -103,11 +196,15 @@
             layout.insertBefore(sidebar, layout.firstChild);
         }
 
+        /* Remove old mobile header */
+
         const oldMobileHeader = layout.querySelector('.sf-mobile-header');
 
         if (oldMobileHeader) {
             oldMobileHeader.remove();
         }
+
+        /* Create mobile header */
 
         const mobileHeader = document.createElement('div');
         mobileHeader.className = 'sf-shared-mobile-header';
@@ -125,11 +222,15 @@
 
         layout.insertBefore(mobileHeader, sidebar);
 
+        /* Create mobile overlay */
+
         const overlay = document.createElement('div');
         overlay.className = 'sf-shared-mobile-overlay';
         overlay.id = 'sf-shared-mobile-overlay';
 
         layout.appendChild(overlay);
+
+        /* Mobile navigation controls */
 
         const button = mobileHeader.querySelector(
             '#sf-shared-mobile-button'
@@ -153,9 +254,27 @@
         button.addEventListener('click', toggleSidebar);
         overlay.addEventListener('click', closeSidebar);
 
+        /* Disable Coming Soon links */
+
         sidebar.querySelectorAll('.sf-shared-nav-link.disabled').forEach(link => {
             link.addEventListener('click', event => event.preventDefault());
         });
+
+        /* Logout button */
+
+        const logoutButton = sidebar.querySelector(
+            '#sf-shared-logout-button'
+        );
+
+        const logoutMessage = sidebar.querySelector(
+            '#sf-shared-logout-message'
+        );
+
+        logoutButton.addEventListener('click', function () {
+            handleLogout(logoutButton, logoutMessage);
+        });
+
+        /* Escape key closes mobile navigation */
 
         document.addEventListener('keydown', event => {
             if (event.key === 'Escape') {
@@ -163,6 +282,10 @@
             }
         });
     }
+
+    /* ========================================
+       START
+    ======================================== */
 
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', initializeSidebar);
