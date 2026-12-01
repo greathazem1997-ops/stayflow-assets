@@ -14,10 +14,6 @@
 
   var selector = document.getElementById('sf-dashboard-property');
 
-  /* ========================================
-     HELPERS
-  ======================================== */
-
   function setValue(id, value) {
     var element = document.getElementById(id);
     if (element) element.textContent = value;
@@ -72,7 +68,6 @@
       var amount = Number(item[amountField] || 0);
 
       if (!Number.isFinite(amount)) amount = 0;
-
       totals[currency] = (totals[currency] || 0) + amount;
     });
 
@@ -83,10 +78,10 @@
     if (!currencies.length) return '0';
 
     return currencies.map(function (currency) {
-      return currency + ' ' + totals[currency].toLocaleString(
-        'en-US',
-        { minimumFractionDigits: 2, maximumFractionDigits: 2 }
-      );
+      return currency + ' ' + totals[currency].toLocaleString('en-US', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
     }).join(' | ');
   }
 
@@ -109,10 +104,10 @@
     if (!currencies.length) return '0';
 
     return currencies.map(function (currency) {
-      return currency + ' ' + totals[currency].toLocaleString(
-        'en-US',
-        { minimumFractionDigits: 2, maximumFractionDigits: 2 }
-      );
+      return currency + ' ' + totals[currency].toLocaleString('en-US', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
     }).join(' | ');
   }
 
@@ -131,16 +126,15 @@
     });
 
     var currencies = Object.keys(totals);
-
     if (!currencies.length) return '0';
 
     return currencies.map(function (currency) {
       var average = totals[currency] / counts[currency];
 
-      return currency + ' ' + average.toLocaleString(
-        'en-US',
-        { minimumFractionDigits: 2, maximumFractionDigits: 2 }
-      );
+      return currency + ' ' + average.toLocaleString('en-US', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
     }).join(' | ');
   }
 
@@ -176,10 +170,7 @@
     });
   }
 
-
-  /* ========================================
-     PROPERTY FILTER
-  ======================================== */
+  /* PROPERTY FILTER */
 
   function getSelectedPropertyId() {
     return selector ? selector.value : 'all';
@@ -206,9 +197,7 @@
   }
 
   function getSelectedGuests(selectedReservations) {
-    if (getSelectedPropertyId() === 'all') {
-      return guests;
-    }
+    if (getSelectedPropertyId() === 'all') return guests;
 
     var guestIds = {};
 
@@ -226,6 +215,7 @@
   function populateSelector() {
     if (!selector) return;
 
+    var previousValue = selector.value;
     var options = '<option value="all">All Properties</option>';
 
     if (!properties.length) {
@@ -249,13 +239,18 @@
     });
 
     selector.innerHTML = options;
-    selector.value = 'all';
+
+    var previousExists = Array.prototype.some.call(
+      selector.options,
+      function (option) {
+        return option.value === previousValue;
+      }
+    );
+
+    selector.value = previousExists ? previousValue : 'all';
   }
 
-
-  /* ========================================
-     PROPERTY STATISTICS
-  ======================================== */
+  /* PROPERTY STATISTICS */
 
   function updatePropertyStats(data, selectedReservations) {
     var total = data.length;
@@ -313,9 +308,7 @@
     var bookedUnits = Object.keys(bookedPropertyIds).length;
     var bookedApartments = Object.keys(bookedApartmentIds).length;
 
-    var occupancy = active
-      ? (bookedUnits / active) * 100
-      : 0;
+    var occupancy = active ? (bookedUnits / active) * 100 : 0;
 
     setValue('sf-dash-total', total);
     setValue('sf-dash-active', active);
@@ -324,14 +317,10 @@
     setValue('sf-dash-apartments', apartments.length);
     setValue('sf-dash-villas', villas.length);
     setValue('sf-dash-booked-apartments', bookedApartments);
-
     setValue('sf-dash-occupancy', occupancy.toFixed(1) + '%');
   }
 
-
-  /* ========================================
-     RESERVATION STATISTICS
-  ======================================== */
+  /* RESERVATION STATISTICS */
 
   function updateReservationStats(data) {
     var statuses = {
@@ -387,10 +376,7 @@
     setValue('sf-dash-direct-bookings', directBookings);
   }
 
-
-  /* ========================================
-     FINANCIAL STATISTICS
-  ======================================== */
+  /* FINANCIAL STATISTICS */
 
   function updateFinancialStats(data) {
     setValue('sf-dash-income', moneyByCurrency(data, 'paid_amount'));
@@ -398,10 +384,7 @@
     setValue('sf-dash-average-booking', averageByCurrency(data));
   }
 
-
-  /* ========================================
-     GUEST STATISTICS
-  ======================================== */
+  /* GUEST STATISTICS */
 
   function updateGuestStats(guestData, reservationData) {
     setValue('sf-dash-guests', guestData.length);
@@ -420,18 +403,10 @@
     }).length;
 
     setValue('sf-dash-returning-guests', returning);
-
-    /*
-      New Guests requires a reliable guest registration date.
-      It will remain unavailable until that field is confirmed.
-    */
     setValue('sf-dash-new-guests', '—');
   }
 
-
-  /* ========================================
-     WEEKLY BOOKING CHART
-  ======================================== */
+  /* WEEKLY BOOKING CHART */
 
   function updateBookingChart(data) {
     var chart = document.getElementById('sf-booking-chart');
@@ -489,14 +464,10 @@
     });
 
     html += '</div>';
-
     chart.innerHTML = html;
   }
 
-
-  /* ========================================
-     RECENT RESERVATIONS
-  ======================================== */
+  /* RECENT RESERVATIONS */
 
   function updateRecentReservations(data) {
     var container = document.getElementById('sf-dashboard-recent-list');
@@ -550,14 +521,10 @@
     });
 
     html += '</div>';
-
     container.innerHTML = html;
   }
 
-
-  /* ========================================
-     DASHBOARD UPDATE
-  ======================================== */
+  /* DASHBOARD UPDATE */
 
   function updateDashboard() {
     var selectedProperties = getSelectedProperties();
@@ -572,10 +539,7 @@
     updateRecentReservations(selectedReservations);
   }
 
-
-  /* ========================================
-     LOAD DATA
-  ======================================== */
+  /* LOAD DATA */
 
   async function loadProperties() {
     var result = await db
@@ -587,6 +551,12 @@
     if (result.error) throw result.error;
 
     properties = result.data || [];
+
+    // Populate the property filter immediately after properties load.
+    populateSelector();
+
+    // Update property statistics even if another query later fails.
+    updateDashboard();
   }
 
   async function loadReservations() {
@@ -612,10 +582,7 @@
     guests = result.data || [];
   }
 
-
-  /* ========================================
-     EVENTS
-  ======================================== */
+  /* EVENTS */
 
   function bindEvents() {
     if (selector) {
@@ -625,10 +592,7 @@
     }
   }
 
-
-  /* ========================================
-     INITIALIZE
-  ======================================== */
+  /* INITIALIZE */
 
   async function initialize() {
     try {
@@ -667,15 +631,38 @@
 
       bindEvents();
 
-      await Promise.all([
-        loadProperties(),
+      // Load properties first so the filter is never blocked
+      // by reservations or guests query failures.
+      await loadProperties();
+
+      var results = await Promise.allSettled([
         loadReservations(),
         loadGuests()
       ]);
 
-      populateSelector();
+      var errors = [];
+
+      if (results[0].status === 'rejected') {
+        console.error('StayFlow Reservations Error:', results[0].reason);
+        errors.push('reservations');
+      }
+
+      if (results[1].status === 'rejected') {
+        console.error('StayFlow Guests Error:', results[1].reason);
+        errors.push('guests');
+      }
+
       updateDashboard();
-      hideNotice();
+
+      if (errors.length) {
+        showNotice(
+          'Some dashboard data could not be loaded: ' +
+          errors.join(' and ') +
+          '. Property filter is available. Please refresh the page.'
+        );
+      } else {
+        hideNotice();
+      }
 
     } catch (error) {
       console.error('StayFlow Dashboard Error:', error);
