@@ -208,26 +208,28 @@
     var isOwner = currentProfile.role === 'owner';
     var isAdmin = currentProfile.role === 'admin';
 
-    var canManageRoles = isSuperAdmin || isOwner || isAdmin;
-
-    if (!canManageRoles) {
+    if (!isSuperAdmin && !isOwner && !isAdmin) {
       td.textContent = '—';
       return td;
     }
 
-    var isOwnAccount = employee.id === currentProfile.id;
-    var isSuperAdminTarget = employee.is_super_admin === true;
-
-    if (isOwnAccount || isSuperAdminTarget) {
-      td.textContent = '—';
-      return td;
-    }
-
-    // Admin cannot modify Owner accounts.
     if (
-      isAdmin &&
-      !['employee', 'admin'].includes(employee.role)
+      employee.id === currentProfile.id ||
+      employee.is_super_admin === true
     ) {
+      td.textContent = '—';
+      return td;
+    }
+
+    if (
+      !isSuperAdmin &&
+      employee.company_id !== currentProfile.company_id
+    ) {
+      td.textContent = '—';
+      return td;
+    }
+
+    if (isAdmin && !['employee', 'admin'].includes(employee.role)) {
       td.textContent = '—';
       return td;
     }
@@ -295,6 +297,14 @@
     var isSuperAdminTarget = employee.is_super_admin === true;
 
     if (isOwnAccount) {
+      td.textContent = '—';
+      return td;
+    }
+
+    if (
+      !isSuperAdmin &&
+      employee.company_id !== currentProfile.company_id
+    ) {
       td.textContent = '—';
       return td;
     }
@@ -591,7 +601,6 @@
       return;
     }
 
-    // Admin can only change Employee and Admin roles.
     if (isAdmin) {
       if (!['employee', 'admin'].includes(target.role)) {
         showNotice('Admin cannot modify Owner accounts.', 'error');
