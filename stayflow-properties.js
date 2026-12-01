@@ -125,9 +125,20 @@
       }).length;
     };
 
+    var occupancyCount = function (status) {
+      return properties.filter(function (p) {
+        return (p.occupancy_status || 'Available') === status;
+      }).length;
+    };
+
     var set = function (id, value) {
       var el = get(id);
-      if (el) el.textContent = value;
+
+      if (el) {
+        el.textContent = String(value);
+      } else {
+        console.warn('StayFlow: Missing counter element:', id);
+      }
     };
 
     set('sf-total-units', properties.length);
@@ -144,17 +155,16 @@
     set('sf-inactive', count('Inactive'));
     set('sf-maintenance', count('Maintenance'));
 
-    set('sf-available', properties.filter(function (p) {
-      return p.occupancy_status === 'Available';
-    }).length);
+    set('sf-available', occupancyCount('Available'));
+    set('sf-reserved', occupancyCount('Reserved'));
+    set('sf-occupied', occupancyCount('Occupied'));
 
-    set('sf-reserved', properties.filter(function (p) {
-      return p.occupancy_status === 'Reserved';
-    }).length);
-
-    set('sf-occupied', properties.filter(function (p) {
-      return p.occupancy_status === 'Occupied';
-    }).length);
+    console.log('StayFlow Property Stats:', {
+      total: properties.length,
+      available: occupancyCount('Available'),
+      reserved: occupancyCount('Reserved'),
+      occupied: occupancyCount('Occupied')
+    });
   }
 
   function renderProperties() {
@@ -182,7 +192,10 @@
 
     updateStats();
 
-    if (!rows) return;
+    if (!rows) {
+      console.error('StayFlow: Property table body #sf-property-rows not found.');
+      return;
+    }
 
     if (!filtered.length) {
       rows.innerHTML =
@@ -198,7 +211,7 @@
 
     rows.innerHTML = filtered.map(function (p) {
       var operationalClass = getOperationalClass(p.status);
-      var occupancy = p.occupancy_status || 'Available';
+      var occupancy = p.occupancy_status;
       var occupancyStyle = getOccupancyStyle(occupancy);
 
       return '<tr>' +
@@ -282,7 +295,14 @@
 
     if (result.error) throw result.error;
 
-    properties = result.data || [];
+    properties = (result.data || []).map(function (p) {
+      return {
+        ...p,
+        occupancy_status: p.occupancy_status || 'Available'
+      };
+    });
+
+    console.log('StayFlow Properties Loaded:', properties);
 
     renderProperties();
 
@@ -613,10 +633,7 @@
         return;
       }
 
-      // Refresh occupancy using the secure database function.
       await refreshOccupancy();
-
-      // Load the latest property and occupancy data.
       await loadProperties();
 
     } catch (error) {
