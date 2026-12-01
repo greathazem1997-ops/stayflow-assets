@@ -21,8 +21,9 @@
 
   function notice(message, type, target) {
     var box = get(target || 'sf-page-notice');
+
     if (!box) {
-      alert(message);
+      console.error(message);
       return;
     }
 
@@ -38,12 +39,33 @@
       var timer = setInterval(function () {
         attempts++;
 
-        if (window.StayFlowSupabase) {
+        var client = window.StayFlowSupabase;
+
+        if (client && typeof client.from === 'function' && client.auth) {
           clearInterval(timer);
-          resolve(window.StayFlowSupabase);
-        } else if (attempts >= 100) {
+
+          var ready = window.StayFlowReady;
+
+          if (ready && typeof ready.then === 'function') {
+            Promise.resolve(ready).then(function () {
+              if (
+                window.StayFlowSupabase &&
+                typeof window.StayFlowSupabase.from === 'function'
+              ) {
+                resolve(window.StayFlowSupabase);
+              } else {
+                reject(new Error('Supabase client did not initialize.'));
+              }
+            }).catch(reject);
+          } else {
+            resolve(client);
+          }
+
+        } else if (attempts >= 150) {
           clearInterval(timer);
-          reject(new Error('Supabase client did not load. Refresh the page.'));
+          reject(new Error(
+            'Supabase client did not load. Refresh the page.'
+          ));
         }
       }, 100);
     });
@@ -59,6 +81,41 @@
         "'": '&#39;'
       }[c];
     });
+  }
+
+  function getOperationalClass(status) {
+    if (status === 'Active') return 'active';
+    if (status === 'Maintenance') return 'maintenance';
+    return 'inactive';
+  }
+
+  function getOccupancyStyle(status) {
+    var styles = {
+      Available: {
+        background: '#E8F0E5',
+        color: '#465F3B'
+      },
+      Reserved: {
+        background: '#FFF2D6',
+        color: '#8A641D'
+      },
+      Occupied: {
+        background: '#FCE8E6',
+        color: '#A33A32'
+      }
+    };
+
+    return styles[status] || styles.Available;
+  }
+
+  function getOccupancyLabel(status) {
+    var labels = {
+      Available: 'Available',
+      Reserved: 'Reserved',
+      Occupied: 'Occupied'
+    };
+
+    return labels[status] || 'Available';
   }
 
   function updateStats() {
@@ -86,6 +143,18 @@
     set('sf-active', count('Active'));
     set('sf-inactive', count('Inactive'));
     set('sf-maintenance', count('Maintenance'));
+
+    set('sf-available', properties.filter(function (p) {
+      return p.occupancy_status === 'Available';
+    }).length);
+
+    set('sf-reserved', properties.filter(function (p) {
+      return p.occupancy_status === 'Reserved';
+    }).length);
+
+    set('sf-occupied', properties.filter(function (p) {
+      return p.occupancy_status === 'Occupied';
+    }).length);
   }
 
   function renderProperties() {
@@ -103,7 +172,8 @@
         p.property_group,
         p.building,
         p.apartment,
-        p.status
+        p.status,
+        p.occupancy_status
       ].join(' ').toLowerCase();
 
       return searchable.indexOf(q) !== -1 &&
@@ -118,43 +188,102 @@
       rows.innerHTML =
         '<tr><td colspan="8"><div class="sf-empty">' +
         '<strong>No units found</strong>' +
-        (properties.length ? 'Try another search or filter.' :
-          'Add your first unit to start managing your portfolio.') +
+        (properties.length
+          ? 'Try another search or filter.'
+          : 'Add your first unit to start managing your portfolio.') +
         '</div></td></tr>';
+
       return;
     }
 
     rows.innerHTML = filtered.map(function (p) {
-      var statusClass = p.status === 'Active' ? 'active' :
-        (p.status === 'Maintenance' ? 'maintenance' : 'inactive');
+      var operationalClass = getOperationalClass(p.status);
+      var occupancy = p.occupancy_status || 'Available';
+      var occupancyStyle = getOccupancyStyle(occupancy);
 
       return '<tr>' +
-        '<td><span class="sf-property-name">' + escapeHTML(p.property_name) + '</span></td>' +
+
+        '<td><span class="sf-property-name">' +
+        escapeHTML(p.property_name) +
+        '</span></td>' +
+
         '<td>' + escapeHTML(p.property_type) + '</td>' +
         '<td>' + escapeHTML(p.location) + '</td>' +
         '<td>' + escapeHTML(p.property_group) + '</td>' +
         '<td>' + escapeHTML(p.building) + '</td>' +
         '<td>' + escapeHTML(p.apartment) + '</td>' +
-        '<td><span class="sf-tag sf-status-' + statusClass + '">' +
-        escapeHTML(p.status) + '</span></td>' +
+
+        '<td>' +
+        '<div style="display:flex;flex-direction:column;align-items:flex-start;gap:7px;">' +
+
+        '<span class="sf-tag sf-status-' +
+        operationalClass + '">' +
+        escapeHTML(p.status) +
+        '</span>' +
+
+        '<span style="' +
+        'display:inline-block;' +
+        'padding:5px 10px;' +
+        'border-radius:20px;' +
+        'font-size:11px;' +
+        'font-weight:600;' +
+        'background:' + occupancyStyle.background + ';' +
+        'color:' + occupancyStyle.color + ';' +
+        '">' +
+        escapeHTML(getOccupancyLabel(occupancy)) +
+        '</span>' +
+
+        '</div>' +
+        '</td>' +
+
         '<td class="sf-actions">' +
-        '<button type="button" class="sf-edit-btn" data-action="edit" data-id="' +
+
+        '<button type="button" class="sf-edit-btn" ' +
+        'data-action="edit" data-id="' +
         escapeHTML(p.id) + '">Edit</button> ' +
-        '<button type="button" class="sf-delete-btn" data-action="delete" data-id="' +
+
+        '<button type="button" class="sf-delete-btn" ' +
+        'data-action="delete" data-id="' +
         escapeHTML(p.id) + '">Delete</button>' +
-        '</td></tr>';
+
+        '</td>' +
+
+        '</tr>';
     }).join('');
+  }
+
+  async function refreshOccupancy() {
+    var result = await db.rpc(
+      'stayflow_refresh_property_occupancy'
+    );
+
+    if (result.error) {
+      console.warn(
+        'StayFlow occupancy refresh warning:',
+        result.error
+      );
+
+      return false;
+    }
+
+    return true;
   }
 
   async function loadProperties() {
     var result = await db
       .from('properties')
-      .select('id, property_name, property_type, location, property_group, building, apartment, status, created_at')
+      .select(
+        'id, property_name, property_type, location, ' +
+        'property_group, building, apartment, status, ' +
+        'occupancy_status, created_at'
+      )
+      .eq('company_id', profile.company_id)
       .order('created_at', { ascending: false });
 
     if (result.error) throw result.error;
 
     properties = result.data || [];
+
     renderProperties();
 
     var box = get('sf-page-notice');
@@ -169,7 +298,9 @@
     editingId = null;
     isSaving = false;
 
-    var title = root.querySelector('#sf-add-modal .sf-modal-header h2');
+    var title = root.querySelector(
+      '#sf-add-modal .sf-modal-header h2'
+    );
 
     if (title) title.textContent = 'Add New Property';
 
@@ -220,11 +351,15 @@
     get('sf-apartment').value = p.apartment || '';
     get('sf-status').value = p.status || 'Active';
 
-    var title = root.querySelector('#sf-add-modal .sf-modal-header h2');
+    var title = root.querySelector(
+      '#sf-add-modal .sf-modal-header h2'
+    );
 
     if (title) title.textContent = 'Edit Property';
 
-    if (saveButton) saveButton.textContent = 'Save Changes';
+    if (saveButton) {
+      saveButton.textContent = 'Save Changes';
+    }
 
     var box = get('sf-notice');
     if (box) box.style.display = 'none';
@@ -239,7 +374,10 @@
 
     if (!p) return;
 
-    if (!confirm('Are you sure you want to delete "' + p.property_name + '"?')) {
+    if (!confirm(
+      'Are you sure you want to delete "' +
+      p.property_name + '"?'
+    )) {
       return;
     }
 
@@ -247,16 +385,24 @@
       var result = await db
         .from('properties')
         .delete()
-        .eq('id', id);
+        .eq('id', id)
+        .eq('company_id', profile.company_id);
 
       if (result.error) throw result.error;
 
       await loadProperties();
 
-      notice('Property deleted successfully.', 'success');
+      notice(
+        'Property deleted successfully.',
+        'success'
+      );
 
     } catch (error) {
-      notice('Could not delete property: ' + (error.message || 'Unknown error'), 'error');
+      notice(
+        'Could not delete property: ' +
+        (error.message || 'Unknown error'),
+        'error'
+      );
     }
   }
 
@@ -264,7 +410,11 @@
     if (isSaving) return;
 
     if (!db || !profile || !profile.company_id) {
-      notice('Database connection is not ready. Refresh the page.', 'error', 'sf-notice');
+      notice(
+        'Database connection is not ready. Refresh the page.',
+        'error',
+        'sf-notice'
+      );
       return;
     }
 
@@ -276,9 +426,15 @@
     var apartment = get('sf-apartment');
     var status = get('sf-status');
 
-    if (!name || !type || !location || !group ||
-        !building || !apartment || !status) {
-      notice('Some form fields are missing from the page. Please check the HTML.', 'error', 'sf-notice');
+    if (
+      !name || !type || !location || !group ||
+      !building || !apartment || !status
+    ) {
+      notice(
+        'Some form fields are missing from the page. Please check the HTML.',
+        'error',
+        'sf-notice'
+      );
       return;
     }
 
@@ -293,10 +449,32 @@
       status: status.value
     };
 
-    if (!property.property_name || !property.property_type ||
-        !property.location || !property.property_group ||
-        !property.building || !property.apartment) {
-      notice('Please complete all required fields.', 'error', 'sf-notice');
+    if (
+      !property.property_name ||
+      !property.property_type ||
+      !property.location ||
+      !property.property_group ||
+      !property.building ||
+      !property.apartment
+    ) {
+      notice(
+        'Please complete all required fields.',
+        'error',
+        'sf-notice'
+      );
+      return;
+    }
+
+    if (
+      ['Active', 'Inactive', 'Maintenance'].indexOf(
+        property.status
+      ) === -1
+    ) {
+      notice(
+        'Invalid property status.',
+        'error',
+        'sf-notice'
+      );
       return;
     }
 
@@ -316,7 +494,8 @@
         result = await db
           .from('properties')
           .update(property)
-          .eq('id', editingId);
+          .eq('id', editingId)
+          .eq('company_id', profile.company_id);
       } else {
         result = await db
           .from('properties')
@@ -330,13 +509,16 @@
       window.sfCloseModal();
 
       notice(
-        wasEditing ? 'Property updated successfully.' : 'Property added successfully.',
+        wasEditing
+          ? 'Property updated successfully.'
+          : 'Property added successfully.',
         'success'
       );
 
     } catch (error) {
       notice(
-        'Could not save property: ' + (error.message || 'Unknown error'),
+        'Could not save property: ' +
+        (error.message || 'Unknown error'),
         'error',
         'sf-notice'
       );
@@ -346,7 +528,9 @@
 
       if (saveButton) {
         saveButton.disabled = false;
-        saveButton.textContent = editingId ? 'Save Changes' : 'Add Property';
+        saveButton.textContent = editingId
+          ? 'Save Changes'
+          : 'Add Property';
       }
     }
   }
@@ -360,7 +544,10 @@
 
   if (rows) {
     rows.addEventListener('click', function (event) {
-      var button = event.target.closest('button[data-action]');
+      var button = event.target.closest(
+        'button[data-action]'
+      );
+
       if (!button) return;
 
       var id = button.getAttribute('data-id');
@@ -375,11 +562,17 @@
   var filterInput = get('sf-filter');
 
   if (searchInput) {
-    searchInput.addEventListener('input', renderProperties);
+    searchInput.addEventListener(
+      'input',
+      renderProperties
+    );
   }
 
   if (filterInput) {
-    filterInput.addEventListener('change', renderProperties);
+    filterInput.addEventListener(
+      'change',
+      renderProperties
+    );
   }
 
   async function initialize() {
@@ -387,9 +580,15 @@
       db = await waitForSupabase();
 
       var sessionResult = await db.auth.getSession();
-      var session = sessionResult.data && sessionResult.data.session;
 
-      if (sessionResult.error || !session) {
+      if (sessionResult.error) {
+        throw sessionResult.error;
+      }
+
+      var session =
+        sessionResult.data && sessionResult.data.session;
+
+      if (!session) {
         window.location.replace('/login');
         return;
       }
@@ -404,17 +603,33 @@
 
       profile = profileResult.data;
 
-      if (!profile || !profile.is_active || !profile.company_id ||
-          ['owner', 'admin', 'employee'].indexOf(profile.role) === -1) {
-        await db.auth.signOut();
+      if (
+        !profile ||
+        !profile.is_active ||
+        !profile.company_id ||
+        ['owner', 'admin', 'employee'].indexOf(profile.role) === -1
+      ) {
         window.location.replace('/login');
         return;
       }
 
+      // Refresh occupancy using the secure database function.
+      await refreshOccupancy();
+
+      // Load the latest property and occupancy data.
       await loadProperties();
 
     } catch (error) {
-      notice('Could not load properties: ' + (error.message || 'Unknown error'), 'error');
+      console.error(
+        'StayFlow Properties Error:',
+        error
+      );
+
+      notice(
+        'Could not load properties: ' +
+        (error.message || 'Unknown error'),
+        'error'
+      );
     }
   }
 
