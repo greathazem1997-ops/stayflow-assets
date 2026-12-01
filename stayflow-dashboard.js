@@ -13,6 +13,10 @@
   var guests = [];
 
   var selector = document.getElementById('sf-dashboard-property');
+  var dateRangeSelector = document.getElementById('sf-dashboard-date-range');
+  var customDates = document.getElementById('sf-dashboard-custom-dates');
+  var dateFromInput = document.getElementById('sf-dashboard-date-from');
+  var dateToInput = document.getElementById('sf-dashboard-date-to');
 
   function setValue(id, value) {
     var element = document.getElementById(id);
@@ -50,14 +54,126 @@
     return y + '-' + m + '-' + d;
   }
 
+  function dateFromString(value) {
+    if (!value) return null;
+
+    var parts = String(value).slice(0, 10).split('-');
+    if (parts.length !== 3) return null;
+
+    var date = new Date(
+      Number(parts[0]),
+      Number(parts[1]) - 1,
+      Number(parts[2])
+    );
+
+    return isNaN(date.getTime()) ? null : date;
+  }
+
+  function addDays(date, days) {
+    var result = new Date(
+      date.getFullYear(),
+      date.getMonth(),
+      date.getDate()
+    );
+    result.setDate(result.getDate() + days);
+    return result;
+  }
+
   function getToday() {
     return localDateString(new Date());
+  }
+
+  function getDateRange() {
+    var today = new Date();
+    var todayString = localDateString(today);
+    var selected = dateRangeSelector ? dateRangeSelector.value : 'last7';
+
+    var start;
+    var end;
+
+    if (selected === 'today') {
+      start = todayString;
+      end = todayString;
+
+    } else if (selected === 'yesterday') {
+      start = localDateString(addDays(today, -1));
+      end = start;
+
+    } else if (selected === 'last7') {
+      start = localDateString(addDays(today, -6));
+      end = todayString;
+
+    } else if (selected === 'last30') {
+      start = localDateString(addDays(today, -29));
+      end = todayString;
+
+    } else if (selected === 'thisMonth') {
+      start = localDateString(new Date(
+        today.getFullYear(),
+        today.getMonth(),
+        1
+      ));
+      end = todayString;
+
+    } else if (selected === 'lastMonth') {
+      start = localDateString(new Date(
+        today.getFullYear(),
+        today.getMonth() - 1,
+        1
+      ));
+      end = localDateString(new Date(
+        today.getFullYear(),
+        today.getMonth(),
+        0
+      ));
+
+    } else if (selected === 'custom') {
+      start = dateFromInput ? dateFromInput.value : '';
+      end = dateToInput ? dateToInput.value : '';
+
+      if (!start || !end || start > end) return null;
+
+    } else {
+      start = localDateString(addDays(today, -6));
+      end = todayString;
+    }
+
+    return {
+      start: start,
+      end: end
+    };
+  }
+
+  function updateCustomDateVisibility() {
+    if (!customDates || !dateRangeSelector) return;
+
+    customDates.style.display =
+      dateRangeSelector.value === 'custom' ? 'flex' : 'none';
   }
 
   function isExcludedReservation(reservation) {
     return ['Cancelled', 'No Show'].indexOf(
       reservation.reservation_status
     ) !== -1;
+  }
+
+  function isReservationInRange(reservation, range) {
+    if (!range || !reservation.check_in) return false;
+
+    var checkIn = String(reservation.check_in).slice(0, 10);
+
+    return checkIn >= range.start && checkIn <= range.end;
+  }
+
+  function reservationOverlapsRange(reservation, range) {
+    if (!range || !reservation.check_in || !reservation.check_out) {
+      return false;
+    }
+
+    var checkIn = String(reservation.check_in).slice(0, 10);
+    var checkOut = String(reservation.check_out).slice(0, 10);
+
+    return checkIn <= range.end && checkOut > range.start;
   }
 
   function moneyByCurrency(items, amountField) {
@@ -170,7 +286,7 @@
     });
   }
 
-  /* PROPERTY FILTER */
+  /* FILTERS */
 
   function getSelectedPropertyId() {
     return selector ? selector.value : 'all';
@@ -186,7 +302,7 @@
     });
   }
 
-  function getSelectedReservations() {
+  function getPropertyReservations() {
     var selectedId = getSelectedPropertyId();
 
     if (selectedId === 'all') return reservations;
@@ -196,9 +312,17 @@
     });
   }
 
-  function getSelectedGuests(selectedReservations) {
-    if (getSelectedPropertyId() === 'all') return guests;
+  function getSelectedReservations() {
+    var range = getDateRange();
 
+    if (!range) return [];
+
+    return getPropertyReservations().filter(function (reservation) {
+      return isReservationInRange(reservation, range);
+    });
+  }
+
+  function getSelectedGuests(selectedReservations) {
     var guestIds = {};
 
     selectedReservations.forEach(function (reservation) {
@@ -252,12 +376,14 @@
 
   /* PROPERTY STATISTICS */
 
-  function updatePropertyStats(data, selectedReservations) {
+  function updatePropertyStats(data, propertyReservations, range) {
     var total = data.length;
 
-    var active = data.filter(function (p) {
+    var activeProperties = data.filter(function (p) {
       return p.status === 'Active';
-    }).length;
+    });
+
+    var active = activeProperties.length;
 
     var inactive = data.filter(function (p) {
       return p.status === 'Inactive';
@@ -275,33 +401,35 @@
       return p.property_type === 'Villa';
     });
 
-    var today = getToday();
+    var activePropertyIds = {};
 
-    var activeReservations = selectedReservations.filter(function (r) {
-      return !isExcludedReservation(r) &&
-        r.check_in &&
-        r.check_out &&
-        r.check_in <= today &&
-        r.check_out > today;
+    activeProperties.forEach(function (property) {
+      activePropertyIds[String(property.id)] = true;
     });
 
     var bookedPropertyIds = {};
-
-    activeReservations.forEach(function (reservation) {
-      if (reservation.property_id) {
-        bookedPropertyIds[String(reservation.property_id)] = true;
-      }
-    });
-
     var bookedApartmentIds = {};
 
-    activeReservations.forEach(function (reservation) {
-      var property = properties.find(function (p) {
-        return String(p.id) === String(reservation.property_id);
+    propertyReservations.forEach(function (reservation) {
+      if (
+        isExcludedReservation(reservation) ||
+        !reservationOverlapsRange(reservation, range)
+      ) {
+        return;
+      }
+
+      var propertyId = String(reservation.property_id);
+
+      if (!activePropertyIds[propertyId]) return;
+
+      bookedPropertyIds[propertyId] = true;
+
+      var property = data.find(function (p) {
+        return String(p.id) === propertyId;
       });
 
       if (property && property.property_type === 'Apartment') {
-        bookedApartmentIds[String(property.id)] = true;
+        bookedApartmentIds[propertyId] = true;
       }
     });
 
@@ -322,7 +450,7 @@
 
   /* RESERVATION STATISTICS */
 
-  function updateReservationStats(data) {
+  function updateReservationStats(data, range) {
     var statuses = {
       confirmed: 0,
       pending: 0,
@@ -351,14 +479,16 @@
     setValue('sf-dash-cancelled', statuses.cancelled);
     setValue('sf-dash-noshow', statuses.noshow);
 
-    var today = getToday();
-
     var arrivals = data.filter(function (r) {
-      return r.check_in === today && !isExcludedReservation(r);
+      return r.check_in >= range.start &&
+        r.check_in <= range.end &&
+        !isExcludedReservation(r);
     }).length;
 
     var departures = data.filter(function (r) {
-      return r.check_out === today && !isExcludedReservation(r);
+      return r.check_out >= range.start &&
+        r.check_out <= range.end &&
+        !isExcludedReservation(r);
     }).length;
 
     setValue('sf-dash-arrivals', arrivals);
@@ -406,39 +536,60 @@
     setValue('sf-dash-new-guests', '—');
   }
 
-  /* WEEKLY BOOKING CHART */
+  /* CHECK-IN CHART */
 
-  function updateBookingChart(data) {
+  function updateBookingChart(data, range) {
     var chart = document.getElementById('sf-booking-chart');
     if (!chart) return;
 
-    var days = [];
-    var today = new Date();
+    if (!range) {
+      chart.innerHTML =
+        '<div class="sf-dashboard-chart-placeholder">Select a valid date range</div>';
+      return;
+    }
 
-    for (var i = 6; i >= 0; i--) {
-      var date = new Date(
-        today.getFullYear(),
-        today.getMonth(),
-        today.getDate() - i
-      );
+    var startDate = dateFromString(range.start);
+    var endDate = dateFromString(range.end);
+
+    if (!startDate || !endDate) return;
+
+    var totalDays = Math.round(
+      (endDate.getTime() - startDate.getTime()) / 86400000
+    ) + 1;
+
+    var bucketCount = Math.min(totalDays, 14);
+    var days = [];
+
+    for (var i = 0; i < bucketCount; i++) {
+      var bucketStart = Math.floor(i * totalDays / bucketCount);
+      var bucketEnd = Math.floor((i + 1) * totalDays / bucketCount) - 1;
+
+      var fromDate = addDays(startDate, bucketStart);
+      var toDate = addDays(startDate, Math.max(bucketStart, bucketEnd));
 
       days.push({
-        date: localDateString(date),
-        label: date.toLocaleDateString('en-US', { weekday: 'short' }),
+        start: localDateString(fromDate),
+        end: localDateString(toDate),
+        label: bucketCount <= 7
+          ? fromDate.toLocaleDateString('en-US', { weekday: 'short' })
+          : fromDate.toLocaleDateString('en-US', {
+              month: 'short',
+              day: 'numeric'
+            }),
         count: 0
       });
     }
 
     data.forEach(function (reservation) {
-      if (!reservation.created_at) return;
+      if (!reservation.check_in || isExcludedReservation(reservation)) return;
 
-      var createdDate = String(reservation.created_at).slice(0, 10);
+      var checkIn = String(reservation.check_in).slice(0, 10);
 
-      var day = days.find(function (item) {
-        return item.date === createdDate;
+      var bucket = days.find(function (item) {
+        return checkIn >= item.start && checkIn <= item.end;
       });
 
-      if (day) day.count++;
+      if (bucket) bucket.count++;
     });
 
     var max = Math.max.apply(null, days.map(function (d) {
@@ -447,7 +598,7 @@
 
     if (max === 0) max = 1;
 
-    var html = '<div style="display:flex;align-items:flex-end;gap:12px;height:175px;padding:10px 4px 0;">';
+    var html = '<div style="display:flex;align-items:flex-end;gap:8px;height:175px;padding:10px 4px 0;">';
 
     days.forEach(function (day) {
       var height = Math.max((day.count / max) * 125, 4);
@@ -457,8 +608,8 @@
         day.count +
         '</span>' +
         '<div style="width:100%;max-width:38px;height:' + height + 'px;background:#A5AE8B;border-radius:6px 6px 2px 2px;"></div>' +
-        '<span style="font-size:10px;color:#85877B;">' +
-        day.label +
+        '<span style="font-size:10px;color:#85877B;white-space:nowrap;">' +
+        escapeHTML(day.label) +
         '</span>' +
         '</div>';
     });
@@ -474,14 +625,14 @@
     if (!container) return;
 
     var latest = data.slice().sort(function (a, b) {
-      return String(b.created_at || '').localeCompare(
-        String(a.created_at || '')
+      return String(b.check_in || '').localeCompare(
+        String(a.check_in || '')
       );
     }).slice(0, 5);
 
     if (!latest.length) {
       container.innerHTML =
-        '<div class="sf-dashboard-chart-placeholder">No reservations found yet</div>';
+        '<div class="sf-dashboard-chart-placeholder">No reservations found in this date range</div>';
       return;
     }
 
@@ -527,15 +678,32 @@
   /* DASHBOARD UPDATE */
 
   function updateDashboard() {
+    var range = getDateRange();
     var selectedProperties = getSelectedProperties();
+    var propertyReservations = getPropertyReservations();
     var selectedReservations = getSelectedReservations();
     var selectedGuests = getSelectedGuests(selectedReservations);
 
-    updatePropertyStats(selectedProperties, selectedReservations);
-    updateReservationStats(selectedReservations);
+    if (!range) {
+      updatePropertyStats(selectedProperties, propertyReservations, null);
+      updateReservationStats([], { start: '', end: '' });
+      updateFinancialStats([]);
+      updateGuestStats([], []);
+      updateBookingChart([], null);
+      updateRecentReservations([]);
+      return;
+    }
+
+    updatePropertyStats(
+      selectedProperties,
+      propertyReservations,
+      range
+    );
+
+    updateReservationStats(selectedReservations, range);
     updateFinancialStats(selectedReservations);
     updateGuestStats(selectedGuests, selectedReservations);
-    updateBookingChart(selectedReservations);
+    updateBookingChart(selectedReservations, range);
     updateRecentReservations(selectedReservations);
   }
 
@@ -593,10 +761,25 @@
 
   function bindEvents() {
     if (selector) {
-      selector.addEventListener('change', function () {
+      selector.addEventListener('change', updateDashboard);
+    }
+
+    if (dateRangeSelector) {
+      dateRangeSelector.addEventListener('change', function () {
+        updateCustomDateVisibility();
         updateDashboard();
       });
     }
+
+    if (dateFromInput) {
+      dateFromInput.addEventListener('change', updateDashboard);
+    }
+
+    if (dateToInput) {
+      dateToInput.addEventListener('change', updateDashboard);
+    }
+
+    updateCustomDateVisibility();
   }
 
   /* INITIALIZE */
