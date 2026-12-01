@@ -192,11 +192,25 @@
     return button;
   }
 
+  // Role permissions:
+  // Super Admin: Employee, Admin and Owner.
+  // Owner: Employee, Admin and Owner within own company.
+  // Admin: Employee and Admin only.
   function createRoleActions(employee) {
     var td = document.createElement('td');
 
-    // Only Super Admin can change user roles.
-    if (!currentProfile || currentProfile.is_super_admin !== true) {
+    if (!currentProfile) {
+      td.textContent = '—';
+      return td;
+    }
+
+    var isSuperAdmin = currentProfile.is_super_admin === true;
+    var isOwner = currentProfile.role === 'owner';
+    var isAdmin = currentProfile.role === 'admin';
+
+    var canManageRoles = isSuperAdmin || isOwner || isAdmin;
+
+    if (!canManageRoles) {
       td.textContent = '—';
       return td;
     }
@@ -209,7 +223,18 @@
       return td;
     }
 
-    var options = ['employee', 'admin', 'owner'];
+    // Admin cannot modify Owner accounts.
+    if (
+      isAdmin &&
+      !['employee', 'admin'].includes(employee.role)
+    ) {
+      td.textContent = '—';
+      return td;
+    }
+
+    var options = isAdmin
+      ? ['employee', 'admin']
+      : ['employee', 'admin', 'owner'];
 
     var select = document.createElement('select');
     select.className = 'sf-role-select';
@@ -225,7 +250,9 @@
       option.textContent =
         roleName.charAt(0).toUpperCase() + roleName.slice(1);
 
-      if (employee.role === roleName) option.selected = true;
+      if (employee.role === roleName) {
+        option.selected = true;
+      }
 
       select.appendChild(option);
     });
@@ -245,7 +272,9 @@
     }
 
     select.addEventListener('change', function () {
-      var unchanged = select.value === roleButton.dataset.currentRole;
+      var unchanged =
+        select.value === roleButton.dataset.currentRole;
+
       roleButton.disabled = unchanged;
       roleButton.style.opacity = unchanged ? '0.5' : '1';
     });
@@ -512,9 +541,74 @@
   }
 
   async function updateEmployeeRole(userId, newRole, button) {
-    // Only Super Admin can change user roles.
-    if (!currentProfile || currentProfile.is_super_admin !== true) {
-      showNotice('Only Super Admin can change employee roles.', 'error');
+    if (!currentProfile) {
+      showNotice('Your profile is not available.', 'error');
+      return;
+    }
+
+    var isSuperAdmin = currentProfile.is_super_admin === true;
+    var isOwner = currentProfile.role === 'owner';
+    var isAdmin = currentProfile.role === 'admin';
+
+    if (!isSuperAdmin && !isOwner && !isAdmin) {
+      showNotice(
+        'You are not allowed to change employee roles.',
+        'error'
+      );
+      return;
+    }
+
+    var target = employees.find(function (employee) {
+      return employee.id === userId;
+    });
+
+    if (!target) {
+      showNotice('Employee not found.', 'error');
+      return;
+    }
+
+    if (target.id === currentProfile.id) {
+      showNotice('You cannot change your own role.', 'error');
+      return;
+    }
+
+    if (target.is_super_admin === true) {
+      showNotice(
+        'Super Admin role cannot be changed here.',
+        'error'
+      );
+      return;
+    }
+
+    if (
+      !isSuperAdmin &&
+      target.company_id !== currentProfile.company_id
+    ) {
+      showNotice(
+        'You cannot manage employees from another company.',
+        'error'
+      );
+      return;
+    }
+
+    // Admin can only change Employee and Admin roles.
+    if (isAdmin) {
+      if (!['employee', 'admin'].includes(target.role)) {
+        showNotice('Admin cannot modify Owner accounts.', 'error');
+        return;
+      }
+
+      if (!['employee', 'admin'].includes(newRole)) {
+        showNotice(
+          'Admin can only assign Employee or Admin roles.',
+          'error'
+        );
+        return;
+      }
+    }
+
+    if (!['employee', 'admin', 'owner'].includes(newRole)) {
+      showNotice('Invalid role.', 'error');
       return;
     }
 
@@ -529,12 +623,20 @@
         role: newRole
       });
 
-      showNotice('Employee role updated successfully.', 'success');
+      showNotice(
+        'Employee role updated successfully.',
+        'success'
+      );
+
       await loadEmployees();
 
     } catch (error) {
       console.error('Update employee role error:', error);
-      showNotice(error.message || 'Could not update employee role.', 'error');
+
+      showNotice(
+        error.message || 'Could not update employee role.',
+        'error'
+      );
 
     } finally {
       if (button) {
@@ -773,7 +875,10 @@
 
         await invokeFunction('update-employee-details', updateBody);
 
-        showNotice('Employee details updated successfully.', 'success');
+        showNotice(
+          'Employee details updated successfully.',
+          'success'
+        );
 
       } else {
         var email = getValue('sf-employee-email').toLowerCase();
@@ -824,7 +929,9 @@
     } finally {
       if (saveButton) {
         saveButton.disabled = false;
-        saveButton.textContent = editingEmployee ? 'Save Changes' : 'Create Employee';
+        saveButton.textContent = editingEmployee
+          ? 'Save Changes'
+          : 'Create Employee';
       }
     }
   }
@@ -862,7 +969,10 @@
 
     } catch (error) {
       console.error('Toggle employee status error:', error);
-      showNotice(error.message || 'Could not update employee status.', 'error');
+      showNotice(
+        error.message || 'Could not update employee status.',
+        'error'
+      );
 
     } finally {
       if (button) {
@@ -914,7 +1024,6 @@
   async function initialize() {
     getElements();
 
-    // Supabase is assigned after StayFlowReady resolves.
     if (!db) {
       db = window.StayFlowSupabase;
     }
@@ -970,7 +1079,11 @@
     }
 
     document.addEventListener('keydown', function (event) {
-      if (event.key === 'Escape' && modal && modal.classList.contains('open')) {
+      if (
+        event.key === 'Escape' &&
+        modal &&
+        modal.classList.contains('open')
+      ) {
         closeModal();
       }
     });
@@ -1001,7 +1114,11 @@
           );
 
           if (confirmed) {
-            updateEmployeeRole(roleButton.dataset.userId, newRole, roleButton);
+            updateEmployeeRole(
+              roleButton.dataset.userId,
+              newRole,
+              roleButton
+            );
           }
 
           return;
@@ -1015,7 +1132,11 @@
           });
 
           if (employeeToPromote) {
-            manageSuperAdmin(employeeToPromote, true, promoteButton);
+            manageSuperAdmin(
+              employeeToPromote,
+              true,
+              promoteButton
+            );
           }
 
           return;
@@ -1029,7 +1150,11 @@
           });
 
           if (employeeToDemote) {
-            manageSuperAdmin(employeeToDemote, false, removeSuperAdminButton);
+            manageSuperAdmin(
+              employeeToDemote,
+              false,
+              removeSuperAdminButton
+            );
           }
 
           return;
@@ -1081,7 +1206,6 @@
     }
   }
 
-  // Wait for the Auth script to publish and complete StayFlowReady.
   function waitForStayFlowReady(timeoutMs) {
     return new Promise(function (resolve, reject) {
       var attempts = 0;
@@ -1130,7 +1254,6 @@
 
     try {
       db = await waitForStayFlowReady(15000);
-
       await initialize();
 
     } catch (error) {
