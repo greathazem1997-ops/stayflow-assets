@@ -195,7 +195,12 @@
   function createRoleActions(employee) {
     var td = document.createElement('td');
 
-    var isSuperAdmin = currentProfile.is_super_admin === true;
+    // Only Super Admin can change user roles.
+    if (!currentProfile || currentProfile.is_super_admin !== true) {
+      td.textContent = '—';
+      return td;
+    }
+
     var isOwnAccount = employee.id === currentProfile.id;
     var isSuperAdminTarget = employee.is_super_admin === true;
 
@@ -204,9 +209,7 @@
       return td;
     }
 
-    var options = isSuperAdmin
-      ? ['employee', 'admin', 'owner']
-      : ['employee'];
+    var options = ['employee', 'admin', 'owner'];
 
     var select = document.createElement('select');
     select.className = 'sf-role-select';
@@ -509,6 +512,12 @@
   }
 
   async function updateEmployeeRole(userId, newRole, button) {
+    // Only Super Admin can change user roles.
+    if (!currentProfile || currentProfile.is_super_admin !== true) {
+      showNotice('Only Super Admin can change employee roles.', 'error');
+      return;
+    }
+
     if (button) {
       button.disabled = true;
       button.textContent = 'Saving...';
