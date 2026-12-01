@@ -2,7 +2,7 @@
 /* ========================================
    STAYFLOW - SHARED SIDEBAR
    Shared navigation controller
-   Includes Supabase Logout
+   Supabase Logout Enabled
 ======================================== */
 
 (function () {
@@ -177,6 +177,7 @@
     ======================================== */
 
     function initializeSidebar() {
+
         const layout = document.querySelector(
             '#sf-dashboard .sf-dashboard-layout, ' +
             '#sf-properties .sf-layout, ' +
@@ -185,12 +186,20 @@
             '#sf-reservations .sf-dashboard-layout'
         );
 
-        if (!layout || layout.querySelector('.sf-shared-sidebar')) return;
+        if (!layout) return;
+
+        /* Replace existing sidebar if present */
+
+        const existingSharedSidebar = layout.querySelector(
+            '.sf-shared-sidebar'
+        );
 
         const oldSidebar = layout.querySelector('.sf-sidebar');
         const sidebar = createSidebar();
 
-        if (oldSidebar) {
+        if (existingSharedSidebar) {
+            existingSharedSidebar.replaceWith(sidebar);
+        } else if (oldSidebar) {
             oldSidebar.replaceWith(sidebar);
         } else {
             layout.insertBefore(sidebar, layout.firstChild);
@@ -198,10 +207,22 @@
 
         /* Remove old mobile header */
 
-        const oldMobileHeader = layout.querySelector('.sf-mobile-header');
+        const oldMobileHeader = layout.querySelector(
+            '.sf-mobile-header, .sf-shared-mobile-header'
+        );
 
         if (oldMobileHeader) {
             oldMobileHeader.remove();
+        }
+
+        /* Remove old mobile overlay */
+
+        const oldOverlay = layout.querySelector(
+            '#sf-shared-mobile-overlay'
+        );
+
+        if (oldOverlay) {
+            oldOverlay.remove();
         }
 
         /* Create mobile header */
