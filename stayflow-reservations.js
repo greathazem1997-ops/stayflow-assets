@@ -32,12 +32,6 @@
   var newGuestFields = document.getElementById('sf-res-new-guest-fields');
   var formMessage = document.getElementById('sf-res-form-message');
 
-  var LIVE_RESERVATION_STATUSES = [
-    'Pending',
-    'Confirmed',
-    'Checked In'
-  ];
-
   var fieldIds = [
     'sf-res-form-property',
     'sf-res-form-guest',
@@ -122,7 +116,6 @@
 
   function setValue(id, value) {
     var element = document.getElementById(id);
-
     if (element) {
       element.value = value == null ? '' : String(value);
     }
@@ -158,8 +151,6 @@
 
     var checkout = document.getElementById('sf-res-checkout');
     if (checkout) checkout.removeAttribute('min');
-
-    populateReservationProperties(null);
   }
 
   function waitForStayFlowReady(timeoutMs) {
@@ -232,19 +223,18 @@
     return classes[status] || 'sf-status-pending';
   }
 
-  function isLiveReservationStatus(status) {
-    return LIVE_RESERVATION_STATUSES.indexOf(status) !== -1;
+  function getPropertyName(id) {
+    var property = properties.find(function (p) {
+      return String(p.id) === String(id);
+    });
+
+    return property ? property.property_name : 'Unknown Property';
   }
 
   function getProperty(id) {
     return properties.find(function (p) {
       return String(p.id) === String(id);
     });
-  }
-
-  function getPropertyName(id) {
-    var property = getProperty(id);
-    return property ? property.property_name : 'Unknown Property';
   }
 
   function getGuest(id) {
@@ -389,7 +379,7 @@
   }
 
   /* ==============================
-     PROPERTY DROPDOWNS
+     PROPERTY LISTS
   ============================== */
 
   function populatePropertyFilter() {
@@ -406,11 +396,12 @@
     propertyFilter.innerHTML = options;
   }
 
-  function populateReservationProperties(currentPropertyId) {
+  function populateReservationProperties(selectedPropertyId) {
     if (!formProperty) return;
 
     var options = '<option value="">Select Property</option>';
 
+    // New reservations can only use operationally Active properties.
     var activeProperties = properties.filter(function (property) {
       return property.status === 'Active';
     });
@@ -418,38 +409,39 @@
     activeProperties.forEach(function (property) {
       options += '<option value="' + escapeHTML(property.id) + '">' +
         escapeHTML(property.property_name) +
-        ' — ' + escapeHTML(property.occupancy_status || 'Available') +
         '</option>';
     });
 
-    /*
-      When editing an existing reservation, retain its current
-      property in the dropdown even if it is now Inactive or
-      Maintenance. Validation below will prevent saving a live
-      reservation against that property.
-    */
-
-    if (currentPropertyId) {
-      var currentProperty = getProperty(currentPropertyId);
+    // When editing, retain the current property in the dropdown even if
+    // it has since become Inactive or Maintenance.
+    // This preserves the existing reservation's property association.
+    if (selectedPropertyId) {
+      var selectedProperty = getProperty(selectedPropertyId);
 
       if (
-        currentProperty &&
-        currentProperty.status !== 'Active'
+        selectedProperty &&
+        selectedProperty.status !== 'Active' &&
+        !activeProperties.some(function (property) {
+          return String(property.id) === String(selectedPropertyId);
+        })
       ) {
         options += '<option value="' +
-          escapeHTML(currentProperty.id) + '">' +
-          escapeHTML(currentProperty.property_name) +
-          ' — ' + escapeHTML(currentProperty.status) +
-          ' (Existing Reservation)' +
-          '</option>';
+          escapeHTML(selectedProperty.id) +
+          '">' +
+          escapeHTML(selectedProperty.property_name) +
+          ' — ' + escapeHTML(selectedProperty.status) +
+          ' (Existing Reservation)</option>';
       }
+    }
+
+    if (!activeProperties.length && !selectedPropertyId) {
+      options += '<option value="" disabled>No Active properties available</option>';
     }
 
     formProperty.innerHTML = options;
 
-    if (!activeProperties.length && !currentPropertyId) {
-      formProperty.innerHTML +=
-        '<option value="" disabled>No Active Properties Available</option>';
+    if (selectedPropertyId) {
+      formProperty.value = selectedPropertyId;
     }
   }
 
@@ -470,27 +462,6 @@
     formGuest.innerHTML = options;
   }
 
-  /* ==============================
-     LOAD DATA
-  ============================== */
-
-  async function refreshOccupancy() {
-    var result = await db.rpc(
-      'stayflow_refresh_property_occupancy'
-    );
-
-    if (result.error) {
-      console.warn(
-        'StayFlow occupancy refresh warning:',
-        result.error
-      );
-
-      return false;
-    }
-
-    return true;
-  }
-
   async function loadProperties() {
     var result = await db
       .from('properties')
@@ -502,17 +473,13 @@
 
     if (result.error) throw result.error;
 
-    properties = (result.data || []).map(function (property) {
-      return {
-        ...property,
-        occupancy_status: property.occupancy_status || 'Available'
-      };
-    });
+    properties = result.data || [];
 
+    // The filter shows every property.
     populatePropertyFilter();
-    populateReservationProperties(null);
 
-    console.log('StayFlow Reservation Properties:', properties);
+    // The booking dropdown is restricted to Active properties.
+    populateReservationProperties();
   }
 
   async function loadGuests() {
@@ -549,6 +516,20 @@
     renderTable();
 
     hideNotice();
+  }
+
+  async function refreshPropertyOccupancy() {
+    var result = await db.rpc('stayflow_refresh_property_occupancy');
+
+    if (result.error) {
+      console.warn(
+        'StayFlow occupancy refresh warning:',
+        result.error
+      );
+      return false;
+    }
+
+    return true;
   }
 
   /* ==============================
@@ -593,11 +574,14 @@
 
     editingReservationId = reservation ? reservation.id : null;
 
+    // Refresh the dropdown for the selected reservation.
+    populateReservationProperties(
+      reservation ? reservation.property_id : null
+    );
+
     setModalTitle(!!reservation);
 
     if (reservation) {
-      populateReservationProperties(reservation.property_id);
-
       setValue('sf-res-form-property', reservation.property_id);
       setValue('sf-res-form-guest', reservation.guest_id);
 
@@ -643,6 +627,7 @@
     hideFormMessage();
 
     editingReservationId = null;
+    populateReservationProperties();
     setModalTitle(false);
   }
 
@@ -670,8 +655,6 @@
     var total = Number(getValue('sf-res-total'));
     var paid = Number(getValue('sf-res-paid') || 0);
 
-    var reservationStatus = getValue('sf-res-status') || 'Pending';
-
     if (!propertyId) {
       return 'Please select a property.';
     }
@@ -679,15 +662,24 @@
     var selectedProperty = getProperty(propertyId);
 
     if (!selectedProperty) {
-      return 'The selected property could not be found in your company account.';
+      return 'The selected property is not available in your company account.';
     }
 
+    // Do not allow a new reservation or a property change to a
+    // property that is Inactive or under Maintenance.
+    var isSameExistingProperty =
+      editingReservationId &&
+      reservations.some(function (reservation) {
+        return String(reservation.id) === String(editingReservationId) &&
+          String(reservation.property_id) === String(propertyId);
+      });
+
     if (
-      isLiveReservationStatus(reservationStatus) &&
-      selectedProperty.status !== 'Active'
+      selectedProperty.status !== 'Active' &&
+      !isSameExistingProperty
     ) {
       return 'This property is ' + selectedProperty.status +
-        '. Only Active properties can accept new or active reservations.';
+        ' and cannot accept new reservations. Select an Active property.';
     }
 
     if (!guestId) {
@@ -949,7 +941,10 @@
         }
 
         await loadReservations();
-        await loadProperties();
+
+        // The database trigger syncs occupancy after reservation changes.
+        // Refresh also recalculates date-dependent occupancy statuses.
+        await refreshPropertyOccupancy();
 
       } catch (refreshError) {
         console.error(
@@ -970,6 +965,7 @@
         hideFormMessage();
 
         editingReservationId = null;
+        populateReservationProperties();
         setModalTitle(false);
       }, 900);
 
@@ -1059,7 +1055,7 @@
       }
 
       await loadReservations();
-      await loadProperties();
+      await refreshPropertyOccupancy();
 
       showNotice('Reservation deleted successfully.');
 
@@ -1137,6 +1133,7 @@
       });
     }
 
+    // Table action buttons
     if (tableBody) {
       tableBody.addEventListener('click', function (event) {
         var button = event.target.closest('button[data-action]');
@@ -1230,19 +1227,12 @@
 
       bindEvents();
 
-      await refreshOccupancy();
+      // Recalculate date-dependent occupancy statuses.
+      await refreshPropertyOccupancy();
+
       await loadProperties();
       await loadGuests();
       await loadReservations();
-
-      console.log('StayFlow Reservations Initialized:', {
-        properties: properties.length,
-        activeProperties: properties.filter(function (p) {
-          return p.status === 'Active';
-        }).length,
-        reservations: reservations.length,
-        guests: guests.length
-      });
 
     } catch (error) {
       console.error('StayFlow Reservations Error:', error);
