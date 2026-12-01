@@ -16,7 +16,7 @@
                 { name: 'Dashboard', url: '/dashboard', icon: '⌂' },
                 { name: 'Properties & Units', url: '/properties', icon: '▦' },
                 { name: 'Reservations', url: '/reservations', icon: '▣' },
-                { name: 'Guests', url: '#', icon: '♙', soon: true },
+                { name: 'Guests', url: '/guests', icon: '♙' },
                 { name: 'Leads & Follow-up', url: '#', icon: '◎', soon: true }
             ]
         },
@@ -89,13 +89,12 @@
 
     function initializeSidebar() {
         const layout = document.querySelector(
-            '#sf-dashboard .sf-dashboard-layout, #sf-properties .sf-layout'
+            '#sf-dashboard .sf-dashboard-layout, #sf-properties .sf-layout, #sf-guests .sf-layout'
         );
 
         if (!layout || layout.querySelector('.sf-shared-sidebar')) return;
 
         const oldSidebar = layout.querySelector('.sf-sidebar');
-
         const sidebar = createSidebar();
 
         if (oldSidebar) {
@@ -104,11 +103,12 @@
             layout.insertBefore(sidebar, layout.firstChild);
         }
 
-        // Remove old mobile header if present.
         const oldMobileHeader = layout.querySelector('.sf-mobile-header');
-        if (oldMobileHeader) oldMobileHeader.remove();
 
-        // Add shared mobile header.
+        if (oldMobileHeader) {
+            oldMobileHeader.remove();
+        }
+
         const mobileHeader = document.createElement('div');
         mobileHeader.className = 'sf-shared-mobile-header';
 
@@ -125,7 +125,6 @@
 
         layout.insertBefore(mobileHeader, sidebar);
 
-        // Add mobile overlay.
         const overlay = document.createElement('div');
         overlay.className = 'sf-shared-mobile-overlay';
         overlay.id = 'sf-shared-mobile-overlay';
@@ -159,7 +158,9 @@
         });
 
         document.addEventListener('keydown', event => {
-            if (event.key === 'Escape') closeSidebar();
+            if (event.key === 'Escape') {
+                closeSidebar();
+            }
         });
     }
 
@@ -168,4 +169,5 @@
     } else {
         initializeSidebar();
     }
+
 })();
