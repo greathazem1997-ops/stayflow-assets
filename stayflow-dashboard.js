@@ -552,10 +552,7 @@
 
     properties = result.data || [];
 
-    // Populate the property filter immediately after properties load.
     populateSelector();
-
-    // Update property statistics even if another query later fails.
     updateDashboard();
   }
 
@@ -569,6 +566,16 @@
     if (result.error) throw result.error;
 
     reservations = result.data || [];
+
+    console.log('StayFlow: Reservations loaded:', reservations.length);
+
+    try {
+      updateDashboard();
+      console.log('StayFlow: Dashboard reservation statistics updated.');
+    } catch (error) {
+      console.error('StayFlow: Reservation dashboard update failed:', error);
+      throw error;
+    }
   }
 
   async function loadGuests() {
@@ -631,8 +638,6 @@
 
       bindEvents();
 
-      // Load properties first so the filter is never blocked
-      // by reservations or guests query failures.
       await loadProperties();
 
       var results = await Promise.allSettled([
