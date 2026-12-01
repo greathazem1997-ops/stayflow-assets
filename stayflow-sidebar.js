@@ -2,7 +2,7 @@
 /* ========================================
    STAYFLOW - SHARED SIDEBAR
    Shared navigation controller
-   Supabase Logout Enabled
+   Reliable Supabase Logout
 ======================================== */
 
 (function () {
@@ -45,25 +45,35 @@
     async function handleLogout(button, messageElement) {
         if (button.disabled) return;
 
-        const supabase = window.StayFlowSupabase;
-
-        if (!supabase || !supabase.auth) {
-            messageElement.textContent =
-                'Unable to connect to the authentication service. Please refresh the page.';
-            return;
-        }
-
         button.disabled = true;
         button.textContent = 'Signing out...';
+        button.setAttribute('aria-busy', 'true');
         messageElement.textContent = '';
 
         try {
-            const { error } = await supabase.auth.signOut();
-
-            if (error) {
-                throw error;
+            // Wait for the shared authentication setup if available.
+            if (window.StayFlowReady &&
+                typeof window.StayFlowReady.then === 'function') {
+                await window.StayFlowReady;
             }
 
+            const supabase = window.StayFlowSupabase;
+
+            if (!supabase || !supabase.auth ||
+                typeof supabase.auth.signOut !== 'function') {
+                throw new Error(
+                    'Authentication service is not ready. Please refresh the page.'
+                );
+            }
+
+            // Sign out this device's session.
+            const { error } = await supabase.auth.signOut({
+                scope: 'local'
+            });
+
+            if (error) throw error;
+
+            // Redirect only after successful sign out.
             window.location.replace('/login');
 
         } catch (error) {
@@ -74,6 +84,7 @@
 
             button.disabled = false;
             button.textContent = '↪  Logout';
+            button.removeAttribute('aria-busy');
         }
     }
 
@@ -122,27 +133,27 @@
             `).join('')}
 
             <div class="sf-shared-logout-area"
-                 style="padding: 14px 16px 10px; margin-top: auto;">
+                 style="padding:14px 16px 10px; margin-top:auto;">
 
                 <button
                     type="button"
                     class="sf-shared-logout-button"
                     id="sf-shared-logout-button"
                     style="
-                        width: 100%;
-                        display: flex;
-                        align-items: center;
-                        justify-content: center;
-                        gap: 9px;
-                        padding: 11px 14px;
-                        border: 1px solid #D8D8CC;
-                        border-radius: 8px;
-                        background: #F7F4EC;
-                        color: #59663A;
-                        font-size: 13px;
-                        font-weight: 600;
-                        cursor: pointer;
-                        transition: all 0.2s ease;
+                        width:100%;
+                        display:flex;
+                        align-items:center;
+                        justify-content:center;
+                        gap:9px;
+                        padding:11px 14px;
+                        border:1px solid #D8D8CC;
+                        border-radius:8px;
+                        background:#F7F4EC;
+                        color:#59663A;
+                        font-size:13px;
+                        font-weight:600;
+                        cursor:pointer;
+                        transition:all 0.2s ease;
                     "
                 >
                     ↪  Logout
@@ -153,11 +164,11 @@
                     role="status"
                     aria-live="polite"
                     style="
-                        color: #B54747;
-                        font-size: 11px;
-                        line-height: 1.5;
-                        margin-top: 7px;
-                        text-align: center;
+                        color:#B54747;
+                        font-size:11px;
+                        line-height:1.5;
+                        margin-top:7px;
+                        text-align:center;
                     "
                 ></div>
             </div>
@@ -177,7 +188,6 @@
     ======================================== */
 
     function initializeSidebar() {
-
         const layout = document.querySelector(
             '#sf-dashboard .sf-dashboard-layout, ' +
             '#sf-properties .sf-layout, ' +
@@ -188,8 +198,7 @@
 
         if (!layout) return;
 
-        /* Replace existing sidebar if present */
-
+        // Replace the existing sidebar without changing the page layout.
         const existingSharedSidebar = layout.querySelector(
             '.sf-shared-sidebar'
         );
@@ -205,28 +214,21 @@
             layout.insertBefore(sidebar, layout.firstChild);
         }
 
-        /* Remove old mobile header */
-
+        // Remove old mobile header.
         const oldMobileHeader = layout.querySelector(
             '.sf-mobile-header, .sf-shared-mobile-header'
         );
 
-        if (oldMobileHeader) {
-            oldMobileHeader.remove();
-        }
+        if (oldMobileHeader) oldMobileHeader.remove();
 
-        /* Remove old mobile overlay */
-
+        // Remove old mobile overlay.
         const oldOverlay = layout.querySelector(
             '#sf-shared-mobile-overlay'
         );
 
-        if (oldOverlay) {
-            oldOverlay.remove();
-        }
+        if (oldOverlay) oldOverlay.remove();
 
-        /* Create mobile header */
-
+        // Create mobile header.
         const mobileHeader = document.createElement('div');
         mobileHeader.className = 'sf-shared-mobile-header';
 
@@ -243,46 +245,44 @@
 
         layout.insertBefore(mobileHeader, sidebar);
 
-        /* Create mobile overlay */
-
+        // Create mobile overlay.
         const overlay = document.createElement('div');
         overlay.className = 'sf-shared-mobile-overlay';
         overlay.id = 'sf-shared-mobile-overlay';
 
         layout.appendChild(overlay);
 
-        /* Mobile navigation controls */
-
-        const button = mobileHeader.querySelector(
+        // Mobile navigation controls.
+        const mobileButton = mobileHeader.querySelector(
             '#sf-shared-mobile-button'
         );
 
         function closeSidebar() {
             sidebar.classList.remove('sf-sidebar-open');
             overlay.classList.remove('sf-overlay-open');
-            button.setAttribute('aria-expanded', 'false');
-            button.textContent = '☰';
+            mobileButton.setAttribute('aria-expanded', 'false');
+            mobileButton.textContent = '☰';
         }
 
         function toggleSidebar() {
             const isOpen = sidebar.classList.toggle('sf-sidebar-open');
 
             overlay.classList.toggle('sf-overlay-open', isOpen);
-            button.setAttribute('aria-expanded', String(isOpen));
-            button.textContent = isOpen ? '×' : '☰';
+            mobileButton.setAttribute('aria-expanded', String(isOpen));
+            mobileButton.textContent = isOpen ? '×' : '☰';
         }
 
-        button.addEventListener('click', toggleSidebar);
+        mobileButton.addEventListener('click', toggleSidebar);
         overlay.addEventListener('click', closeSidebar);
 
-        /* Disable Coming Soon links */
-
+        // Disable Coming Soon links.
         sidebar.querySelectorAll('.sf-shared-nav-link.disabled').forEach(link => {
-            link.addEventListener('click', event => event.preventDefault());
+            link.addEventListener('click', event => {
+                event.preventDefault();
+            });
         });
 
-        /* Logout button */
-
+        // Logout button.
         const logoutButton = sidebar.querySelector(
             '#sf-shared-logout-button'
         );
@@ -295,12 +295,9 @@
             handleLogout(logoutButton, logoutMessage);
         });
 
-        /* Escape key closes mobile navigation */
-
+        // Escape key closes mobile navigation.
         document.addEventListener('keydown', event => {
-            if (event.key === 'Escape') {
-                closeSidebar();
-            }
+            if (event.key === 'Escape') closeSidebar();
         });
     }
 
