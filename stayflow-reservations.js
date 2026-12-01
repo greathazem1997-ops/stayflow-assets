@@ -1,18 +1,16 @@
-
 (function () {
   'use strict';
 
   var root = document.getElementById('sf-reservations');
-
   if (!root || root.dataset.initialized === '1') return;
   root.dataset.initialized = '1';
 
   var db = null;
   var profile = null;
-
   var reservations = [];
   var properties = [];
   var guests = [];
+  var isSaving = false;
 
   var tableBody = document.getElementById('sf-res-tbody');
   var searchInput = document.getElementById('sf-res-search');
@@ -21,7 +19,6 @@
 
   var modal = document.getElementById('sf-res-modal');
   var form = document.getElementById('sf-res-form');
-
   var newButton = document.getElementById('sf-res-new-btn');
   var closeButton = document.getElementById('sf-res-close-btn');
   var cancelButton = document.getElementById('sf-res-cancel-btn');
@@ -31,36 +28,31 @@
   var formProperty = document.getElementById('sf-res-form-property');
   var formGuest = document.getElementById('sf-res-form-guest');
   var newGuestFields = document.getElementById('sf-res-new-guest-fields');
-
   var formMessage = document.getElementById('sf-res-form-message');
-
-  var isSaving = false;
-
-  /* ==============================
-     GENERAL HELPERS
-  ============================== */
 
   function showNotice(message) {
     var box = document.getElementById('sf-res-notice');
-
-    if (!box) return;
-
+    if (!box) {
+      console.error(message);
+      return;
+    }
     box.textContent = message;
     box.style.display = 'block';
   }
 
   function hideNotice() {
     var box = document.getElementById('sf-res-notice');
-
     if (box) box.style.display = 'none';
   }
 
   function showFormMessage(message, type) {
-    if (!formMessage) return;
+    if (!formMessage) {
+      console.log(message);
+      return;
+    }
 
     formMessage.textContent = message;
     formMessage.style.display = 'block';
-
     formMessage.style.padding = '12px';
     formMessage.style.marginTop = '12px';
     formMessage.style.borderRadius = '8px';
@@ -76,7 +68,6 @@
 
   function hideFormMessage() {
     if (!formMessage) return;
-
     formMessage.textContent = '';
     formMessage.style.display = 'none';
   }
@@ -95,36 +86,43 @@
 
   function getValue(id) {
     var element = document.getElementById(id);
-    return element ? element.value.trim() : '';
+    return element ? String(element.value || '').trim() : '';
   }
 
   function waitForStayFlowReady(timeoutMs) {
     return new Promise(function (resolve, reject) {
-      var attempts = 0;
-      var maxAttempts = Math.ceil(timeoutMs / 100);
+      var started = Date.now();
 
       var timer = setInterval(function () {
-        attempts++;
+        var client = window.StayFlowSupabase;
 
-        if (window.StayFlowReady) {
+        if (client && typeof client.from === 'function' && client.auth) {
           clearInterval(timer);
 
-          Promise.resolve(window.StayFlowReady)
-            .then(function (client) {
-              var connection = client || window.StayFlowSupabase;
+          var ready = window.StayFlowReady;
 
-              if (!connection) {
+          if (ready && typeof ready.then === 'function') {
+            Promise.resolve(ready).then(function () {
+              var finalClient = window.StayFlowSupabase;
+
+              if (finalClient && typeof finalClient.from === 'function') {
+                resolve(finalClient);
+              } else {
                 reject(new Error('Supabase client was not initialized.'));
-                return;
               }
+            }).catch(reject);
+          } else {
+            resolve(client);
+          }
 
-              resolve(connection);
-            })
-            .catch(reject);
+          return;
+        }
 
-        } else if (attempts >= maxAttempts) {
+        if (Date.now() - started >= timeoutMs) {
           clearInterval(timer);
-          reject(new Error('StayFlow authentication did not finish loading.'));
+          reject(new Error(
+            'StayFlow authentication did not finish loading. Please refresh the page.'
+          ));
         }
       }, 100);
     });
@@ -133,8 +131,7 @@
   function formatDate(value) {
     if (!value) return '—';
 
-    var parts = value.split('-');
-
+    var parts = String(value).split('-');
     if (parts.length !== 3) return value;
 
     return parts[2] + '/' + parts[1] + '/' + parts[0];
@@ -176,10 +173,6 @@
     });
   }
 
-  /* ==============================
-     FILTERING
-  ============================== */
-
   function getFilteredReservations() {
     var search = searchInput ? searchInput.value.trim().toLowerCase() : '';
     var status = statusFilter ? statusFilter.value : 'all';
@@ -191,7 +184,7 @@
 
       var matchesSearch =
         !search ||
-        guestName.toLowerCase().includes(search) ||
+        String(guestName).toLowerCase().includes(search) ||
         getPropertyName(reservation.property_id).toLowerCase().includes(search) ||
         String(reservation.booking_source || '').toLowerCase().includes(search);
 
@@ -206,42 +199,28 @@
     });
   }
 
-  /* ==============================
-     STATISTICS
-  ============================== */
-
   function renderStats() {
-    var total = reservations.length;
+    var values = {
+      'sf-res-stat-total': reservations.length,
 
-    var confirmed = reservations.filter(function (r) {
-      return r.reservation_status === 'Confirmed';
-    }).length;
+      'sf-res-stat-confirmed': reservations.filter(function (r) {
+        return r.reservation_status === 'Confirmed';
+      }).length,
 
-    var checkedIn = reservations.filter(function (r) {
-      return r.reservation_status === 'Checked In';
-    }).length;
+      'sf-res-stat-checkedin': reservations.filter(function (r) {
+        return r.reservation_status === 'Checked In';
+      }).length,
 
-    var pending = reservations.filter(function (r) {
-      return r.reservation_status === 'Pending';
-    }).length;
-
-    var ids = {
-      'sf-res-stat-total': total,
-      'sf-res-stat-confirmed': confirmed,
-      'sf-res-stat-checkedin': checkedIn,
-      'sf-res-stat-pending': pending
+      'sf-res-stat-pending': reservations.filter(function (r) {
+        return r.reservation_status === 'Pending';
+      }).length
     };
 
-    Object.keys(ids).forEach(function (id) {
+    Object.keys(values).forEach(function (id) {
       var element = document.getElementById(id);
-
-      if (element) element.textContent = ids[id];
+      if (element) element.textContent = values[id];
     });
   }
-
-  /* ==============================
-     TABLE
-  ============================== */
 
   function renderTable() {
     if (!tableBody) return;
@@ -261,28 +240,26 @@
 
     tableBody.innerHTML = filtered.map(function (reservation) {
       var guest = getGuest(reservation.guest_id);
-
       var guestName = guest ? guest.full_name : 'Unknown Guest';
       var guestPhone = guest ? guest.phone : '';
 
       return '<tr>' +
-        '<td>' +
-          '<span class="sf-res-guest-name">' +
-            escapeHTML(guestName) +
-          '</span>' +
-          '<span class="sf-res-subtext">' +
-            escapeHTML(guestPhone) +
-          '</span>' +
-        '</td>' +
+        '<td><span class="sf-res-guest-name">' +
+          escapeHTML(guestName) +
+        '</span>' +
+        '<span class="sf-res-subtext">' +
+          escapeHTML(guestPhone) +
+        '</span></td>' +
 
         '<td>' + escapeHTML(getPropertyName(reservation.property_id)) + '</td>' +
         '<td>' + formatDate(reservation.check_in) + '</td>' +
         '<td>' + formatDate(reservation.check_out) + '</td>' +
         '<td>' + escapeHTML(reservation.booking_source) + '</td>' +
 
-        '<td>' +
-          formatMoney(reservation.total_amount, reservation.currency) +
-        '</td>' +
+        '<td>' + formatMoney(
+          reservation.total_amount,
+          reservation.currency
+        ) + '</td>' +
 
         '<td><span class="sf-res-status ' +
           getStatusClass(reservation.reservation_status) + '">' +
@@ -290,13 +267,9 @@
         '</span></td>' +
 
         '<td>' + escapeHTML(reservation.payment_status) + '</td>' +
-      '</tr>';
+        '</tr>';
     }).join('');
   }
-
-  /* ==============================
-     PROPERTY & GUEST DROPDOWNS
-  ============================== */
 
   function populatePropertyFilter() {
     if (!propertyFilter) return;
@@ -306,7 +279,7 @@
     properties.forEach(function (property) {
       options += '<option value="' + escapeHTML(property.id) + '">' +
         escapeHTML(property.property_name) +
-      '</option>';
+        '</option>';
     });
 
     propertyFilter.innerHTML = options;
@@ -320,7 +293,7 @@
     properties.forEach(function (property) {
       options += '<option value="' + escapeHTML(property.id) + '">' +
         escapeHTML(property.property_name) +
-      '</option>';
+        '</option>';
     });
 
     formProperty.innerHTML = options;
@@ -337,15 +310,11 @@
       options += '<option value="' + escapeHTML(guest.id) + '">' +
         escapeHTML(guest.full_name) +
         ' - ' + escapeHTML(guest.phone) +
-      '</option>';
+        '</option>';
     });
 
     formGuest.innerHTML = options;
   }
-
-  /* ==============================
-     LOAD DATABASE DATA
-  ============================== */
 
   async function loadProperties() {
     var result = await db
@@ -402,7 +371,12 @@
   ============================== */
 
   function openModal() {
-    if (!modal) return;
+    if (!modal) {
+      showNotice(
+        'Reservation form could not be opened: modal element is missing from the page.'
+      );
+      return;
+    }
 
     if (form) form.reset();
 
@@ -412,7 +386,8 @@
       newGuestFields.style.display = 'none';
     }
 
-    modal.style.display = 'block';
+    // Use flex because the modal CSS centers its content with flexbox.
+    modal.style.display = 'flex';
 
     if (saveButton) {
       saveButton.disabled = false;
@@ -528,13 +503,9 @@
   ============================== */
 
   function calculatePaymentStatus(total, paid) {
-    if (paid <= 0) {
-      return 'Unpaid';
-    }
+    if (paid <= 0) return 'Unpaid';
 
-    if (total > 0 && paid >= total) {
-      return 'Paid';
-    }
+    if (total > 0 && paid >= total) return 'Paid';
 
     return 'Partially Paid';
   }
@@ -557,7 +528,7 @@
 
     if (result.error) throw result.error;
 
-    return result.data && result.data.length > 0;
+    return !!(result.data && result.data.length);
   }
 
   /* ==============================
@@ -615,7 +586,6 @@
     var paid = Number(getValue('sf-res-paid') || 0);
 
     var currency = getValue('sf-res-currency') || 'EGP';
-
     var status = getValue('sf-res-status') || 'Pending';
 
     var paymentStatus = calculatePaymentStatus(total, paid);
@@ -630,7 +600,10 @@
     var guestWasCreated = false;
 
     try {
-      showFormMessage('Checking property availability...', 'success');
+      showFormMessage(
+        'Checking property availability...',
+        'success'
+      );
 
       var conflict = await checkDateConflict(
         propertyId,
@@ -696,10 +669,27 @@
         throw result.error;
       }
 
-      showFormMessage('Reservation created successfully.', 'success');
+      showFormMessage(
+        'Reservation created successfully.',
+        'success'
+      );
 
-      await loadGuests();
-      await loadReservations();
+      // Refresh lists after successful save.
+      // A refresh error must not undo the successful reservation insert.
+      try {
+        await loadGuests();
+        await loadReservations();
+      } catch (refreshError) {
+        console.error(
+          'Reservation saved, but list refresh failed:',
+          refreshError
+        );
+
+        showFormMessage(
+          'Reservation saved successfully. Refresh the page to update the list.',
+          'success'
+        );
+      }
 
       if (form) form.reset();
 
@@ -710,7 +700,7 @@
       window.setTimeout(function () {
         if (modal) modal.style.display = 'none';
         hideFormMessage();
-      }, 700);
+      }, 900);
 
     } catch (error) {
       console.error('StayFlow Create Reservation Error:', error);
@@ -748,15 +738,24 @@
     }
 
     if (newButton) {
-      newButton.addEventListener('click', openModal);
+      newButton.addEventListener('click', function (event) {
+        event.preventDefault();
+        openModal();
+      });
     }
 
     if (closeButton) {
-      closeButton.addEventListener('click', closeModal);
+      closeButton.addEventListener('click', function (event) {
+        event.preventDefault();
+        closeModal();
+      });
     }
 
     if (cancelButton) {
-      cancelButton.addEventListener('click', closeModal);
+      cancelButton.addEventListener('click', function (event) {
+        event.preventDefault();
+        closeModal();
+      });
     }
 
     if (overlay) {
@@ -768,11 +767,18 @@
     }
 
     if (form) {
-      // Prevent native browser validation while the modal is hidden.
-      // Custom validation remains active inside createReservation().
+      // Disable native validation because hidden required fields
+      // can prevent form submission while the modal is closed.
       form.noValidate = true;
 
       form.addEventListener('submit', createReservation);
+    }
+
+    // Support both button types:
+    // - submit button inside the form
+    // - type="button" or standalone save button
+    if (saveButton && (!form || saveButton.type !== 'submit')) {
+      saveButton.addEventListener('click', createReservation);
     }
 
     var checkInInput = document.getElementById('sf-res-checkin');
@@ -782,14 +788,21 @@
       checkInInput.addEventListener('change', function () {
         checkOutInput.min = checkInInput.value;
 
-        if (checkOutInput.value && checkOutInput.value <= checkInInput.value) {
+        if (
+          checkOutInput.value &&
+          checkOutInput.value <= checkInInput.value
+        ) {
           checkOutInput.value = '';
         }
       });
     }
 
     document.addEventListener('keydown', function (event) {
-      if (event.key === 'Escape' && modal && modal.style.display !== 'none') {
+      if (
+        event.key === 'Escape' &&
+        modal &&
+        modal.style.display !== 'none'
+      ) {
         closeModal();
       }
     });
@@ -805,9 +818,12 @@
 
       var sessionResult = await db.auth.getSession();
 
-      if (sessionResult.error) throw sessionResult.error;
+      if (sessionResult.error) {
+        throw sessionResult.error;
+      }
 
-      var session = sessionResult.data && sessionResult.data.session;
+      var session =
+        sessionResult.data && sessionResult.data.session;
 
       if (!session) {
         window.location.replace('/login');
@@ -820,7 +836,9 @@
         .eq('id', session.user.id)
         .maybeSingle();
 
-      if (profileResult.error) throw profileResult.error;
+      if (profileResult.error) {
+        throw profileResult.error;
+      }
 
       profile = profileResult.data;
 
