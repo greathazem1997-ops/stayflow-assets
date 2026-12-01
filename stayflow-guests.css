@@ -355,3 +355,26 @@
         z-index: 1001;
     }
 }
+
+/* ========================================
+   GUESTS STATISTICS - THREE CARDS
+======================================== */
+
+#sf-guests .sf-guests-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+}
+
+@media (max-width: 700px) {
+    #sf-guests .sf-guests-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+    }
+}
+
+@media (max-width: 420px) {
+    #sf-guests .sf-guests-stats {
+        grid-template-columns: 1fr;
+    }
+}
