@@ -127,6 +127,14 @@
         0
       ));
 
+    } else if (selected === 'thisYear') {
+      start = localDateString(new Date(
+        today.getFullYear(),
+        0,
+        1
+      ));
+      end = todayString;
+
     } else if (selected === 'custom') {
       start = dateFromInput ? dateFromInput.value : '';
       end = dateToInput ? dateToInput.value : '';
@@ -147,8 +155,10 @@
   function updateCustomDateVisibility() {
     if (!customDates || !dateRangeSelector) return;
 
-    customDates.style.display =
-      dateRangeSelector.value === 'custom' ? 'flex' : 'none';
+    var isCustom = dateRangeSelector.value === 'custom';
+
+    customDates.style.display = isCustom ? 'flex' : 'none';
+    customDates.classList.toggle('sf-visible', isCustom);
   }
 
   function isExcludedReservation(reservation) {
@@ -401,42 +411,85 @@
       return p.property_type === 'Villa';
     });
 
-    var activePropertyIds = {};
-
-    activeProperties.forEach(function (property) {
-      activePropertyIds[String(property.id)] = true;
-    });
-
     var bookedPropertyIds = {};
     var bookedApartmentIds = {};
+    var occupancy = 0;
 
-    propertyReservations.forEach(function (reservation) {
-      if (
-        isExcludedReservation(reservation) ||
-        !reservationOverlapsRange(reservation, range)
-      ) {
-        return;
+    if (range && active > 0) {
+      var rangeStart = dateFromString(range.start);
+      var rangeEnd = dateFromString(range.end);
+
+      if (rangeStart && rangeEnd) {
+        function dayNumber(date) {
+          return Math.floor(Date.UTC(
+            date.getFullYear(),
+            date.getMonth(),
+            date.getDate()
+          ) / 86400000);
+        }
+
+        var periodStart = dayNumber(rangeStart);
+        var periodEndExclusive = dayNumber(addDays(rangeEnd, 1));
+        var periodNights = periodEndExclusive - periodStart;
+
+        var occupiedNights = 0;
+
+        propertyReservations.forEach(function (reservation) {
+          if (
+            isExcludedReservation(reservation) ||
+            !reservation.check_in ||
+            !reservation.check_out
+          ) {
+            return;
+          }
+
+          var propertyId = String(reservation.property_id);
+
+          var property = activeProperties.find(function (p) {
+            return String(p.id) === propertyId;
+          });
+
+          if (!property) return;
+
+          var checkIn = dateFromString(reservation.check_in);
+          var checkOut = dateFromString(reservation.check_out);
+
+          if (!checkIn || !checkOut) return;
+
+          var reservationStart = dayNumber(checkIn);
+          var reservationEnd = dayNumber(checkOut);
+
+          var overlapStart = Math.max(
+            reservationStart,
+            periodStart
+          );
+
+          var overlapEnd = Math.min(
+            reservationEnd,
+            periodEndExclusive
+          );
+
+          var nights = Math.max(0, overlapEnd - overlapStart);
+
+          if (nights > 0) {
+            occupiedNights += nights;
+            bookedPropertyIds[propertyId] = true;
+
+            if (property.property_type === 'Apartment') {
+              bookedApartmentIds[propertyId] = true;
+            }
+          }
+        });
+
+        var availableNights = active * periodNights;
+
+        occupancy = availableNights > 0
+          ? (occupiedNights / availableNights) * 100
+          : 0;
       }
+    }
 
-      var propertyId = String(reservation.property_id);
-
-      if (!activePropertyIds[propertyId]) return;
-
-      bookedPropertyIds[propertyId] = true;
-
-      var property = data.find(function (p) {
-        return String(p.id) === propertyId;
-      });
-
-      if (property && property.property_type === 'Apartment') {
-        bookedApartmentIds[propertyId] = true;
-      }
-    });
-
-    var bookedUnits = Object.keys(bookedPropertyIds).length;
     var bookedApartments = Object.keys(bookedApartmentIds).length;
-
-    var occupancy = active ? (bookedUnits / active) * 100 : 0;
 
     setValue('sf-dash-total', total);
     setValue('sf-dash-active', active);
