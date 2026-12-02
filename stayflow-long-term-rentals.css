@@ -892,3 +892,11 @@
         max-height: 45px;
     }
 }
+/* Long-Term Rentals page background fix */
+html:has(#sf-long-term-rentals),
+body:has(#sf-long-term-rentals),
+#layout.sitePage11-layout,
+#layout.sitePage11-layout > .main,
+#sf-long-term-rentals {
+    background-color: #F7F4EC !important;
+}
