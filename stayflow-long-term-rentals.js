@@ -1,4 +1,3 @@
-
 (function () {
   'use strict';
 
@@ -66,43 +65,20 @@
     });
   }
 
-  function formatMoney(amount, currency) {
-    return (currency || 'EGP') + ' ' + formatNumber(amount);
-  }
-
   function formatMoneyGroups(items, amountGetter) {
     var totals = {};
 
-    if (!Array.isArray(items)) {
-      return formatMoney(items, 'EGP');
-    }
-
     items.forEach(function (item) {
-      var currency = item && item.currency
-        ? item.currency
-        : 'EGP';
-
-      var amount = typeof amountGetter === 'function'
-        ? Number(amountGetter(item) || 0)
-        : Number(item && item.amount || 0);
-
-      totals[currency] = (totals[currency] || 0) + amount;
+      var currency = item.currency || 'EGP';
+      totals[currency] = (totals[currency] || 0) + amountGetter(item);
     });
 
     return Object.keys(totals)
       .sort()
       .map(function (currency) {
-        return formatMoney(totals[currency], currency);
+        return currency + ' ' + formatNumber(totals[currency]);
       })
       .join(' · ') || '0.00';
-  }
-
-  function setText(elementId, value) {
-    var element = document.getElementById(elementId);
-
-    if (element) {
-      element.textContent = value == null ? '' : String(value);
-    }
   }
 
   function getBalance(payment) {
@@ -181,6 +157,24 @@
     setLoadingMessage(selector, message, colspan);
   }
 
+  function addDays(dateString, days) {
+    var parts = dateString.split('-');
+
+    var date = new Date(
+      Number(parts[0]),
+      Number(parts[1]) - 1,
+      Number(parts[2])
+    );
+
+    date.setDate(date.getDate() + days);
+
+    return [
+      date.getFullYear(),
+      String(date.getMonth() + 1).padStart(2, '0'),
+      String(date.getDate()).padStart(2, '0')
+    ].join('-');
+  }
+
   function getPropertyName(propertyId) {
     var property = propertyMap[propertyId];
 
@@ -198,17 +192,11 @@
   }
 
   function getContractNumber(contract) {
-    if (!contract) return '—';
-
     return contract.contract_number || (
       contract.id
         ? String(contract.id).substring(0, 8).toUpperCase()
         : '—'
     );
-  }
-
-  function getContractLabel(contractId) {
-    return getContractNumber(contractMap[contractId]);
   }
 
   function buildMaps() {
@@ -229,18 +217,8 @@
     });
   }
 
-  function getPaymentMap() {
-    var map = {};
-
-    payments.forEach(function (payment) {
-      map[payment.id] = payment;
-    });
-
-    return map;
-  }
-
   // =========================================
-  // DATABASE LOADING
+  // LOAD DATABASE
   // =========================================
 
   async function loadReferenceData() {
@@ -351,84 +329,70 @@
   // =========================================
   // OVERVIEW STATS
   // =========================================
-
-  function renderStats() {
+   function renderStats() {
     var activeContracts = contracts.filter(function (contract) {
       return contract.contract_status === 'Active';
     });
 
     var duePayments = payments.filter(function (payment) {
-      var status = getPaymentStatus(payment);
-
-      return status === 'Due' || status === 'Partially Paid';
+      return payment.payment_status === 'Due' ||
+        payment.payment_status === 'Partially Paid';
     });
 
     var overduePayments = payments.filter(function (payment) {
-      return getPaymentStatus(payment) === 'Overdue';
+      return payment.payment_status === 'Overdue';
     });
 
+    var totalDeposits = activeContracts.reduce(function (total, contract) {
+      return total + Number(contract.security_deposit || 0);
+    }, 0);
+
     setText('sf-ltr-stat-active', activeContracts.length);
-    setText('sf-ltr-stat-due', formatMoneyGroups(
-      duePayments,
-      function (payment) {
-        return getBalance(payment);
-      }
-    ));
+    setText('sf-ltr-stat-due', duePayments.length);
     setText('sf-ltr-stat-overdue', overduePayments.length);
-    setText('sf-ltr-stat-deposits', formatMoneyGroups(
-      activeContracts,
-      function (contract) {
-        return Number(contract.security_deposit || 0);
-      }
-    ));
+    setText('sf-ltr-stat-deposits', formatMoneyGroups(totalDeposits));
   }
 
   function renderDueCenter() {
     var today = todayString();
 
     var overdue = payments.filter(function (payment) {
-      return getPaymentStatus(payment) === 'Overdue';
+      return payment.payment_status === 'Overdue';
     });
 
     var dueToday = payments.filter(function (payment) {
-      return String(payment.due_date || '').substring(0, 10) === today &&
-        getPaymentStatus(payment) !== 'Paid' &&
-        getPaymentStatus(payment) !== 'Cancelled';
+      return payment.due_date === today &&
+        payment.payment_status !== 'Paid' &&
+        payment.payment_status !== 'Cancelled';
     });
 
     var upcoming = payments.filter(function (payment) {
-      var dueDate = String(payment.due_date || '').substring(0, 10);
-
-      return dueDate > today &&
-        getPaymentStatus(payment) !== 'Paid' &&
-        getPaymentStatus(payment) !== 'Cancelled' &&
-        dueDate <= addDays(today, 7);
+      return payment.due_date > today &&
+        payment.payment_status !== 'Paid' &&
+        payment.payment_status !== 'Cancelled';
     }).sort(function (a, b) {
-      return String(a.due_date).localeCompare(String(b.due_date));
+      return a.due_date.localeCompare(b.due_date);
     });
 
     setText('sf-ltr-overdue-count', overdue.length);
     setText('sf-ltr-overdue-amount', formatMoneyGroups(
-      overdue,
-      function (payment) {
-        return getBalance(payment);
-      }
+      overdue.reduce(function (sum, payment) {
+        return sum + getBalance(payment);
+      }, 0)
     ));
 
     setText('sf-ltr-today-count', dueToday.length);
     setText('sf-ltr-today-amount', formatMoneyGroups(
-      dueToday,
-      function (payment) {
-        return getBalance(payment);
-      }
+      dueToday.reduce(function (sum, payment) {
+        return sum + getBalance(payment);
+      }, 0)
     ));
 
     setText('sf-ltr-upcoming-count', upcoming.length);
     setText('sf-ltr-upcoming-amount', formatMoneyGroups(
-      upcoming,
-      function (payment) {
-        return getBalance(payment);
-      }
+      upcoming.reduce(function (sum, payment) {
+        return sum + getBalance(payment);
+      }, 0)
     ));
 
     renderDueList('sf-ltr-overdue-list', overdue);
@@ -439,15 +403,9 @@
 
     if (nextPayment) {
       setText('sf-ltr-next-due-date', formatDate(nextPayment.due_date));
-
-      setText(
-        'sf-ltr-next-due-info',
+      setText('sf-ltr-next-due-info',
         getContractLabel(nextPayment.contract_id) +
-        ' · ' +
-        formatMoney(
-          getBalance(nextPayment),
-          nextPayment.currency
-        )
+        ' · ' + formatMoneyGroups(getBalance(nextPayment))
       );
     } else {
       setText('sf-ltr-next-due-date', 'No upcoming payments');
@@ -456,31 +414,21 @@
   }
 
   function renderDueList(elementId, list) {
-    var element = $('#' + elementId);
+    var element = document.getElementById(elementId);
     if (!element) return;
 
     if (!list.length) {
-      element.innerHTML =
-        '<div class="sf-ltr-empty-small">No payments</div>';
+      element.innerHTML = '<div class="sf-ltr-empty-small">No payments</div>';
       return;
     }
 
     element.innerHTML = list.slice(0, 5).map(function (payment) {
       return '<div class="sf-ltr-due-item">' +
         '<div class="sf-ltr-due-item-main">' +
-          '<strong>' +
-            escapeHtml(getContractLabel(payment.contract_id)) +
-          '</strong>' +
-          '<span>' +
-            escapeHtml(formatDate(payment.due_date)) +
-          '</span>' +
+          '<strong>' + escapeHtml(getContractLabel(payment.contract_id)) + '</strong>' +
+          '<span>' + escapeHtml(formatDate(payment.due_date)) + '</span>' +
         '</div>' +
-        '<strong>' +
-          escapeHtml(formatMoney(
-            getBalance(payment),
-            payment.currency
-          )) +
-        '</strong>' +
+        '<strong>' + escapeHtml(formatMoneyGroups(getBalance(payment))) + '</strong>' +
       '</div>';
     }).join('');
   }
@@ -490,7 +438,7 @@
   // =========================================
 
   function renderContracts(searchTerm) {
-    var element = $('#sf-ltr-contract-rows');
+    var element = document.getElementById('sf-ltr-contract-rows');
     if (!element) return;
 
     var term = String(searchTerm || '').toLowerCase();
@@ -503,8 +451,7 @@
         contract.contract_number,
         property ? property.property_name : '',
         guest ? guest.full_name : '',
-        contract.contract_status,
-        contract.rent_frequency
+        contract.contract_status
       ].join(' ').toLowerCase();
 
       return searchable.indexOf(term) !== -1;
@@ -512,22 +459,21 @@
 
     if (!filtered.length) {
       element.innerHTML =
-        '<tr><td colspan="9" class="sf-ltr-empty">No contracts found</td></tr>';
+        '<tr><td colspan="8" class="sf-ltr-empty">No contracts found</td></tr>';
       return;
     }
 
     element.innerHTML = filtered.map(function (contract) {
+      var property = propertyMap[contract.property_id];
+      var guest = guestMap[contract.guest_id];
+
       return '<tr>' +
-        '<td>' + escapeHtml(getGuestName(contract.guest_id)) + '</td>' +
-        '<td>' + escapeHtml(getContractNumber(contract)) + '</td>' +
-        '<td>' + escapeHtml(getPropertyName(contract.property_id)) + '</td>' +
+        '<td>' + escapeHtml(contract.contract_number || '—') + '</td>' +
+        '<td>' + escapeHtml(property ? property.property_name : '—') + '</td>' +
+        '<td>' + escapeHtml(guest ? guest.full_name : '—') + '</td>' +
         '<td>' + escapeHtml(formatDate(contract.contract_start_date)) + '</td>' +
         '<td>' + escapeHtml(formatDate(contract.contract_end_date)) + '</td>' +
-        '<td>' + escapeHtml(formatMoney(
-          contract.rent_amount,
-          contract.currency
-        )) + '</td>' +
-        '<td>' + escapeHtml(contract.rent_frequency || '—') + '</td>' +
+        '<td>' + escapeHtml(formatMoneyGroups(contract.rent_amount)) + '</td>' +
         '<td>' + statusBadge(contract.contract_status) + '</td>' +
         '<td>' + renderContractActions(contract) + '</td>' +
       '</tr>';
@@ -540,24 +486,19 @@
   }
 
   // =========================================
-  // RENT PAYMENTS TABLE
+  // PAYMENTS TABLE
   // =========================================
 
   function renderPayments(searchTerm) {
-    var element = $('#sf-ltr-payment-rows');
+    var element = document.getElementById('sf-ltr-payment-rows');
     if (!element) return;
 
     var term = String(searchTerm || '').toLowerCase();
 
     var filtered = payments.filter(function (payment) {
       var contract = contractMap[payment.contract_id];
-      var property = contract
-        ? propertyMap[contract.property_id]
-        : null;
-
-      var guest = contract
-        ? guestMap[contract.guest_id]
-        : null;
+      var property = contract ? propertyMap[contract.property_id] : null;
+      var guest = contract ? guestMap[contract.guest_id] : null;
 
       var searchable = [
         contract ? contract.contract_number : '',
@@ -573,46 +514,29 @@
 
     if (!filtered.length) {
       element.innerHTML =
-        '<tr><td colspan="9" class="sf-ltr-empty">No payments found</td></tr>';
+        '<tr><td colspan="8" class="sf-ltr-empty">No payments found</td></tr>';
       return;
     }
 
     element.innerHTML = filtered.map(function (payment) {
       var contract = contractMap[payment.contract_id];
-
-      var period = payment.period_start
-        ? formatDate(payment.period_start) +
-          (payment.period_end
-            ? ' - ' + formatDate(payment.period_end)
-            : '')
-        : '—';
-
-      var status = getPaymentStatus(payment);
+      var guest = contract ? guestMap[contract.guest_id] : null;
 
       return '<tr>' +
-        '<td>' + escapeHtml(
-          contract ? getGuestName(contract.guest_id) : '—'
-        ) + '</td>' +
-        '<td>' + escapeHtml(getContractNumber(contract)) + '</td>' +
-        '<td>' + escapeHtml(period) + '</td>' +
+        '<td>' + escapeHtml(contract ? contract.contract_number || '—' : '—') + '</td>' +
+        '<td>' + escapeHtml(guest ? guest.full_name : '—') + '</td>' +
         '<td>' + escapeHtml(formatDate(payment.due_date)) + '</td>' +
-        '<td>' + escapeHtml(formatMoney(
-          payment.amount_due,
-          payment.currency
-        )) + '</td>' +
-        '<td>' + escapeHtml(formatMoney(
-          payment.amount_paid,
-          payment.currency
-        )) + '</td>' +
-        '<td>' + escapeHtml(formatMoney(
-          getBalance(payment),
-          payment.currency
-        )) + '</td>' +
-        '<td>' + statusBadge(status) + '</td>' +
+        '<td>' + escapeHtml(formatMoneyGroups(payment.amount_due)) + '</td>' +
+        '<td>' + escapeHtml(formatMoneyGroups(payment.amount_paid)) + '</td>' +
+        '<td>' + escapeHtml(formatMoneyGroups(getBalance(payment))) + '</td>' +
+        '<td>' + statusBadge(payment.payment_status) + '</td>' +
         '<td>' + renderPaymentAction(payment) + '</td>' +
       '</tr>';
     }).join('');
   }
+    // =========================================
+  // RECORD RENT PAYMENT
+  // =========================================
 
   function renderPaymentAction(payment) {
     if (
@@ -626,326 +550,152 @@
       escapeHtml(payment.id) + '">Record Payment</button>';
   }
 
-  // =========================================
-  // PAYMENT TRANSACTIONS
-  // =========================================
+  function renderRecordPaymentForm(payment) {
+    var balance = getBalance(payment);
 
-  function renderTransactions() {
-    var element = $('#sf-ltr-transaction-rows');
+    var html =
+      '<form id="sf-ltr-record-payment-form" class="sf-ltr-form">' +
+        '<div class="sf-ltr-form-summary">' +
+          '<span>Outstanding Balance</span>' +
+          '<strong>' + escapeHtml(formatMoneyGroups(balance)) + '</strong>' +
+        '</div>' +
+
+        '<div class="sf-ltr-form-grid">' +
+          '<label class="sf-ltr-field">' +
+            '<span>Payment Amount *</span>' +
+            '<input type="number" name="amount" min="0.01" max="' +
+              escapeHtml(balance) +
+              '" step="0.01" required>' +
+          '</label>' +
+
+          '<label class="sf-ltr-field">' +
+            '<span>Payment Date *</span>' +
+            '<input type="date" name="payment_date" value="' +
+              escapeHtml(todayString()) + '" required>' +
+          '</label>' +
+
+          '<label class="sf-ltr-field">' +
+            '<span>Payment Method</span>' +
+            '<input type="text" name="payment_method" placeholder="Cash, Bank Transfer...">' +
+          '</label>' +
+
+          '<label class="sf-ltr-field">' +
+            '<span>Receipt Number</span>' +
+            '<input type="text" name="receipt_number">' +
+          '</label>' +
+
+          '<label class="sf-ltr-field sf-ltr-field-full">' +
+            '<span>Notes</span>' +
+            '<textarea name="notes" rows="3"></textarea>' +
+          '</label>' +
+        '</div>' +
+
+        '<div class="sf-ltr-form-actions">' +
+          '<button type="button" class="sf-ltr-btn sf-ltr-btn-secondary" data-close-modal>Cancel</button>' +
+          '<button type="submit" class="sf-ltr-btn sf-ltr-btn-primary">Save Payment</button>' +
+        '</div>' +
+      '</form>';
+
+    openModal('Record Payment', html);
+
+    var form = document.getElementById('sf-ltr-record-payment-form');
+    if (!form) return;
+
+    form.addEventListener('submit', function (event) {
+      handleRecordPaymentSubmit(event, payment);
+    });
+  }
+
+  async function handleRecordPaymentSubmit(event, payment) {
+    event.preventDefault();
+
+    var form = event.currentTarget;
+    var formData = new FormData(form);
+
+    var amount = Number(formData.get('amount'));
+    var paymentDate = formData.get('payment_date');
+    var paymentMethod = String(formData.get('payment_method') || '').trim();
+    var receiptNumber = String(formData.get('receipt_number') || '').trim();
+    var notes = String(formData.get('notes') || '').trim();
+
+    if (!Number.isFinite(amount) || amount <= 0) {
+      showNotice('Enter a valid payment amount.', 'error');
+      return;
+    }
+
+    if (amount > getBalance(payment)) {
+      showNotice('Payment amount cannot exceed the outstanding balance.', 'error');
+      return;
+    }
+
+    if (!paymentDate) {
+      showNotice('Select a payment date.', 'error');
+      return;
+    }
+
+    var latestResult = await db
+      .from('rent_payments')
+      .select('id, amount_due, amount_paid, currency')
+      .eq('id', payment.id)
+      .eq('company_id', companyId)
+      .single();
+
+    if (latestResult.error) {
+      showNotice(latestResult.error.message, 'error');
+      return;
+    }
+
+    var latestBalance =
+      Number(latestResult.data.amount_due || 0) -
+      Number(latestResult.data.amount_paid || 0);
+
+    if (amount > latestBalance) {
+      showNotice('The outstanding balance has changed. Refresh and try again.', 'error');
+      await loadAllData();
+      return;
+    }
+
+    var result = await db
+      .from('rent_payment_transactions')
+      .insert({
+        company_id: companyId,
+        rent_payment_id: payment.id,
+        amount: amount,
+        payment_date: paymentDate,
+        payment_method: paymentMethod || null,
+        receipt_number: receiptNumber || null,
+        notes: notes || null,
+        received_by: currentUserId
+      });
+
+    if (result.error) {
+      showNotice(result.error.message, 'error');
+      return;
+    }
+
+    closeModal();
+    await loadAllData();
+    showNotice('Payment recorded successfully.', 'success');
+  }
+
+  function initPaymentActions() {
+    var element = document.getElementById('sf-ltr-payment-rows');
     if (!element) return;
 
-    var paymentMap = getPaymentMap();
+    element.addEventListener('click', function (event) {
+      var button = event.target.closest('.sf-ltr-record-payment');
+      if (!button) return;
 
-    var totalElement = $('#sf-ltr-total-collected');
-    var countElement = $('#sf-ltr-total-transactions');
+      var paymentId = button.getAttribute('data-id');
 
-    if (countElement) {
-      countElement.textContent = String(transactions.length);
-    }
+      var payment = payments.find(function (item) {
+        return item.id === paymentId;
+      });
 
-    var totals = {};
+      if (!payment) return;
 
-    transactions.forEach(function (transaction) {
-      var payment = paymentMap[transaction.rent_payment_id];
-      var currency = payment && payment.currency
-        ? payment.currency
-        : 'EGP';
-
-      totals[currency] = (totals[currency] || 0) +
-        Number(transaction.amount || 0);
+      renderRecordPaymentForm(payment);
     });
-
-    if (totalElement) {
-      totalElement.textContent = Object.keys(totals)
-        .sort()
-        .map(function (currency) {
-          return formatMoney(totals[currency], currency);
-        })
-        .join(' · ') || '0.00';
-    }
-
-    if (!transactions.length) {
-      element.innerHTML =
-        '<tr><td colspan="7" class="sf-ltr-empty">' +
-        'No payment transactions found' +
-        '</td></tr>';
-      return;
-    }
-
-    element.innerHTML = transactions.map(function (transaction) {
-      var payment = paymentMap[transaction.rent_payment_id];
-      var contract = payment
-        ? contractMap[payment.contract_id]
-        : null;
-
-      var guest = contract
-        ? guestMap[contract.guest_id]
-        : null;
-
-      var currency = payment && payment.currency
-        ? payment.currency
-        : 'EGP';
-
-      return '<tr>' +
-        '<td>' + escapeHtml(formatDate(transaction.payment_date)) + '</td>' +
-        '<td>' + escapeHtml(
-          guest ? guest.full_name : '—'
-        ) + '</td>' +
-        '<td>' + escapeHtml(getContractNumber(contract)) + '</td>' +
-        '<td>' + escapeHtml(formatMoney(
-          transaction.amount,
-          currency
-        )) + '</td>' +
-        '<td>' + escapeHtml(transaction.payment_method || '—') + '</td>' +
-        '<td>' + escapeHtml(transaction.receipt_number || '—') + '</td>' +
-        '<td>' + escapeHtml(transaction.notes || '—') + '</td>' +
-      '</tr>';
-    }).join('');
-  }
-
-  // =========================================
-  // DOCUMENTS TABLE
-  // =========================================
-
-  function renderDocuments() {
-    var element = $('#sf-ltr-document-rows');
-    if (!element) return;
-
-    if (!documents.length) {
-      element.innerHTML =
-        '<tr><td colspan="6" class="sf-ltr-empty">' +
-        'No rental documents found' +
-        '</td></tr>';
-      return;
-    }
-
-    element.innerHTML = documents.map(function (document) {
-      var contract = contractMap[document.contract_id];
-      var guest = contract
-        ? guestMap[contract.guest_id]
-        : null;
-
-      var filePath = String(document.file_path || '');
-      var action = '—';
-
-      if (/^https?:\/\//i.test(filePath)) {
-        action =
-          '<a class="sf-ltr-action" href="' +
-          escapeHtml(filePath) +
-          '" target="_blank" rel="noopener noreferrer">Open</a>';
-      }
-
-      return '<tr>' +
-        '<td>' + escapeHtml(document.file_name || 'Unnamed document') + '</td>' +
-        '<td>' + escapeHtml(guest ? guest.full_name : '—') + '</td>' +
-        '<td>' + escapeHtml(getContractNumber(contract)) + '</td>' +
-        '<td>' + escapeHtml(document.document_type || '—') + '</td>' +
-        '<td>' + escapeHtml(formatDate(document.created_at)) + '</td>' +
-        '<td>' + action + '</td>' +
-      '</tr>';
-    }).join('');
-  }
-
-  // =========================================
-  // TABS AND SEARCH
-  // =========================================
-
-  function initTabs() {
-    var tabs = root.querySelectorAll('.sf-ltr-tab');
-
-    tabs.forEach(function (tab) {
-      tab.addEventListener('click', function () {
-        var tabName = tab.getAttribute('data-tab');
-
-        tabs.forEach(function (item) {
-          item.classList.toggle('active', item === tab);
-        });
-
-        root.querySelectorAll('.sf-ltr-section').forEach(function (section) {
-          section.classList.toggle(
-            'active',
-            section.id === 'sf-ltr-' + tabName
-          );
-        });
-      });
-    });
-  }
-
-  function initSearch() {
-    var contractSearch = $('#sf-ltr-contract-search');
-    var paymentSearch = $('#sf-ltr-payment-search');
-
-    if (contractSearch) {
-      contractSearch.addEventListener('input', function () {
-        renderContracts(contractSearch.value);
-      });
-    }
-
-    if (paymentSearch) {
-      paymentSearch.addEventListener('input', function () {
-        renderPayments(paymentSearch.value);
-      });
-    }
-  }
-
-  // =========================================
-  // MODAL
-  // =========================================
-
-  function openModal(title, html) {
-    var modal = $('#sf-ltr-modal');
-    var titleElement = $('#sf-ltr-modal-title');
-    var body = $('#sf-ltr-modal-body');
-
-    if (!modal || !body) {
-      showNotice('The form window could not be opened.', 'error');
-      return;
-    }
-
-    if (titleElement) {
-      titleElement.textContent = title;
-    }
-
-    body.innerHTML = html;
-
-    modal.style.display = 'flex';
-    modal.setAttribute('aria-hidden', 'false');
-
-    document.body.classList.add('sf-ltr-modal-open');
-  }
-
-  function closeModal() {
-    var modal = $('#sf-ltr-modal');
-    var body = $('#sf-ltr-modal-body');
-
-    if (!modal) return;
-
-    modal.style.display = 'none';
-    modal.setAttribute('aria-hidden', 'true');
-
-    if (body) body.innerHTML = '';
-
-    document.body.classList.remove('sf-ltr-modal-open');
-  }
-
-  function initModal() {
-    var closeButton = $('#sf-ltr-modal-close');
-
-    var overlay = $('#sf-ltr-modal')
-      ? $('#sf-ltr-modal').querySelector('.sf-ltr-modal-overlay')
-      : null;
-
-    if (closeButton) {
-      closeButton.addEventListener('click', closeModal);
-    }
-
-    if (overlay) {
-      overlay.addEventListener('click', closeModal);
-    }
-
-    document.addEventListener('keydown', function (event) {
-      if (
-        event.key === 'Escape' &&
-        $('#sf-ltr-modal') &&
-        $('#sf-ltr-modal').getAttribute('aria-hidden') === 'false'
-      ) {
-        closeModal();
-      }
-    });
-
-    var addButton = $('#sf-ltr-add-contract');
-
-    if (addButton) {
-      addButton.addEventListener('click', function () {
-        renderContractForm();
-      });
-    }
-
-    var contractRows = $('#sf-ltr-contract-rows');
-
-    if (contractRows) {
-      contractRows.addEventListener('click', function (event) {
-        var button = event.target.closest('.sf-ltr-edit-contract');
-        if (!button) return;
-
-        var contractId = button.getAttribute('data-id');
-
-        var contract = contracts.find(function (item) {
-          return item.id === contractId;
-        });
-
-        if (contract) {
-          renderContractForm(contract);
-        }
-      });
-    }
-
-    var modalBody = $('#sf-ltr-modal-body');
-
-    if (modalBody) {
-      modalBody.addEventListener('click', function (event) {
-        if (event.target.closest('[data-close-modal]')) {
-          closeModal();
-        }
-      });
-    }
-  }
-
-  // =========================================
-  // TENANT FORM MODE
-  // =========================================
-
-  function setTenantMode(mode) {
-    var existingWrap = $('#sf-ltr-existing-tenant-wrap');
-    var newWrap = $('#sf-ltr-new-tenant-wrap');
-    var guestSelect = $('#sf-ltr-form-guest');
-
-    var isNew = mode === 'new';
-
-    if (existingWrap) existingWrap.hidden = isNew;
-    if (newWrap) newWrap.hidden = !isNew;
-
-    if (guestSelect) {
-      guestSelect.disabled = isNew;
-      guestSelect.required = !isNew;
-    }
-
-    if (newWrap) {
-      newWrap.querySelectorAll('input, select, textarea').forEach(function (input) {
-        input.disabled = !isNew;
-
-        if (
-          input.id === 'sf-ltr-new-guest-name' ||
-          input.id === 'sf-ltr-new-guest-phone'
-        ) {
-          input.required = isNew;
-        }
-      });
-    }
-  }
-
-  function setFrequencyMode(frequency) {
-    var wrap = $('#sf-ltr-custom-frequency-wrap');
-    var input = $('#sf-ltr-form-custom-days');
-
-    var isCustom = frequency === 'Custom';
-
-    if (wrap) wrap.hidden = !isCustom;
-
-    if (input) {
-      input.disabled = !isCustom;
-      input.required = isCustom;
-    }
-  }
-
-  function getFormValue(form, name) {
-    var field = form.elements.namedItem(name);
-
-    if (!field) {
-      field = form.querySelector('[name="' + name + '"]');
-    }
-
-    return field ? String(field.value || '').trim() : '';
   }
 
   // =========================================
@@ -955,6 +705,9 @@
   function renderContractForm(contract) {
     var isEdit = Boolean(contract);
 
+    var selectedProperty = contract ? contract.property_id : '';
+    var selectedGuest = contract ? contract.guest_id : '';
+
     var propertyOptions = properties
       .filter(function (property) {
         return property.status === 'Active' ||
@@ -962,23 +715,20 @@
       })
       .map(function (property) {
         return '<option value="' + escapeHtml(property.id) + '"' +
-          (contract && property.id === contract.property_id ? ' selected' : '') +
-          '>' +
-          escapeHtml(property.property_name || 'Unnamed Property') +
+          (property.id === selectedProperty ? ' selected' : '') + '>' +
+          escapeHtml(property.property_name) +
         '</option>';
       }).join('');
 
     var guestOptions = guests.map(function (guest) {
       return '<option value="' + escapeHtml(guest.id) + '"' +
-        (contract && guest.id === contract.guest_id ? ' selected' : '') +
-        '>' +
-          escapeHtml(guest.full_name || 'Unnamed Tenant') +
+        (guest.id === selectedGuest ? ' selected' : '') + '>' +
+        escapeHtml(guest.full_name) +
       '</option>';
     }).join('');
 
     var html =
       '<form id="sf-ltr-contract-form" class="sf-ltr-form">' +
-
         '<div class="sf-ltr-form-grid">' +
 
           '<label class="sf-ltr-field">' +
@@ -989,68 +739,19 @@
 
           '<label class="sf-ltr-field">' +
             '<span>Property *</span>' +
-            '<select name="property_id" id="sf-ltr-form-property" required>' +
+            '<select name="property_id" required>' +
               '<option value="">Select Property</option>' +
               propertyOptions +
             '</select>' +
           '</label>' +
 
           '<label class="sf-ltr-field">' +
-            '<span>Tenant Type *</span>' +
-            '<select name="tenant_mode" id="sf-ltr-tenant-mode">' +
-              '<option value="existing">Existing Tenant</option>' +
-              '<option value="new">New Tenant</option>' +
-            '</select>' +
-          '</label>' +
-
-          '<div id="sf-ltr-existing-tenant-wrap" class="sf-ltr-field">' +
-            '<label for="sf-ltr-form-guest">Tenant *</label>' +
-            '<select name="guest_id" id="sf-ltr-form-guest" required>' +
-              '<option value="">Select Tenant</option>' +
+            '<span>Guest *</span>' +
+            '<select name="guest_id" required>' +
+              '<option value="">Select Guest</option>' +
               guestOptions +
             '</select>' +
-          '</div>' +
-
-          '<div id="sf-ltr-new-tenant-wrap" class="sf-ltr-field sf-ltr-field-full" hidden>' +
-            '<div class="sf-ltr-form-grid">' +
-
-              '<label class="sf-ltr-field">' +
-                '<span>Tenant Full Name *</span>' +
-                '<input type="text" name="new_guest_name" id="sf-ltr-new-guest-name" disabled>' +
-              '</label>' +
-
-              '<label class="sf-ltr-field">' +
-                '<span>Phone Number *</span>' +
-                '<input type="tel" name="new_guest_phone" id="sf-ltr-new-guest-phone" disabled>' +
-              '</label>' +
-
-              '<label class="sf-ltr-field">' +
-                '<span>Email</span>' +
-                '<input type="email" name="new_guest_email" disabled>' +
-              '</label>' +
-
-              '<label class="sf-ltr-field">' +
-                '<span>Nationality</span>' +
-                '<input type="text" name="new_guest_nationality" disabled>' +
-              '</label>' +
-
-              '<label class="sf-ltr-field">' +
-                '<span>Document Type</span>' +
-                '<input type="text" name="new_guest_document_type" disabled>' +
-              '</label>' +
-
-              '<label class="sf-ltr-field">' +
-                '<span>Document Number</span>' +
-                '<input type="text" name="new_guest_document_number" disabled>' +
-              '</label>' +
-
-              '<label class="sf-ltr-field sf-ltr-field-full">' +
-                '<span>Tenant Notes</span>' +
-                '<textarea name="new_guest_notes" rows="2" disabled></textarea>' +
-              '</label>' +
-
-            '</div>' +
-          '</div>' +
+          '</label>' +
 
           '<label class="sf-ltr-field">' +
             '<span>Contract Status *</span>' +
@@ -1064,28 +765,22 @@
           '</label>' +
 
           '<label class="sf-ltr-field">' +
-            '<span>Signing Date</span>' +
-            '<input type="date" name="signing_date" value="' +
-              escapeHtml(contract ? contract.signing_date || '' : todayString()) + '">' +
-          '</label>' +
-
-          '<label class="sf-ltr-field">' +
             '<span>Start Date *</span>' +
-            '<input type="date" name="contract_start_date" id="sf-ltr-form-start" value="' +
+            '<input type="date" name="contract_start_date" value="' +
               escapeHtml(contract ? contract.contract_start_date || '' : '') +
               '" required>' +
           '</label>' +
 
           '<label class="sf-ltr-field">' +
             '<span>End Date</span>' +
-            '<input type="date" name="contract_end_date" id="sf-ltr-form-end" value="' +
+            '<input type="date" name="contract_end_date" value="' +
               escapeHtml(contract ? contract.contract_end_date || '' : '') + '">' +
           '</label>' +
 
           '<label class="sf-ltr-field">' +
             '<span>Rent Amount *</span>' +
-            '<input type="number" name="rent_amount" min="0.01" step="0.01" value="' +
-              escapeHtml(contract ? contract.rent_amount || '' : '') + '" required>' +
+            '<input type="number" name="rent_amount" min="0" step="0.01" value="' +
+              escapeHtml(contract ? contract.rent_amount || 0 : 0) + '" required>' +
           '</label>' +
 
           '<label class="sf-ltr-field">' +
@@ -1107,7 +802,7 @@
 
           '<label class="sf-ltr-field">' +
             '<span>Rent Frequency *</span>' +
-            '<select name="rent_frequency" id="sf-ltr-form-frequency" required>' +
+            '<select name="rent_frequency" required>' +
               ['Monthly', 'Quarterly', 'Semiannual', 'Annual', 'Custom'].map(function (frequency) {
                 return '<option value="' + frequency + '"' +
                   ((contract ? contract.rent_frequency : 'Monthly') === frequency ? ' selected' : '') +
@@ -1118,7 +813,7 @@
 
           '<label class="sf-ltr-field">' +
             '<span>First Due Date</span>' +
-            '<input type="date" name="first_due_date" id="sf-ltr-form-first-due" value="' +
+            '<input type="date" name="first_due_date" value="' +
               escapeHtml(contract ? contract.first_due_date || '' : '') + '">' +
           '</label>' +
 
@@ -1128,11 +823,11 @@
               escapeHtml(contract ? contract.due_day || '' : '') + '">' +
           '</label>' +
 
-          '<div id="sf-ltr-custom-frequency-wrap" class="sf-ltr-field">' +
-            '<label for="sf-ltr-form-custom-days">Custom Frequency (Days)</label>' +
-            '<input type="number" name="custom_frequency_days" id="sf-ltr-form-custom-days" min="1" value="' +
+          '<label class="sf-ltr-field">' +
+            '<span>Custom Frequency (Days)</span>' +
+            '<input type="number" name="custom_frequency_days" min="1" value="' +
               escapeHtml(contract ? contract.custom_frequency_days || '' : '') + '">' +
-          '</div>' +
+          '</label>' +
 
           '<label class="sf-ltr-field">' +
             '<span>Grace Period (Days)</span>' +
@@ -1176,26 +871,80 @@
 
         '<div class="sf-ltr-form-actions">' +
           '<button type="button" class="sf-ltr-btn sf-ltr-btn-secondary" data-close-modal>Cancel</button>' +
-          '<button type="submit" id="sf-ltr-form-submit" class="sf-ltr-btn sf-ltr-btn-primary">' +
+          '<button type="submit" class="sf-ltr-btn sf-ltr-btn-primary">' +
             (isEdit ? 'Save Changes' : 'Create Contract') +
           '</button>' +
         '</div>' +
-
       '</form>';
 
-    openModal(
-      isEdit ? 'Edit Rental Contract' : 'New Rental Contract',
-      html
-    );
+    openModal(isEdit ? 'Edit Contract' : 'New Contract', html);
 
+    var form = document.getElementById('sf-ltr-contract-form');
+    if (!form) return;
+
+    form.addEventListener('submit', function (event) {
+      handleContractSubmit(event, contract);
+    });
+  }
+    // =========================================
+  // CONTRACT FORM EVENTS
+  // =========================================
+
+  function setTenantMode(mode) {
+    var existingWrap = $('#sf-ltr-existing-tenant-wrap');
+    var newWrap = $('#sf-ltr-new-tenant-wrap');
+    var guestSelect = $('#sf-ltr-form-guest');
+
+    var isNew = mode === 'new';
+
+    if (existingWrap) existingWrap.hidden = isNew;
+    if (newWrap) newWrap.hidden = !isNew;
+
+    if (guestSelect) {
+      guestSelect.disabled = isNew;
+      guestSelect.required = !isNew;
+    }
+
+    var newInputs = newWrap
+      ? newWrap.querySelectorAll('input, select, textarea')
+      : [];
+
+    newInputs.forEach(function (input) {
+      input.disabled = !isNew;
+
+      if (
+        input.id === 'sf-ltr-new-guest-name' ||
+        input.id === 'sf-ltr-new-guest-phone'
+      ) {
+        input.required = isNew;
+      }
+    });
+  }
+
+  function setFrequencyMode(frequency) {
+    var wrap = $('#sf-ltr-custom-frequency-wrap');
+    var input = $('#sf-ltr-form-custom-days');
+
+    var isCustom = frequency === 'Custom';
+
+    if (wrap) wrap.hidden = !isCustom;
+
+    if (input) {
+      input.disabled = !isCustom;
+      input.required = isCustom;
+    }
+  }
+
+  function bindContractForm() {
     var form = $('#sf-ltr-contract-form');
     if (!form) return;
 
     var tenantMode = $('#sf-ltr-tenant-mode');
     var frequency = $('#sf-ltr-form-frequency');
+    var cancelButton = $('#sf-ltr-form-cancel');
     var startInput = $('#sf-ltr-form-start');
-    var endInput = $('#sf-ltr-form-end');
     var firstDueInput = $('#sf-ltr-form-first-due');
+    var endInput = $('#sf-ltr-form-end');
 
     if (tenantMode) {
       tenantMode.addEventListener('change', function () {
@@ -1211,8 +960,6 @@
 
     if (startInput && firstDueInput) {
       startInput.addEventListener('change', function () {
-        firstDueInput.min = startInput.value;
-
         if (!firstDueInput.value) {
           firstDueInput.value = startInput.value;
         }
@@ -1220,10 +967,12 @@
         if (endInput) {
           endInput.min = startInput.value;
         }
+
+        firstDueInput.min = startInput.value;
       });
     }
 
-    if (endInput && firstDueInput) {
+    if (endInput && startInput) {
       endInput.addEventListener('change', function () {
         if (endInput.value) {
           firstDueInput.max = endInput.value;
@@ -1233,34 +982,47 @@
       });
     }
 
-    setTenantMode('existing');
-    setFrequencyMode(frequency ? frequency.value : 'Monthly');
-
-    if (contract && tenantMode) {
-      tenantMode.value = 'existing';
+    if (cancelButton) {
+      cancelButton.addEventListener('click', closeModal);
     }
 
-    form.addEventListener('submit', function (event) {
-      handleContractSubmit(event, contract);
-    });
+    // Set the correct initial state.
+    setTenantMode(tenantMode ? tenantMode.value : 'existing');
+    setFrequencyMode(frequency ? frequency.value : 'Monthly');
+
+    form.addEventListener('submit', handleContractSubmit);
   }
 
-  // =========================================
-  // CONTRACT VALIDATION
-  // =========================================
+  function getFormValue(form, name) {
+    // Read tenant mode directly by its element ID.
+    // This prevents the new-tenant selection from being
+    // misread as an empty value.
+    if (name === 'tenant_mode') {
+      var tenantMode = $('#sf-ltr-tenant-mode');
+      return tenantMode
+        ? String(tenantMode.value || '').trim()
+        : '';
+    }
 
-  function validateContractForm(form, existingContract) {
+    var field = form.elements.namedItem(name);
+
+    if (!field) {
+      field = form.querySelector('[name="' + name + '"]');
+    }
+
+    return field ? String(field.value || '').trim() : '';
+  }
+
+  function validateContractForm(form) {
     var propertyId = getFormValue(form, 'property_id');
     var status = getFormValue(form, 'contract_status');
     var startDate = getFormValue(form, 'contract_start_date');
     var endDate = getFormValue(form, 'contract_end_date');
     var firstDueDate = getFormValue(form, 'first_due_date');
-
     var rentAmount = Number(getFormValue(form, 'rent_amount'));
     var deposit = Number(getFormValue(form, 'security_deposit') || 0);
     var gracePeriod = Number(getFormValue(form, 'grace_period_days') || 0);
     var occupants = Number(getFormValue(form, 'occupants_count') || 1);
-
     var frequency = getFormValue(form, 'rent_frequency');
     var customDays = Number(
       getFormValue(form, 'custom_frequency_days') || 0
@@ -1272,11 +1034,7 @@
       throw new Error('Please select a property.');
     }
 
-    var sameExistingProperty = existingContract &&
-      existingContract.property_id === propertyId;
-
-    if (status === 'Active' && property.status !== 'Active' &&
-        !sameExistingProperty) {
+    if (property.status !== 'Active') {
       throw new Error(
         'This property is not Active and cannot receive a new contract.'
       );
@@ -1290,7 +1048,7 @@
       throw new Error('Contract end date cannot be before start date.');
     }
 
-    if (!Number.isFinite(rentAmount) || rentAmount <= 0) {
+    if (!rentAmount || rentAmount <= 0 || !Number.isFinite(rentAmount)) {
       throw new Error('Rent amount must be greater than zero.');
     }
 
@@ -1341,6 +1099,10 @@
     } else if (!getFormValue(form, 'guest_id')) {
       throw new Error('Please select an existing tenant.');
     }
+
+    if (status === 'Active' && !companyId) {
+      throw new Error('Unable to verify the property company.');
+    }
   }
 
   // =========================================
@@ -1362,6 +1124,8 @@
     }
 
     var phone = getFormValue(form, 'new_guest_phone');
+
+    // Prevent accidental duplicate tenant creation by phone.
     var normalizedPhone = phone.replace(/[\s()-]/g, '');
 
     var duplicate = guests.find(function (guest) {
@@ -1381,8 +1145,10 @@
       phone: phone,
       email: getFormValue(form, 'new_guest_email') || null,
       nationality: getFormValue(form, 'new_guest_nationality') || null,
-      document_type: getFormValue(form, 'new_guest_document_type') || null,
-      document_number: getFormValue(form, 'new_guest_document_number') || null,
+      document_type:
+        getFormValue(form, 'new_guest_document_type') || null,
+      document_number:
+        getFormValue(form, 'new_guest_document_number') || null,
       notes: getFormValue(form, 'new_guest_notes') || null
     };
 
@@ -1406,27 +1172,31 @@
   // SAVE CONTRACT
   // =========================================
 
-  async function handleContractSubmit(event, existingContract) {
+  async function handleContractSubmit(event) {
     event.preventDefault();
 
     var form = event.currentTarget;
     var submitButton = $('#sf-ltr-form-submit');
 
     if (!form || !submitButton || submitButton.disabled) return;
+
     if (!form.reportValidity()) return;
 
     submitButton.disabled = true;
     submitButton.textContent = 'Saving...';
 
     try {
-      validateContractForm(form, existingContract);
+      validateContractForm(form);
+
+      var propertyId = getFormValue(form, 'property_id');
+      var contractStatus = getFormValue(form, 'contract_status');
 
       var guestId = await getOrCreateTenant(form);
       var frequency = getFormValue(form, 'rent_frequency');
 
       var contractData = {
         company_id: companyId,
-        property_id: getFormValue(form, 'property_id'),
+        property_id: propertyId,
         guest_id: guestId,
 
         contract_number:
@@ -1460,19 +1230,13 @@
         first_due_date:
           getFormValue(form, 'first_due_date') || null,
 
-        due_day:
-          getFormValue(form, 'due_day')
-            ? Number(getFormValue(form, 'due_day'))
-            : null,
-
         grace_period_days:
           Number(getFormValue(form, 'grace_period_days') || 0),
 
         payment_method:
           getFormValue(form, 'payment_method') || null,
 
-        contract_status:
-          getFormValue(form, 'contract_status'),
+        contract_status: contractStatus,
 
         occupants_count:
           Number(getFormValue(form, 'occupants_count') || 1),
@@ -1484,37 +1248,64 @@
           getFormValue(form, 'contract_terms') || null,
 
         internal_notes:
-          getFormValue(form, 'internal_notes') || null
+          getFormValue(form, 'internal_notes') || null,
+
+        created_by: currentUserId
       };
 
-      var result;
+      // Database trigger validates property/guest company,
+      // Active property status and overlapping Active contracts.
+      var insertResult = await db
+        .from('long_term_contracts')
+        .insert(contractData)
+        .select('*')
+        .single();
 
-      if (existingContract) {
-        result = await db
-          .from('long_term_contracts')
-          .update(contractData)
-          .eq('id', existingContract.id)
-          .eq('company_id', companyId);
-      } else {
-        contractData.created_by = currentUserId;
+      if (insertResult.error) throw insertResult.error;
 
-        result = await db
-          .from('long_term_contracts')
-          .insert(contractData);
-      }
-
-      if (result.error) throw result.error;
+      var savedContract = insertResult.data;
 
       closeModal();
 
+      var scheduleError = null;
+
+      if (contractStatus === 'Active') {
+        var scheduleResult = await db.rpc(
+          'stayflow_generate_rent_schedule',
+          {
+            p_contract_id: savedContract.id
+          }
+        );
+
+        if (scheduleResult.error) {
+          scheduleError = scheduleResult.error;
+
+          console.error(
+            'Rent schedule generation error:',
+            scheduleResult.error
+          );
+        }
+      }
+
       await loadAllData();
 
-      showNotice(
-        existingContract
-          ? 'Contract updated successfully.'
-          : 'Contract created successfully.',
-        'success'
-      );
+      if (scheduleError) {
+        showNotice(
+          'Contract saved successfully, but the rent schedule could not be generated: ' +
+          scheduleError.message,
+          'error'
+        );
+      } else if (contractStatus === 'Active') {
+        showNotice(
+          'Contract created and rent schedule generated successfully.',
+          'success'
+        );
+      } else {
+        showNotice(
+          'Draft contract created successfully.',
+          'success'
+        );
+      }
 
     } catch (error) {
       console.error('StayFlow contract save error:', error);
@@ -1527,194 +1318,46 @@
       );
 
       submitButton.disabled = false;
-      submitButton.textContent = existingContract
-        ? 'Save Changes'
-        : 'Create Contract';
+      submitButton.textContent = 'Save Contract';
     }
   }
 
   // =========================================
-  // RECORD RENT PAYMENT
+  // MODAL INITIALIZATION
   // =========================================
 
-  function renderRecordPaymentForm(payment) {
-    var balance = getBalance(payment);
+  function initModal() {
+    var modal = $('#sf-ltr-modal');
 
-    var html =
-      '<form id="sf-ltr-record-payment-form" class="sf-ltr-form">' +
+    var closeButton = $('#sf-ltr-modal-close');
 
-        '<div class="sf-ltr-form-summary">' +
-          '<span>Outstanding Balance</span>' +
-          '<strong>' +
-            escapeHtml(formatMoney(balance, payment.currency)) +
-          '</strong>' +
-        '</div>' +
+    var overlay = modal
+      ? modal.querySelector('[data-close-modal]')
+      : null;
 
-        '<div class="sf-ltr-form-grid">' +
+    if (closeButton) {
+      closeButton.addEventListener('click', closeModal);
+    }
 
-          '<label class="sf-ltr-field">' +
-            '<span>Payment Amount *</span>' +
-            '<input type="number" name="amount" min="0.01" max="' +
-              escapeHtml(balance) +
-              '" step="0.01" required>' +
-          '</label>' +
+    if (overlay) {
+      overlay.addEventListener('click', closeModal);
+    }
 
-          '<label class="sf-ltr-field">' +
-            '<span>Payment Date *</span>' +
-            '<input type="date" name="payment_date" value="' +
-              escapeHtml(todayString()) + '" required>' +
-          '</label>' +
-
-          '<label class="sf-ltr-field">' +
-            '<span>Payment Method</span>' +
-            '<input type="text" name="payment_method" placeholder="Cash, Bank Transfer...">' +
-          '</label>' +
-
-          '<label class="sf-ltr-field">' +
-            '<span>Receipt Number</span>' +
-            '<input type="text" name="receipt_number">' +
-          '</label>' +
-
-          '<label class="sf-ltr-field sf-ltr-field-full">' +
-            '<span>Notes</span>' +
-            '<textarea name="notes" rows="3"></textarea>' +
-          '</label>' +
-
-        '</div>' +
-
-        '<div class="sf-ltr-form-actions">' +
-          '<button type="button" class="sf-ltr-btn sf-ltr-btn-secondary" data-close-modal>Cancel</button>' +
-          '<button type="submit" id="sf-ltr-payment-submit" class="sf-ltr-btn sf-ltr-btn-primary">Save Payment</button>' +
-        '</div>' +
-
-      '</form>';
-
-    openModal('Record Payment', html);
-
-    var form = $('#sf-ltr-record-payment-form');
-    if (!form) return;
-
-    form.addEventListener('submit', function (event) {
-      handleRecordPaymentSubmit(event, payment);
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape') closeModal();
     });
-  }
 
-  async function handleRecordPaymentSubmit(event, payment) {
-    event.preventDefault();
+    var addButton = $('#sf-ltr-add-contract');
 
-    var form = event.currentTarget;
-    var submitButton = $('#sf-ltr-payment-submit');
-    var formData = new FormData(form);
-
-    var amount = Number(formData.get('amount'));
-    var paymentDate = formData.get('payment_date');
-    var paymentMethod = String(formData.get('payment_method') || '').trim();
-    var receiptNumber = String(formData.get('receipt_number') || '').trim();
-    var notes = String(formData.get('notes') || '').trim();
-
-    if (!Number.isFinite(amount) || amount <= 0) {
-      showNotice('Enter a valid payment amount.', 'error');
-      return;
-    }
-
-    if (amount > getBalance(payment)) {
-      showNotice(
-        'Payment amount cannot exceed the outstanding balance.',
-        'error'
-      );
-      return;
-    }
-
-    if (!paymentDate) {
-      showNotice('Select a payment date.', 'error');
-      return;
-    }
-
-    if (submitButton) {
-      submitButton.disabled = true;
-      submitButton.textContent = 'Saving...';
-    }
-
-    try {
-      var latestResult = await db
-        .from('rent_payments')
-        .select('id, amount_due, amount_paid, currency')
-        .eq('id', payment.id)
-        .eq('company_id', companyId)
-        .single();
-
-      if (latestResult.error) throw latestResult.error;
-
-      var latestBalance =
-        Number(latestResult.data.amount_due || 0) -
-        Number(latestResult.data.amount_paid || 0);
-
-      if (amount > latestBalance) {
-        throw new Error(
-          'The outstanding balance has changed. Refresh and try again.'
-        );
-      }
-
-      var result = await db
-        .from('rent_payment_transactions')
-        .insert({
-          company_id: companyId,
-          rent_payment_id: payment.id,
-          amount: amount,
-          payment_date: paymentDate,
-          payment_method: paymentMethod || null,
-          receipt_number: receiptNumber || null,
-          notes: notes || null,
-          received_by: currentUserId
-        });
-
-      if (result.error) throw result.error;
-
-      closeModal();
-
-      await loadAllData();
-
-      showNotice('Payment recorded successfully.', 'success');
-
-    } catch (error) {
-      console.error('StayFlow payment error:', error);
-
-      showNotice(
-        error && error.message
-          ? error.message
-          : 'Unable to record payment.',
-        'error'
-      );
-
-      if (submitButton) {
-        submitButton.disabled = false;
-        submitButton.textContent = 'Save Payment';
-      }
-    }
-  }
-
-  function initPaymentActions() {
-    var element = $('#sf-ltr-payment-rows');
-    if (!element) return;
-
-    element.addEventListener('click', function (event) {
-      var button = event.target.closest('.sf-ltr-record-payment');
-      if (!button) return;
-
-      var paymentId = button.getAttribute('data-id');
-
-      var payment = payments.find(function (item) {
-        return item.id === paymentId;
+    if (addButton) {
+      addButton.addEventListener('click', function () {
+        renderContractForm();
       });
-
-      if (payment) {
-        renderRecordPaymentForm(payment);
-      }
-    });
+    }
   }
 
   // =========================================
-  // RENDER ALL
+  // RENDER
   // =========================================
 
   function renderAll() {
@@ -1733,7 +1376,6 @@
         : ''
     );
 
-    renderTransactions();
     renderDocuments();
   }
 
@@ -1761,23 +1403,10 @@
         6
       );
 
-      setLoadingMessage(
-        '#sf-ltr-transaction-rows',
-        'Loading payment transactions...',
-        7
-      );
-
       initTabs();
       initSearch();
       initModal();
       initPaymentActions();
-
-      var modal = $('#sf-ltr-modal');
-
-      if (modal) {
-        modal.style.display = 'none';
-        modal.setAttribute('aria-hidden', 'true');
-      }
 
       if (!window.StayFlowReady) {
         throw new Error(
@@ -1844,7 +1473,6 @@
         {
           contracts: contracts.length,
           payments: payments.length,
-          transactions: transactions.length,
           documents: documents.length,
           properties: properties.length,
           guests: guests.length
@@ -1873,12 +1501,6 @@
         '#sf-ltr-document-rows',
         'Unable to load rental documents.',
         6
-      );
-
-      setErrorMessage(
-        '#sf-ltr-transaction-rows',
-        'Unable to load payment transactions.',
-        7
       );
 
       showNotice(
