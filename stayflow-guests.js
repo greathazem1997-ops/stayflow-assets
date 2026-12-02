@@ -556,181 +556,238 @@ function openModal(guest) {
      SAVE GUEST + DOCUMENT
   ============================== */
 
-  async function saveGuest(event) {
-    event.preventDefault();
 
-    if (isSaving) return;
+async function saveGuest(event) {
+  event.preventDefault();
 
-    var form = event.currentTarget;
+  if (isSaving) return;
 
-    if (!form.reportValidity()) return;
+  var form = event.currentTarget;
 
-    var fullName = form.elements.full_name.value.trim();
-    var phone = form.elements.phone.value.trim();
-    var email = form.elements.email.value.trim();
-    var nationality = form.elements.nationality.value.trim();
-    var documentType = form.elements.document_type.value;
-    var documentNumber = form.elements.document_number.value.trim();
-    var notes = form.elements.notes.value.trim();
-    var fileInput = form.elements.document_file;
-    var selectedFile = fileInput && fileInput.files
-      ? fileInput.files[0]
-      : null;
+  if (!form.reportValidity()) return;
 
-    if (!fullName || !phone) {
-      showNotice('Full name and phone number are required.', 'error');
+  var fullName = form.elements.full_name.value.trim();
+  var phone = form.elements.phone.value.trim();
+  var email = form.elements.email.value.trim();
+  var nationality = form.elements.nationality.value.trim();
+  var documentType = form.elements.document_type.value;
+  var documentNumber = form.elements.document_number.value.trim();
+  var notes = form.elements.notes.value.trim();
+  var fileInput = form.elements.document_file;
+
+  var selectedFile = fileInput && fileInput.files
+    ? fileInput.files[0]
+    : null;
+
+  var isEditing = Boolean(editingGuestId);
+
+  if (!fullName || !phone) {
+    showNotice('Full name and phone number are required.', 'error');
+    return;
+  }
+
+  var fileExtension = null;
+
+  if (selectedFile) {
+    if (selectedFile.size > MAX_FILE_SIZE) {
+      showNotice('The document must not exceed 10 MB.', 'error');
       return;
     }
 
-    var fileExtension = null;
+    fileExtension = getAllowedFileExtension(selectedFile);
 
-    if (selectedFile) {
-      if (selectedFile.size > MAX_FILE_SIZE) {
-        showNotice('The document must not exceed 10 MB.', 'error');
-        return;
-      }
-
-      fileExtension = getAllowedFileExtension(selectedFile);
-
-      if (!fileExtension) {
-        showNotice('Unsupported file. Please upload JPG, PNG, WEBP or PDF.', 'error');
-        return;
-      }
-
-      if (!db.storage || typeof db.storage.from !== 'function') {
-        showNotice('Storage is not available. Please refresh and try again.', 'error');
-        return;
-      }
+    if (!fileExtension) {
+      showNotice(
+        'Unsupported file. Please upload JPG, PNG, WEBP or PDF.',
+        'error'
+      );
+      return;
     }
 
-    isSaving = true;
+    if (!db.storage || typeof db.storage.from !== 'function') {
+      showNotice('Storage is not available. Please refresh and try again.', 'error');
+      return;
+    }
+  }
 
-    var saveButton = modal.querySelector('.sf-guest-save-btn');
-    saveButton.disabled = true;
-    saveButton.textContent = selectedFile ? 'Saving & Uploading...' : 'Saving...';
+  var currentGuest = isEditing
+    ? guests.find(function (guest) {
+        return String(guest.id) === String(editingGuestId);
+      })
+    : null;
 
-    var createdGuestId = null;
-    var uploadedFilePath = null;
+  if (isEditing && !currentGuest) {
+    showNotice('Guest record was not found. Please refresh the page.', 'error');
+    return;
+  }
 
-    try {
-      var duplicateQuery = await db
-        .from('guests')
-        .select('id')
-        .eq('company_id', profile.company_id)
-        .eq('phone', phone)
-        .limit(1);
+  isSaving = true;
 
-      if (duplicateQuery.error) throw duplicateQuery.error;
+  var saveButton = modal.querySelector('.sf-guest-save-btn');
 
-      if (duplicateQuery.data && duplicateQuery.data.length) {
-        showNotice('A guest with this phone number already exists in your company.', 'error');
-        return;
-      }
+  saveButton.disabled = true;
+  saveButton.textContent = selectedFile
+    ? 'Saving & Uploading...'
+    : 'Saving...';
 
+  var createdGuestId = null;
+  var uploadedFilePath = null;
+  var oldFilePath = isEditing
+    ? currentGuest.id_document_path
+    : null;
+
+  try {
+    // Check duplicate phone number within the same company.
+    var duplicateQuery = db
+      .from('guests')
+      .select('id')
+      .eq('company_id', profile.company_id)
+      .eq('phone', phone);
+
+    if (isEditing) {
+      duplicateQuery = duplicateQuery.neq('id', editingGuestId);
+    }
+
+    var duplicateResult = await duplicateQuery.limit(1);
+
+    if (duplicateResult.error) throw duplicateResult.error;
+
+    if (duplicateResult.data && duplicateResult.data.length) {
+      showNotice(
+        'A guest with this phone number already exists in your company.',
+        'error'
+      );
+      return;
+    }
+
+    var guestData = {
+      full_name: fullName,
+      phone: phone,
+      email: email || null,
+      nationality: nationality || null,
+      document_type: documentType || null,
+      document_number: documentNumber || null,
+      notes: notes || null
+    };
+
+    var guestId;
+
+    if (isEditing) {
+      guestId = editingGuestId;
+
+    } else {
       var insertResult = await db
         .from('guests')
         .insert({
           company_id: profile.company_id,
-          full_name: fullName,
-          phone: phone,
-          email: email || null,
-          nationality: nationality || null,
-          document_type: documentType || null,
-          document_number: documentNumber || null,
-          notes: notes || null
+          ...guestData
         })
         .select('id')
         .single();
 
       if (insertResult.error) throw insertResult.error;
 
-      createdGuestId = insertResult.data.id;
+      guestId = insertResult.data.id;
+      createdGuestId = guestId;
+    }
 
-      if (selectedFile) {
-        uploadedFilePath =
-          profile.company_id +
-          '/' +
-          createdGuestId +
-          '/' +
-          createUniqueFileName(fileExtension);
+    // Upload the new document first, if one was selected.
+    if (selectedFile) {
+      uploadedFilePath =
+        profile.company_id +
+        '/' +
+        guestId +
+        '/' +
+        createUniqueFileName(fileExtension);
 
-       console.log('StayFlow: Starting document upload', {
-  bucket: STORAGE_BUCKET,
-  path: uploadedFilePath,
-  fileName: selectedFile.name,
-  fileSize: selectedFile.size,
-  fileType: selectedFile.type
-});
+      var uploadResult = await db.storage
+        .from(STORAGE_BUCKET)
+        .upload(uploadedFilePath, selectedFile, {
+          cacheControl: '3600',
+          upsert: false,
+          contentType: selectedFile.type
+        });
 
-var uploadResult = await db.storage
-  .from(STORAGE_BUCKET)
-  .upload(uploadedFilePath, selectedFile, {
-    cacheControl: '3600',
-    upsert: false,
-    contentType: selectedFile.type
-  });
-
-console.log('StayFlow: Upload result', uploadResult);
-
-if (uploadResult.error) {
-  throw new Error(
-    'Document upload failed: ' + uploadResult.error.message
-  );
-}
-
-console.log('StayFlow: Document uploaded successfully');
-
-        var updateResult = await db
-          .from('guests')
-          .update({
-            id_document_path: uploadedFilePath
-          })
-          .eq('id', createdGuestId)
-          .eq('company_id', profile.company_id);
-
-        if (updateResult.error) {
-          throw new Error('Could not save the document path: ' + updateResult.error.message);
-        }
+      if (uploadResult.error) {
+        throw new Error(
+          'Document upload failed: ' + uploadResult.error.message
+        );
       }
 
-      showNotice(
-        selectedFile
-          ? 'Guest and document saved successfully.'
-          : 'Guest added successfully.',
-        'success'
-      );
+      guestData.id_document_path = uploadedFilePath;
+    }
 
-      await loadGuests();
+    // Save guest data and the new document path, if applicable.
+    if (isEditing || selectedFile) {
+      var updateResult = await db
+        .from('guests')
+        .update(guestData)
+        .eq('id', guestId)
+        .eq('company_id', profile.company_id)
+        .select('id')
+        .maybeSingle();
 
-      setTimeout(function () {
-        closeModal();
-      }, 900);
+      if (updateResult.error) throw updateResult.error;
 
-    } catch (error) {
-      console.error('StayFlow Add Guest Error:', error);
-
-      if (uploadedFilePath) {
-        await removeUploadedFile(uploadedFilePath);
-      }
-
-      if (createdGuestId) {
-        await removeGuestRecord(createdGuestId);
-      }
-
-      showNotice(
-        error.message || 'Could not save guest. Please try again.',
-        'error'
-      );
-
-    } finally {
-      isSaving = false;
-
-      if (saveButton) {
-        saveButton.disabled = false;
-        saveButton.textContent = 'Save Guest';
+      if (!updateResult.data) {
+        throw new Error('Guest update was not completed. Please refresh and try again.');
       }
     }
+
+    // Remove the old document only after the database update succeeds.
+    if (
+      isEditing &&
+      selectedFile &&
+      oldFilePath &&
+      oldFilePath !== uploadedFilePath
+    ) {
+      await removeUploadedFile(oldFilePath);
+    }
+
+    showNotice(
+      isEditing
+        ? 'Guest updated successfully.'
+        : selectedFile
+          ? 'Guest and document saved successfully.'
+          : 'Guest added successfully.',
+      'success'
+    );
+
+    await loadGuests();
+
+    setTimeout(function () {
+      closeModal();
+    }, 900);
+
+  } catch (error) {
+    console.error('StayFlow Save Guest Error:', error);
+
+    // Remove only the newly uploaded file if the operation failed.
+    if (uploadedFilePath) {
+      await removeUploadedFile(uploadedFilePath);
+    }
+
+    // Roll back a newly created guest if adding failed.
+    if (createdGuestId) {
+      await removeGuestRecord(createdGuestId);
+    }
+
+    showNotice(
+      error.message || 'Could not save guest. Please try again.',
+      'error'
+    );
+
+  } finally {
+    isSaving = false;
+
+    if (saveButton) {
+      saveButton.disabled = false;
+      saveButton.textContent = editingGuestId
+        ? 'Update Guest'
+        : 'Save Guest';
+    }
   }
+}
 
   /* ==============================
      STATISTICS
