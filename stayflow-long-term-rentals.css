@@ -797,3 +797,66 @@
     padding: 15px 18px;
   }
 }
+/* ========================================
+   STAYFLOW - SHARED PAGE SPACING & LOGO
+======================================== */
+
+#sf-long-term-rentals {
+    padding: 32px;
+}
+
+.sf-ltr-logo-bar {
+    height: 65px;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 20px;
+}
+
+.sf-ltr-home-logo {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 5;
+    cursor: pointer;
+    text-decoration: none !important;
+    transition: transform .25s ease, filter .25s ease;
+}
+
+.sf-ltr-home-logo img {
+    display: block;
+    width: 145px;
+    max-height: 55px;
+    object-fit: contain;
+}
+
+.sf-ltr-home-logo:hover {
+    transform: translate(-50%, -50%) scale(1.08);
+    filter: drop-shadow(0 4px 7px rgba(89,102,58,.25));
+}
+
+@media (max-width: 850px) {
+    #sf-long-term-rentals {
+        padding: 22px 16px;
+    }
+}
+
+@media (max-width: 600px) {
+    #sf-long-term-rentals {
+        padding: 20px 13px;
+    }
+
+    .sf-ltr-logo-bar {
+        height: 55px;
+    }
+
+    .sf-ltr-home-logo img {
+        width: 115px;
+        max-height: 45px;
+    }
+}
