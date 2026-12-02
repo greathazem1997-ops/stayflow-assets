@@ -24,6 +24,9 @@
   var modal = null;
   var isSaving = false;
 
+  var STORAGE_BUCKET = 'guest-documents';
+  var MAX_FILE_SIZE = 10 * 1024 * 1024;
+
   /* ==============================
      HELPERS
   ============================== */
@@ -108,6 +111,73 @@
     notice.style.display = 'block';
   }
 
+  function getAllowedFileExtension(file) {
+    var mime = String(file.type || '').toLowerCase();
+    var name = String(file.name || '').toLowerCase();
+
+    if (mime === 'application/pdf' && name.endsWith('.pdf')) {
+      return 'pdf';
+    }
+
+    if (
+      mime === 'image/jpeg' &&
+      (name.endsWith('.jpg') || name.endsWith('.jpeg'))
+    ) {
+      return name.endsWith('.png') ? null : 'jpg';
+    }
+
+    if (mime === 'image/png' && name.endsWith('.png')) {
+      return 'png';
+    }
+
+    if (mime === 'image/webp' && name.endsWith('.webp')) {
+      return 'webp';
+    }
+
+    return null;
+  }
+
+  function createUniqueFileName(extension) {
+    var uniqueId = '';
+
+    if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+      uniqueId = window.crypto.randomUUID();
+    } else {
+      uniqueId =
+        Date.now().toString(36) +
+        '-' +
+        Math.random().toString(36).slice(2);
+    }
+
+    return uniqueId + '.' + extension;
+  }
+
+  async function removeUploadedFile(path) {
+    if (!path || !db || !db.storage) return;
+
+    var result = await db.storage
+      .from(STORAGE_BUCKET)
+      .remove([path]);
+
+    if (result.error) {
+      console.error('StayFlow document cleanup error:', result.error);
+    }
+  }
+
+  async function removeGuestRecord(guestId) {
+    if (!guestId) return;
+
+    var result = await db
+      .from('guests')
+      .delete()
+      .eq('id', guestId)
+      .eq('company_id', profile.company_id);
+
+    if (result.error) {
+      console.error('StayFlow guest cleanup error:', result.error);
+    }
+  }
+
   /* ==============================
      MODAL
   ============================== */
@@ -171,18 +241,20 @@
               <label for="sf-guest-document-number">Document Number</label>
               <input id="sf-guest-document-number" name="document_number" type="text" maxlength="100" placeholder="Document number">
             </div>
-<div class="sf-guest-field sf-guest-field-full">
-  <label for="sf-guest-document-file">Upload ID Document</label>
-  <input
-    id="sf-guest-document-file"
-    name="document_file"
-    type="file"
-    accept="image/*,.pdf"
-  >
-  <small style="color:#77786e;font-size:11px;">
-    Upload a guest ID image or PDF document.
-  </small>
-</div>
+
+            <div class="sf-guest-field sf-guest-field-full">
+              <label for="sf-guest-document-file">Upload ID Document</label>
+              <input
+                id="sf-guest-document-file"
+                name="document_file"
+                type="file"
+                accept="image/jpeg,image/png,image/webp,application/pdf"
+              >
+              <small style="color:#77786e;font-size:11px;">
+                Accepted: JPG, PNG, WEBP or PDF. Maximum size: 10 MB.
+              </small>
+            </div>
+
             <div class="sf-guest-field sf-guest-field-full">
               <label for="sf-guest-notes">Notes</label>
               <textarea id="sf-guest-notes" name="notes" rows="3" maxlength="2000" placeholder="Additional information..."></textarea>
@@ -438,7 +510,7 @@
   }
 
   /* ==============================
-     SAVE GUEST
+     SAVE GUEST + DOCUMENT
   ============================== */
 
   async function saveGuest(event) {
@@ -457,17 +529,45 @@
     var documentType = form.elements.document_type.value;
     var documentNumber = form.elements.document_number.value.trim();
     var notes = form.elements.notes.value.trim();
+    var fileInput = form.elements.document_file;
+    var selectedFile = fileInput && fileInput.files
+      ? fileInput.files[0]
+      : null;
 
     if (!fullName || !phone) {
       showNotice('Full name and phone number are required.', 'error');
       return;
     }
 
+    var fileExtension = null;
+
+    if (selectedFile) {
+      if (selectedFile.size > MAX_FILE_SIZE) {
+        showNotice('The document must not exceed 10 MB.', 'error');
+        return;
+      }
+
+      fileExtension = getAllowedFileExtension(selectedFile);
+
+      if (!fileExtension) {
+        showNotice('Unsupported file. Please upload JPG, PNG, WEBP or PDF.', 'error');
+        return;
+      }
+
+      if (!db.storage || typeof db.storage.from !== 'function') {
+        showNotice('Storage is not available. Please refresh and try again.', 'error');
+        return;
+      }
+    }
+
     isSaving = true;
 
     var saveButton = modal.querySelector('.sf-guest-save-btn');
     saveButton.disabled = true;
-    saveButton.textContent = 'Saving...';
+    saveButton.textContent = selectedFile ? 'Saving & Uploading...' : 'Saving...';
+
+    var createdGuestId = null;
+    var uploadedFilePath = null;
 
     try {
       var duplicateQuery = await db
@@ -496,21 +596,69 @@
           document_number: documentNumber || null,
           notes: notes || null
         })
-        .select('id, full_name, phone, email, nationality, created_at')
+        .select('id')
         .single();
 
       if (insertResult.error) throw insertResult.error;
 
-      showNotice('Guest added successfully.', 'success');
+      createdGuestId = insertResult.data.id;
+
+      if (selectedFile) {
+        uploadedFilePath =
+          profile.company_id +
+          '/' +
+          createdGuestId +
+          '/' +
+          createUniqueFileName(fileExtension);
+
+        var uploadResult = await db.storage
+          .from(STORAGE_BUCKET)
+          .upload(uploadedFilePath, selectedFile, {
+            cacheControl: '3600',
+            upsert: false,
+            contentType: selectedFile.type
+          });
+
+        if (uploadResult.error) {
+          throw new Error('Document upload failed: ' + uploadResult.error.message);
+        }
+
+        var updateResult = await db
+          .from('guests')
+          .update({
+            id_document_path: uploadedFilePath
+          })
+          .eq('id', createdGuestId)
+          .eq('company_id', profile.company_id);
+
+        if (updateResult.error) {
+          throw new Error('Could not save the document path: ' + updateResult.error.message);
+        }
+      }
+
+      showNotice(
+        selectedFile
+          ? 'Guest and document saved successfully.'
+          : 'Guest added successfully.',
+        'success'
+      );
 
       await loadGuests();
 
       setTimeout(function () {
         closeModal();
-      }, 700);
+      }, 900);
 
     } catch (error) {
       console.error('StayFlow Add Guest Error:', error);
+
+      if (uploadedFilePath) {
+        await removeUploadedFile(uploadedFilePath);
+      }
+
+      if (createdGuestId) {
+        await removeGuestRecord(createdGuestId);
+      }
 
       showNotice(
         error.message || 'Could not save guest. Please try again.',
@@ -737,7 +885,7 @@
   ============================== */
 
   async function initialize() {
-    try {console.log('[Guests Debug] Initialize started');
+    try {
       showError('Loading guests...');
 
       db = await waitForStayFlowReady(15000);
@@ -762,7 +910,7 @@
       if (profileResult.error) throw profileResult.error;
 
       profile = profileResult.data;
-console.log('[Guests Debug] Profile loaded:', profile);
+
       if (
         !profile ||
         profile.is_active !== true ||
@@ -774,9 +922,7 @@ console.log('[Guests Debug] Profile loaded:', profile);
       }
 
       createModal();
-         console.log('[Guests Debug] Modal created:', !!document.getElementById('sf-guest-modal'));
       bindEvents();
-console.log('[Guests Debug] Button found:', !!addButton);
       await loadGuests();
 
     } catch (error) {
