@@ -476,7 +476,6 @@ var editingGuestId = null;
     modal.querySelector('#sf-guest-form')
       .addEventListener('submit', saveGuest);
   }
-  function openModal() {
 function openModal(guest) {
   createModal();
 
