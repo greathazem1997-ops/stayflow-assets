@@ -951,16 +951,4 @@ body:has(#sf-long-term-rentals),
     min-height: 43px !important;
     padding: 11px 12px !important;
 }
-/* Keep Long-Term Rentals sidebar within viewport */
-@media (min-width: 901px) {
-    #layout.sitePage11-layout .sf-shared-sidebar {
-        height: 100vh !important;
-        min-height: 100vh !important;
-        max-height: 100vh !important;
-        overflow-y: auto !important;
-        position: fixed !important;
-        top: 0 !important;
-        left: 0 !important;
-        box-sizing: border-box !important;
-    }
 }
