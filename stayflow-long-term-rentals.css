@@ -913,3 +913,29 @@ body:has(#sf-long-term-rentals),
         max-width: 270px !important;
     }
 }
+/* Long-Term Rentals - Match Properties Sidebar Spacing */
+#layout.sitePage11-layout .sf-shared-brand {
+    padding-bottom: 30px !important;
+}
+
+#layout.sitePage11-layout .sf-shared-nav {
+    gap: 4px !important;
+}
+
+#layout.sitePage11-layout .sf-shared-nav-link {
+    min-height: 43px !important;
+    padding: 11px 12px !important;
+}
+
+#layout.sitePage11-layout .sf-shared-nav-label {
+    margin: 8px 0 10px !important;
+}
+
+#layout.sitePage11-layout .sf-shared-nav-spaced {
+    margin-top: 28px !important;
+}
+
+#layout.sitePage11-layout .sf-shared-sidebar-bottom {
+    gap: 5px !important;
+    padding-top: 25px !important;
+}
