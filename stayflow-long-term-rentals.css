@@ -855,6 +855,150 @@
         height: 55px;
     }
 
+/* =====================================================
+   STAYFLOW - PROPERTIES DESIGN CONSISTENCY
+   Scoped overrides - preserves Long Term Rentals logic
+===================================================== */
+
+#sf-long-term-rentals {
+    --sf-olive: #59663A;
+    --sf-olive-dark: #46532E;
+    --sf-cream: #F7F4EC;
+    --sf-sage: #A5AE8B;
+    --sf-light: #E9E8DC;
+    --sf-dark: #292B25;
+    --sf-muted: #858579;
+    --sf-border: #E9E6DC;
+    --sf-white: #FFFFFF;
+
+    font-family: Arial, sans-serif;
+    color: var(--sf-dark);
+    background: var(--sf-cream);
+}
+
+/* Main page heading */
+#sf-long-term-rentals .sf-ltr-header h1 {
+    font-size: 27px;
+    color: var(--sf-dark);
+    font-weight: 700;
+}
+
+#sf-long-term-rentals .sf-ltr-header p {
+    color: #858579;
+    font-size: 13px;
+}
+
+/* Buttons */
+#sf-long-term-rentals .sf-ltr-primary-btn {
+    border-radius: 7px;
+    padding: 13px 20px;
+    background: var(--sf-olive);
+    font-weight: bold;
+}
+
+#sf-long-term-rentals .sf-ltr-primary-btn:hover {
+    background: #46522D;
+    transform: none;
+}
+
+/* Statistics cards */
+#sf-long-term-rentals .sf-ltr-stat-card {
+    background: #FFFFFF;
+    padding: 21px;
+    border: 1px solid #E9E6DC;
+    border-radius: 11px;
+    box-shadow: none;
+}
+
+#sf-long-term-rentals .sf-ltr-stat-label {
+    color: #858579;
+    font-size: 12px;
+    font-weight: 400;
+    margin-bottom: 12px;
+}
+
+#sf-long-term-rentals .sf-ltr-stat-value {
+    color: var(--sf-olive);
+    font-size: 27px;
+    font-weight: bold;
+}
+
+#sf-long-term-rentals .sf-ltr-stat-note {
+    color: #858579;
+}
+
+/* Section panels */
+#sf-long-term-rentals .sf-ltr-section {
+    background: #FFFFFF;
+    border: 1px solid #E9E6DC;
+    border-radius: 11px;
+    padding: 22px;
+}
+
+#sf-long-term-rentals .sf-ltr-section-header h2 {
+    color: var(--sf-dark);
+    font-size: 18px;
+}
+
+#sf-long-term-rentals .sf-ltr-section-header p {
+    color: #858579;
+}
+
+/* Search fields */
+#sf-long-term-rentals .sf-ltr-section-header input {
+    height: 42px;
+    border: 1px solid #DEDED5;
+    border-radius: 7px;
+    font-family: Arial, sans-serif;
+    font-size: 13px;
+}
+
+/* Tables */
+#sf-long-term-rentals .sf-ltr-table-wrap {
+    background: #FFFFFF;
+    border: 0;
+    border-radius: 0;
+}
+
+#sf-long-term-rentals .sf-ltr-table {
+    font-family: Arial, sans-serif;
+    font-size: 13px;
+}
+
+#sf-long-term-rentals .sf-ltr-table th {
+    background: #F7F7F2;
+    color: #77786E;
+    font-size: 11px;
+    letter-spacing: .5px;
+    padding: 14px 12px;
+}
+
+#sf-long-term-rentals .sf-ltr-table td {
+    padding: 15px 12px;
+    border-bottom: 1px solid #EFEEE8;
+    font-size: 13px;
+}
+
+/* Keep the Rent Due Center visually distinct */
+#sf-long-term-rentals .sf-ltr-due-center {
+    border-radius: 11px;
+}
+
+/* Mobile adjustments */
+@media (max-width: 650px) {
+    #sf-long-term-rentals .sf-ltr-section {
+        padding: 16px;
+    }
+
+    #sf-long-term-rentals .sf-ltr-stat-card {
+        padding: 14px;
+    }
+
+    #sf-long-term-rentals .sf-ltr-stat-value {
+        font-size: 22px;
+    }
+}
+
     .sf-ltr-home-logo img {
         width: 115px;
         max-height: 45px;
