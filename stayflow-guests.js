@@ -803,7 +803,52 @@ console.log('StayFlow: Document uploaded successfully');
       'New Guest' +
       '</span>';
   }
+async function downloadGuestDocument(guestId) {
+  try {
+    var guest = guests.find(function (item) {
+      return String(item.id) === String(guestId);
+    });
 
+    if (!guest || !guest.id_document_path) {
+      throw new Error('Guest document was not found.');
+    }
+
+    var expectedPrefix = profile.company_id + '/' + guest.id + '/';
+
+    if (guest.id_document_path.indexOf(expectedPrefix) !== 0) {
+      throw new Error('Unauthorized document access.');
+    }
+
+    var result = await db.storage
+      .from(STORAGE_BUCKET)
+      .createSignedUrl(
+        guest.id_document_path,
+        60,
+        { download: true }
+      );
+
+    if (result.error) {
+      throw result.error;
+    }
+
+    if (!result.data || !result.data.signedUrl) {
+      throw new Error('Could not generate document download link.');
+    }
+
+    var link = document.createElement('a');
+    link.href = result.data.signedUrl;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+
+  } catch (error) {
+    console.error('StayFlow Download Document Error:', error);
+    alert(error.message || 'Could not download guest document.');
+  }
+}
   /* ==============================
      TABLE
   ============================== */
@@ -892,6 +937,17 @@ console.log('StayFlow: Document uploaded successfully');
   ============================== */
 
   function bindEvents() {
+    if (tableBody) {
+  tableBody.addEventListener('click', function (event) {
+    var button = event.target.closest('.sf-guest-download-btn');
+
+    if (!button) return;
+
+    var guestId = button.getAttribute('data-guest-id');
+
+    downloadGuestDocument(guestId);
+  });
+}
     if (searchInput) {
       searchInput.addEventListener('input', renderTable);
     }
