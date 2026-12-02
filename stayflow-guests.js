@@ -1039,7 +1039,6 @@ async function downloadGuestDocument(guestId) {
      EVENTS
   ============================== */
 
-  function bindEvents() {
    function bindEvents() {
   if (tableBody) {
     tableBody.addEventListener('click', function (event) {
