@@ -988,7 +988,7 @@
 
           <div class="sf-ltr-form-field full">
             <label for="sf-ltr-tenant-mode">Tenant</label>
-            <select id="sf-ltr-tenant-mode">
+            <select id="sf-ltr-tenant-mode" name="tenant_mode">
               <option value="existing">Select an existing tenant</option>
               <option value="new">Add a new tenant</option>
             </select>
@@ -1335,6 +1335,7 @@
     var cancelButton = $('#sf-ltr-form-cancel');
     var startInput = $('#sf-ltr-form-start');
     var firstDueInput = $('#sf-ltr-form-first-due');
+    var endInput = $('#sf-ltr-form-end');
 
     if (tenantMode) {
       tenantMode.addEventListener('change', function () {
@@ -1354,8 +1355,6 @@
           firstDueInput.value = startInput.value;
         }
 
-        var endInput = $('#sf-ltr-form-end');
-
         if (endInput) {
           endInput.min = startInput.value;
         }
@@ -1364,9 +1363,23 @@
       });
     }
 
+    if (endInput && startInput) {
+      endInput.addEventListener('change', function () {
+        if (endInput.value) {
+          firstDueInput.max = endInput.value;
+        } else {
+          firstDueInput.removeAttribute('max');
+        }
+      });
+    }
+
     if (cancelButton) {
       cancelButton.addEventListener('click', closeModal);
     }
+
+    // Set the correct initial state.
+    setTenantMode(tenantMode ? tenantMode.value : 'existing');
+    setFrequencyMode(frequency ? frequency.value : 'Monthly');
 
     form.addEventListener('submit', handleContractSubmit);
   }
@@ -1384,6 +1397,7 @@
     var firstDueDate = getFormValue(form, 'first_due_date');
     var rentAmount = Number(getFormValue(form, 'rent_amount'));
     var deposit = Number(getFormValue(form, 'security_deposit') || 0);
+    var gracePeriod = Number(getFormValue(form, 'grace_period_days') || 0);
     var occupants = Number(getFormValue(form, 'occupants_count') || 1);
     var frequency = getFormValue(form, 'rent_frequency');
     var customDays = Number(
@@ -1418,6 +1432,10 @@
       throw new Error('Security deposit cannot be negative.');
     }
 
+    if (!Number.isInteger(gracePeriod) || gracePeriod < 0) {
+      throw new Error('Grace period must be zero or more whole days.');
+    }
+
     if (!Number.isInteger(occupants) || occupants < 1) {
       throw new Error('Number of occupants must be at least 1.');
     }
@@ -1444,10 +1462,6 @@
       }
     }
 
-    if (status === 'Active' && !property.company_id && !companyId) {
-      throw new Error('Unable to verify the property company.');
-    }
-
     var tenantMode = getFormValue(form, 'tenant_mode');
 
     if (tenantMode === 'new') {
@@ -1461,6 +1475,10 @@
     } else if (!getFormValue(form, 'guest_id')) {
       throw new Error('Please select an existing tenant.');
     }
+
+    if (status === 'Active' && !companyId) {
+      throw new Error('Unable to verify the property company.');
+    }
   }
 
   // =========================================
@@ -1468,13 +1486,10 @@
   // =========================================
 
   async function getOrCreateTenant(form) {
-    var mode = $('#sf-ltr-tenant-mode')
-      ? $('#sf-ltr-tenant-mode').value
-      : 'existing';
+    var mode = getFormValue(form, 'tenant_mode');
 
     if (mode !== 'new') {
       var guestId = getFormValue(form, 'guest_id');
-
       var existingGuest = guestMap[guestId];
 
       if (!existingGuest) {
@@ -1487,8 +1502,10 @@
     var phone = getFormValue(form, 'new_guest_phone');
 
     // Prevent accidental duplicate tenant creation by phone.
+    var normalizedPhone = phone.replace(/[\s()-]/g, '');
+
     var duplicate = guests.find(function (guest) {
-      return String(guest.phone || '').trim() === phone;
+      return String(guest.phone || '').replace(/[\s()-]/g, '') === normalizedPhone;
     });
 
     if (duplicate) {
@@ -1537,7 +1554,7 @@
     var form = event.currentTarget;
     var submitButton = $('#sf-ltr-form-submit');
 
-    if (!form || !submitButton) return;
+    if (!form || !submitButton || submitButton.disabled) return;
 
     if (!form.reportValidity()) return;
 
@@ -1551,7 +1568,6 @@
       var contractStatus = getFormValue(form, 'contract_status');
 
       var guestId = await getOrCreateTenant(form);
-
       var frequency = getFormValue(form, 'rent_frequency');
 
       var contractData = {
@@ -1639,6 +1655,7 @@
 
         if (scheduleResult.error) {
           scheduleError = scheduleResult.error;
+
           console.error(
             'Rent schedule generation error:',
             scheduleResult.error
