@@ -686,3 +686,114 @@
     padding: 18px;
   }
 }
+
+/* =====================================================
+   CONTRACT FORM
+   ===================================================== */
+
+.sf-ltr-form {
+  padding: 24px 25px;
+  color: var(--sf-dark);
+}
+
+.sf-ltr-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 17px;
+}
+
+.sf-ltr-field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+  color: var(--sf-olive-dark);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.sf-ltr-field-full {
+  grid-column: 1 / -1;
+}
+
+.sf-ltr-field input,
+.sf-ltr-field select,
+.sf-ltr-field textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  padding: 10px 12px;
+  border: 1px solid var(--sf-border);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--sf-dark);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 400;
+  outline: none;
+}
+
+.sf-ltr-field textarea {
+  min-height: 85px;
+  resize: vertical;
+}
+
+.sf-ltr-field input:focus,
+.sf-ltr-field select:focus,
+.sf-ltr-field textarea:focus {
+  border-color: var(--sf-sage);
+  box-shadow: 0 0 0 3px rgba(165, 174, 139, .15);
+}
+
+.sf-ltr-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  padding: 18px 25px;
+  border-top: 1px solid var(--sf-border);
+  background: #FAF9F5;
+}
+
+.sf-ltr-btn {
+  min-height: 40px;
+  padding: 10px 18px;
+  border: 0;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sf-ltr-btn-primary {
+  background: var(--sf-olive);
+  color: #fff;
+}
+
+.sf-ltr-btn-primary:hover {
+  background: var(--sf-olive-dark);
+}
+
+.sf-ltr-btn-secondary {
+  background: var(--sf-light);
+  color: var(--sf-olive-dark);
+}
+
+@media (max-width: 650px) {
+  .sf-ltr-form {
+    padding: 18px;
+  }
+
+  .sf-ltr-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .sf-ltr-field-full {
+    grid-column: auto;
+  }
+
+  .sf-ltr-form-actions {
+    padding: 15px 18px;
+  }
+}
