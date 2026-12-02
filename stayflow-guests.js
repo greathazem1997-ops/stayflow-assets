@@ -999,6 +999,11 @@ async function downloadGuestDocument(guestId) {
         '<td>' + escapeHTML(guest.nationality || '—') + '</td>' +
 
 '<td class="sf-guests-actions">' +
+
+  '<button type="button" class="sf-guest-edit-btn" data-guest-id="' +
+    escapeHTML(guest.id) +
+  '">Edit</button>' +
+
   (
     guest.id_document_path
       ? '<button type="button" class="sf-guest-download-btn" data-guest-id="' +
@@ -1006,8 +1011,8 @@ async function downloadGuestDocument(guestId) {
         '">Download</button>'
       : '<span class="sf-guests-action-placeholder">No Document</span>'
   ) +
-'</td>' +
-      '</tr>';
+
+'</td>' +      '</tr>';
     }).join('');
   }
 
@@ -1037,29 +1042,35 @@ async function downloadGuestDocument(guestId) {
   ============================== */
 
   function bindEvents() {
-    if (tableBody) {
+   if (tableBody) {
   tableBody.addEventListener('click', function (event) {
-  var button = event.target.closest('.sf-guest-download-btn');
 
-  if (!button) return;
+    var editButton = event.target.closest('.sf-guest-edit-btn');
 
-  console.log('StayFlow: Download button clicked');
+    if (editButton) {
+      var guestId = editButton.getAttribute('data-guest-id');
 
-  var guestId = button.getAttribute('data-guest-id');
+      var guest = guests.find(function (item) {
+        return String(item.id) === String(guestId);
+      });
 
-  console.log('StayFlow: Guest ID:', guestId);
+      if (guest) {
+        openModal(guest);
+      }
 
-  downloadGuestDocument(guestId);
-});
+      return;
+    }
+
+    var downloadButton = event.target.closest('.sf-guest-download-btn');
+
+    if (downloadButton) {
+      var downloadGuestId = downloadButton.getAttribute('data-guest-id');
+
+      downloadGuestDocument(downloadGuestId);
+    }
+
+  });
 }
-    if (searchInput) {
-      searchInput.addEventListener('input', renderTable);
-    }
-
-    if (addButton) {
-      addButton.addEventListener('click', openModal);
-    }
-  }
 
   /* ==============================
      INITIALIZE
