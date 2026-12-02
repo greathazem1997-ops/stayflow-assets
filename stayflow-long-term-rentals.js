@@ -166,7 +166,63 @@
   function setErrorMessage(selector, message, colspan) {
     setLoadingMessage(selector, message, colspan);
   }
+  // =========================================
+  // TABS
+  // =========================================
+  function initTabs() {
+    var tabs = root.querySelectorAll('.sf-ltr-tab');
 
+    tabs.forEach(function (tab) {
+      tab.addEventListener('click', function () {
+        var target = tab.getAttribute('data-tab');
+
+        tabs.forEach(function (item) {
+          item.classList.toggle('active', item === tab);
+        });
+
+        ['contracts', 'payments', 'documents'].forEach(function (name) {
+          var section = $('#sf-ltr-' + name);
+          if (!section) return;
+
+          section.style.display = name === target ? '' : 'none';
+          section.classList.toggle('active', name === target);
+        });
+      });
+    });
+  }
+
+  // =========================================
+  // SEARCH
+  // =========================================
+  function initSearch() {
+    var searches = [
+      {
+        input: '#sf-ltr-contract-search',
+        rows: '#sf-ltr-contract-rows'
+      },
+      {
+        input: '#sf-ltr-payment-search',
+        rows: '#sf-ltr-payment-rows'
+      }
+    ];
+
+    searches.forEach(function (item) {
+      var input = $(item.input);
+      var tbody = $(item.rows);
+
+      if (!input || !tbody) return;
+
+      input.addEventListener('input', function () {
+        var query = input.value.trim().toLowerCase();
+
+        Array.prototype.forEach.call(tbody.querySelectorAll('tr'), function (row) {
+          row.style.display = row.textContent.toLowerCase().indexOf(query) !== -1
+            ? ''
+            : 'none';
+        });
+      });
+    });
+  }
   function addDays(dateString, days) {
     var parts = dateString.split('-');
 
