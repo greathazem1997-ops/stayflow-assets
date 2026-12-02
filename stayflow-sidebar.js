@@ -189,15 +189,16 @@
     ======================================== */
 
     function initializeSidebar() {
-        const layout = document.querySelector(
-            '#sf-dashboard .sf-dashboard-layout, ' +
-            '#sf-properties .sf-layout, ' +
-            '#sf-guests .sf-layout, ' +
-            '#sf-reservations .sf-layout, ' +
-            '#sf-reservations .sf-dashboard-layout'
-        );
+       const layout = document.querySelector(
+    '#sf-dashboard .sf-dashboard-layout, ' +
+    '#sf-properties .sf-layout, ' +
+    '#sf-guests .sf-layout, ' +
+    '#sf-reservations .sf-layout, ' +
+    '#sf-reservations .sf-dashboard-layout, ' +
+    '#layout.sitePage11-layout'
+);
 
-        if (!layout) return;
+if (!layout) return;
 
         // Replace the existing sidebar without changing the page layout.
         const existingSharedSidebar = layout.querySelector(
