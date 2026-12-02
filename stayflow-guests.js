@@ -939,14 +939,18 @@ async function downloadGuestDocument(guestId) {
   function bindEvents() {
     if (tableBody) {
   tableBody.addEventListener('click', function (event) {
-    var button = event.target.closest('.sf-guest-download-btn');
+  var button = event.target.closest('.sf-guest-download-btn');
 
-    if (!button) return;
+  if (!button) return;
 
-    var guestId = button.getAttribute('data-guest-id');
+  console.log('StayFlow: Download button clicked');
 
-    downloadGuestDocument(guestId);
-  });
+  var guestId = button.getAttribute('data-guest-id');
+
+  console.log('StayFlow: Guest ID:', guestId);
+
+  downloadGuestDocument(guestId);
+});
 }
     if (searchInput) {
       searchInput.addEventListener('input', renderTable);
