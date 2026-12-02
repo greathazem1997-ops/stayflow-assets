@@ -1399,7 +1399,69 @@
   // CREATE OR SELECT TENANT
   // =========================================
 
-  async function getOrCreateTenant(form) {
+  
+async function getOrCreateTenant(form) {
+  var mode = getFormValue(form, 'tenant_mode');
+
+  if (mode !== 'new') {
+    var guestId = getFormValue(form, 'guest_id');
+    var existingGuest = guestMap[guestId];
+
+    if (!existingGuest) {
+      throw new Error('The selected tenant could not be found.');
+    }
+
+    return guestId;
+  }
+
+  var phone = getFormValue(form, 'new_guest_phone');
+  var normalizedPhone = phone.replace(/[\s()-]/g, '');
+
+  if (!normalizedPhone) {
+    throw new Error('Tenant phone number is required.');
+  }
+
+  // Reuse an existing tenant if the phone number already exists.
+  var duplicate = guests.find(function (guest) {
+    return String(guest.phone || '').replace(/[\s()-]/g, '') === normalizedPhone;
+  });
+
+  if (duplicate) {
+    showNotice(
+      'This phone number already belongs to an existing tenant. The existing tenant will be used.',
+      'info'
+    );
+
+    return duplicate.id;
+  }
+
+  var guestData = {
+    company_id: companyId,
+    full_name: getFormValue(form, 'new_guest_name'),
+    phone: phone,
+    email: getFormValue(form, 'new_guest_email') || null,
+    nationality: getFormValue(form, 'new_guest_nationality') || null,
+    document_type: getFormValue(form, 'new_guest_document_type') || null,
+    document_number: getFormValue(form, 'new_guest_document_number') || null,
+    notes: getFormValue(form, 'new_guest_notes') || null
+  };
+
+  var result = await db
+    .from('guests')
+    .insert(guestData)
+    .select('id, full_name, phone, email, nationality')
+    .single();
+
+  if (result.error) throw result.error;
+
+  var newGuest = result.data;
+
+  guests.push(newGuest);
+  guestMap[newGuest.id] = newGuest;
+
+  return newGuest.id;
+}
+
     var mode = getFormValue(form, 'tenant_mode');
 
     if (mode !== 'new') {
