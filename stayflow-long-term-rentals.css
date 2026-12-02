@@ -939,3 +939,13 @@ body:has(#sf-long-term-rentals),
     gap: 5px !important;
     padding-top: 25px !important;
 }
+/* Long-Term Rentals - Sidebar spacing correction */
+#layout.sitePage11-layout .sf-shared-sidebar,
+#layout.sitePage11-layout .sf-shared-sidebar * {
+    box-sizing: border-box !important;
+}
+
+#layout.sitePage11-layout .sf-shared-nav-link {
+    min-height: 43px !important;
+    padding: 11px 12px !important;
+}
