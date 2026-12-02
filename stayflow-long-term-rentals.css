@@ -952,3 +952,10 @@ body:has(#sf-long-term-rentals),
     padding: 11px 12px !important;
 }
 }
+/* Long-Term Rentals - Match Properties Page Background */
+html:has(#sf-long-term-rentals),
+body:has(#sf-long-term-rentals),
+#layout.sitePage11-layout,
+#layout.sitePage11-layout > .main {
+    background-color: #F7F4EC !important;
+}
