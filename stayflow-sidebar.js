@@ -18,6 +18,7 @@
                 { name: 'Properties & Units', url: '/properties', icon: '▦' },
                 { name: 'Reservations', url: '/reservations', icon: '▣' },
                 { name: 'Guests', url: '/guests', icon: '♙' },
+                { name: 'Long-Term Rentals', url: '/longtermrentals', icon: '⌂' },
                 { name: 'Leads & Follow-up', url: '#', icon: '◎', soon: true }
             ]
         },
