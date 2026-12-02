@@ -1384,11 +1384,25 @@
     form.addEventListener('submit', handleContractSubmit);
   }
 
-  function getFormValue(form, name) {
-    var field = form.elements[name];
-    return field ? String(field.value || '').trim() : '';
+function getFormValue(form, name) {
+  // Read tenant mode directly by its element ID.
+  // This prevents the new-tenant selection from being
+  // misread as an empty value.
+  if (name === 'tenant_mode') {
+    var tenantMode = $('#sf-ltr-tenant-mode');
+    return tenantMode
+      ? String(tenantMode.value || '').trim()
+      : '';
   }
 
+  var field = form.elements.namedItem(name);
+
+  if (!field) {
+    field = form.querySelector('[name="' + name + '"]');
+  }
+
+  return field ? String(field.value || '').trim() : '';
+}
   function validateContractForm(form) {
     var propertyId = getFormValue(form, 'property_id');
     var status = getFormValue(form, 'contract_status');
