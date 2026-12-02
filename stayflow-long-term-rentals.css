@@ -959,3 +959,7 @@ body:has(#sf-long-term-rentals),
 #layout.sitePage11-layout > .main {
     background-color: #F7F4EC !important;
 }
+/* Long-Term Rentals - Align Sidebar with Content */
+#layout.sitePage11-layout > #sf-sidebar {
+    margin-top: 58px !important;
+}
