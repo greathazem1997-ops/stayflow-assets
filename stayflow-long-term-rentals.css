@@ -531,8 +531,11 @@
   padding: 20px;
 }
 
-.sf-ltr-modal.open {
-  display: flex;
+.sf-ltr-modal.open,
+.sf-ltr-modal.is-open,
+.sf-ltr-modal.is-visible,
+.sf-ltr-modal.active {
+  display: flex !important;
 }
 
 .sf-ltr-modal-overlay {
