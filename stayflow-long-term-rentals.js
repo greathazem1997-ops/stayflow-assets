@@ -21,8 +21,12 @@
   var guestMap = {};
   var contractMap = {};
 
+  var noticeTimer = null;
+
+  // Looks inside the module first, then anywhere on the page
+  // (so a modal placed outside the module root is still found).
   var $ = function (selector) {
-    return root.querySelector(selector);
+    return root.querySelector(selector) || document.querySelector(selector);
   };
 
   // =========================================
@@ -38,17 +42,7 @@
       .replace(/'/g, '&#039;');
   }
 
-  function todayString() {function addDays(dateString, days) {
-  var date = new Date(dateString + 'T00:00:00');
-
-  date.setDate(date.getDate() + days);
-
-  return [
-    date.getFullYear(),
-    String(date.getMonth() + 1).padStart(2, '0'),
-    String(date.getDate()).padStart(2, '0')
-  ].join('-');
-}
+  function todayString() {
     var d = new Date();
 
     return [
@@ -58,12 +52,30 @@
     ].join('-');
   }
 
+  function addDays(dateString, days) {
+    var parts = dateString.split('-');
+
+    var date = new Date(
+      Number(parts[0]),
+      Number(parts[1]) - 1,
+      Number(parts[2])
+    );
+
+    date.setDate(date.getDate() + days);
+
+    return [
+      date.getFullYear(),
+      String(date.getMonth() + 1).padStart(2, '0'),
+      String(date.getDate()).padStart(2, '0')
+    ].join('-');
+  }
+
   function formatDate(value) {
     if (!value) return '—';
 
     var parts = String(value).substring(0, 10).split('-');
 
-    if (parts.length !== 3) return escapeHtml(value);
+    if (parts.length !== 3) return String(value);
 
     return parts[2] + '/' + parts[1] + '/' + parts[0];
   }
@@ -75,12 +87,28 @@
     });
   }
 
+  function formatFileSize(bytes) {
+    var size = Number(bytes || 0);
+
+    if (!size) return '—';
+    if (size < 1024) return size + ' B';
+    if (size < 1024 * 1024) return (size / 1024).toFixed(1) + ' KB';
+
+    return (size / (1024 * 1024)).toFixed(1) + ' MB';
+  }
+
+  // One amount with its currency.
+  function formatMoney(amount, currency) {
+    return (currency || 'EGP') + ' ' + formatNumber(amount);
+  }
+
+  // A list of items grouped by currency.
   function formatMoneyGroups(items, amountGetter) {
     var totals = {};
 
-    items.forEach(function (item) {
+    (items || []).forEach(function (item) {
       var currency = item.currency || 'EGP';
-      totals[currency] = (totals[currency] || 0) + amountGetter(item);
+      totals[currency] = (totals[currency] || 0) + Number(amountGetter(item) || 0);
     });
 
     return Object.keys(totals)
@@ -119,6 +147,15 @@
     return 'Upcoming';
   }
 
+  function isOpenPayment(payment) {
+    var status = getPaymentStatus(payment);
+    return status !== 'Paid' && status !== 'Cancelled';
+  }
+
+  function dueDateOf(payment) {
+    return String(payment.due_date || '').substring(0, 10);
+  }
+
   function statusClass(status) {
     return String(status || '')
       .toLowerCase()
@@ -136,6 +173,13 @@
     );
   }
 
+  function setText(id, value) {
+    var element = document.getElementById(id);
+    if (!element) return;
+
+    element.textContent = value == null ? '' : String(value);
+  }
+
   function showNotice(message, type) {
     var notice = $('#sf-ltr-notice');
 
@@ -148,7 +192,9 @@
     notice.className = 'sf-ltr-notice sf-ltr-notice-' + (type || 'info');
     notice.classList.add('is-visible');
 
-    window.setTimeout(function () {
+    if (noticeTimer) window.clearTimeout(noticeTimer);
+
+    noticeTimer = window.setTimeout(function () {
       notice.classList.remove('is-visible');
     }, 5000);
   }
@@ -166,9 +212,11 @@
   function setErrorMessage(selector, message, colspan) {
     setLoadingMessage(selector, message, colspan);
   }
+
   // =========================================
   // TABS
   // =========================================
+
   function initTabs() {
     var tabs = root.querySelectorAll('.sf-ltr-tab');
 
@@ -194,52 +242,27 @@
   // =========================================
   // SEARCH
   // =========================================
+
   function initSearch() {
-    var searches = [
-      {
-        input: '#sf-ltr-contract-search',
-        rows: '#sf-ltr-contract-rows'
-      },
-      {
-        input: '#sf-ltr-payment-search',
-        rows: '#sf-ltr-payment-rows'
-      }
-    ];
+    var contractSearch = $('#sf-ltr-contract-search');
+    var paymentSearch = $('#sf-ltr-payment-search');
 
-    searches.forEach(function (item) {
-      var input = $(item.input);
-      var tbody = $(item.rows);
-
-      if (!input || !tbody) return;
-
-      input.addEventListener('input', function () {
-        var query = input.value.trim().toLowerCase();
-
-        Array.prototype.forEach.call(tbody.querySelectorAll('tr'), function (row) {
-          row.style.display = row.textContent.toLowerCase().indexOf(query) !== -1
-            ? ''
-            : 'none';
-        });
+    if (contractSearch) {
+      contractSearch.addEventListener('input', function () {
+        renderContracts(contractSearch.value);
       });
-    });
+    }
+
+    if (paymentSearch) {
+      paymentSearch.addEventListener('input', function () {
+        renderPayments(paymentSearch.value);
+      });
+    }
   }
-  function addDays(dateString, days) {
-    var parts = dateString.split('-');
 
-    var date = new Date(
-      Number(parts[0]),
-      Number(parts[1]) - 1,
-      Number(parts[2])
-    );
-
-    date.setDate(date.getDate() + days);
-
-    return [
-      date.getFullYear(),
-      String(date.getMonth() + 1).padStart(2, '0'),
-      String(date.getDate()).padStart(2, '0')
-    ].join('-');
-  }
+  // =========================================
+  // LOOKUP HELPERS
+  // =========================================
 
   function getPropertyName(propertyId) {
     var property = propertyMap[propertyId];
@@ -263,6 +286,16 @@
         ? String(contract.id).substring(0, 8).toUpperCase()
         : '—'
     );
+  }
+
+  function getContractLabel(contractId) {
+    var contract = contractMap[contractId];
+    if (!contract) return '—';
+
+    var guestName = getGuestName(contract.guest_id);
+
+    return getContractNumber(contract) +
+      (guestName !== '—' ? ' · ' + guestName : '');
   }
 
   function buildMaps() {
@@ -395,71 +428,58 @@
   // =========================================
   // OVERVIEW STATS
   // =========================================
-   function renderStats() {
+
+  function renderStats() {
     var activeContracts = contracts.filter(function (contract) {
       return contract.contract_status === 'Active';
     });
 
-    var duePayments = payments.filter(function (payment) {
-      return payment.payment_status === 'Due' ||
-        payment.payment_status === 'Partially Paid';
+    var today = todayString();
+
+    var dueToday = payments.filter(function (payment) {
+      return isOpenPayment(payment) && dueDateOf(payment) === today;
     });
 
     var overduePayments = payments.filter(function (payment) {
-      return payment.payment_status === 'Overdue';
+      return isOpenPayment(payment) && dueDateOf(payment) < today;
     });
 
-    var totalDeposits = activeContracts.reduce(function (total, contract) {
-      return total + Number(contract.security_deposit || 0);
-    }, 0);
-
     setText('sf-ltr-stat-active', activeContracts.length);
-    setText('sf-ltr-stat-due', duePayments.length);
+    setText('sf-ltr-stat-due', dueToday.length);
     setText('sf-ltr-stat-overdue', overduePayments.length);
-    setText('sf-ltr-stat-deposits', formatMoneyGroups(totalDeposits));
+    setText(
+      'sf-ltr-stat-deposits',
+      formatMoneyGroups(activeContracts, function (contract) {
+        return contract.security_deposit;
+      })
+    );
   }
 
   function renderDueCenter() {
     var today = todayString();
 
     var overdue = payments.filter(function (payment) {
-      return payment.payment_status === 'Overdue';
+      return isOpenPayment(payment) && dueDateOf(payment) < today;
     });
 
     var dueToday = payments.filter(function (payment) {
-      return payment.due_date === today &&
-        payment.payment_status !== 'Paid' &&
-        payment.payment_status !== 'Cancelled';
+      return isOpenPayment(payment) && dueDateOf(payment) === today;
     });
 
     var upcoming = payments.filter(function (payment) {
-      return payment.due_date > today &&
-        payment.payment_status !== 'Paid' &&
-        payment.payment_status !== 'Cancelled';
+      return isOpenPayment(payment) && dueDateOf(payment) > today;
     }).sort(function (a, b) {
-      return a.due_date.localeCompare(b.due_date);
+      return dueDateOf(a).localeCompare(dueDateOf(b));
     });
 
     setText('sf-ltr-overdue-count', overdue.length);
-    setText('sf-ltr-overdue-amount', formatMoneyGroups(
-      overdue.reduce(function (sum, payment) {
-        return sum + getBalance(payment);
-      }, 0)
-    ));
+    setText('sf-ltr-overdue-amount', formatMoneyGroups(overdue, getBalance));
 
     setText('sf-ltr-today-count', dueToday.length);
-    setText('sf-ltr-today-amount', formatMoneyGroups(
-      dueToday.reduce(function (sum, payment) {
-        return sum + getBalance(payment);
-      }, 0)
-    ));
+    setText('sf-ltr-today-amount', formatMoneyGroups(dueToday, getBalance));
 
     setText('sf-ltr-upcoming-count', upcoming.length);
-    setText('sf-ltr-upcoming-amount', formatMoneyGroups(
-      upcoming.reduce(function (sum, payment) {
-        return sum + getBalance(payment);
-      }, 0)
-    ));
+    setText('sf-ltr-upcoming-amount', formatMoneyGroups(upcoming, getBalance));
 
     renderDueList('sf-ltr-overdue-list', overdue);
     renderDueList('sf-ltr-today-list', dueToday);
@@ -469,9 +489,10 @@
 
     if (nextPayment) {
       setText('sf-ltr-next-due-date', formatDate(nextPayment.due_date));
-      setText('sf-ltr-next-due-info',
+      setText(
+        'sf-ltr-next-due-info',
         getContractLabel(nextPayment.contract_id) +
-        ' · ' + formatMoneyGroups(getBalance(nextPayment))
+        ' · ' + formatMoney(getBalance(nextPayment), nextPayment.currency)
       );
     } else {
       setText('sf-ltr-next-due-date', 'No upcoming payments');
@@ -494,7 +515,7 @@
           '<strong>' + escapeHtml(getContractLabel(payment.contract_id)) + '</strong>' +
           '<span>' + escapeHtml(formatDate(payment.due_date)) + '</span>' +
         '</div>' +
-        '<strong>' + escapeHtml(formatMoneyGroups(getBalance(payment))) + '</strong>' +
+        '<strong>' + escapeHtml(formatMoney(getBalance(payment), payment.currency)) + '</strong>' +
       '</div>';
     }).join('');
   }
@@ -507,7 +528,7 @@
     var element = document.getElementById('sf-ltr-contract-rows');
     if (!element) return;
 
-    var term = String(searchTerm || '').toLowerCase();
+    var term = String(searchTerm || '').trim().toLowerCase();
 
     var filtered = contracts.filter(function (contract) {
       var property = propertyMap[contract.property_id];
@@ -539,7 +560,7 @@
         '<td>' + escapeHtml(guest ? guest.full_name : '—') + '</td>' +
         '<td>' + escapeHtml(formatDate(contract.contract_start_date)) + '</td>' +
         '<td>' + escapeHtml(formatDate(contract.contract_end_date)) + '</td>' +
-        '<td>' + escapeHtml(formatMoneyGroups(contract.rent_amount)) + '</td>' +
+        '<td>' + escapeHtml(formatMoney(contract.rent_amount, contract.currency)) + '</td>' +
         '<td>' + statusBadge(contract.contract_status) + '</td>' +
         '<td>' + renderContractActions(contract) + '</td>' +
       '</tr>';
@@ -551,6 +572,23 @@
       escapeHtml(contract.id) + '">View / Edit</button>';
   }
 
+  function initContractActions() {
+    var element = document.getElementById('sf-ltr-contract-rows');
+    if (!element) return;
+
+    element.addEventListener('click', function (event) {
+      var button = event.target.closest('.sf-ltr-edit-contract');
+      if (!button) return;
+
+      var contractId = button.getAttribute('data-id');
+      var contract = contractMap[contractId];
+
+      if (!contract) return;
+
+      renderContractForm(contract);
+    });
+  }
+
   // =========================================
   // PAYMENTS TABLE
   // =========================================
@@ -559,7 +597,7 @@
     var element = document.getElementById('sf-ltr-payment-rows');
     if (!element) return;
 
-    var term = String(searchTerm || '').toLowerCase();
+    var term = String(searchTerm || '').trim().toLowerCase();
 
     var filtered = payments.filter(function (payment) {
       var contract = contractMap[payment.contract_id];
@@ -570,7 +608,7 @@
         contract ? contract.contract_number : '',
         property ? property.property_name : '',
         guest ? guest.full_name : '',
-        payment.payment_status,
+        getPaymentStatus(payment),
         payment.payment_method,
         payment.receipt_number
       ].join(' ').toLowerCase();
@@ -592,15 +630,128 @@
         '<td>' + escapeHtml(contract ? contract.contract_number || '—' : '—') + '</td>' +
         '<td>' + escapeHtml(guest ? guest.full_name : '—') + '</td>' +
         '<td>' + escapeHtml(formatDate(payment.due_date)) + '</td>' +
-        '<td>' + escapeHtml(formatMoneyGroups(payment.amount_due)) + '</td>' +
-        '<td>' + escapeHtml(formatMoneyGroups(payment.amount_paid)) + '</td>' +
-        '<td>' + escapeHtml(formatMoneyGroups(getBalance(payment))) + '</td>' +
-        '<td>' + statusBadge(payment.payment_status) + '</td>' +
+        '<td>' + escapeHtml(formatMoney(payment.amount_due, payment.currency)) + '</td>' +
+        '<td>' + escapeHtml(formatMoney(payment.amount_paid, payment.currency)) + '</td>' +
+        '<td>' + escapeHtml(formatMoney(getBalance(payment), payment.currency)) + '</td>' +
+        '<td>' + statusBadge(getPaymentStatus(payment)) + '</td>' +
         '<td>' + renderPaymentAction(payment) + '</td>' +
       '</tr>';
     }).join('');
   }
-    // =========================================
+
+  // =========================================
+  // DOCUMENTS TABLE
+  // =========================================
+
+  function renderDocuments() {
+    var element = document.getElementById('sf-ltr-document-rows');
+    if (!element) return;
+
+    if (!documents.length) {
+      element.innerHTML =
+        '<tr><td colspan="6" class="sf-ltr-empty">No documents found</td></tr>';
+      return;
+    }
+
+    element.innerHTML = documents.map(function (doc) {
+      return '<tr>' +
+        '<td>' + escapeHtml(getContractLabel(doc.contract_id)) + '</td>' +
+        '<td>' + escapeHtml(doc.document_type || '—') + '</td>' +
+        '<td>' + escapeHtml(doc.file_name || '—') + '</td>' +
+        '<td>' + escapeHtml(formatFileSize(doc.file_size)) + '</td>' +
+        '<td>' + escapeHtml(formatDate(doc.created_at)) + '</td>' +
+        '<td>' + escapeHtml(doc.notes || '—') + '</td>' +
+      '</tr>';
+    }).join('');
+  }
+
+  // =========================================
+  // MODAL
+  // =========================================
+
+  function getModalBody() {
+    return $('#sf-ltr-modal-body') || $('#sf-ltr-modal .sf-ltr-modal-body');
+  }
+
+  function getModalTitle() {
+    return $('#sf-ltr-modal-title') || $('#sf-ltr-modal .sf-ltr-modal-title');
+  }
+
+  function openModal(title, html) {
+    var modal = $('#sf-ltr-modal');
+    var body = getModalBody();
+    var titleElement = getModalTitle();
+
+    if (!modal || !body) {
+      console.error(
+        'StayFlow: modal elements not found ' +
+        '(#sf-ltr-modal and #sf-ltr-modal-body are required).'
+      );
+      showNotice('The form window could not be opened.', 'error');
+      return;
+    }
+
+    if (titleElement) titleElement.textContent = title;
+
+    body.innerHTML = html;
+
+    modal.hidden = false;
+    modal.style.display = '';
+    modal.classList.add('is-open', 'is-visible', 'active');
+    modal.setAttribute('aria-hidden', 'false');
+  }
+
+  function closeModal() {
+    var modal = $('#sf-ltr-modal');
+    var body = getModalBody();
+
+    if (!modal) return;
+
+    modal.hidden = true;
+    modal.classList.remove('is-open', 'is-visible', 'active');
+    modal.setAttribute('aria-hidden', 'true');
+
+    if (body) body.innerHTML = '';
+  }
+
+  function initModal() {
+    var modal = $('#sf-ltr-modal');
+    var closeButton = $('#sf-ltr-modal-close');
+
+    if (closeButton) {
+      closeButton.addEventListener('click', closeModal);
+    }
+
+    // Any element marked data-close-modal (overlay, Cancel buttons) closes it.
+    if (modal) {
+      modal.addEventListener('click', function (event) {
+        var trigger = event.target.closest('[data-close-modal]');
+        if (!trigger) return;
+
+        var body = getModalBody();
+
+        // If the marked element wraps the form, only close on a click
+        // on the element itself (the backdrop), not on the form.
+        if (body && trigger.contains(body) && event.target !== trigger) return;
+
+        closeModal();
+      });
+    }
+
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape') closeModal();
+    });
+
+    var addButton = $('#sf-ltr-add-contract');
+
+    if (addButton) {
+      addButton.addEventListener('click', function () {
+        renderContractForm();
+      });
+    }
+  }
+
+  // =========================================
   // RECORD RENT PAYMENT
   // =========================================
 
@@ -623,7 +774,7 @@
       '<form id="sf-ltr-record-payment-form" class="sf-ltr-form">' +
         '<div class="sf-ltr-form-summary">' +
           '<span>Outstanding Balance</span>' +
-          '<strong>' + escapeHtml(formatMoneyGroups(balance)) + '</strong>' +
+          '<strong>' + escapeHtml(formatMoney(balance, payment.currency)) + '</strong>' +
         '</div>' +
 
         '<div class="sf-ltr-form-grid">' +
@@ -676,6 +827,7 @@
     event.preventDefault();
 
     var form = event.currentTarget;
+    var submitButton = form.querySelector('button[type="submit"]');
     var formData = new FormData(form);
 
     var amount = Number(formData.get('amount'));
@@ -699,49 +851,63 @@
       return;
     }
 
-    var latestResult = await db
-      .from('rent_payments')
-      .select('id, amount_due, amount_paid, currency')
-      .eq('id', payment.id)
-      .eq('company_id', companyId)
-      .single();
-
-    if (latestResult.error) {
-      showNotice(latestResult.error.message, 'error');
-      return;
+    if (submitButton) {
+      if (submitButton.disabled) return;
+      submitButton.disabled = true;
     }
 
-    var latestBalance =
-      Number(latestResult.data.amount_due || 0) -
-      Number(latestResult.data.amount_paid || 0);
+    try {
+      var latestResult = await db
+        .from('rent_payments')
+        .select('id, amount_due, amount_paid, currency')
+        .eq('id', payment.id)
+        .eq('company_id', companyId)
+        .single();
 
-    if (amount > latestBalance) {
-      showNotice('The outstanding balance has changed. Refresh and try again.', 'error');
+      if (latestResult.error) throw latestResult.error;
+
+      var latestBalance =
+        Number(latestResult.data.amount_due || 0) -
+        Number(latestResult.data.amount_paid || 0);
+
+      if (amount > latestBalance) {
+        showNotice('The outstanding balance has changed. Refresh and try again.', 'error');
+        closeModal();
+        await loadAllData();
+        return;
+      }
+
+      var result = await db
+        .from('rent_payment_transactions')
+        .insert({
+          company_id: companyId,
+          rent_payment_id: payment.id,
+          amount: amount,
+          payment_date: paymentDate,
+          payment_method: paymentMethod || null,
+          receipt_number: receiptNumber || null,
+          notes: notes || null,
+          received_by: currentUserId
+        });
+
+      if (result.error) throw result.error;
+
+      closeModal();
       await loadAllData();
-      return;
+      showNotice('Payment recorded successfully.', 'success');
+
+    } catch (error) {
+      console.error('StayFlow payment save error:', error);
+
+      showNotice(
+        error && error.message
+          ? error.message
+          : 'Unable to record the payment.',
+        'error'
+      );
+
+      if (submitButton) submitButton.disabled = false;
     }
-
-    var result = await db
-      .from('rent_payment_transactions')
-      .insert({
-        company_id: companyId,
-        rent_payment_id: payment.id,
-        amount: amount,
-        payment_date: paymentDate,
-        payment_method: paymentMethod || null,
-        receipt_number: receiptNumber || null,
-        notes: notes || null,
-        received_by: currentUserId
-      });
-
-    if (result.error) {
-      showNotice(result.error.message, 'error');
-      return;
-    }
-
-    closeModal();
-    await loadAllData();
-    showNotice('Payment recorded successfully.', 'success');
   }
 
   function initPaymentActions() {
@@ -755,7 +921,7 @@
       var paymentId = button.getAttribute('data-id');
 
       var payment = payments.find(function (item) {
-        return item.id === paymentId;
+        return String(item.id) === String(paymentId);
       });
 
       if (!payment) return;
@@ -768,11 +934,21 @@
   // CONTRACT FORM
   // =========================================
 
+  function optionList(values, selected) {
+    return values.map(function (value) {
+      return '<option value="' + escapeHtml(value) + '"' +
+        (value === selected ? ' selected' : '') + '>' +
+        escapeHtml(value) +
+      '</option>';
+    }).join('');
+  }
+
   function renderContractForm(contract) {
     var isEdit = Boolean(contract);
+    var c = contract || {};
 
-    var selectedProperty = contract ? contract.property_id : '';
-    var selectedGuest = contract ? contract.guest_id : '';
+    var selectedProperty = c.property_id || '';
+    var selectedGuest = c.guest_id || '';
 
     var propertyOptions = properties
       .filter(function (property) {
@@ -793,6 +969,61 @@
       '</option>';
     }).join('');
 
+    // Tenant selector (new tenant is only offered when creating a contract).
+    var tenantSection =
+      (isEdit
+        ? ''
+        : '<label class="sf-ltr-field">' +
+            '<span>Tenant *</span>' +
+            '<select id="sf-ltr-tenant-mode" name="tenant_mode">' +
+              '<option value="existing">Existing tenant</option>' +
+              '<option value="new">New tenant</option>' +
+            '</select>' +
+          '</label>'
+      ) +
+
+      '<label class="sf-ltr-field" id="sf-ltr-existing-tenant-wrap">' +
+        '<span>Guest *</span>' +
+        '<select id="sf-ltr-form-guest" name="guest_id" required>' +
+          '<option value="">Select Guest</option>' +
+          guestOptions +
+        '</select>' +
+      '</label>' +
+
+      (isEdit
+        ? ''
+        : '<div id="sf-ltr-new-tenant-wrap" class="sf-ltr-form-grid sf-ltr-field-full" hidden>' +
+            '<label class="sf-ltr-field">' +
+              '<span>Tenant Full Name *</span>' +
+              '<input type="text" id="sf-ltr-new-guest-name" name="new_guest_name">' +
+            '</label>' +
+            '<label class="sf-ltr-field">' +
+              '<span>Tenant Phone *</span>' +
+              '<input type="tel" id="sf-ltr-new-guest-phone" name="new_guest_phone">' +
+            '</label>' +
+            '<label class="sf-ltr-field">' +
+              '<span>Email</span>' +
+              '<input type="email" name="new_guest_email">' +
+            '</label>' +
+            '<label class="sf-ltr-field">' +
+              '<span>Nationality</span>' +
+              '<input type="text" name="new_guest_nationality">' +
+            '</label>' +
+            '<label class="sf-ltr-field">' +
+              '<span>Document Type</span>' +
+              '<input type="text" name="new_guest_document_type" placeholder="National ID, Passport...">' +
+            '</label>' +
+            '<label class="sf-ltr-field">' +
+              '<span>Document Number</span>' +
+              '<input type="text" name="new_guest_document_number">' +
+            '</label>' +
+            '<label class="sf-ltr-field sf-ltr-field-full">' +
+              '<span>Tenant Notes</span>' +
+              '<textarea name="new_guest_notes" rows="2"></textarea>' +
+            '</label>' +
+          '</div>'
+      );
+
     var html =
       '<form id="sf-ltr-contract-form" class="sf-ltr-form">' +
         '<div class="sf-ltr-form-grid">' +
@@ -800,7 +1031,7 @@
           '<label class="sf-ltr-field">' +
             '<span>Contract Number</span>' +
             '<input type="text" name="contract_number" value="' +
-              escapeHtml(contract ? contract.contract_number || '' : '') + '">' +
+              escapeHtml(c.contract_number || '') + '">' +
           '</label>' +
 
           '<label class="sf-ltr-field">' +
@@ -811,133 +1042,129 @@
             '</select>' +
           '</label>' +
 
-          '<label class="sf-ltr-field">' +
-            '<span>Guest *</span>' +
-            '<select name="guest_id" required>' +
-              '<option value="">Select Guest</option>' +
-              guestOptions +
-            '</select>' +
-          '</label>' +
+          tenantSection +
 
           '<label class="sf-ltr-field">' +
             '<span>Contract Status *</span>' +
             '<select name="contract_status" required>' +
-              ['Draft', 'Active', 'Expired', 'Terminated'].map(function (status) {
-                return '<option value="' + status + '"' +
-                  ((contract ? contract.contract_status : 'Draft') === status ? ' selected' : '') +
-                  '>' + status + '</option>';
-              }).join('') +
+              optionList(
+                ['Draft', 'Active', 'Expired', 'Terminated'],
+                c.contract_status || 'Draft'
+              ) +
             '</select>' +
           '</label>' +
 
           '<label class="sf-ltr-field">' +
+            '<span>Signing Date</span>' +
+            '<input type="date" name="signing_date" value="' +
+              escapeHtml(c.signing_date || '') + '">' +
+          '</label>' +
+
+          '<label class="sf-ltr-field">' +
             '<span>Start Date *</span>' +
-            '<input type="date" name="contract_start_date" value="' +
-              escapeHtml(contract ? contract.contract_start_date || '' : '') +
-              '" required>' +
+            '<input type="date" id="sf-ltr-form-start" name="contract_start_date" value="' +
+              escapeHtml(c.contract_start_date || '') + '" required>' +
           '</label>' +
 
           '<label class="sf-ltr-field">' +
             '<span>End Date</span>' +
-            '<input type="date" name="contract_end_date" value="' +
-              escapeHtml(contract ? contract.contract_end_date || '' : '') + '">' +
+            '<input type="date" id="sf-ltr-form-end" name="contract_end_date" value="' +
+              escapeHtml(c.contract_end_date || '') + '">' +
           '</label>' +
 
           '<label class="sf-ltr-field">' +
             '<span>Rent Amount *</span>' +
             '<input type="number" name="rent_amount" min="0" step="0.01" value="' +
-              escapeHtml(contract ? contract.rent_amount || 0 : 0) + '" required>' +
+              escapeHtml(c.rent_amount || 0) + '" required>' +
           '</label>' +
 
           '<label class="sf-ltr-field">' +
             '<span>Security Deposit</span>' +
             '<input type="number" name="security_deposit" min="0" step="0.01" value="' +
-              escapeHtml(contract ? contract.security_deposit || 0 : 0) + '">' +
+              escapeHtml(c.security_deposit || 0) + '">' +
           '</label>' +
 
           '<label class="sf-ltr-field">' +
             '<span>Currency</span>' +
             '<select name="currency">' +
-              ['EGP', 'USD', 'EUR', 'GBP', 'SAR', 'AED'].map(function (currency) {
-                return '<option value="' + currency + '"' +
-                  ((contract ? contract.currency : 'EGP') === currency ? ' selected' : '') +
-                  '>' + currency + '</option>';
-              }).join('') +
+              optionList(
+                ['EGP', 'USD', 'EUR', 'GBP', 'SAR', 'AED'],
+                c.currency || 'EGP'
+              ) +
             '</select>' +
           '</label>' +
 
           '<label class="sf-ltr-field">' +
             '<span>Rent Frequency *</span>' +
-            '<select name="rent_frequency" required>' +
-              ['Monthly', 'Quarterly', 'Semiannual', 'Annual', 'Custom'].map(function (frequency) {
-                return '<option value="' + frequency + '"' +
-                  ((contract ? contract.rent_frequency : 'Monthly') === frequency ? ' selected' : '') +
-                  '>' + frequency + '</option>';
-              }).join('') +
+            '<select id="sf-ltr-form-frequency" name="rent_frequency" required>' +
+              optionList(
+                ['Monthly', 'Quarterly', 'Semiannual', 'Annual', 'Custom'],
+                c.rent_frequency || 'Monthly'
+              ) +
             '</select>' +
+          '</label>' +
+
+          '<label class="sf-ltr-field" id="sf-ltr-custom-frequency-wrap" hidden>' +
+            '<span>Custom Frequency (Days)</span>' +
+            '<input type="number" id="sf-ltr-form-custom-days" name="custom_frequency_days" min="1" value="' +
+              escapeHtml(c.custom_frequency_days || '') + '">' +
           '</label>' +
 
           '<label class="sf-ltr-field">' +
             '<span>First Due Date</span>' +
-            '<input type="date" name="first_due_date" value="' +
-              escapeHtml(contract ? contract.first_due_date || '' : '') + '">' +
+            '<input type="date" id="sf-ltr-form-first-due" name="first_due_date" value="' +
+              escapeHtml(c.first_due_date || '') + '">' +
           '</label>' +
 
           '<label class="sf-ltr-field">' +
             '<span>Due Day</span>' +
             '<input type="number" name="due_day" min="1" max="31" value="' +
-              escapeHtml(contract ? contract.due_day || '' : '') + '">' +
-          '</label>' +
-
-          '<label class="sf-ltr-field">' +
-            '<span>Custom Frequency (Days)</span>' +
-            '<input type="number" name="custom_frequency_days" min="1" value="' +
-              escapeHtml(contract ? contract.custom_frequency_days || '' : '') + '">' +
+              escapeHtml(c.due_day || '') + '">' +
           '</label>' +
 
           '<label class="sf-ltr-field">' +
             '<span>Grace Period (Days)</span>' +
             '<input type="number" name="grace_period_days" min="0" value="' +
-              escapeHtml(contract ? contract.grace_period_days || 0 : 0) + '">' +
+              escapeHtml(c.grace_period_days || 0) + '">' +
           '</label>' +
 
           '<label class="sf-ltr-field">' +
             '<span>Payment Method</span>' +
             '<input type="text" name="payment_method" value="' +
-              escapeHtml(contract ? contract.payment_method || '' : '') + '">' +
+              escapeHtml(c.payment_method || '') + '">' +
           '</label>' +
 
           '<label class="sf-ltr-field">' +
             '<span>Occupants Count</span>' +
             '<input type="number" name="occupants_count" min="1" value="' +
-              escapeHtml(contract ? contract.occupants_count || 1 : 1) + '">' +
+              escapeHtml(c.occupants_count || 1) + '">' +
           '</label>' +
 
           '<label class="sf-ltr-field sf-ltr-field-full">' +
             '<span>Included Utilities</span>' +
             '<input type="text" name="included_utilities" value="' +
-              escapeHtml(contract ? contract.included_utilities || '' : '') + '">' +
+              escapeHtml(c.included_utilities || '') + '">' +
           '</label>' +
 
           '<label class="sf-ltr-field sf-ltr-field-full">' +
             '<span>Contract Terms</span>' +
             '<textarea name="contract_terms" rows="3">' +
-              escapeHtml(contract ? contract.contract_terms || '' : '') +
+              escapeHtml(c.contract_terms || '') +
             '</textarea>' +
           '</label>' +
 
           '<label class="sf-ltr-field sf-ltr-field-full">' +
             '<span>Internal Notes</span>' +
             '<textarea name="internal_notes" rows="3">' +
-              escapeHtml(contract ? contract.internal_notes || '' : '') +
+              escapeHtml(c.internal_notes || '') +
             '</textarea>' +
           '</label>' +
 
         '</div>' +
 
         '<div class="sf-ltr-form-actions">' +
-          '<button type="button" class="sf-ltr-btn sf-ltr-btn-secondary" data-close-modal>Cancel</button>' +
-          '<button type="submit" class="sf-ltr-btn sf-ltr-btn-primary">' +
+          '<button type="button" id="sf-ltr-form-cancel" class="sf-ltr-btn sf-ltr-btn-secondary" data-close-modal>Cancel</button>' +
+          '<button type="submit" id="sf-ltr-form-submit" class="sf-ltr-btn sf-ltr-btn-primary">' +
             (isEdit ? 'Save Changes' : 'Create Contract') +
           '</button>' +
         '</div>' +
@@ -945,16 +1172,19 @@
 
     openModal(isEdit ? 'Edit Contract' : 'New Contract', html);
 
-    var form = document.getElementById('sf-ltr-contract-form');
-    if (!form) return;
-
-    form.addEventListener('submit', function (event) {
-      handleContractSubmit(event, contract);
-    });
+    bindContractForm(contract);
   }
-    // =========================================
+
+  // =========================================
   // CONTRACT FORM EVENTS
   // =========================================
+
+  function toggleVisible(element, visible) {
+    if (!element) return;
+
+    element.hidden = !visible;
+    element.style.display = visible ? '' : 'none';
+  }
 
   function setTenantMode(mode) {
     var existingWrap = $('#sf-ltr-existing-tenant-wrap');
@@ -963,8 +1193,8 @@
 
     var isNew = mode === 'new';
 
-    if (existingWrap) existingWrap.hidden = isNew;
-    if (newWrap) newWrap.hidden = !isNew;
+    toggleVisible(existingWrap, !isNew);
+    toggleVisible(newWrap, isNew);
 
     if (guestSelect) {
       guestSelect.disabled = isNew;
@@ -975,7 +1205,7 @@
       ? newWrap.querySelectorAll('input, select, textarea')
       : [];
 
-    newInputs.forEach(function (input) {
+    Array.prototype.forEach.call(newInputs, function (input) {
       input.disabled = !isNew;
 
       if (
@@ -993,7 +1223,7 @@
 
     var isCustom = frequency === 'Custom';
 
-    if (wrap) wrap.hidden = !isCustom;
+    toggleVisible(wrap, isCustom);
 
     if (input) {
       input.disabled = !isCustom;
@@ -1001,13 +1231,12 @@
     }
   }
 
-  function bindContractForm() {
+  function bindContractForm(contract) {
     var form = $('#sf-ltr-contract-form');
     if (!form) return;
 
     var tenantMode = $('#sf-ltr-tenant-mode');
     var frequency = $('#sf-ltr-form-frequency');
-    var cancelButton = $('#sf-ltr-form-cancel');
     var startInput = $('#sf-ltr-form-start');
     var firstDueInput = $('#sf-ltr-form-first-due');
     var endInput = $('#sf-ltr-form-end');
@@ -1024,21 +1253,18 @@
       });
     }
 
-    if (startInput && firstDueInput) {
+    if (startInput) {
       startInput.addEventListener('change', function () {
-        if (!firstDueInput.value) {
+        if (firstDueInput && !firstDueInput.value) {
           firstDueInput.value = startInput.value;
         }
 
-        if (endInput) {
-          endInput.min = startInput.value;
-        }
-
-        firstDueInput.min = startInput.value;
+        if (endInput) endInput.min = startInput.value;
+        if (firstDueInput) firstDueInput.min = startInput.value;
       });
     }
 
-    if (endInput && startInput) {
+    if (endInput && firstDueInput) {
       endInput.addEventListener('change', function () {
         if (endInput.value) {
           firstDueInput.max = endInput.value;
@@ -1048,21 +1274,16 @@
       });
     }
 
-    if (cancelButton) {
-      cancelButton.addEventListener('click', closeModal);
-    }
-
     // Set the correct initial state.
     setTenantMode(tenantMode ? tenantMode.value : 'existing');
     setFrequencyMode(frequency ? frequency.value : 'Monthly');
 
-    form.addEventListener('submit', handleContractSubmit);
+    form.addEventListener('submit', function (event) {
+      handleContractSubmit(event, contract);
+    });
   }
 
   function getFormValue(form, name) {
-    // Read tenant mode directly by its element ID.
-    // This prevents the new-tenant selection from being
-    // misread as an empty value.
     if (name === 'tenant_mode') {
       var tenantMode = $('#sf-ltr-tenant-mode');
       return tenantMode
@@ -1079,7 +1300,7 @@
     return field ? String(field.value || '').trim() : '';
   }
 
-  function validateContractForm(form) {
+  function validateContractForm(form, existingContract) {
     var propertyId = getFormValue(form, 'property_id');
     var status = getFormValue(form, 'contract_status');
     var startDate = getFormValue(form, 'contract_start_date');
@@ -1100,7 +1321,10 @@
       throw new Error('Please select a property.');
     }
 
-    if (property.status !== 'Active') {
+    var propertyUnchanged =
+      existingContract && existingContract.property_id === propertyId;
+
+    if (property.status !== 'Active' && !propertyUnchanged) {
       throw new Error(
         'This property is not Active and cannot receive a new contract.'
       );
@@ -1235,10 +1459,10 @@
   }
 
   // =========================================
-  // SAVE CONTRACT
+  // SAVE CONTRACT (CREATE OR UPDATE)
   // =========================================
 
-  async function handleContractSubmit(event) {
+  async function handleContractSubmit(event, existingContract) {
     event.preventDefault();
 
     var form = event.currentTarget;
@@ -1248,11 +1472,13 @@
 
     if (!form.reportValidity()) return;
 
+    var originalLabel = submitButton.textContent;
+
     submitButton.disabled = true;
     submitButton.textContent = 'Saving...';
 
     try {
-      validateContractForm(form);
+      validateContractForm(form, existingContract);
 
       var propertyId = getFormValue(form, 'property_id');
       var contractStatus = getFormValue(form, 'contract_status');
@@ -1260,8 +1486,9 @@
       var guestId = await getOrCreateTenant(form);
       var frequency = getFormValue(form, 'rent_frequency');
 
+      var dueDay = getFormValue(form, 'due_day');
+
       var contractData = {
-        company_id: companyId,
         property_id: propertyId,
         guest_id: guestId,
 
@@ -1296,6 +1523,8 @@
         first_due_date:
           getFormValue(form, 'first_due_date') || null,
 
+        due_day: dueDay ? Number(dueDay) : null,
+
         grace_period_days:
           Number(getFormValue(form, 'grace_period_days') || 0),
 
@@ -1314,28 +1543,48 @@
           getFormValue(form, 'contract_terms') || null,
 
         internal_notes:
-          getFormValue(form, 'internal_notes') || null,
-
-        created_by: currentUserId
+          getFormValue(form, 'internal_notes') || null
       };
+
+      var saveResult;
+      var wasActive = Boolean(
+        existingContract && existingContract.contract_status === 'Active'
+      );
 
       // Database trigger validates property/guest company,
       // Active property status and overlapping Active contracts.
-      var insertResult = await db
-        .from('long_term_contracts')
-        .insert(contractData)
-        .select('*')
-        .single();
+      if (existingContract) {
+        saveResult = await db
+          .from('long_term_contracts')
+          .update(contractData)
+          .eq('id', existingContract.id)
+          .eq('company_id', companyId)
+          .select('*')
+          .single();
+      } else {
+        contractData.company_id = companyId;
+        contractData.created_by = currentUserId;
 
-      if (insertResult.error) throw insertResult.error;
+        saveResult = await db
+          .from('long_term_contracts')
+          .insert(contractData)
+          .select('*')
+          .single();
+      }
 
-      var savedContract = insertResult.data;
+      if (saveResult.error) throw saveResult.error;
+
+      var savedContract = saveResult.data;
 
       closeModal();
 
       var scheduleError = null;
 
-      if (contractStatus === 'Active') {
+      // Generate the rent schedule when a contract becomes Active
+      // (new Active contract, or a Draft that was just activated).
+      var shouldGenerateSchedule = contractStatus === 'Active' && !wasActive;
+
+      if (shouldGenerateSchedule) {
         var scheduleResult = await db.rpc(
           'stayflow_generate_rent_schedule',
           {
@@ -1361,6 +1610,13 @@
           scheduleError.message,
           'error'
         );
+      } else if (existingContract) {
+        showNotice(
+          shouldGenerateSchedule
+            ? 'Contract updated and rent schedule generated successfully.'
+            : 'Contract updated successfully.',
+          'success'
+        );
       } else if (contractStatus === 'Active') {
         showNotice(
           'Contract created and rent schedule generated successfully.',
@@ -1368,7 +1624,7 @@
         );
       } else {
         showNotice(
-          'Draft contract created successfully.',
+          'Contract created successfully.',
           'success'
         );
       }
@@ -1384,41 +1640,7 @@
       );
 
       submitButton.disabled = false;
-      submitButton.textContent = 'Save Contract';
-    }
-  }
-
-  // =========================================
-  // MODAL INITIALIZATION
-  // =========================================
-
-  function initModal() {
-    var modal = $('#sf-ltr-modal');
-
-    var closeButton = $('#sf-ltr-modal-close');
-
-    var overlay = modal
-      ? modal.querySelector('[data-close-modal]')
-      : null;
-
-    if (closeButton) {
-      closeButton.addEventListener('click', closeModal);
-    }
-
-    if (overlay) {
-      overlay.addEventListener('click', closeModal);
-    }
-
-    document.addEventListener('keydown', function (event) {
-      if (event.key === 'Escape') closeModal();
-    });
-
-    var addButton = $('#sf-ltr-add-contract');
-
-    if (addButton) {
-      addButton.addEventListener('click', function () {
-        renderContractForm();
-      });
+      submitButton.textContent = originalLabel;
     }
   }
 
@@ -1454,13 +1676,13 @@
       setLoadingMessage(
         '#sf-ltr-contract-rows',
         'Loading rental contracts...',
-        9
+        8
       );
 
       setLoadingMessage(
         '#sf-ltr-payment-rows',
         'Loading rent payments...',
-        9
+        8
       );
 
       setLoadingMessage(
@@ -1473,6 +1695,7 @@
       initSearch();
       initModal();
       initPaymentActions();
+      initContractActions();
 
       if (!window.StayFlowReady) {
         throw new Error(
@@ -1554,13 +1777,13 @@
       setErrorMessage(
         '#sf-ltr-contract-rows',
         'Unable to load rental contracts. Check the console for details.',
-        9
+        8
       );
 
       setErrorMessage(
         '#sf-ltr-payment-rows',
         'Unable to load rent payments.',
-        9
+        8
       );
 
       setErrorMessage(
