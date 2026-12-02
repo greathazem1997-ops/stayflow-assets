@@ -171,7 +171,18 @@
               <label for="sf-guest-document-number">Document Number</label>
               <input id="sf-guest-document-number" name="document_number" type="text" maxlength="100" placeholder="Document number">
             </div>
-
+<div class="sf-guest-field sf-guest-field-full">
+  <label for="sf-guest-document-file">Upload ID Document</label>
+  <input
+    id="sf-guest-document-file"
+    name="document_file"
+    type="file"
+    accept="image/*,.pdf"
+  >
+  <small style="color:#77786e;font-size:11px;">
+    Upload a guest ID image or PDF document.
+  </small>
+</div>
             <div class="sf-guest-field sf-guest-field-full">
               <label for="sf-guest-notes">Notes</label>
               <textarea id="sf-guest-notes" name="notes" rows="3" maxlength="2000" placeholder="Additional information..."></textarea>
