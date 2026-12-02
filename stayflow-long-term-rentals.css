@@ -900,3 +900,11 @@ body:has(#sf-long-term-rentals),
 #sf-long-term-rentals {
     background-color: #F7F4EC !important;
 }
+/* Match Properties sidebar typography */
+#layout.sitePage11-layout .sf-shared-sidebar {
+    font-family: Arial, sans-serif !important;
+}
+
+#layout.sitePage11-layout .sf-shared-sidebar * {
+    font-family: Arial, sans-serif !important;
+}
