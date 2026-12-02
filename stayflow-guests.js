@@ -611,17 +611,31 @@
           '/' +
           createUniqueFileName(fileExtension);
 
-        var uploadResult = await db.storage
-          .from(STORAGE_BUCKET)
-          .upload(uploadedFilePath, selectedFile, {
-            cacheControl: '3600',
-            upsert: false,
-            contentType: selectedFile.type
-          });
+       console.log('StayFlow: Starting document upload', {
+  bucket: STORAGE_BUCKET,
+  path: uploadedFilePath,
+  fileName: selectedFile.name,
+  fileSize: selectedFile.size,
+  fileType: selectedFile.type
+});
 
-        if (uploadResult.error) {
-          throw new Error('Document upload failed: ' + uploadResult.error.message);
-        }
+var uploadResult = await db.storage
+  .from(STORAGE_BUCKET)
+  .upload(uploadedFilePath, selectedFile, {
+    cacheControl: '3600',
+    upsert: false,
+    contentType: selectedFile.type
+  });
+
+console.log('StayFlow: Upload result', uploadResult);
+
+if (uploadResult.error) {
+  throw new Error(
+    'Document upload failed: ' + uploadResult.error.message
+  );
+}
+
+console.log('StayFlow: Document uploaded successfully');
 
         var updateResult = await db
           .from('guests')
