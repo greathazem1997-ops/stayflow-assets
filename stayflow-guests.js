@@ -864,11 +864,11 @@ console.log('StayFlow: Document uploaded successfully');
   ============================== */
 
   async function loadGuests() {
-    var result = await db
-      .from('guests')
-      .select('id, full_name, phone, email, nationality, created_at')
-      .eq('company_id', profile.company_id)
-      .order('created_at', { ascending: false });
+   var result = await db
+  .from('guests')
+  .select('id, full_name, phone, email, nationality, document_type, document_number, id_document_path, notes, created_at')
+  .eq('company_id', profile.company_id)
+  .order('created_at', { ascending: false });
 
     if (result.error) throw result.error;
 
