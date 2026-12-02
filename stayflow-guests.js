@@ -1070,7 +1070,7 @@ async function downloadGuestDocument(guestId) {
 
   });
 }
-
+}
   /* ==============================
      INITIALIZE
   ============================== */
