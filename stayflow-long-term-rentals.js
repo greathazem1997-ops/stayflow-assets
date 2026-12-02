@@ -570,6 +570,25 @@
   // RENT PAYMENTS TABLE
   // =========================================
 
+  function renderPaymentAction(payment) {
+    var balance = getBalance(payment);
+
+    if (
+      payment.payment_status === 'Cancelled' ||
+      balance <= 0
+    ) {
+      return '—';
+    }
+
+    return (
+      '<button type="button" ' +
+        'class="sf-ltr-primary-btn sf-ltr-record-payment" ' +
+        'data-payment-id="' + escapeHtml(payment.id) + '">' +
+        'Record Payment' +
+      '</button>'
+    );
+  }
+
   function renderPayments(searchTerm) {
     var tbody = $('#sf-ltr-payment-rows');
     if (!tbody) return;
@@ -647,10 +666,286 @@
             formatNumber(balance) +
           '</td>' +
           '<td>' + statusBadge(getPaymentStatus(payment)) + '</td>' +
-          '<td>—</td>' +
+          '<td>' + renderPaymentAction(payment) + '</td>' +
         '</tr>'
       );
     }).join('');
+  }
+
+  // =========================================
+  // RECORD RENT PAYMENT
+  // =========================================
+
+  function renderRecordPaymentForm(payment) {
+    if (!payment) return;
+
+    var balance = getBalance(payment);
+    var currency = payment.currency || 'EGP';
+
+    if (payment.payment_status === 'Cancelled' || balance <= 0) {
+      showNotice('This payment has no outstanding balance.', 'error');
+      return;
+    }
+
+    injectFormStyles();
+
+    var title = $('#sf-ltr-modal-title');
+    var body = $('#sf-ltr-modal-body');
+
+    if (!body) {
+      showNotice('Payment form container was not found.', 'error');
+      return;
+    }
+
+    if (title) title.textContent = 'Record Rent Payment';
+
+    body.innerHTML = `
+      <form id="sf-ltr-record-payment-form" class="sf-ltr-form">
+        <div class="sf-ltr-form-grid">
+
+          <div class="sf-ltr-form-field full">
+            <label>Outstanding Balance</label>
+            <input
+              type="text"
+              value="${escapeHtml(currency)} ${formatNumber(balance)}"
+              disabled>
+          </div>
+
+          <div class="sf-ltr-form-field">
+            <label for="sf-ltr-payment-amount">Payment Amount *</label>
+            <input
+              id="sf-ltr-payment-amount"
+              name="amount"
+              type="number"
+              min="0.01"
+              max="${balance}"
+              step="0.01"
+              required>
+          </div>
+
+          <div class="sf-ltr-form-field">
+            <label for="sf-ltr-payment-date">Payment Date *</label>
+            <input
+              id="sf-ltr-payment-date"
+              name="payment_date"
+              type="date"
+              value="${todayString()}"
+              required>
+          </div>
+
+          <div class="sf-ltr-form-field">
+            <label for="sf-ltr-payment-method">Payment Method</label>
+            <select
+              id="sf-ltr-payment-method"
+              name="payment_method">
+              <option value="">Not specified</option>
+              <option value="Cash">Cash</option>
+              <option value="Bank Transfer">Bank Transfer</option>
+              <option value="Instapay">Instapay</option>
+              <option value="Card">Card</option>
+              <option value="Cheque">Cheque</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+
+          <div class="sf-ltr-form-field">
+            <label for="sf-ltr-payment-receipt">Receipt Number</label>
+            <input
+              id="sf-ltr-payment-receipt"
+              name="receipt_number"
+              type="text"
+              maxlength="100">
+          </div>
+
+          <div class="sf-ltr-form-field full">
+            <label for="sf-ltr-payment-notes">Notes</label>
+            <textarea
+              id="sf-ltr-payment-notes"
+              name="notes"
+              maxlength="2000"></textarea>
+          </div>
+
+        </div>
+
+        <div class="sf-ltr-form-actions">
+          <button
+            type="button"
+            class="sf-ltr-secondary-btn"
+            id="sf-ltr-payment-cancel">
+            Cancel
+          </button>
+
+          <button
+            type="submit"
+            class="sf-ltr-primary-btn"
+            id="sf-ltr-payment-submit">
+            Save Payment
+          </button>
+        </div>
+      </form>
+    `;
+
+    var form = $('#sf-ltr-record-payment-form');
+    var cancelButton = $('#sf-ltr-payment-cancel');
+
+    if (cancelButton) {
+      cancelButton.addEventListener('click', closeModal);
+    }
+
+    if (form) {
+      form.addEventListener('submit', function (event) {
+        handleRecordPaymentSubmit(event, payment);
+      });
+    }
+
+    openModal();
+  }
+
+  async function handleRecordPaymentSubmit(event, payment) {
+    event.preventDefault();
+
+    var form = event.currentTarget;
+    var submitButton = $('#sf-ltr-payment-submit');
+
+    if (!form || !submitButton || submitButton.disabled) return;
+    if (!form.reportValidity()) return;
+
+    var amount = Number(form.elements.amount.value);
+    var paymentDate = form.elements.payment_date.value;
+
+    if (!Number.isFinite(amount) || amount <= 0) {
+      showNotice('Payment amount must be greater than zero.', 'error');
+      return;
+    }
+
+    if (!paymentDate) {
+      showNotice('Payment date is required.', 'error');
+      return;
+    }
+
+    submitButton.disabled = true;
+    submitButton.textContent = 'Saving...';
+
+    try {
+      // Recheck the latest balance from the database before inserting.
+      var latestResult = await db
+        .from('rent_payments')
+        .select(
+          'id, company_id, amount_due, amount_paid, payment_status'
+        )
+        .eq('id', payment.id)
+        .eq('company_id', companyId)
+        .single();
+
+      if (latestResult.error) throw latestResult.error;
+
+      var latestPayment = latestResult.data;
+
+      if (!latestPayment) {
+        throw new Error('Payment record could not be found.');
+      }
+
+      if (latestPayment.payment_status === 'Cancelled') {
+        throw new Error('This payment has been cancelled.');
+      }
+
+      var latestBalance = getBalance(latestPayment);
+
+      if (latestBalance <= 0) {
+        throw new Error('This payment is already fully paid.');
+      }
+
+      if (amount > latestBalance + 0.000001) {
+        throw new Error(
+          'Payment amount cannot exceed the current outstanding balance of ' +
+          formatNumber(latestBalance) + '.'
+        );
+      }
+
+      var transactionData = {
+        company_id: companyId,
+        rent_payment_id: payment.id,
+        amount: amount,
+        payment_date: paymentDate,
+        payment_method: form.elements.payment_method.value || null,
+        receipt_number:
+          form.elements.receipt_number.value.trim() || null,
+        notes: form.elements.notes.value.trim() || null,
+        received_by: currentUserId
+      };
+
+      var insertResult = await db
+        .from('rent_payment_transactions')
+        .insert(transactionData);
+
+      if (insertResult.error) throw insertResult.error;
+
+      closeModal();
+
+      try {
+        await loadAllData();
+
+        showNotice(
+          'Payment recorded successfully.',
+          'success'
+        );
+      } catch (refreshError) {
+        console.error(
+          'Payment saved, but refresh failed:',
+          refreshError
+        );
+
+        showNotice(
+          'Payment was saved, but the page could not refresh. Reload the page to see the updated balance.',
+          'error'
+        );
+      }
+
+    } catch (error) {
+      console.error(
+        'StayFlow payment recording error:',
+        error
+      );
+
+      showNotice(
+        error && error.message
+          ? error.message
+          : 'Unable to record the payment.',
+        'error'
+      );
+
+      submitButton.disabled = false;
+      submitButton.textContent = 'Save Payment';
+    }
+  }
+
+  function initPaymentActions() {
+    var tbody = $('#sf-ltr-payment-rows');
+
+    if (!tbody || tbody.dataset.paymentActionsInitialized === '1') {
+      return;
+    }
+
+    tbody.dataset.paymentActionsInitialized = '1';
+
+    tbody.addEventListener('click', function (event) {
+      var button = event.target.closest('.sf-ltr-record-payment');
+
+      if (!button || !tbody.contains(button)) return;
+
+      var paymentId = button.getAttribute('data-payment-id');
+
+      var payment = payments.find(function (item) {
+        return item.id === paymentId;
+      });
+
+      if (!payment) {
+        showNotice('Payment record could not be found.', 'error');
+        return;
+      }
+
+      renderRecordPaymentForm(payment);
+    });
   }
 
   // =========================================
@@ -1384,25 +1679,26 @@
     form.addEventListener('submit', handleContractSubmit);
   }
 
-function getFormValue(form, name) {
-  // Read tenant mode directly by its element ID.
-  // This prevents the new-tenant selection from being
-  // misread as an empty value.
-  if (name === 'tenant_mode') {
-    var tenantMode = $('#sf-ltr-tenant-mode');
-    return tenantMode
-      ? String(tenantMode.value || '').trim()
-      : '';
+  function getFormValue(form, name) {
+    // Read tenant mode directly by its element ID.
+    // This prevents the new-tenant selection from being
+    // misread as an empty value.
+    if (name === 'tenant_mode') {
+      var tenantMode = $('#sf-ltr-tenant-mode');
+      return tenantMode
+        ? String(tenantMode.value || '').trim()
+        : '';
+    }
+
+    var field = form.elements.namedItem(name);
+
+    if (!field) {
+      field = form.querySelector('[name="' + name + '"]');
+    }
+
+    return field ? String(field.value || '').trim() : '';
   }
 
-  var field = form.elements.namedItem(name);
-
-  if (!field) {
-    field = form.querySelector('[name="' + name + '"]');
-  }
-
-  return field ? String(field.value || '').trim() : '';
-}
   function validateContractForm(form) {
     var propertyId = getFormValue(form, 'property_id');
     var status = getFormValue(form, 'contract_status');
@@ -1796,6 +2092,7 @@ function getFormValue(form, name) {
       initTabs();
       initSearch();
       initModal();
+      initPaymentActions();
 
       if (!window.StayFlowReady) {
         throw new Error(
