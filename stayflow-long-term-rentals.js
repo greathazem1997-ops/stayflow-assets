@@ -567,26 +567,84 @@
     }).join('');
   }
 
-  function renderContractActions(contract) {
-    return '<button type="button" class="sf-ltr-action sf-ltr-edit-contract" data-id="' +
-      escapeHtml(contract.id) + '">View / Edit</button>';
-  }
+  
+function renderContractActions(contract) {
+  return '<button type="button" class="sf-ltr-action sf-ltr-edit-contract" data-id="' +
+    escapeHtml(contract.id) + '">View / Edit</button>' +
+    '<button type="button" class="sf-ltr-action sf-ltr-delete-contract" data-id="' +
+    escapeHtml(contract.id) + '">Delete</button>';
+}
 
-  function initContractActions() {
-    var element = document.getElementById('sf-ltr-contract-rows');
-    if (!element) return;
+function initContractActions() {
+  var element = document.getElementById('sf-ltr-contract-rows');
+  if (!element) return;
 
-    element.addEventListener('click', function (event) {
-      var button = event.target.closest('.sf-ltr-edit-contract');
-      if (!button) return;
+  element.addEventListener('click', async function (event) {
+    var deleteButton = event.target.closest('.sf-ltr-delete-contract');
 
-      var contractId = button.getAttribute('data-id');
+    if (deleteButton) {
+      var contractId = deleteButton.getAttribute('data-id');
       var contract = contractMap[contractId];
 
       if (!contract) return;
 
-      renderContractForm(contract);
-    });
+      var confirmed = window.confirm(
+        'PERMANENTLY DELETE THIS RENTAL CONTRACT?\n\n' +
+        'This will permanently delete:\n' +
+        '- The rental contract\n' +
+        '- All rent payment records\n' +
+        '- All payment transactions and collected payment history\n' +
+        '- All documents attached to this contract\n\n' +
+        'This action cannot be undone.\n\n' +
+        'Are you sure you want to continue?'
+      );
+
+      if (!confirmed) return;
+
+      deleteButton.disabled = true;
+      deleteButton.textContent = 'Deleting...';
+
+      try {
+        var result = await db.rpc(
+          'stayflow_delete_long_term_contract',
+          { p_contract_id: contractId }
+        );
+
+        if (result.error) {
+          throw result.error;
+        }
+
+        showNotice('Rental contract deleted successfully.', 'success');
+
+        await loadAllData();
+
+      } catch (error) {
+        console.error('Delete rental contract error:', error);
+
+        showNotice(
+          error.message || 'Unable to delete the rental contract.',
+          'error'
+        );
+
+        deleteButton.disabled = false;
+        deleteButton.textContent = 'Delete';
+      }
+
+      return;
+    }
+
+    var editButton = event.target.closest('.sf-ltr-edit-contract');
+    if (!editButton) return;
+
+    var editContractId = editButton.getAttribute('data-id');
+    var editContract = contractMap[editContractId];
+
+    if (!editContract) return;
+
+    renderContractForm(editContract);
+  });
+}
+
   }
 
   // =========================================
