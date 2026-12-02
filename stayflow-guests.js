@@ -1041,35 +1041,45 @@ async function downloadGuestDocument(guestId) {
   ============================== */
 
   function bindEvents() {
-   if (tableBody) {
-  tableBody.addEventListener('click', function (event) {
+   function bindEvents() {
+  if (tableBody) {
+    tableBody.addEventListener('click', function (event) {
 
-    var editButton = event.target.closest('.sf-guest-edit-btn');
+      var editButton = event.target.closest('.sf-guest-edit-btn');
 
-    if (editButton) {
-      var guestId = editButton.getAttribute('data-guest-id');
+      if (editButton) {
+        var guestId = editButton.getAttribute('data-guest-id');
 
-      var guest = guests.find(function (item) {
-        return String(item.id) === String(guestId);
-      });
+        var guest = guests.find(function (item) {
+          return String(item.id) === String(guestId);
+        });
 
-      if (guest) {
-        openModal(guest);
+        if (guest) {
+          openModal(guest);
+        }
+
+        return;
       }
 
-      return;
-    }
+      var downloadButton = event.target.closest('.sf-guest-download-btn');
 
-    var downloadButton = event.target.closest('.sf-guest-download-btn');
+      if (downloadButton) {
+        var downloadGuestId = downloadButton.getAttribute('data-guest-id');
+        downloadGuestDocument(downloadGuestId);
+      }
 
-    if (downloadButton) {
-      var downloadGuestId = downloadButton.getAttribute('data-guest-id');
+    });
+  }
 
-      downloadGuestDocument(downloadGuestId);
-    }
+  if (searchInput) {
+    searchInput.addEventListener('input', renderTable);
+  }
 
-  });
-}
+  if (addButton) {
+    addButton.addEventListener('click', function () {
+      openModal();
+    });
+  }
 }
   /* ==============================
      INITIALIZE
