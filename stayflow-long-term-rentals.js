@@ -1692,8 +1692,12 @@ async function getOrCreateTenant(form) {
       }
 
     } catch (error) {
-      console.error('StayFlow contract save error:', error);
-
+console.error('StayFlow contract save error:', {
+  message: error.message,
+  details: error.details,
+  hint: error.hint,
+  code: error.code
+});
       showNotice(
         error && error.message
           ? error.message
