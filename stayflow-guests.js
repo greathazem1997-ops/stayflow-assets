@@ -853,8 +853,15 @@ console.log('StayFlow: Document uploaded successfully');
 
         '<td>' + escapeHTML(guest.nationality || '—') + '</td>' +
 
-        '<td><span class="sf-guests-action-placeholder">—</span></td>' +
-
+'<td class="sf-guests-actions">' +
+  (
+    guest.id_document_path
+      ? '<button type="button" class="sf-guest-download-btn" data-guest-id="' +
+          escapeHTML(guest.id) +
+        '">Download</button>'
+      : '<span class="sf-guests-action-placeholder">No Document</span>'
+  ) +
+'</td>' +
       '</tr>';
     }).join('');
   }
