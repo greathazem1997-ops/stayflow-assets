@@ -199,7 +199,13 @@
 );
 
 if (!layout) return;
-
+// Apply shared flex layout to Long-Term Rentals.
+if (
+    layout.id === 'layout' &&
+    layout.classList.contains('sitePage11-layout')
+) {
+    layout.classList.add('sf-shared-layout');
+}
         // Replace the existing sidebar without changing the page layout.
         const existingSharedSidebar = layout.querySelector(
             '.sf-shared-sidebar'
