@@ -880,11 +880,7 @@
         height: 55px;
     }
 /* Fix sidebar width on Long-Term Rentals only */
-@media (max-width: 900px) {
-    #layout.sitePage11-layout .sf-shared-sidebar {
-        box-sizing: border-box !important;
-        width: 270px !important;
-        min-width: 270px !important;
+
     }
 }
     .sf-ltr-home-logo img {
@@ -908,10 +904,12 @@ body:has(#sf-long-term-rentals),
 #layout.sitePage11-layout .sf-shared-sidebar * {
     font-family: Arial, sans-serif !important;
 }
-/* Final sidebar width correction */
-.sf-shared-sidebar {
-    box-sizing: border-box !important;
-    width: 270px !important;
-    min-width: 270px !important;
-    max-width: 270px !important;
+/* Long-Term Rentals - Sidebar Final Fix */
+@media (max-width: 900px) {
+    #layout.sitePage11-layout .sf-shared-sidebar {
+        box-sizing: border-box !important;
+        width: 270px !important;
+        min-width: 270px !important;
+        max-width: 270px !important;
+    }
 }
