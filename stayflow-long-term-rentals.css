@@ -879,7 +879,14 @@
     .sf-ltr-logo-bar {
         height: 55px;
     }
-
+/* Fix sidebar width on Long-Term Rentals only */
+@media (max-width: 900px) {
+    #layout.sitePage11-layout .sf-shared-sidebar {
+        box-sizing: border-box !important;
+        width: 270px !important;
+        min-width: 270px !important;
+    }
+}
     .sf-ltr-home-logo img {
         width: 115px;
         max-height: 45px;
