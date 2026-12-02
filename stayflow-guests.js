@@ -726,7 +726,7 @@
   ============================== */
 
   async function initialize() {
-    try {
+    try {console.log('[Guests Debug] Initialize started');
       showError('Loading guests...');
 
       db = await waitForStayFlowReady(15000);
@@ -751,7 +751,7 @@
       if (profileResult.error) throw profileResult.error;
 
       profile = profileResult.data;
-
+console.log('[Guests Debug] Profile loaded:', profile);
       if (
         !profile ||
         profile.is_active !== true ||
@@ -763,8 +763,9 @@
       }
 
       createModal();
+         console.log('[Guests Debug] Modal created:', !!document.getElementById('sf-guest-modal'));
       bindEvents();
-
+console.log('[Guests Debug] Button found:', !!addButton);
       await loadGuests();
 
     } catch (error) {
