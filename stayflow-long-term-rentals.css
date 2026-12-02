@@ -946,22 +946,12 @@ body:has(#sf-long-term-rentals),
     height: 43px !important;
     padding: 11px 12px !important;
 }
-
-#layout.sitePage11-layout .sf-shared-nav-link {
-    min-height: 43px !important;
-    padding: 11px 12px !important;
-}
-}
 /* Long-Term Rentals - Match Properties Page Background */
 html:has(#sf-long-term-rentals),
 body:has(#sf-long-term-rentals),
 #layout.sitePage11-layout,
 #layout.sitePage11-layout > .main {
     background-color: #F7F4EC !important;
-}
-/* Long-Term Rentals - Align Sidebar with Content */
-#layout.sitePage11-layout > #sf-sidebar {
-    margin-top: 58px !important;
 }
 /* Long-Term Rentals - Align Sidebar with Content */
 #layout.sitePage11-layout > #sf-sidebar {
