@@ -22,7 +22,8 @@
   var returningElement = document.getElementById('sf-guests-returning');
 
   var modal = null;
-  var isSaving = false;
+var isSaving = false;
+var editingGuestId = null;
 
   var STORAGE_BUCKET = 'guest-documents';
   var MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -477,38 +478,80 @@
   }
 
   function openModal() {
-    createModal();
+function openModal(guest) {
+  createModal();
 
-    modal.classList.add('sf-guest-modal-open');
-    document.body.style.overflow = 'hidden';
+  editingGuestId = guest && guest.id ? guest.id : null;
 
-    var nameInput = modal.querySelector('#sf-guest-full-name');
+  var form = modal.querySelector('#sf-guest-form');
 
-    if (nameInput) {
-      setTimeout(function () {
-        nameInput.focus();
-      }, 50);
-    }
+  form.reset();
+
+  var title = modal.querySelector('#sf-guest-modal-title');
+  var saveButton = modal.querySelector('.sf-guest-save-btn');
+  var description = modal.querySelector('.sf-guest-modal-header p');
+
+  if (editingGuestId) {
+    title.textContent = 'Edit Guest';
+    saveButton.textContent = 'Update Guest';
+    description.textContent = 'Update the guest information below';
+
+    form.elements.full_name.value = guest.full_name || '';
+    form.elements.phone.value = guest.phone || '';
+    form.elements.email.value = guest.email || '';
+    form.elements.nationality.value = guest.nationality || '';
+    form.elements.document_type.value = guest.document_type || '';
+    form.elements.document_number.value = guest.document_number || '';
+    form.elements.notes.value = guest.notes || '';
+
+  } else {
+    title.textContent = 'Add New Guest';
+    saveButton.textContent = 'Save Guest';
+    description.textContent = "Enter the guest's information below";
   }
 
-  function closeModal() {
-    if (!modal || isSaving) return;
+  var notice = modal.querySelector('.sf-guest-modal-notice');
 
-    modal.classList.remove('sf-guest-modal-open');
-    document.body.style.overflow = '';
+  notice.style.display = 'none';
+  notice.textContent = '';
 
-    var form = modal.querySelector('#sf-guest-form');
+  modal.classList.add('sf-guest-modal-open');
+  document.body.style.overflow = 'hidden';
 
-    if (form) form.reset();
+  var nameInput = modal.querySelector('#sf-guest-full-name');
 
-    var notice = modal.querySelector('.sf-guest-modal-notice');
-
-    if (notice) {
-      notice.style.display = 'none';
-      notice.textContent = '';
-    }
+  if (nameInput) {
+    setTimeout(function () {
+      nameInput.focus();
+    }, 50);
   }
+}
+ function closeModal() {
+  if (!modal || isSaving) return;
 
+  modal.classList.remove('sf-guest-modal-open');
+  document.body.style.overflow = '';
+
+  var form = modal.querySelector('#sf-guest-form');
+
+  if (form) form.reset();
+
+  editingGuestId = null;
+
+  modal.querySelector('#sf-guest-modal-title').textContent = 'Add New Guest';
+
+  modal.querySelector('.sf-guest-save-btn').textContent = 'Save Guest';
+
+  modal.querySelector('.sf-guest-modal-header p').textContent =
+    "Enter the guest's information below";
+
+  var notice = modal.querySelector('.sf-guest-modal-notice');
+
+  if (notice) {
+    notice.style.display = 'none';
+    notice.textContent = '';
+  }
+}
   /* ==============================
      SAVE GUEST + DOCUMENT
   ============================== */
