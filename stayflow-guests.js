@@ -950,7 +950,127 @@ async function downloadGuestDocument(guestId) {
   /* ==============================
      TABLE
   ============================== */
+async function deleteGuest(guestId) {
+  if (!guestId || !profile || !profile.company_id) return;
 
+  var guest = guests.find(function (item) {
+    return String(item.id) === String(guestId);
+  });
+
+  if (!guest) {
+    window.alert('Guest not found.');
+    return;
+  }
+
+  var confirmed = window.confirm(
+    'Are you sure you want to permanently delete "' +
+    guest.full_name +
+    '"?\n\n' +
+    'The guest record and its ID document will be deleted.\n' +
+    'Guests linked to reservations or long-term rental contracts cannot be deleted.'
+  );
+
+  if (!confirmed) return;
+
+  try {
+    // Check linked reservations
+    var reservationCheck = await db
+      .from('reservations')
+      .select('id')
+      .eq('company_id', profile.company_id)
+      .eq('guest_id', guestId)
+      .limit(1);
+
+    if (reservationCheck.error) {
+      throw reservationCheck.error;
+    }
+
+    if (reservationCheck.data && reservationCheck.data.length > 0) {
+      window.alert(
+        'This guest cannot be deleted because they are linked to a reservation.'
+      );
+      return;
+    }
+
+    // Check linked long-term rental contracts
+    var contractCheck = await db
+      .from('long_term_contracts')
+      .select('id')
+      .eq('company_id', profile.company_id)
+      .eq('guest_id', guestId)
+      .limit(1);
+
+    if (contractCheck.error) {
+      throw contractCheck.error;
+    }
+
+    if (contractCheck.data && contractCheck.data.length > 0) {
+      window.alert(
+        'This guest cannot be deleted because they are linked to a long-term rental contract.'
+      );
+      return;
+    }
+
+    // Delete guest record
+    var deleteResult = await db
+      .from('guests')
+      .delete()
+      .eq('id', guestId)
+      .eq('company_id', profile.company_id)
+      .select('id')
+      .maybeSingle();
+
+    if (deleteResult.error) {
+      if (deleteResult.error.code === '23503') {
+        window.alert(
+          'This guest is linked to another record and cannot be deleted.'
+        );
+        return;
+      }
+
+      throw deleteResult.error;
+    }
+
+    if (!deleteResult.data) {
+      window.alert(
+        'Guest was not deleted. The record may no longer exist or you may not have permission.'
+      );
+      return;
+    }
+
+    // Delete ID document from Storage after database deletion
+    if (guest.id_document_path) {
+      var storageResult = await db.storage
+        .from(STORAGE_BUCKET)
+        .remove([guest.id_document_path]);
+
+      if (storageResult.error) {
+        console.error(
+          'StayFlow guest document deletion error:',
+          storageResult.error
+        );
+
+        await loadGuests();
+
+        window.alert(
+          'Guest deleted successfully, but the ID document could not be removed from storage.'
+        );
+        return;
+      }
+    }
+
+    await loadGuests();
+
+    window.alert('Guest deleted successfully.');
+
+  } catch (error) {
+    console.error('StayFlow delete guest error:', error);
+
+    window.alert(
+      'Unable to delete guest. Please check the console for details.'
+    );
+  }
+}
   function renderTable() {
     if (!tableBody) return;
 
