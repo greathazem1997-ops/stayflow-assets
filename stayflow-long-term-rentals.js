@@ -1018,12 +1018,17 @@ function initContractActions() {
         '</option>';
       }).join('');
 
-    var guestOptions = guests.map(function (guest) {
-      return '<option value="' + escapeHtml(guest.id) + '"' +
-        (guest.id === selectedGuest ? ' selected' : '') + '>' +
-        escapeHtml(guest.full_name) +
-      '</option>';
-    }).join('');
+   var guestOptions = guests.map(function (guest) {
+  return '<option value="' + escapeHtml(guest.id) + '"' +
+    (guest.id === selectedGuest ? ' selected' : '') + '>' +
+    escapeHtml(guest.full_name) +
+  '</option>';
+}).join('');
+
+if (!isEdit) {
+  guestOptions +=
+    '<option value="__add_new_guest__">+ Add New Guest</option>';
+}
 
     // Tenant selector (new tenant is only offered when creating a contract).
     var tenantSection =
