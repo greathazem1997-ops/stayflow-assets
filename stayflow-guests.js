@@ -1184,11 +1184,18 @@ async function deleteGuest(guestId) {
       }
 
       var downloadButton = event.target.closest('.sf-guest-download-btn');
+if (downloadButton) {
+  var downloadGuestId = downloadButton.getAttribute('data-guest-id');
+  downloadGuestDocument(downloadGuestId);
+  return;
+}
 
-      if (downloadButton) {
-        var downloadGuestId = downloadButton.getAttribute('data-guest-id');
-        downloadGuestDocument(downloadGuestId);
-      }
+var deleteButton = event.target.closest('.sf-guest-delete-btn');
+if (deleteButton) {
+  var deleteGuestId = deleteButton.getAttribute('data-guest-id');
+  deleteGuest(deleteGuestId);
+  return;
+}
 
     });
   }
