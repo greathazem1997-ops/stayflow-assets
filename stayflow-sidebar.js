@@ -106,6 +106,43 @@
                 </div>
             </div>
 
+<div class="sf-notification-center" id="sf-notification-center">
+    <button
+        type="button"
+        class="sf-notification-trigger"
+        id="sf-notification-trigger"
+        aria-expanded="false"
+        aria-controls="sf-notification-panel"
+    >
+        <span class="sf-notification-bell">♧</span>
+        <span>Notifications</span>
+        <span
+            class="sf-notification-count"
+            id="sf-notification-count"
+            data-count="0"
+        ></span>
+    </button>
+
+    <div
+        class="sf-notification-panel"
+        id="sf-notification-panel"
+        aria-label="Notifications"
+    >
+        <div class="sf-notification-panel-header">
+            <span class="sf-notification-panel-title">Notifications</span>
+        </div>
+
+        <div
+            class="sf-notification-list"
+            id="sf-notification-list"
+        >
+            <div class="sf-notification-loading">
+                Loading notifications...
+            </div>
+        </div>
+    </div>
+</div>
+
             ${navigation.map(section => `
                 <div class="sf-shared-nav-label ${section.label !== 'WORKSPACE' ? 'sf-shared-nav-spaced' : ''}">
                     ${section.label}
