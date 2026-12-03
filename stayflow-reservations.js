@@ -367,12 +367,28 @@
         '<td>' + escapeHTML(reservation.payment_status) + '</td>' +
 
         '<td class="sf-res-actions">' +
-          '<button type="button" class="sf-res-edit-btn" data-action="edit" data-id="' +
-            escapeHTML(reservation.id) + '">Edit</button> ' +
 
-          '<button type="button" class="sf-res-delete-btn" data-action="delete" data-id="' +
-            escapeHTML(reservation.id) + '">Delete</button>' +
-        '</td>' +
+  (
+    reservation.reservation_status === 'Confirmed'
+      ? '<button type="button" class="sf-res-edit-btn" data-action="checkin" data-id="' +
+          escapeHTML(reservation.id) + '">Check-in</button> '
+      : ''
+  ) +
+
+  (
+    reservation.reservation_status === 'Checked In'
+      ? '<button type="button" class="sf-res-edit-btn" data-action="checkout" data-id="' +
+          escapeHTML(reservation.id) + '">Check-out</button> '
+      : ''
+  ) +
+
+  '<button type="button" class="sf-res-edit-btn" data-action="edit" data-id="' +
+    escapeHTML(reservation.id) + '">Edit</button> ' +
+
+  '<button type="button" class="sf-res-delete-btn" data-action="delete" data-id="' +
+    escapeHTML(reservation.id) + '">Delete</button>' +
+
+'</td>' +
 
         '</tr>';
     }).join('');
