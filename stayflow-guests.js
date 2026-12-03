@@ -1010,6 +1010,10 @@ async function downloadGuestDocument(guestId) {
       : '<span class="sf-guests-action-placeholder">No Document</span>'
   ) +
 
+  '<button type="button" class="sf-guest-delete-btn" data-guest-id="' +
+    escapeHTML(guest.id) +
+  '">Delete</button>' +
+
 '</td>' +      '</tr>';
     }).join('');
   }
