@@ -1254,10 +1254,17 @@
 
         if (!id || isSaving) return;
 
-        if (action === 'edit') {
+                if (action === 'edit') {
           editReservation(id);
+
         } else if (action === 'delete') {
           deleteReservation(id);
+
+        } else if (action === 'checkin') {
+          updateReservationStatus(id, 'checkin');
+
+        } else if (action === 'checkout') {
+          updateReservationStatus(id, 'checkout');
         }
       });
     }
