@@ -582,24 +582,26 @@ if (
         });
 
         // Notification center
-        const notificationTrigger = sidebar.querySelector(
-            '#sf-notification-trigger'
-        );
+const notificationTrigger = sidebar.querySelector(
+    '#sf-notification-trigger'
+);
 
-        const notificationPanel = sidebar.querySelector(
-            '#sf-notification-panel'
-        );
+const notificationPanel = sidebar.querySelector(
+    '#sf-notification-panel'
+);
 
-        notificationTrigger.addEventListener('click', function () {
-            const isOpen = notificationPanel.classList.toggle(
-                'sf-notification-open'
-            );
+initializeNotifications(sidebar);
 
-            notificationTrigger.setAttribute(
-                'aria-expanded',
-                String(isOpen)
-            );
-        });
+notificationTrigger.addEventListener('click', function () {
+    const isOpen = notificationPanel.classList.toggle(
+        'sf-notification-open'
+    );
+
+    notificationTrigger.setAttribute(
+        'aria-expanded',
+        String(isOpen)
+    );
+});
 
         // Close notifications when clicking outside.
         document.addEventListener('click', function (event) {
