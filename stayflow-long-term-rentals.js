@@ -798,8 +798,9 @@ function initContractActions() {
 
       return '<tr>' +
         '<td>' + escapeHtml(contract ? contract.contract_number || '—' : '—') + '</td>' +
-        '<td>' + escapeHtml(guest ? guest.full_name : '—') + '</td>' +
-        '<td>' + escapeHtml(formatDate(payment.due_date)) + '</td>' +
+'<td>' + escapeHtml(
+  contract ? getPropertyName(contract.property_id) : '—'
+) + '</td>' +        '<td>' + escapeHtml(formatDate(payment.due_date)) + '</td>' +
         '<td>' + escapeHtml(formatMoney(payment.amount_due, payment.currency)) + '</td>' +
         '<td>' + escapeHtml(formatMoney(payment.amount_paid, payment.currency)) + '</td>' +
         '<td>' + escapeHtml(formatMoney(getBalance(payment), payment.currency)) + '</td>' +
