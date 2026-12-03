@@ -1021,7 +1021,99 @@
 
     openModal(reservation);
   }
+  /* ==============================
+     CHECK-IN / CHECK-OUT
+  ============================== */
 
+  async function updateReservationStatus(id, action) {
+    if (isSaving) return;
+
+    var reservation = reservations.find(function (item) {
+      return String(item.id) === String(id);
+    });
+
+    if (!reservation) {
+      showNotice('The selected reservation could not be found.');
+      return;
+    }
+
+    var nextStatus;
+    var expectedStatus;
+    var confirmationMessage;
+    var successMessage;
+
+    if (action === 'checkin') {
+      expectedStatus = 'Confirmed';
+      nextStatus = 'Checked In';
+
+      confirmationMessage =
+        'Confirm that the guest has actually checked in?';
+
+      successMessage = 'Guest checked in successfully.';
+
+    } else if (action === 'checkout') {
+      expectedStatus = 'Checked In';
+      nextStatus = 'Checked Out';
+
+      confirmationMessage =
+        'Confirm that the guest has actually checked out?';
+
+      successMessage = 'Guest checked out successfully.';
+
+    } else {
+      return;
+    }
+
+    if (reservation.reservation_status !== expectedStatus) {
+      showNotice(
+        'This reservation status has changed. Please refresh the page.'
+      );
+      return;
+    }
+
+    if (!window.confirm(confirmationMessage)) return;
+
+    isSaving = true;
+
+    try {
+      showNotice('Updating reservation status...');
+
+      var result = await db
+        .from('reservations')
+        .update({
+          reservation_status: nextStatus
+        })
+        .eq('id', id)
+        .eq('company_id', profile.company_id)
+        .eq('reservation_status', expectedStatus)
+        .select('id')
+        .maybeSingle();
+
+      if (result.error) throw result.error;
+
+      if (!result.data) {
+        throw new Error(
+          'Reservation status was not updated. Please refresh the page.'
+        );
+      }
+
+      await refreshPropertyOccupancy();
+      await loadReservations();
+
+      showNotice(successMessage);
+
+    } catch (error) {
+      console.error('StayFlow Check-in/Check-out Error:', error);
+
+      showNotice(
+        'Could not update reservation status: ' +
+        (error.message || 'Unknown error')
+      );
+
+    } finally {
+      isSaving = false;
+    }
+  }
   /* ==============================
      DELETE RESERVATION
   ============================== */
