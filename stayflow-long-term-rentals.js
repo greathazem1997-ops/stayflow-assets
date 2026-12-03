@@ -1302,11 +1302,27 @@ if (!isEdit) {
     var firstDueInput = $('#sf-ltr-form-first-due');
     var endInput = $('#sf-ltr-form-end');
 
+   if (tenantMode) {
+  tenantMode.addEventListener('change', function () {
+    setTenantMode(tenantMode.value);
+  });
+}
+
+var guestSelect = $('#sf-ltr-form-guest');
+
+if (guestSelect) {
+  guestSelect.addEventListener('change', function () {
+    if (guestSelect.value !== '__add_new_guest__') return;
+
+    guestSelect.value = '';
+
     if (tenantMode) {
-      tenantMode.addEventListener('change', function () {
-        setTenantMode(tenantMode.value);
-      });
+      tenantMode.value = 'new';
     }
+
+    setTenantMode('new');
+  });
+}
 
     if (frequency) {
       frequency.addEventListener('change', function () {
