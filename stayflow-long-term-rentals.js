@@ -429,76 +429,144 @@
   // OVERVIEW STATS
   // =========================================
 
-  function renderStats() {
-    var activeContracts = contracts.filter(function (contract) {
-      return contract.contract_status === 'Active';
-    });
+  
+function renderStats() {
+  var today = todayString();
+  var monthStart = today.substring(0, 7) + '-01';
 
-    var today = todayString();
+  var dateParts = today.split('-');
+  var monthEndDate = new Date(
+    Number(dateParts[0]),
+    Number(dateParts[1]),
+    0
+  );
 
-    var dueToday = payments.filter(function (payment) {
-      return isOpenPayment(payment) && dueDateOf(payment) === today;
-    });
+  var monthEnd = [
+    monthEndDate.getFullYear(),
+    String(monthEndDate.getMonth() + 1).padStart(2, '0'),
+    String(monthEndDate.getDate()).padStart(2, '0')
+  ].join('-');
 
-    var overduePayments = payments.filter(function (payment) {
-      return isOpenPayment(payment) && dueDateOf(payment) < today;
-    });
+  // Active contracts
+  var activeContracts = contracts.filter(function (contract) {
+    return contract.contract_status === 'Active';
+  });
 
-    setText('sf-ltr-stat-active', activeContracts.length);
-    setText('sf-ltr-stat-due', dueToday.length);
-    setText('sf-ltr-stat-overdue', overduePayments.length);
-    setText(
-      'sf-ltr-stat-deposits',
-      formatMoneyGroups(activeContracts, function (contract) {
-        return contract.security_deposit;
-      })
-    );
-  }
+  // Total monthly rent, grouped by currency
+  var monthlyRentItems = [];
 
-  function renderDueCenter() {
-    var today = todayString();
+  activeContracts.forEach(function (contract) {
+    var amount = Number(contract.rent_amount || 0);
+    var frequency = contract.rent_frequency;
+    var monthlyAmount = 0;
 
-    var overdue = payments.filter(function (payment) {
-      return isOpenPayment(payment) && dueDateOf(payment) < today;
-    });
-
-    var dueToday = payments.filter(function (payment) {
-      return isOpenPayment(payment) && dueDateOf(payment) === today;
-    });
-
-    var upcoming = payments.filter(function (payment) {
-      return isOpenPayment(payment) && dueDateOf(payment) > today;
-    }).sort(function (a, b) {
-      return dueDateOf(a).localeCompare(dueDateOf(b));
-    });
-
-    setText('sf-ltr-overdue-count', overdue.length);
-    setText('sf-ltr-overdue-amount', formatMoneyGroups(overdue, getBalance));
-
-    setText('sf-ltr-today-count', dueToday.length);
-    setText('sf-ltr-today-amount', formatMoneyGroups(dueToday, getBalance));
-
-    setText('sf-ltr-upcoming-count', upcoming.length);
-    setText('sf-ltr-upcoming-amount', formatMoneyGroups(upcoming, getBalance));
-
-    renderDueList('sf-ltr-overdue-list', overdue);
-    renderDueList('sf-ltr-today-list', dueToday);
-    renderDueList('sf-ltr-upcoming-list', upcoming);
-
-    var nextPayment = upcoming.length ? upcoming[0] : null;
-
-    if (nextPayment) {
-      setText('sf-ltr-next-due-date', formatDate(nextPayment.due_date));
-      setText(
-        'sf-ltr-next-due-info',
-        getContractLabel(nextPayment.contract_id) +
-        ' · ' + formatMoney(getBalance(nextPayment), nextPayment.currency)
-      );
-    } else {
-      setText('sf-ltr-next-due-date', 'No upcoming payments');
-      setText('sf-ltr-next-due-info', '');
+    if (frequency === 'Monthly') {
+      monthlyAmount = amount;
+    } else if (frequency === 'Quarterly') {
+      monthlyAmount = amount / 3;
+    } else if (frequency === 'Semiannual') {
+      monthlyAmount = amount / 6;
+    } else if (frequency === 'Annual') {
+      monthlyAmount = amount / 12;
+    } else if (frequency === 'Custom') {
+      var days = Number(contract.custom_frequency_days || 0);
+      monthlyAmount = days > 0 ? amount * 30 / days : 0;
     }
-  }
+
+    monthlyRentItems.push({
+      currency: contract.currency || 'EGP',
+      amount: monthlyAmount
+    });
+  });
+
+  // Outstanding payments due during the current month
+  var dueThisMonth = payments.filter(function (payment) {
+    var dueDate = dueDateOf(payment);
+
+    return isOpenPayment(payment) &&
+      dueDate >= today &&
+      dueDate <= monthEnd;
+  });
+
+  // Overdue outstanding payments
+  var overduePayments = payments.filter(function (payment) {
+    return isOpenPayment(payment) &&
+      dueDateOf(payment) < today;
+  });
+
+  // Actual rent collections during the current month
+  var collectedThisMonth = [];
+
+  transactions.forEach(function (transaction) {
+    var paymentDate = String(
+      transaction.payment_date || ''
+    ).substring(0, 10);
+
+    if (paymentDate < monthStart || paymentDate > today) {
+      return;
+    }
+
+    var relatedPayment = payments.find(function (payment) {
+      return payment.id === transaction.rent_payment_id;
+    });
+
+    if (!relatedPayment) return;
+
+    collectedThisMonth.push({
+      currency: relatedPayment.currency || 'EGP',
+      amount: Number(transaction.amount || 0)
+    });
+  });
+
+  // Active contracts expiring within the next 30 days
+  var expiryLimit = addDays(today, 30);
+
+  var expiringContracts = activeContracts.filter(function (contract) {
+    var endDate = String(
+      contract.contract_end_date || ''
+    ).substring(0, 10);
+
+    return endDate &&
+      endDate >= today &&
+      endDate <= expiryLimit;
+  });
+
+  // Render statistics
+  setText('sf-ltr-stat-active', activeContracts.length);
+
+  setText(
+    'sf-ltr-stat-monthly-rent',
+    formatMoneyGroups(monthlyRentItems, function (item) {
+      return item.amount;
+    })
+  );
+
+  setText(
+    'sf-ltr-stat-collected-month',
+    formatMoneyGroups(collectedThisMonth, function (item) {
+      return item.amount;
+    })
+  );
+
+  setText(
+    'sf-ltr-stat-due-month',
+    formatMoneyGroups(dueThisMonth, getBalance)
+  );
+
+  setText(
+    'sf-ltr-stat-overdue',
+    formatMoneyGroups(overduePayments, getBalance)
+  );
+
+  setText('sf-ltr-stat-expiring', expiringContracts.length);
+
+  setText(
+    'sf-ltr-stat-deposits',
+    formatMoneyGroups(activeContracts, function (contract) {
+      return contract.security_deposit;
+    })
+  );
+}
 
   function renderDueList(elementId, list) {
     var element = document.getElementById(elementId);
