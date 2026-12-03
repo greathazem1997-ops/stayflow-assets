@@ -90,6 +90,260 @@
     }
 
     /* ========================================
+       NOTIFICATION CENTER
+    ======================================== */
+
+    async function initializeNotifications(sidebar) {
+        const trigger = sidebar.querySelector('#sf-notification-trigger');
+        const countElement = sidebar.querySelector('#sf-notification-count');
+        const list = sidebar.querySelector('#sf-notification-list');
+
+        if (!trigger || !countElement || !list) return;
+
+        try {
+            if (window.StayFlowReady) {
+                await window.StayFlowReady;
+            }
+
+            const supabase = window.StayFlowSupabase;
+
+            if (!supabase) {
+                throw new Error('Supabase is not ready.');
+            }
+
+            const { data: userResult, error: userError } =
+                await supabase.auth.getUser();
+
+            if (userError) throw userError;
+
+            const user = userResult.user;
+
+            if (!user) {
+                throw new Error('User session not found.');
+            }
+
+            function formatNotificationDate(value) {
+                if (!value) return '';
+
+                return new Date(value).toLocaleString('en-GB', {
+                    day: '2-digit',
+                    month: 'short',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                });
+            }
+
+            function updateCount(rows) {
+                const unread = rows.filter(row => !row.is_read).length;
+
+                countElement.textContent = unread > 99 ? '99+' : (
+                    unread > 0 ? String(unread) : ''
+                );
+
+                countElement.dataset.count = String(unread);
+            }
+
+            function showMessage(message, className) {
+                list.replaceChildren();
+
+                const element = document.createElement('div');
+                element.className = className;
+                element.textContent = message;
+
+                list.appendChild(element);
+            }
+
+            async function loadNotifications() {
+                const { data: recipients, error: recipientsError } =
+                    await supabase
+                        .from('notification_recipients')
+                        .select('id, notification_id, is_read, created_at')
+                        .eq('user_id', user.id)
+                        .eq('is_dismissed', false)
+                        .order('created_at', { ascending: false });
+
+                if (recipientsError) throw recipientsError;
+
+                if (!recipients || recipients.length === 0) {
+                    updateCount([]);
+                    showMessage(
+                        'No notifications yet.',
+                        'sf-notification-empty'
+                    );
+                    return;
+                }
+
+                const notificationIds = recipients.map(
+                    row => row.notification_id
+                );
+
+                const { data: notifications, error: notificationsError } =
+                    await supabase
+                        .from('notifications')
+                        .select(
+                            'id, title, message, severity, source_module, action_url, created_at'
+                        )
+                        .in('id', notificationIds);
+
+                if (notificationsError) throw notificationsError;
+
+                const notificationMap = new Map(
+                    (notifications || []).map(item => [item.id, item])
+                );
+
+                const rows = recipients
+                    .map(recipient => ({
+                        ...recipient,
+                        notification: notificationMap.get(
+                            recipient.notification_id
+                        )
+                    }))
+                    .filter(row => row.notification);
+
+                updateCount(rows);
+
+                if (rows.length === 0) {
+                    showMessage(
+                        'No notifications yet.',
+                        'sf-notification-empty'
+                    );
+                    return;
+                }
+
+                list.replaceChildren();
+
+                rows.forEach(row => {
+                    const notification = row.notification;
+
+                    const item = document.createElement('div');
+                    item.className =
+                        'sf-notification-item' +
+                        (row.is_read ? '' : ' is-unread');
+
+                    item.setAttribute('role', 'button');
+                    item.setAttribute('tabindex', '0');
+
+                    const title = document.createElement('div');
+                    title.className = 'sf-notification-item-title';
+                    title.textContent = notification.title || 'Notification';
+
+                    const message = document.createElement('div');
+                    message.className = 'sf-notification-item-message';
+                    message.textContent = notification.message || '';
+
+                    const meta = document.createElement('div');
+                    meta.className = 'sf-notification-item-meta';
+                    meta.textContent =
+                        (notification.source_module || 'StayFlow') +
+                        ' · ' +
+                        formatNotificationDate(notification.created_at);
+
+                    const dismiss = document.createElement('button');
+                    dismiss.type = 'button';
+                    dismiss.className = 'sf-notification-dismiss';
+                    dismiss.textContent = '×';
+                    dismiss.setAttribute('aria-label', 'Dismiss notification');
+
+                    dismiss.addEventListener('click', async event => {
+                        event.stopPropagation();
+                        dismiss.disabled = true;
+
+                        const { error } = await supabase
+                            .from('notification_recipients')
+                            .update({
+                                is_dismissed: true,
+                                dismissed_at: new Date().toISOString()
+                            })
+                            .eq('id', row.id)
+                            .eq('user_id', user.id);
+
+                        if (error) {
+                            console.error(
+                                'StayFlow notification dismiss error:',
+                                error
+                            );
+                            dismiss.disabled = false;
+                            return;
+                        }
+
+                        await loadNotifications();
+                    });
+
+                    async function openNotification() {
+                        if (!row.is_read) {
+                            const { error } = await supabase
+                                .from('notification_recipients')
+                                .update({
+                                    is_read: true,
+                                    read_at: new Date().toISOString()
+                                })
+                                .eq('id', row.id)
+                                .eq('user_id', user.id);
+
+                            if (error) {
+                                console.error(
+                                    'StayFlow notification read error:',
+                                    error
+                                );
+                                return;
+                            }
+                        }
+
+                        const actionUrl = notification.action_url;
+
+                        if (actionUrl) {
+                            let destination = actionUrl;
+
+                            if (destination === '/long-term-rentals') {
+                                destination = '/longtermrentals';
+                            }
+
+                            if (
+                                destination.startsWith('/') &&
+                                !destination.startsWith('//')
+                            ) {
+                                window.location.href = destination;
+                                return;
+                            }
+                        }
+
+                        await loadNotifications();
+                    }
+
+                    item.addEventListener('click', openNotification);
+
+                    item.addEventListener('keydown', event => {
+                        if (event.key === 'Enter' || event.key === ' ') {
+                            event.preventDefault();
+                            openNotification();
+                        }
+                    });
+
+                    item.appendChild(title);
+                    item.appendChild(message);
+                    item.appendChild(meta);
+                    item.appendChild(dismiss);
+
+                    list.appendChild(item);
+                });
+            }
+
+            await loadNotifications();
+
+            // Refresh notifications every 60 seconds.
+            window.setInterval(loadNotifications, 60000);
+
+        } catch (error) {
+            console.error('StayFlow notification error:', error);
+
+            showMessage(
+                'Unable to load notifications. Please refresh the page.',
+                'sf-notification-error'
+            );
+        }
+    }
+
+    /* ========================================
        CREATE SIDEBAR
     ======================================== */
 
