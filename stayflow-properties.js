@@ -82,7 +82,25 @@
       }[c];
     });
   }
+function getPropertySaveError(error) {
+  if (
+    error &&
+    (
+      error.code === '23505' ||
+      (
+        error.message &&
+        error.message.indexOf(
+          'properties_company_name_unique_idx'
+        ) !== -1
+      )
+    )
+  ) {
+    return 'A property with this name already exists in your company. Please use a different name.';
+  }
 
+  return 'Could not save property: ' +
+    (error.message || 'Unknown error');
+}
   function getOperationalClass(status) {
     if (status === 'Active') return 'active';
     if (status === 'Maintenance') return 'maintenance';
@@ -536,12 +554,11 @@
       );
 
     } catch (error) {
-      notice(
-        'Could not save property: ' +
-        (error.message || 'Unknown error'),
-        'error',
-        'sf-notice'
-      );
+  notice(
+    getPropertySaveError(error),
+    'error',
+    'sf-notice'
+  );
 
     } finally {
       isSaving = false;
