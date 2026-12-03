@@ -670,8 +670,6 @@ function renderDueCenter() {
       return '<tr>' +
         '<td>' + escapeHtml(contract.contract_number || '—') + '</td>' +
         '<td>' + escapeHtml(property ? property.property_name : '—') + '</td>' +
-'<td>' + escapeHtml(
-  contract ? getPropertyName(contract.property_id) : '—'
 ) + '</td>' +        '<td>' + escapeHtml(formatDate(contract.contract_start_date)) + '</td>' +
         '<td>' + escapeHtml(formatDate(contract.contract_end_date)) + '</td>' +
         '<td>' + escapeHtml(formatMoney(contract.rent_amount, contract.currency)) + '</td>' +
