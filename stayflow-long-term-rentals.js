@@ -568,6 +568,51 @@ function renderStats() {
   );
 }
 
+function renderDueCenter() {
+  var today = todayString();
+
+  var overdue = payments.filter(function (payment) {
+    return isOpenPayment(payment) && dueDateOf(payment) < today;
+  });
+
+  var dueToday = payments.filter(function (payment) {
+    return isOpenPayment(payment) && dueDateOf(payment) === today;
+  });
+
+  var upcoming = payments.filter(function (payment) {
+    return isOpenPayment(payment) && dueDateOf(payment) > today;
+  }).sort(function (a, b) {
+    return dueDateOf(a).localeCompare(dueDateOf(b));
+  });
+
+  setText('sf-ltr-overdue-count', overdue.length);
+  setText('sf-ltr-overdue-amount', formatMoneyGroups(overdue, getBalance));
+
+  setText('sf-ltr-today-count', dueToday.length);
+  setText('sf-ltr-today-amount', formatMoneyGroups(dueToday, getBalance));
+
+  setText('sf-ltr-upcoming-count', upcoming.length);
+  setText('sf-ltr-upcoming-amount', formatMoneyGroups(upcoming, getBalance));
+
+  renderDueList('sf-ltr-overdue-list', overdue);
+  renderDueList('sf-ltr-today-list', dueToday);
+  renderDueList('sf-ltr-upcoming-list', upcoming);
+
+  var nextPayment = upcoming.length ? upcoming[0] : null;
+
+  if (nextPayment) {
+    setText('sf-ltr-next-due-date', formatDate(nextPayment.due_date));
+    setText(
+      'sf-ltr-next-due-info',
+      getContractLabel(nextPayment.contract_id) +
+      ' · ' + formatMoney(getBalance(nextPayment), nextPayment.currency)
+    );
+  } else {
+    setText('sf-ltr-next-due-date', 'No upcoming payments');
+    setText('sf-ltr-next-due-info', '');
+  }
+}
+
   function renderDueList(elementId, list) {
     var element = document.getElementById(elementId);
     if (!element) return;
