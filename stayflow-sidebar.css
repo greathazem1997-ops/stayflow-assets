@@ -226,3 +226,206 @@
         position: relative;
     }
 }
+
+/* ========================================
+   STAYFLOW - NOTIFICATION CENTER
+======================================== */
+
+.sf-notification-center {
+    position: relative;
+    margin: 0 0 18px;
+    padding: 0 4px;
+}
+
+.sf-notification-trigger {
+    width: 100%;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    border: 1px solid rgba(255,255,255,.18);
+    border-radius: 8px;
+    background: rgba(255,255,255,.09);
+    color: #fff;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+    transition: background .2s ease;
+}
+
+.sf-notification-trigger:hover,
+.sf-notification-trigger[aria-expanded="true"] {
+    background: rgba(255,255,255,.19);
+}
+
+.sf-notification-bell {
+    width: 20px;
+    min-width: 20px;
+    font-size: 18px;
+    text-align: center;
+}
+
+.sf-notification-count {
+    min-width: 19px;
+    height: 19px;
+    margin-left: auto;
+    padding: 0 5px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 20px;
+    background: #C84D45;
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.sf-notification-count:empty,
+.sf-notification-count[data-count="0"] {
+    display: none;
+}
+
+.sf-notification-panel {
+    display: none;
+    position: absolute;
+    top: 0;
+    left: calc(100% + 12px);
+    width: 350px;
+    max-width: min(350px, calc(100vw - 300px));
+    max-height: 470px;
+    overflow: hidden;
+    flex-direction: column;
+    background: #fff;
+    color: #292B25;
+    border: 1px solid #E7E5DC;
+    border-radius: 11px;
+    box-shadow: 0 12px 35px rgba(0,0,0,.17);
+    z-index: 1200;
+}
+
+.sf-notification-panel.sf-notification-open {
+    display: flex;
+}
+
+.sf-notification-panel-header {
+    padding: 15px 17px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid #ECEAE3;
+}
+
+.sf-notification-panel-title {
+    color: #46532E;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.sf-notification-list {
+    overflow-y: auto;
+    max-height: 400px;
+}
+
+.sf-notification-item {
+    position: relative;
+    padding: 13px 38px 13px 16px;
+    border-bottom: 1px solid #F0EFEA;
+    cursor: pointer;
+    transition: background .15s ease;
+}
+
+.sf-notification-item:hover {
+    background: #F8F7F2;
+}
+
+.sf-notification-item.is-unread {
+    background: #F7F8F2;
+}
+
+.sf-notification-item.is-unread::before {
+    content: "";
+    position: absolute;
+    left: 7px;
+    top: 18px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #59663A;
+}
+
+.sf-notification-item-title {
+    margin-bottom: 5px;
+    color: #39442A;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.4;
+}
+
+.sf-notification-item-message {
+    color: #686A60;
+    font-size: 11px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.sf-notification-item-meta {
+    margin-top: 7px;
+    color: #96978E;
+    font-size: 10px;
+}
+
+.sf-notification-dismiss {
+    position: absolute;
+    top: 9px;
+    right: 9px;
+    width: 23px;
+    height: 23px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: #92948A;
+    font-size: 17px;
+    cursor: pointer;
+}
+
+.sf-notification-dismiss:hover {
+    background: #F1EAE7;
+    color: #B54747;
+}
+
+.sf-notification-empty,
+.sf-notification-loading,
+.sf-notification-error {
+    padding: 28px 18px;
+    color: #85877D;
+    font-size: 12px;
+    text-align: center;
+    line-height: 1.6;
+}
+
+.sf-notification-error {
+    color: #B54747;
+}
+
+@media (max-width: 900px) {
+    .sf-notification-panel {
+        position: fixed;
+        top: 66px;
+        left: 12px;
+        right: 12px;
+        width: auto;
+        max-width: none;
+        max-height: min(70vh, 520px);
+        z-index: 1300;
+    }
+
+    .sf-notification-list {
+        max-height: calc(70vh - 65px);
+    }
+}
