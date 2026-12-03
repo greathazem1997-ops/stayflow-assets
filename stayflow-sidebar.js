@@ -327,6 +327,40 @@ if (
             });
         });
 
+        // Notification center
+        const notificationTrigger = sidebar.querySelector(
+            '#sf-notification-trigger'
+        );
+
+        const notificationPanel = sidebar.querySelector(
+            '#sf-notification-panel'
+        );
+
+        notificationTrigger.addEventListener('click', function () {
+            const isOpen = notificationPanel.classList.toggle(
+                'sf-notification-open'
+            );
+
+            notificationTrigger.setAttribute(
+                'aria-expanded',
+                String(isOpen)
+            );
+        });
+
+        // Close notifications when clicking outside.
+        document.addEventListener('click', function (event) {
+            if (!event.target.closest('#sf-notification-center')) {
+                notificationPanel.classList.remove(
+                    'sf-notification-open'
+                );
+
+                notificationTrigger.setAttribute(
+                    'aria-expanded',
+                    'false'
+                );
+            }
+        });
+
         // Logout button.
         const logoutButton = sidebar.querySelector(
             '#sf-shared-logout-button'
