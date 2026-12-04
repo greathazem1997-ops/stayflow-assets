@@ -17,7 +17,8 @@
   path === '/employees' ||
   path === '/reservations' ||
   path === '/guests' ||
-  path === '/longtermrentals';
+  path === '/longtermrentals' ||
+  path === '/tasks';
 
   if (!isLoginPage && !isProtectedPage) return;
 
