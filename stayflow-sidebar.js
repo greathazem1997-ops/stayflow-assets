@@ -27,8 +27,8 @@
             items: [
                 { name: 'Housekeeping', url: '#', icon: '⌂', soon: true },
                 { name: 'Maintenance', url: '#', icon: '⚙', soon: true },
-                { name: 'Tasks', url: '#', icon: '☑', soon: true },
-                { name: 'Reports', url: '#', icon: '▤', soon: true }
+                { name: 'Tasks', url: '/tasks', icon: '☑' },
+               { name: 'Reports', url: '#', icon: '▤', soon: true }
             ]
         },
         {
