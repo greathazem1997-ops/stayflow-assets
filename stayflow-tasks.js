@@ -1,0 +1,1276 @@
+
+/* =========================================================
+   STAYFLOW - TASKS MODULE
+   Supabase Integration
+   ========================================================= */
+
+(function () {
+  'use strict';
+
+  var root = document.getElementById('sf-tasks');
+
+  if (!root || root.dataset.initialized === '1') return;
+  root.dataset.initialized = '1';
+
+  var db = null;
+  var currentUser = null;
+  var currentProfile = null;
+  var currentCompanyId = null;
+
+  var isPlatformAdmin = false;
+  var isCompanyManager = false;
+  var canManageTasks = false;
+
+  var tasks = [];
+  var profiles = [];
+  var properties = [];
+  var companies = [];
+  var comments = [];
+
+  var editingTask = null;
+  var selectedTask = null;
+  var pendingDeleteTaskId = null;
+
+  var currentPage = 1;
+  var pageSize = 10;
+
+  var filters = {
+    search: '',
+    status: '',
+    priority: '',
+    assignee: '',
+    property: '',
+    company: ''
+  };
+
+  var $ = function (id) {
+    return document.getElementById(id);
+  };
+
+  var getValue = function (id) {
+    var el = $(id);
+    return el ? String(el.value || '').trim() : '';
+  };
+
+  var setValue = function (id, value) {
+    var el = $(id);
+    if (el) el.value = value == null ? '' : value;
+  };
+
+  var setText = function (id, value) {
+    var el = $(id);
+    if (el) el.textContent = value == null ? '' : String(value);
+  };
+
+  var escapeHTML = function (value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, function (char) {
+      return {
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#039;'
+      }[char];
+    });
+  };
+
+  var showMessage = function (id, message, type) {
+    var el = $(id);
+    if (!el) return;
+
+    el.textContent = message || '';
+    el.className = el.className
+      .replace(/\b(sf-message-success|sf-message-error|sf-message-info)\b/g, '')
+      .trim();
+
+    if (type) el.classList.add('sf-message-' + type);
+    el.style.display = message ? 'block' : 'none';
+  };
+
+  var showModal = function (id) {
+    var modal = $(id);
+    if (!modal) return;
+
+    modal.style.display = 'flex';
+    modal.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+  };
+
+  var hideModal = function (id) {
+    var modal = $(id);
+    if (!modal) return;
+
+    modal.style.display = 'none';
+    modal.setAttribute('aria-hidden', 'true');
+
+    var anyOpen = [
+      'sf-task-modal',
+      'sf-task-details-modal',
+      'sf-task-delete-modal'
+    ].some(function (modalId) {
+      var item = $(modalId);
+      return item && item.style.display !== 'none';
+    });
+
+    if (!anyOpen) document.body.style.overflow = '';
+  };
+
+  var formatDate = function (value) {
+    if (!value) return '—';
+
+    var date = new Date(value + (String(value).length === 10 ? 'T00:00:00' : ''));
+
+    if (isNaN(date.getTime())) return '—';
+
+    return date.toLocaleDateString('en-GB', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric'
+    });
+  };
+
+  var isOverdue = function (task) {
+    if (!task.due_date) return false;
+
+    if (
+      task.status === 'Completed' ||
+      task.status === 'Cancelled'
+    ) return false;
+
+    var today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    var due = new Date(task.due_date + 'T00:00:00');
+
+    return due < today;
+  };
+
+  var getProfileName = function (userId) {
+    if (!userId) return 'Unassigned';
+
+    var profile = profiles.find(function (item) {
+      return item.id === userId;
+    });
+
+    return profile ? profile.full_name : 'Unknown User';
+  };
+
+  var getPropertyName = function (propertyId) {
+    if (!propertyId) return '—';
+
+    var property = properties.find(function (item) {
+      return item.id === propertyId;
+    });
+
+    return property ? property.property_name : '—';
+  };
+
+  var getCompanyName = function (companyId) {
+    var company = companies.find(function (item) {
+      return item.id === companyId;
+    });
+
+    return company ? company.name : '—';
+  };
+
+  var statusClass = function (status) {
+    var classes = {
+      'Open': 'sf-task-status-open',
+      'In Progress': 'sf-task-status-progress',
+      'Completed': 'sf-task-status-completed',
+      'Cancelled': 'sf-task-status-cancelled'
+    };
+
+    return classes[status] || '';
+  };
+
+  var priorityClass = function (priority) {
+    var classes = {
+      'Low': 'sf-task-priority-low',
+      'Medium': 'sf-task-priority-medium',
+      'High': 'sf-task-priority-high',
+      'Urgent': 'sf-task-priority-urgent'
+    };
+
+    return classes[priority] || '';
+  };
+
+  var notifyError = function (message) {
+    console.error('[StayFlow Tasks]', message);
+    alert(message);
+  };
+
+  /* =========================================================
+     INITIALIZATION
+     ========================================================= */
+
+  async function initialize() {
+    try {
+      if (window.StayFlowReady) {
+        await window.StayFlowReady;
+      }
+
+      db = window.StayFlowSupabase;
+
+      if (!db) {
+        throw new Error('Supabase connection is not available.');
+      }
+
+      var sessionResult = await db.auth.getSession();
+
+      if (sessionResult.error) throw sessionResult.error;
+
+      var session = sessionResult.data.session;
+
+      if (!session || !session.user) {
+        window.location.href = '/login';
+        return;
+      }
+
+      currentUser = session.user;
+
+      var profileResult = await db
+        .from('profiles')
+        .select('id, company_id, full_name, role, is_active, is_super_admin, is_platform_admin')
+        .eq('id', currentUser.id)
+        .maybeSingle();
+
+      if (profileResult.error) throw profileResult.error;
+
+      currentProfile = profileResult.data;
+
+      if (!currentProfile || !currentProfile.is_active) {
+        window.location.href = '/login';
+        return;
+      }
+
+      currentCompanyId = currentProfile.company_id;
+
+      isPlatformAdmin = currentProfile.is_platform_admin === true;
+
+      isCompanyManager =
+        currentProfile.role === 'owner' ||
+        currentProfile.role === 'admin' ||
+        currentProfile.is_super_admin === true;
+
+      canManageTasks = isPlatformAdmin || isCompanyManager;
+
+      await loadCompanies();
+      await loadReferenceData();
+      bindEvents();
+      applyPermissions();
+      await loadTasks();
+
+    } catch (error) {
+      console.error('Tasks initialization failed:', error);
+      notifyError('Unable to load Tasks. Please refresh the page.');
+    }
+  }
+
+  /* =========================================================
+     REFERENCE DATA
+     ========================================================= */
+
+  async function loadCompanies() {
+    if (!isPlatformAdmin) return;
+
+    var result = await db
+      .from('companies')
+      .select('id, name, is_active')
+      .eq('is_active', true)
+      .order('name');
+
+    if (result.error) throw result.error;
+
+    companies = result.data || [];
+
+    populateCompanyControls();
+  }
+
+  function populateCompanyControls() {
+    var filterSelect = $('sf-task-company-filter');
+    var modalSelect = $('sf-task-company');
+
+    [filterSelect, modalSelect].forEach(function (select) {
+      if (!select) return;
+
+      var firstOption = select.options[0]
+        ? select.options[0].outerHTML
+        : '<option value="">Select company</option>';
+
+      select.innerHTML = firstOption;
+
+      companies.forEach(function (company) {
+        var option = document.createElement('option');
+        option.value = company.id;
+        option.textContent = company.name;
+        select.appendChild(option);
+      });
+    });
+  }
+
+  async function loadReferenceData(companyId) {
+    var targetCompanyId = companyId || currentCompanyId;
+
+    if (isPlatformAdmin && !targetCompanyId) {
+      profiles = [];
+      properties = [];
+      populateAssigneeControls();
+      populatePropertyControls();
+      return;
+    }
+
+    var profileQuery = db
+      .from('profiles')
+      .select('id, company_id, full_name, role, is_active, is_super_admin, is_platform_admin')
+      .eq('is_active', true)
+      .order('full_name');
+
+    var propertyQuery = db
+      .from('properties')
+      .select('id, company_id, property_name, status')
+      .order('property_name');
+
+    if (!isPlatformAdmin) {
+      profileQuery = profileQuery.eq('company_id', currentCompanyId);
+      propertyQuery = propertyQuery.eq('company_id', currentCompanyId);
+    } else {
+      profileQuery = profileQuery.eq('company_id', targetCompanyId);
+      propertyQuery = propertyQuery.eq('company_id', targetCompanyId);
+    }
+
+    var results = await Promise.all([
+      profileQuery,
+      propertyQuery
+    ]);
+
+    if (results[0].error) throw results[0].error;
+    if (results[1].error) throw results[1].error;
+
+    profiles = results[0].data || [];
+    properties = results[1].data || [];
+
+    populateAssigneeControls();
+    populatePropertyControls();
+  }
+
+  function populateAssigneeControls() {
+    var ids = [
+      'sf-task-assignee',
+      'sf-task-assignee-filter'
+    ];
+
+    ids.forEach(function (id) {
+      var select = $(id);
+      if (!select) return;
+
+      var currentValue = select.value;
+      var firstOption = select.options[0]
+        ? select.options[0].outerHTML
+        : '<option value="">All employees</option>';
+
+      select.innerHTML = firstOption;
+
+      profiles.forEach(function (profile) {
+        var option = document.createElement('option');
+        option.value = profile.id;
+        option.textContent = profile.full_name || 'Unnamed User';
+        select.appendChild(option);
+      });
+
+      if (currentValue) select.value = currentValue;
+    });
+  }
+
+  function populatePropertyControls() {
+    var ids = [
+      'sf-task-property',
+      'sf-task-property-filter'
+    ];
+
+    ids.forEach(function (id) {
+      var select = $(id);
+      if (!select) return;
+
+      var currentValue = select.value;
+      var firstOption = select.options[0]
+        ? select.options[0].outerHTML
+        : '<option value="">All properties</option>';
+
+      select.innerHTML = firstOption;
+
+      properties.forEach(function (property) {
+        var option = document.createElement('option');
+        option.value = property.id;
+        option.textContent = property.property_name;
+        select.appendChild(option);
+      });
+
+      if (currentValue) select.value = currentValue;
+    });
+  }
+
+  /* =========================================================
+     PERMISSIONS
+     ========================================================= */
+
+  function applyPermissions() {
+    var createButton = $('sf-task-new-btn');
+
+    if (createButton) {
+      createButton.style.display = canManageTasks ? '' : 'none';
+    }
+
+    var companyFilter = $('sf-task-company-filter');
+    var companyField = $('sf-task-company-field');
+
+    if (companyFilter) {
+      companyFilter.style.display = isPlatformAdmin ? '' : 'none';
+    }
+
+    if (companyField) {
+      companyField.style.display = isPlatformAdmin ? '' : 'none';
+    }
+  }
+
+  /* =========================================================
+     LOAD TASKS
+     ========================================================= */
+
+  async function loadTasks() {
+    try {
+      var query = db
+        .from('tasks')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (!isPlatformAdmin) {
+        query = query.eq('company_id', currentCompanyId);
+      } else if (filters.company) {
+        query = query.eq('company_id', filters.company);
+      }
+
+      var result = await query;
+
+      if (result.error) throw result.error;
+
+      tasks = result.data || [];
+
+      renderStats();
+      renderTasks();
+
+    } catch (error) {
+      console.error('Load tasks error:', error);
+      notifyError('Could not load tasks. Please try again.');
+    }
+  }
+
+  /* =========================================================
+     STATISTICS
+     ========================================================= */
+
+  function renderStats() {
+    var total = tasks.length;
+    var open = 0;
+    var progress = 0;
+    var completed = 0;
+    var overdue = 0;
+
+    tasks.forEach(function (task) {
+      if (task.status === 'Open') open++;
+      if (task.status === 'In Progress') progress++;
+      if (task.status === 'Completed') completed++;
+      if (isOverdue(task)) overdue++;
+    });
+
+    setText('sf-task-stat-total', total);
+    setText('sf-task-stat-open', open);
+    setText('sf-task-stat-progress', progress);
+    setText('sf-task-stat-completed', completed);
+    setText('sf-task-stat-overdue', overdue);
+  }
+
+  /* =========================================================
+     FILTERING AND PAGINATION
+     ========================================================= */
+
+  function getFilteredTasks() {
+    return tasks.filter(function (task) {
+      if (filters.status && task.status !== filters.status) return false;
+      if (filters.priority && task.priority !== filters.priority) return false;
+      if (filters.assignee && task.assigned_to !== filters.assignee) return false;
+      if (filters.property && task.property_id !== filters.property) return false;
+
+      if (
+        isPlatformAdmin &&
+        filters.company &&
+        task.company_id !== filters.company
+      ) return false;
+
+      if (filters.search) {
+        var searchText = filters.search.toLowerCase();
+
+        var searchable = [
+          task.title,
+          task.description,
+          task.notes,
+          getProfileName(task.assigned_to),
+          getPropertyName(task.property_id)
+        ].join(' ').toLowerCase();
+
+        if (!searchable.includes(searchText)) return false;
+      }
+
+      return true;
+    });
+  }
+
+  function renderTasks() {
+    var tbody = $('sf-tasks-tbody');
+    if (!tbody) return;
+
+    var filtered = getFilteredTasks();
+    var totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+
+    if (currentPage > totalPages) currentPage = totalPages;
+
+    var start = (currentPage - 1) * pageSize;
+    var visible = filtered.slice(start, start + pageSize);
+
+    if (!visible.length) {
+      tbody.innerHTML =
+        '<tr><td colspan="8" class="sf-task-empty">No tasks found.</td></tr>';
+      updatePagination(filtered.length, totalPages);
+      return;
+    }
+
+    tbody.innerHTML = visible.map(function (task) {
+      var overdue = isOverdue(task);
+      var employee = getProfileName(task.assigned_to);
+      var property = getPropertyName(task.property_id);
+
+      var actions = '';
+
+      if (canManageTasks) {
+        actions +=
+          '<button type="button" class="sf-task-action" data-action="edit" data-id="' +
+          escapeHTML(task.id) + '">Edit</button>';
+
+        actions +=
+          '<button type="button" class="sf-task-action sf-task-delete-action" data-action="delete" data-id="' +
+          escapeHTML(task.id) + '">Delete</button>';
+      } else if (
+        task.assigned_to === currentUser.id &&
+        task.status !== 'Completed' &&
+        task.status !== 'Cancelled'
+      ) {
+        actions +=
+          '<button type="button" class="sf-task-action" data-action="edit" data-id="' +
+          escapeHTML(task.id) + '">Update</button>';
+      }
+
+      return `
+        <tr data-task-id="${escapeHTML(task.id)}">
+          <td>
+            <button type="button" class="sf-task-title-link"
+              data-action="details" data-id="${escapeHTML(task.id)}">
+              ${escapeHTML(task.title)}
+            </button>
+            ${task.description
+              ? '<div class="sf-task-description-preview">' +
+                escapeHTML(task.description) + '</div>'
+              : ''}
+          </td>
+          <td>${escapeHTML(employee)}</td>
+          <td>${escapeHTML(property)}</td>
+          <td>
+            <span class="sf-task-priority ${priorityClass(task.priority)}">
+              ${escapeHTML(task.priority || 'Medium')}
+            </span>
+          </td>
+          <td>
+            <span class="sf-task-status ${statusClass(task.status)}">
+              ${escapeHTML(task.status || 'Open')}
+            </span>
+          </td>
+          <td>
+            <span class="${overdue ? 'sf-task-overdue' : ''}">
+              ${formatDate(task.due_date)}
+            </span>
+            ${overdue ? '<small class="sf-task-overdue-label">Overdue</small>' : ''}
+          </td>
+          <td>
+            <button type="button" class="sf-task-action"
+              data-action="details" data-id="${escapeHTML(task.id)}">
+              View
+            </button>
+          </td>
+          <td>${actions || '—'}</td>
+        </tr>
+      `;
+    }).join('');
+
+    updatePagination(filtered.length, totalPages);
+  }
+
+  function updatePagination(total, totalPages) {
+    var info = $('sf-task-page-info');
+    var prev = $('sf-task-prev-page');
+    var next = $('sf-task-next-page');
+
+    if (info) {
+      info.textContent = total
+        ? 'Page ' + currentPage + ' of ' + totalPages + ' · ' + total + ' tasks'
+        : 'No tasks';
+    }
+
+    if (prev) prev.disabled = currentPage <= 1;
+    if (next) next.disabled = currentPage >= totalPages;
+  }
+
+  function applyFilters() {
+    filters.search = getValue('sf-task-search').toLowerCase();
+    filters.status = getValue('sf-task-status-filter');
+    filters.priority = getValue('sf-task-priority-filter');
+    filters.assignee = getValue('sf-task-assignee-filter');
+    filters.property = getValue('sf-task-property-filter');
+    filters.company = isPlatformAdmin
+      ? getValue('sf-task-company-filter')
+      : '';
+
+    currentPage = 1;
+    renderTasks();
+  }
+
+  /* =========================================================
+     CREATE / EDIT TASK MODAL
+     ========================================================= */
+
+  function resetTaskForm() {
+    var form = $('sf-task-form');
+    if (form) form.reset();
+
+    editingTask = null;
+
+    setText('sf-task-modal-title', 'Create New Task');
+    setText('sf-task-save-btn', 'Create Task');
+
+    showMessage('sf-task-form-message', '', '');
+
+    var status = $('sf-task-status');
+    if (status) status.value = 'Open';
+
+    var notes = $('sf-task-notes');
+    if (notes) notes.value = '';
+
+    setTaskFormMode();
+  }
+
+  function setTaskFormMode() {
+    var fields = [
+      'sf-task-title',
+      'sf-task-description',
+      'sf-task-priority',
+      'sf-task-assignee',
+      'sf-task-property',
+      'sf-task-due-date',
+      'sf-task-notes'
+    ];
+
+    var isEmployeeEditing =
+      editingTask &&
+      !canManageTasks &&
+      editingTask.assigned_to === currentUser.id;
+
+    fields.forEach(function (id) {
+      var field = $(id);
+      if (field) field.disabled = !!isEmployeeEditing;
+    });
+
+    var status = $('sf-task-status');
+    if (status) {
+      status.disabled = false;
+
+      Array.from(status.options).forEach(function (option) {
+        if (isEmployeeEditing && option.value === 'Cancelled') {
+          option.disabled = true;
+        } else {
+          option.disabled = false;
+        }
+      });
+    }
+
+    var companySelect = $('sf-task-company');
+    if (companySelect) {
+      companySelect.disabled = !isPlatformAdmin;
+    }
+  }
+
+  function openCreateTask() {
+    if (!canManageTasks) return;
+
+    resetTaskForm();
+
+    if (isPlatformAdmin) {
+      setValue('sf-task-company', filters.company || '');
+    }
+
+    showModal('sf-task-modal');
+  }
+
+  async function openEditTask(taskId) {
+    var task = tasks.find(function (item) {
+      return item.id === taskId;
+    });
+
+    if (!task) return;
+
+    var isAssignedEmployee =
+      !canManageTasks &&
+      task.assigned_to === currentUser.id;
+
+    if (!canManageTasks && !isAssignedEmployee) {
+      return;
+    }
+
+    editingTask = task;
+
+    if (isPlatformAdmin) {
+      await loadReferenceData(task.company_id);
+    }
+
+    var form = $('sf-task-form');
+    if (form) form.reset();
+
+    setText('sf-task-modal-title', canManageTasks ? 'Edit Task' : 'Update Task');
+    setText('sf-task-save-btn', 'Save Changes');
+
+    setValue('sf-task-title', task.title);
+    setValue('sf-task-description', task.description);
+    setValue('sf-task-priority', task.priority);
+    setValue('sf-task-status', task.status);
+    setValue('sf-task-assignee', task.assigned_to);
+    setValue('sf-task-property', task.property_id);
+    setValue('sf-task-due-date', task.due_date);
+    setValue('sf-task-notes', task.notes);
+
+    if (isPlatformAdmin) {
+      setValue('sf-task-company', task.company_id);
+    }
+
+    showMessage('sf-task-form-message', '', '');
+    setTaskFormMode();
+    showModal('sf-task-modal');
+  }
+
+  async function saveTask(event) {
+    if (event) event.preventDefault();
+
+    var title = getValue('sf-task-title');
+
+    if (!title) {
+      showMessage('sf-task-form-message', 'Task title is required.', 'error');
+      return;
+    }
+
+    var status = getValue('sf-task-status') || 'Open';
+
+    if (!canManageTasks) {
+      if (!editingTask || editingTask.assigned_to !== currentUser.id) {
+        showMessage('sf-task-form-message', 'You cannot create or edit this task.', 'error');
+        return;
+      }
+
+      if (status === 'Cancelled') {
+        showMessage('sf-task-form-message', 'You cannot cancel a task.', 'error');
+        return;
+      }
+
+      // Employees are only allowed to update task status.
+      var employeeUpdate = {
+        status: status
+      };
+
+      var employeeResult = await db
+        .from('tasks')
+        .update(employeeUpdate)
+        .eq('id', editingTask.id)
+        .select()
+        .single();
+
+      if (employeeResult.error) {
+        showMessage('sf-task-form-message', employeeResult.error.message, 'error');
+        return;
+      }
+
+      hideModal('sf-task-modal');
+      await loadTasks();
+      return;
+    }
+
+    var targetCompanyId = isPlatformAdmin
+      ? getValue('sf-task-company')
+      : currentCompanyId;
+
+    if (!targetCompanyId) {
+      showMessage('sf-task-form-message', 'Please select a company.', 'error');
+      return;
+    }
+
+    var payload = {
+      company_id: targetCompanyId,
+      title: title,
+      description: getValue('sf-task-description') || null,
+      notes: getValue('sf-task-notes') || null,
+      priority: getValue('sf-task-priority') || 'Medium',
+      status: status,
+      assigned_to: getValue('sf-task-assignee') || null,
+      property_id: getValue('sf-task-property') || null,
+      due_date: getValue('sf-task-due-date') || null
+    };
+
+    var saveButton = $('sf-task-save-btn');
+    if (saveButton) {
+      saveButton.disabled = true;
+      saveButton.textContent = 'Saving...';
+    }
+
+    try {
+      var result;
+
+      if (editingTask) {
+        result = await db
+          .from('tasks')
+          .update(payload)
+          .eq('id', editingTask.id)
+          .select()
+          .single();
+      } else {
+        payload.created_by = currentUser.id;
+
+        result = await db
+          .from('tasks')
+          .insert(payload)
+          .select()
+          .single();
+      }
+
+      if (result.error) throw result.error;
+
+      hideModal('sf-task-modal');
+      await loadTasks();
+
+    } catch (error) {
+      console.error('Save task error:', error);
+      showMessage('sf-task-form-message', error.message || 'Unable to save task.', 'error');
+
+    } finally {
+      if (saveButton) {
+        saveButton.disabled = false;
+        saveButton.textContent = editingTask ? 'Save Changes' : 'Create Task';
+      }
+    }
+  }
+
+  /* =========================================================
+     DELETE TASK
+     ========================================================= */
+
+  function askDeleteTask(taskId) {
+    if (!canManageTasks) return;
+
+    pendingDeleteTaskId = taskId;
+    showModal('sf-task-delete-modal');
+  }
+
+  async function confirmDeleteTask() {
+    if (!canManageTasks || !pendingDeleteTaskId) return;
+
+    var button = $('sf-task-delete-confirm');
+    if (button) button.disabled = true;
+
+    try {
+      var result = await db
+        .from('tasks')
+        .delete()
+        .eq('id', pendingDeleteTaskId)
+        .select('id');
+
+      if (result.error) throw result.error;
+
+      if (!result.data || !result.data.length) {
+        throw new Error('Task could not be deleted. Check your permissions.');
+      }
+
+      pendingDeleteTaskId = null;
+      hideModal('sf-task-delete-modal');
+      await loadTasks();
+
+    } catch (error) {
+      console.error('Delete task error:', error);
+      alert(error.message || 'Unable to delete task.');
+
+    } finally {
+      if (button) button.disabled = false;
+    }
+  }
+
+  /* =========================================================
+     TASK DETAILS
+     ========================================================= */
+
+  async function openTaskDetails(taskId) {
+    var task = tasks.find(function (item) {
+      return item.id === taskId;
+    });
+
+    if (!task) return;
+
+    selectedTask = task;
+
+    var content = $('sf-task-details-content');
+
+    if (content) {
+      content.innerHTML = `
+        <div class="sf-task-detail-item">
+          <strong>Title</strong>
+          <p>${escapeHTML(task.title)}</p>
+        </div>
+        <div class="sf-task-detail-item">
+          <strong>Description</strong>
+          <p>${escapeHTML(task.description || 'No description provided.')}</p>
+        </div>
+        <div class="sf-task-detail-grid">
+          <div>
+            <strong>Assigned To</strong>
+            <p>${escapeHTML(getProfileName(task.assigned_to))}</p>
+          </div>
+          <div>
+            <strong>Property</strong>
+            <p>${escapeHTML(getPropertyName(task.property_id))}</p>
+          </div>
+          <div>
+            <strong>Priority</strong>
+            <p>${escapeHTML(task.priority || 'Medium')}</p>
+          </div>
+          <div>
+            <strong>Status</strong>
+            <p>${escapeHTML(task.status || 'Open')}</p>
+          </div>
+          <div>
+            <strong>Due Date</strong>
+            <p>${formatDate(task.due_date)}</p>
+          </div>
+          ${isPlatformAdmin
+            ? '<div><strong>Company</strong><p>' +
+              escapeHTML(getCompanyName(task.company_id)) + '</p></div>'
+            : ''}
+        </div>
+        <div class="sf-task-detail-item">
+          <strong>Internal Notes</strong>
+          <p>${escapeHTML(task.notes || 'No internal notes.')}</p>
+        </div>
+        <div class="sf-task-detail-item">
+          <strong>Created</strong>
+          <p>${formatDate(task.created_at)}</p>
+        </div>
+      `;
+    }
+
+    await loadComments(task.id);
+    showModal('sf-task-details-modal');
+  }
+
+  /* =========================================================
+     TASK COMMENTS
+     ========================================================= */
+
+  async function loadComments(taskId) {
+    var list = $('sf-task-comments-list');
+
+    if (list) {
+      list.innerHTML = '<div class="sf-task-comments-loading">Loading comments...</div>';
+    }
+
+    var result = await db
+      .from('task_comments')
+      .select('id, company_id, task_id, author_id, comment, created_at')
+      .eq('task_id', taskId)
+      .order('created_at', { ascending: true });
+
+    if (result.error) {
+      console.error('Load comments error:', result.error);
+
+      if (list) list.innerHTML = '<p>Unable to load comments.</p>';
+      return;
+    }
+
+    comments = result.data || [];
+    renderComments();
+  }
+
+  function renderComments() {
+    var list = $('sf-task-comments-list');
+    if (!list) return;
+
+    setText('sf-task-comments-count', comments.length);
+
+    if (!comments.length) {
+      list.innerHTML = '<div class="sf-task-comments-empty">No comments yet.</div>';
+      return;
+    }
+
+    list.innerHTML = comments.map(function (comment) {
+      var author = getProfileName(comment.author_id);
+
+      return `
+        <div class="sf-task-comment">
+          <div class="sf-task-comment-header">
+            <strong>${escapeHTML(author)}</strong>
+            <small>${formatDate(comment.created_at)}</small>
+          </div>
+          <p>${escapeHTML(comment.comment)}</p>
+          ${comment.author_id === currentUser.id || canManageTasks
+            ? '<button type="button" class="sf-task-comment-delete" data-action="delete-comment" data-id="' +
+              escapeHTML(comment.id) + '">Delete</button>'
+            : ''}
+        </div>
+      `;
+    }).join('');
+  }
+
+  async function addComment(event) {
+    if (event) event.preventDefault();
+
+    if (!selectedTask) return;
+
+    var input = $('sf-task-comment-input');
+    var commentText = input ? input.value.trim() : '';
+
+    if (!commentText) {
+      showMessage('sf-task-comment-message', 'Write a comment first.', 'error');
+      return;
+    }
+
+    var button = $('sf-task-comment-submit');
+    if (button) button.disabled = true;
+
+    try {
+      var result = await db
+        .from('task_comments')
+        .insert({
+          company_id: selectedTask.company_id,
+          task_id: selectedTask.id,
+          author_id: currentUser.id,
+          comment: commentText
+        })
+        .select()
+        .single();
+
+      if (result.error) throw result.error;
+
+      if (input) input.value = '';
+
+      showMessage('sf-task-comment-message', '', '');
+      await loadComments(selectedTask.id);
+
+    } catch (error) {
+      console.error('Add comment error:', error);
+      showMessage('sf-task-comment-message', error.message || 'Unable to add comment.', 'error');
+
+    } finally {
+      if (button) button.disabled = false;
+    }
+  }
+
+  async function deleteComment(commentId) {
+    if (!selectedTask) return;
+
+    var comment = comments.find(function (item) {
+      return item.id === commentId;
+    });
+
+    if (!comment) return;
+
+    if (
+      comment.author_id !== currentUser.id &&
+      !canManageTasks
+    ) return;
+
+    if (!confirm('Delete this comment?')) return;
+
+    var result = await db
+      .from('task_comments')
+      .delete()
+      .eq('id', commentId)
+      .select('id');
+
+    if (result.error) {
+      alert(result.error.message || 'Unable to delete comment.');
+      return;
+    }
+
+    await loadComments(selectedTask.id);
+  }
+
+  /* =========================================================
+     EVENT HANDLERS
+     ========================================================= */
+
+  function bindEvents() {
+    var createButton = $('sf-task-new-btn');
+    if (createButton) {
+      createButton.addEventListener('click', openCreateTask);
+    }
+
+    var form = $('sf-task-form');
+    if (form) {
+      form.addEventListener('submit', saveTask);
+    }
+
+    var commentForm = $('sf-task-comment-form');
+    if (commentForm) {
+      commentForm.addEventListener('submit', addComment);
+    }
+
+    var search = $('sf-task-search');
+    if (search) {
+      search.addEventListener('input', applyFilters);
+    }
+
+    [
+      'sf-task-status-filter',
+      'sf-task-priority-filter',
+      'sf-task-assignee-filter',
+      'sf-task-property-filter'
+    ].forEach(function (id) {
+      var el = $(id);
+      if (el) el.addEventListener('change', applyFilters);
+    });
+
+    var companyFilter = $('sf-task-company-filter');
+    if (companyFilter) {
+      companyFilter.addEventListener('change', async function () {
+        filters.company = companyFilter.value;
+        currentPage = 1;
+
+        await loadReferenceData(filters.company);
+        applyFilters();
+        await loadTasks();
+      });
+    }
+
+    var companySelect = $('sf-task-company');
+    if (companySelect) {
+      companySelect.addEventListener('change', async function () {
+        await loadReferenceData(companySelect.value);
+      });
+    }
+
+    var prev = $('sf-task-prev-page');
+    if (prev) {
+      prev.addEventListener('click', function () {
+        if (currentPage > 1) {
+          currentPage--;
+          renderTasks();
+        }
+      });
+    }
+
+    var next = $('sf-task-next-page');
+    if (next) {
+      next.addEventListener('click', function () {
+        var totalPages = Math.max(1, Math.ceil(getFilteredTasks().length / pageSize));
+
+        if (currentPage < totalPages) {
+          currentPage++;
+          renderTasks();
+        }
+      });
+    }
+
+    var closeIds = [
+      'sf-task-close-btn',
+      'sf-task-cancel-btn',
+      'sf-task-details-close-btn',
+      'sf-task-delete-cancel',
+      'sf-task-delete-close'
+    ];
+
+    closeIds.forEach(function (id) {
+      var el = $(id);
+      if (!el) return;
+
+      el.addEventListener('click', function () {
+        hideModal(
+          id.indexOf('details') !== -1
+            ? 'sf-task-details-modal'
+            : id.indexOf('delete') !== -1
+              ? 'sf-task-delete-modal'
+              : 'sf-task-modal'
+        );
+      });
+    });
+
+    var deleteConfirm = $('sf-task-delete-confirm');
+    if (deleteConfirm) {
+      deleteConfirm.addEventListener('click', confirmDeleteTask);
+    }
+
+    // Event delegation for task and comment actions.
+    root.addEventListener('click', function (event) {
+      var button = event.target.closest('[data-action]');
+      if (!button || !root.contains(button)) return;
+
+      var action = button.dataset.action;
+      var id = button.dataset.id;
+
+      if (action === 'details') {
+        openTaskDetails(id);
+      } else if (action === 'edit') {
+        openEditTask(id);
+      } else if (action === 'delete') {
+        askDeleteTask(id);
+      } else if (action === 'delete-comment') {
+        deleteComment(id);
+      }
+    });
+
+    // Close a modal when its backdrop is clicked.
+    [
+      'sf-task-modal',
+      'sf-task-details-modal',
+      'sf-task-delete-modal'
+    ].forEach(function (id) {
+      var modal = $(id);
+      if (!modal) return;
+
+      modal.addEventListener('click', function (event) {
+        if (event.target === modal) hideModal(id);
+      });
+    });
+
+    // Escape key closes the currently open modal.
+    document.addEventListener('keydown', function (event) {
+      if (event.key !== 'Escape') return;
+
+      [
+        'sf-task-delete-modal',
+        'sf-task-details-modal',
+        'sf-task-modal'
+      ].forEach(function (id) {
+        var modal = $(id);
+        if (modal && modal.style.display !== 'none') {
+          hideModal(id);
+        }
+      });
+    });
+  }
+
+  /* =========================================================
+     START
+     ========================================================= */
+
+  initialize();
+
+})();
