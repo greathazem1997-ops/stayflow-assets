@@ -552,7 +552,31 @@ var departures = operationalReservations.filter(function (r) {
 
     setValue('sf-dash-arrivals', arrivals);
     setValue('sf-dash-departures', departures);
+    // UPCOMING RESERVATIONS - NEXT 7 DAYS
 
+    var today = localDateString(new Date());
+    var nextWeek = localDateString(addDays(new Date(), 7));
+
+    var upcomingReservations = operationalReservations.filter(function (r) {
+      var checkIn = String(r.check_in || '').slice(0, 10);
+
+      return checkIn >= today &&
+        checkIn <= nextWeek &&
+        (r.reservation_status === 'Confirmed' ||
+         r.reservation_status === 'Pending');
+    }).length;
+
+    var upcomingCheckouts = operationalReservations.filter(function (r) {
+      var checkOut = String(r.check_out || '').slice(0, 10);
+
+      return checkOut >= today &&
+        checkOut <= nextWeek &&
+        (r.reservation_status === 'Confirmed' ||
+         r.reservation_status === 'Checked In');
+    }).length;
+
+    setValue('sf-dash-upcoming-reservations', upcomingReservations);
+    setValue('sf-dash-upcoming-checkout', upcomingCheckouts);
     var directBookings = data.filter(function (r) {
       var source = String(r.booking_source || '').toLowerCase();
 
