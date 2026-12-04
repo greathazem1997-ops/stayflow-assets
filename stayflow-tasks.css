@@ -1026,3 +1026,42 @@
     font-size: 22px;
   }
 }
+/* ========================================
+   STAYFLOW TASKS - CENTERED LOGO
+   Match Dashboard Logo Size
+======================================== */
+
+#sf-dashboard .sf-dashboard-topbar {
+  position: relative;
+}
+
+#sf-dashboard .sf-home-logo {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 5;
+  transition: transform .25s ease, filter .25s ease;
+}
+
+#sf-dashboard .sf-home-logo img {
+  display: block;
+  width: 145px;
+  max-height: 55px;
+  object-fit: contain;
+}
+
+#sf-dashboard .sf-home-logo:hover {
+  transform: translate(-50%, -50%) scale(1.08);
+  filter: drop-shadow(0 4px 7px rgba(89, 102, 58, .25));
+}
+
+@media (max-width: 768px) {
+  #sf-dashboard .sf-home-logo img {
+    width: 115px;
+    max-height: 45px;
+  }
+}
