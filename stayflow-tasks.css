@@ -1037,48 +1037,72 @@
    Exact Dashboard Dimensions
 ======================================== */
 
+
+/* ========================================
+   TASKS - TOPBAR LOGO SIZE FIX
+   Correct HTML class: sf-topbar-home-logo
+======================================== */
+
 #sf-dashboard .sf-dashboard-topbar {
   position: relative !important;
+  min-height: 70px;
 }
 
-#sf-dashboard a.sf-home-logo {
+#sf-dashboard .sf-dashboard-topbar .sf-topbar-home-logo {
   position: absolute !important;
   left: 50% !important;
   top: 50% !important;
-  transform: translate(-50%, -50%) !important;
+
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
-  width: 145px !important;
-  height: 55px !important;
-  z-index: 10 !important;
-  transition: transform .25s ease, filter .25s ease;
-}
 
-#sf-dashboard a.sf-home-logo img {
-  display: block !important;
   width: 145px !important;
   height: 55px !important;
+  min-width: 145px !important;
   max-width: 145px !important;
-  max-height: 55px !important;
-  object-fit: contain !important;
+
+  margin: 0 !important;
+  padding: 0 !important;
+
+  transform: translate(-50%, -50%) !important;
+  overflow: hidden !important;
+  z-index: 20 !important;
 }
 
-#sf-dashboard a.sf-home-logo:hover {
+#sf-dashboard .sf-dashboard-topbar .sf-topbar-home-logo img {
+  display: block !important;
+
+  width: 145px !important;
+  height: 55px !important;
+
+  min-width: 145px !important;
+  max-width: 145px !important;
+  min-height: 55px !important;
+  max-height: 55px !important;
+
+  object-fit: contain !important;
+  margin: 0 !important;
+}
+
+#sf-dashboard .sf-dashboard-topbar .sf-topbar-home-logo:hover {
   transform: translate(-50%, -50%) scale(1.08) !important;
-  filter: drop-shadow(0 4px 7px rgba(89, 102, 58, .25));
 }
 
 @media (max-width: 600px) {
-  #sf-dashboard a.sf-home-logo {
+  #sf-dashboard .sf-dashboard-topbar .sf-topbar-home-logo {
     width: 115px !important;
+    min-width: 115px !important;
+    max-width: 115px !important;
     height: 45px !important;
   }
 
-  #sf-dashboard a.sf-home-logo img {
+  #sf-dashboard .sf-dashboard-topbar .sf-topbar-home-logo img {
     width: 115px !important;
-    height: 45px !important;
+    min-width: 115px !important;
     max-width: 115px !important;
+    height: 45px !important;
+    min-height: 45px !important;
     max-height: 45px !important;
   }
 }
