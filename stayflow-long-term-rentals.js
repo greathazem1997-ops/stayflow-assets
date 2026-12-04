@@ -798,11 +798,26 @@ function initContractActions() {
   // =========================================
 
   
+
 function renderPayments(searchTerm) {
   var element = document.getElementById('sf-ltr-payment-rows');
   if (!element) return;
 
   var term = String(searchTerm || '').trim().toLowerCase();
+
+  var filterElement = document.getElementById('sf-ltr-payment-filter');
+  var filterValue = filterElement ? filterElement.value : 'Outstanding';
+
+  // Bind filter change event only once
+  if (filterElement && filterElement.dataset.bound !== '1') {
+    filterElement.addEventListener('change', function () {
+      var searchElement = document.getElementById('sf-ltr-payment-search');
+
+      renderPayments(searchElement ? searchElement.value : '');
+    });
+
+    filterElement.dataset.bound = '1';
+  }
 
   var filtered = payments.filter(function (payment) {
     var contract = contractMap[payment.contract_id];
@@ -813,6 +828,18 @@ function renderPayments(searchTerm) {
       ? guestMap[contract.guest_id]
       : null;
 
+    var status = getPaymentStatus(payment);
+    var balance = getBalance(payment);
+
+    // Payment status filter
+    if (filterValue === 'Outstanding' && (status === 'Paid' || balance <= 0)) {
+      return false;
+    }
+
+    if (filterValue === 'Paid' && status !== 'Paid') {
+      return false;
+    }
+
     var searchable = [
       contract ? contract.contract_number : '',
       property ? property.property_name : '',
@@ -820,7 +847,7 @@ function renderPayments(searchTerm) {
       payment.period_start,
       payment.period_end,
       payment.due_date,
-      getPaymentStatus(payment),
+      status,
       payment.payment_method,
       payment.receipt_number
     ].join(' ').toLowerCase();
@@ -847,47 +874,38 @@ function renderPayments(searchTerm) {
 
     return '<tr>' +
 
-      // Tenant
       '<td>' +
         escapeHtml(guest ? guest.full_name : '—') +
       '</td>' +
 
-      // Contract
       '<td>' +
         escapeHtml(contract ? contract.contract_number || '—' : '—') +
       '</td>' +
 
-      // Period
       '<td>' +
         escapeHtml(period) +
       '</td>' +
 
-      // Due Date
       '<td>' +
         escapeHtml(formatDate(payment.due_date)) +
       '</td>' +
 
-      // Amount Due
       '<td>' +
         escapeHtml(formatMoney(payment.amount_due, payment.currency)) +
       '</td>' +
 
-      // Amount Paid
       '<td>' +
         escapeHtml(formatMoney(payment.amount_paid, payment.currency)) +
       '</td>' +
 
-      // Balance
       '<td>' +
         escapeHtml(formatMoney(getBalance(payment), payment.currency)) +
       '</td>' +
 
-      // Status
       '<td>' +
         statusBadge(getPaymentStatus(payment)) +
       '</td>' +
 
-      // Actions
       '<td>' +
         renderPaymentAction(payment) +
       '</td>' +
@@ -895,6 +913,7 @@ function renderPayments(searchTerm) {
     '</tr>';
   }).join('');
 }
+
 
 
   // =========================================
