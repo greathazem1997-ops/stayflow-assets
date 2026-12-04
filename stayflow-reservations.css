@@ -778,3 +778,117 @@
     padding: 14px 0 !important;
   }
 }
+/* ========================================
+   UPCOMING RESERVATIONS HIGHLIGHTS
+======================================== */
+
+#sf-reservations .sf-res-upcoming-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  margin-bottom: 25px;
+}
+
+#sf-reservations .sf-res-upcoming-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  min-width: 0;
+  padding: 24px;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid transparent;
+  box-shadow: 0 5px 18px rgba(41, 43, 37, 0.07);
+}
+
+#sf-reservations .sf-res-upcoming-checkin {
+  background: linear-gradient(120deg, #59663A 0%, #75834F 100%);
+  color: #FFFFFF;
+}
+
+#sf-reservations .sf-res-upcoming-checkout {
+  background: linear-gradient(120deg, #35432D 0%, #596B4B 100%);
+  color: #FFFFFF;
+}
+
+#sf-reservations .sf-res-upcoming-icon {
+  flex: 0 0 58px;
+  width: 58px;
+  height: 58px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 15px;
+  background: rgba(255, 255, 255, 0.17);
+  font-size: 30px;
+  font-weight: 700;
+}
+
+#sf-reservations .sf-res-upcoming-content {
+  min-width: 0;
+}
+
+#sf-reservations .sf-res-upcoming-label {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  opacity: 0.9;
+  margin-bottom: 8px;
+}
+
+#sf-reservations .sf-res-upcoming-value {
+  font-size: 38px;
+  line-height: 1.1;
+  font-weight: 800;
+  margin-bottom: 7px;
+}
+
+#sf-reservations .sf-res-upcoming-note {
+  font-size: 12px;
+  opacity: 0.85;
+}
+
+#sf-reservations .sf-res-upcoming-tag {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  padding: 6px 10px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.16);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.7px;
+}
+
+/* Responsive */
+@media (max-width: 900px) {
+  #sf-reservations .sf-res-upcoming-grid {
+    gap: 12px;
+  }
+
+  #sf-reservations .sf-res-upcoming-card {
+    padding: 20px;
+  }
+}
+
+@media (max-width: 600px) {
+  #sf-reservations .sf-res-upcoming-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  #sf-reservations .sf-res-upcoming-card {
+    padding: 20px;
+    min-height: 125px;
+  }
+
+  #sf-reservations .sf-res-upcoming-value {
+    font-size: 34px;
+  }
+
+  #sf-reservations .sf-res-upcoming-tag {
+    top: 14px;
+    right: 14px;
+  }
+}
