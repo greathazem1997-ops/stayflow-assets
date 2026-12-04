@@ -797,52 +797,105 @@ function initContractActions() {
   // PAYMENTS TABLE
   // =========================================
 
-  function renderPayments(searchTerm) {
-    var element = document.getElementById('sf-ltr-payment-rows');
-    if (!element) return;
+  
+function renderPayments(searchTerm) {
+  var element = document.getElementById('sf-ltr-payment-rows');
+  if (!element) return;
 
-    var term = String(searchTerm || '').trim().toLowerCase();
+  var term = String(searchTerm || '').trim().toLowerCase();
 
-    var filtered = payments.filter(function (payment) {
-      var contract = contractMap[payment.contract_id];
-      var property = contract ? propertyMap[contract.property_id] : null;
-      var guest = contract ? guestMap[contract.guest_id] : null;
+  var filtered = payments.filter(function (payment) {
+    var contract = contractMap[payment.contract_id];
+    var property = contract
+      ? propertyMap[contract.property_id]
+      : null;
+    var guest = contract
+      ? guestMap[contract.guest_id]
+      : null;
 
-      var searchable = [
-        contract ? contract.contract_number : '',
-        property ? property.property_name : '',
-        guest ? guest.full_name : '',
-        getPaymentStatus(payment),
-        payment.payment_method,
-        payment.receipt_number
-      ].join(' ').toLowerCase();
+    var searchable = [
+      contract ? contract.contract_number : '',
+      property ? property.property_name : '',
+      guest ? guest.full_name : '',
+      payment.period_start,
+      payment.period_end,
+      payment.due_date,
+      getPaymentStatus(payment),
+      payment.payment_method,
+      payment.receipt_number
+    ].join(' ').toLowerCase();
 
-      return searchable.indexOf(term) !== -1;
-    });
+    return searchable.indexOf(term) !== -1;
+  });
 
-    if (!filtered.length) {
-      element.innerHTML =
-        '<tr><td colspan="8" class="sf-ltr-empty">No payments found</td></tr>';
-      return;
-    }
-
-    element.innerHTML = filtered.map(function (payment) {
-      var contract = contractMap[payment.contract_id];
-      var guest = contract ? guestMap[contract.guest_id] : null;
-
-      return '<tr>' +
-        '<td>' + escapeHtml(contract ? contract.contract_number || '—' : '—') + '</td>' +
-'<td>' + escapeHtml(
-  contract ? getPropertyName(contract.property_id) : '—'
-) + '</td>' +        '<td>' + escapeHtml(formatDate(payment.due_date)) + '</td>' +
-        '<td>' + escapeHtml(formatMoney(payment.amount_due, payment.currency)) + '</td>' +
-        '<td>' + escapeHtml(formatMoney(payment.amount_paid, payment.currency)) + '</td>' +
-        '<td>' + escapeHtml(formatMoney(getBalance(payment), payment.currency)) + '</td>' +
-        '<td>' + statusBadge(getPaymentStatus(payment)) + '</td>' +
-        '<td>' + renderPaymentAction(payment) + '</td>' +
-      '</tr>';
-    }).join('');
+  if (!filtered.length) {
+    element.innerHTML =
+      '<tr><td colspan="9" class="sf-ltr-empty">No payments found</td></tr>';
+    return;
   }
+
+  element.innerHTML = filtered.map(function (payment) {
+    var contract = contractMap[payment.contract_id];
+    var guest = contract
+      ? guestMap[contract.guest_id]
+      : null;
+
+    var period = payment.period_start && payment.period_end
+      ? formatDate(payment.period_start) + ' - ' +
+        formatDate(payment.period_end)
+      : '—';
+
+    return '<tr>' +
+
+      // Tenant
+      '<td>' +
+        escapeHtml(guest ? guest.full_name : '—') +
+      '</td>' +
+
+      // Contract
+      '<td>' +
+        escapeHtml(contract ? contract.contract_number || '—' : '—') +
+      '</td>' +
+
+      // Period
+      '<td>' +
+        escapeHtml(period) +
+      '</td>' +
+
+      // Due Date
+      '<td>' +
+        escapeHtml(formatDate(payment.due_date)) +
+      '</td>' +
+
+      // Amount Due
+      '<td>' +
+        escapeHtml(formatMoney(payment.amount_due, payment.currency)) +
+      '</td>' +
+
+      // Amount Paid
+      '<td>' +
+        escapeHtml(formatMoney(payment.amount_paid, payment.currency)) +
+      '</td>' +
+
+      // Balance
+      '<td>' +
+        escapeHtml(formatMoney(getBalance(payment), payment.currency)) +
+      '</td>' +
+
+      // Status
+      '<td>' +
+        statusBadge(getPaymentStatus(payment)) +
+      '</td>' +
+
+      // Actions
+      '<td>' +
+        renderPaymentAction(payment) +
+      '</td>' +
+
+    '</tr>';
+  }).join('');
+}
+
 
   // =========================================
   // DOCUMENTS TABLE
