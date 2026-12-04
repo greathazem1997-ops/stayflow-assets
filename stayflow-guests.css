@@ -194,3 +194,10 @@
         grid-template-columns: 1fr;
     }
 }
+/* Fix shared sidebar sizing on Guests page */
+#sf-guests .sf-shared-sidebar,
+#sf-guests .sf-shared-sidebar *,
+#sf-guests .sf-shared-sidebar *::before,
+#sf-guests .sf-shared-sidebar *::after {
+  box-sizing: border-box !important;
+}
