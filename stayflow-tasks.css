@@ -1031,37 +1031,54 @@
    Match Dashboard Logo Size
 ======================================== */
 
+
+/* ========================================
+   STAYFLOW TASKS - LOGO
+   Exact Dashboard Dimensions
+======================================== */
+
 #sf-dashboard .sf-dashboard-topbar {
-  position: relative;
+  position: relative !important;
 }
 
-#sf-dashboard .sf-home-logo {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 5;
+#sf-dashboard a.sf-home-logo {
+  position: absolute !important;
+  left: 50% !important;
+  top: 50% !important;
+  transform: translate(-50%, -50%) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 145px !important;
+  height: 55px !important;
+  z-index: 10 !important;
   transition: transform .25s ease, filter .25s ease;
 }
 
-#sf-dashboard .sf-home-logo img {
-  display: block;
-  width: 145px;
-  max-height: 55px;
-  object-fit: contain;
+#sf-dashboard a.sf-home-logo img {
+  display: block !important;
+  width: 145px !important;
+  height: 55px !important;
+  max-width: 145px !important;
+  max-height: 55px !important;
+  object-fit: contain !important;
 }
 
-#sf-dashboard .sf-home-logo:hover {
-  transform: translate(-50%, -50%) scale(1.08);
+#sf-dashboard a.sf-home-logo:hover {
+  transform: translate(-50%, -50%) scale(1.08) !important;
   filter: drop-shadow(0 4px 7px rgba(89, 102, 58, .25));
 }
 
-@media (max-width: 768px) {
-  #sf-dashboard .sf-home-logo img {
-    width: 115px;
-    max-height: 45px;
+@media (max-width: 600px) {
+  #sf-dashboard a.sf-home-logo {
+    width: 115px !important;
+    height: 45px !important;
+  }
+
+  #sf-dashboard a.sf-home-logo img {
+    width: 115px !important;
+    height: 45px !important;
+    max-width: 115px !important;
+    max-height: 45px !important;
   }
 }
