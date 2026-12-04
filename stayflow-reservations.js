@@ -270,28 +270,85 @@
   }
 
   function renderStats() {
-    var values = {
-      'sf-res-stat-total': reservations.length,
+  var values = {
+    'sf-res-stat-total': reservations.length,
 
-      'sf-res-stat-confirmed': reservations.filter(function (r) {
-        return r.reservation_status === 'Confirmed';
-      }).length,
+    'sf-res-stat-confirmed': reservations.filter(function (r) {
+      return r.reservation_status === 'Confirmed';
+    }).length,
 
-      'sf-res-stat-checkedin': reservations.filter(function (r) {
-        return r.reservation_status === 'Checked In';
-      }).length,
+    'sf-res-stat-checkedin': reservations.filter(function (r) {
+      return r.reservation_status === 'Checked In';
+    }).length,
 
-      'sf-res-stat-pending': reservations.filter(function (r) {
-        return r.reservation_status === 'Pending';
-      }).length
-    };
+    'sf-res-stat-pending': reservations.filter(function (r) {
+      return r.reservation_status === 'Pending';
+    }).length
+  };
 
-    Object.keys(values).forEach(function (id) {
-      var element = document.getElementById(id);
-      if (element) element.textContent = values[id];
-    });
+  Object.keys(values).forEach(function (id) {
+    var element = document.getElementById(id);
+    if (element) element.textContent = values[id];
+  });
+
+  /* Upcoming Reservations & Check-outs */
+
+  function toLocalDateString(date) {
+    var year = date.getFullYear();
+    var month = String(date.getMonth() + 1).padStart(2, '0');
+    var day = String(date.getDate()).padStart(2, '0');
+
+    return year + '-' + month + '-' + day;
   }
 
+  var today = new Date();
+
+  var todayString = toLocalDateString(today);
+
+  var endDate = new Date(
+    today.getFullYear(),
+    today.getMonth(),
+    today.getDate() + 7
+  );
+
+  var endDateString = toLocalDateString(endDate);
+
+  var upcomingReservations = reservations.filter(function (r) {
+    return (
+      (r.reservation_status === 'Pending' ||
+       r.reservation_status === 'Confirmed') &&
+      r.check_in &&
+      r.check_in >= todayString &&
+      r.check_in <= endDateString
+    );
+  }).length;
+
+  var upcomingCheckouts = reservations.filter(function (r) {
+    return (
+      (r.reservation_status === 'Confirmed' ||
+       r.reservation_status === 'Checked In') &&
+      r.check_out &&
+      r.check_out >= todayString &&
+      r.check_out <= endDateString
+    );
+  }).length;
+
+  var upcomingReservationsElement = document.getElementById(
+    'sf-res-upcoming-reservations'
+  );
+
+  var upcomingCheckoutsElement = document.getElementById(
+    'sf-res-upcoming-checkout'
+  );
+
+  if (upcomingReservationsElement) {
+    upcomingReservationsElement.textContent = upcomingReservations;
+  }
+
+  if (upcomingCheckoutsElement) {
+    upcomingCheckoutsElement.textContent = upcomingCheckouts;
+  }
+}
   /* ==============================
      TABLE ACTIONS COLUMN
   ============================== */
