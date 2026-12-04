@@ -637,47 +637,69 @@ function renderDueCenter() {
   // CONTRACTS TABLE
   // =========================================
 
-  function renderContracts(searchTerm) {
-    var element = document.getElementById('sf-ltr-contract-rows');
-    if (!element) return;
+  
+function renderContracts(searchTerm) {
+  var element = document.getElementById('sf-ltr-contract-rows');
+  if (!element) return;
 
-    var term = String(searchTerm || '').trim().toLowerCase();
+  var term = String(searchTerm || '').trim().toLowerCase();
 
-    var filtered = contracts.filter(function (contract) {
-      var property = propertyMap[contract.property_id];
-      var guest = guestMap[contract.guest_id];
+  var filtered = contracts.filter(function (contract) {
+    var property = propertyMap[contract.property_id];
+    var guest = guestMap[contract.guest_id];
 
-      var searchable = [
-        contract.contract_number,
-        property ? property.property_name : '',
-        guest ? guest.full_name : '',
-        contract.contract_status
-      ].join(' ').toLowerCase();
+    var propertyName = property
+      ? [
+          property.property_name,
+          property.building,
+          property.apartment,
+          property.location
+        ].filter(Boolean).join(' ')
+      : '';
 
-      return searchable.indexOf(term) !== -1;
-    });
+    var searchable = [
+      contract.contract_number,
+      guest ? guest.full_name : '',
+      guest ? guest.phone : '',
+      propertyName,
+      contract.contract_status,
+      contract.rent_frequency
+    ].join(' ').toLowerCase();
 
-    if (!filtered.length) {
-      element.innerHTML =
-        '<tr><td colspan="8" class="sf-ltr-empty">No contracts found</td></tr>';
-      return;
-    }
+    return searchable.indexOf(term) !== -1;
+  });
 
-    element.innerHTML = filtered.map(function (contract) {
-      var property = propertyMap[contract.property_id];
-      var guest = guestMap[contract.guest_id];
-
-      return '<tr>' +
-        '<td>' + escapeHtml(contract.contract_number || '—') + '</td>' +
-        '<td>' + escapeHtml(property ? property.property_name : '—') + '</td>' +
-        '<td>' + escapeHtml(formatDate(contract.contract_start_date)) + '</td>' +
-        '<td>' + escapeHtml(formatDate(contract.contract_end_date)) + '</td>' +
-        '<td>' + escapeHtml(formatMoney(contract.rent_amount, contract.currency)) + '</td>' +
-        '<td>' + statusBadge(contract.contract_status) + '</td>' +
-        '<td>' + renderContractActions(contract) + '</td>' +
-      '</tr>';
-    }).join('');
+  if (!filtered.length) {
+    element.innerHTML =
+      '<tr><td colspan="9" class="sf-ltr-empty">No contracts found</td></tr>';
+    return;
   }
+
+  element.innerHTML = filtered.map(function (contract) {
+    var property = propertyMap[contract.property_id];
+    var guest = guestMap[contract.guest_id];
+
+    var propertyName = property
+      ? [
+          property.property_name,
+          property.building,
+          property.apartment
+        ].filter(Boolean).join(' · ')
+      : '—';
+
+    return '<tr>' +
+      '<td>' + escapeHtml(getContractNumber(contract)) + '</td>' +
+      '<td>' + escapeHtml(guest ? guest.full_name : '—') + '</td>' +
+      '<td>' + escapeHtml(propertyName) + '</td>' +
+      '<td>' + escapeHtml(formatDate(contract.contract_start_date)) + '</td>' +
+      '<td>' + escapeHtml(formatDate(contract.contract_end_date)) + '</td>' +
+      '<td>' + escapeHtml(formatMoney(contract.rent_amount, contract.currency)) + '</td>' +
+      '<td>' + escapeHtml(contract.rent_frequency || '—') + '</td>' +
+      '<td>' + statusBadge(contract.contract_status) + '</td>' +
+      '<td>' + renderContractActions(contract) + '</td>' +
+    '</tr>';
+  }).join('');
+}
 
   
 function renderContractActions(contract) {
