@@ -532,17 +532,23 @@
     setValue('sf-dash-cancelled', statuses.cancelled);
     setValue('sf-dash-noshow', statuses.noshow);
 
-    var arrivals = data.filter(function (r) {
-      return r.check_in >= range.start &&
-        r.check_in <= range.end &&
-        !isExcludedReservation(r);
-    }).length;
+    var operationalReservations = getPropertyReservations();
 
-    var departures = data.filter(function (r) {
-      return r.check_out >= range.start &&
-        r.check_out <= range.end &&
-        !isExcludedReservation(r);
-    }).length;
+var arrivals = operationalReservations.filter(function (r) {
+  var checkIn = String(r.check_in || '').slice(0, 10);
+
+  return checkIn >= range.start &&
+    checkIn <= range.end &&
+    !isExcludedReservation(r);
+}).length;
+
+var departures = operationalReservations.filter(function (r) {
+  var checkOut = String(r.check_out || '').slice(0, 10);
+
+  return checkOut >= range.start &&
+    checkOut <= range.end &&
+    !isExcludedReservation(r);
+}).length;
 
     setValue('sf-dash-arrivals', arrivals);
     setValue('sf-dash-departures', departures);
