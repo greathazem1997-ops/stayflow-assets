@@ -309,50 +309,48 @@
     });
   }
 
-  async function loadReferenceData(companyId) {
-    var targetCompanyId = companyId || currentCompanyId;
+ 
+async function loadReferenceData(companyId) {
+  var targetCompanyId = companyId || '';
 
-    if (isPlatformAdmin && !targetCompanyId) {
-      profiles = [];
-      properties = [];
-      populateAssigneeControls();
-      populatePropertyControls();
-      return;
-    }
-
-    var profileQuery = db
-      .from('profiles')
-      .select('id, company_id, full_name, role, is_active, is_super_admin, is_platform_admin')
-      .eq('is_active', true)
-      .order('full_name');
-
-    var propertyQuery = db
-      .from('properties')
-      .select('id, company_id, property_name, status')
-      .order('property_name');
-
-    if (!isPlatformAdmin) {
-      profileQuery = profileQuery.eq('company_id', currentCompanyId);
-      propertyQuery = propertyQuery.eq('company_id', currentCompanyId);
-    } else {
-      profileQuery = profileQuery.eq('company_id', targetCompanyId);
-      propertyQuery = propertyQuery.eq('company_id', targetCompanyId);
-    }
-
-    var results = await Promise.all([
-      profileQuery,
-      propertyQuery
-    ]);
-
-    if (results[0].error) throw results[0].error;
-    if (results[1].error) throw results[1].error;
-
-    profiles = results[0].data || [];
-    properties = results[1].data || [];
-
+  if (isPlatformAdmin && (!targetCompanyId || targetCompanyId === 'all')) {
+    profiles = [];
+    properties = [];
     populateAssigneeControls();
     populatePropertyControls();
+    return;
   }
+
+  var profileQuery = db
+    .from('profiles')
+    .select('id, company_id, full_name, role, is_active, is_super_admin, is_platform_admin')
+    .eq('is_active', true)
+    .order('full_name');
+
+  var propertyQuery = db
+    .from('properties')
+    .select('id, company_id, property_name, status')
+    .order('property_name');
+
+  if (!isPlatformAdmin) {
+    profileQuery = profileQuery.eq('company_id', currentCompanyId);
+    propertyQuery = propertyQuery.eq('company_id', currentCompanyId);
+  } else {
+    profileQuery = profileQuery.eq('company_id', targetCompanyId);
+    propertyQuery = propertyQuery.eq('company_id', targetCompanyId);
+  }
+
+  var results = await Promise.all([profileQuery, propertyQuery]);
+
+  if (results[0].error) throw results[0].error;
+  if (results[1].error) throw results[1].error;
+
+  profiles = results[0].data || [];
+  properties = results[1].data || [];
+
+  populateAssigneeControls();
+  populatePropertyControls();
+}
 
   function populateAssigneeControls() {
     var ids = [
@@ -446,9 +444,9 @@
 
       if (!isPlatformAdmin) {
         query = query.eq('company_id', currentCompanyId);
-      } else if (filters.company) {
-        query = query.eq('company_id', filters.company);
-      }
+      } else if (filters.company && filters.company !== 'all') {
+  query = query.eq('company_id', filters.company);
+}
 
       var result = await query;
 
@@ -494,36 +492,41 @@
      FILTERING AND PAGINATION
      ========================================================= */
 
-  function getFilteredTasks() {
-    return tasks.filter(function (task) {
-      if (filters.status && task.status !== filters.status) return false;
-      if (filters.priority && task.priority !== filters.priority) return false;
-      if (filters.assignee && task.assigned_to !== filters.assignee) return false;
-      if (filters.property && task.property_id !== filters.property) return false;
+ 
+function getFilteredTasks() {
+  return tasks.filter(function (task) {
+    if (filters.status && filters.status !== 'all' && task.status !== filters.status) return false;
 
-      if (
-        isPlatformAdmin &&
-        filters.company &&
-        task.company_id !== filters.company
-      ) return false;
+    if (filters.priority && filters.priority !== 'all' && task.priority !== filters.priority) return false;
 
-      if (filters.search) {
-        var searchText = filters.search.toLowerCase();
+    if (filters.assignee && filters.assignee !== 'all' && task.assigned_to !== filters.assignee) return false;
 
-        var searchable = [
-          task.title,
-          task.description,
-          task.notes,
-          getProfileName(task.assigned_to),
-          getPropertyName(task.property_id)
-        ].join(' ').toLowerCase();
+    if (filters.property && filters.property !== 'all' && task.property_id !== filters.property) return false;
 
-        if (!searchable.includes(searchText)) return false;
-      }
+    if (
+      isPlatformAdmin &&
+      filters.company &&
+      filters.company !== 'all' &&
+      task.company_id !== filters.company
+    ) return false;
 
-      return true;
-    });
-  }
+    if (filters.search) {
+      var searchText = filters.search.toLowerCase();
+
+      var searchable = [
+        task.title,
+        task.description,
+        task.notes,
+        getProfileName(task.assigned_to),
+        getPropertyName(task.property_id)
+      ].join(' ').toLowerCase();
+
+      if (!searchable.includes(searchText)) return false;
+    }
+
+    return true;
+  });
+}
 
   function renderTasks() {
     var tbody = $('sf-tasks-tbody');
@@ -544,103 +547,131 @@
       return;
     }
 
-    tbody.innerHTML = visible.map(function (task) {
-      var overdue = isOverdue(task);
-      var employee = getProfileName(task.assigned_to);
-      var property = getPropertyName(task.property_id);
+    
+tbody.innerHTML = visible.map(function (task) {
+  var overdue = isOverdue(task);
+  var employee = getProfileName(task.assigned_to);
+  var property = getPropertyName(task.property_id);
 
-      var actions = '';
+  var actions = '';
 
-      if (canManageTasks) {
-        actions +=
-          '<button type="button" class="sf-task-action" data-action="edit" data-id="' +
-          escapeHTML(task.id) + '">Edit</button>';
+  if (canManageTasks) {
+    actions +=
+      '<button type="button" class="sf-task-action" data-action="edit" data-id="' +
+      escapeHTML(task.id) + '">Edit</button>';
 
-        actions +=
-          '<button type="button" class="sf-task-action sf-task-delete-action" data-action="delete" data-id="' +
-          escapeHTML(task.id) + '">Delete</button>';
-      } else if (
-        task.assigned_to === currentUser.id &&
-        task.status !== 'Completed' &&
-        task.status !== 'Cancelled'
-      ) {
-        actions +=
-          '<button type="button" class="sf-task-action" data-action="edit" data-id="' +
-          escapeHTML(task.id) + '">Update</button>';
-      }
+    actions +=
+      '<button type="button" class="sf-task-action sf-task-delete-action" data-action="delete" data-id="' +
+      escapeHTML(task.id) + '">Delete</button>';
 
-      return `
-        <tr data-task-id="${escapeHTML(task.id)}">
-          <td>
-            <button type="button" class="sf-task-title-link"
-              data-action="details" data-id="${escapeHTML(task.id)}">
-              ${escapeHTML(task.title)}
-            </button>
-            ${task.description
-              ? '<div class="sf-task-description-preview">' +
-                escapeHTML(task.description) + '</div>'
-              : ''}
-          </td>
-          <td>${escapeHTML(employee)}</td>
-          <td>${escapeHTML(property)}</td>
-          <td>
-            <span class="sf-task-priority ${priorityClass(task.priority)}">
-              ${escapeHTML(task.priority || 'Medium')}
-            </span>
-          </td>
-          <td>
-            <span class="sf-task-status ${statusClass(task.status)}">
-              ${escapeHTML(task.status || 'Open')}
-            </span>
-          </td>
-          <td>
-            <span class="${overdue ? 'sf-task-overdue' : ''}">
-              ${formatDate(task.due_date)}
-            </span>
-            ${overdue ? '<small class="sf-task-overdue-label">Overdue</small>' : ''}
-          </td>
-          <td>
-            <button type="button" class="sf-task-action"
-              data-action="details" data-id="${escapeHTML(task.id)}">
-              View
-            </button>
-          </td>
-          <td>${actions || '—'}</td>
-        </tr>
-      `;
-    }).join('');
+  } else if (
+    task.assigned_to === currentUser.id &&
+    task.status !== 'Completed' &&
+    task.status !== 'Cancelled'
+  ) {
+    actions +=
+      '<button type="button" class="sf-task-action" data-action="edit" data-id="' +
+      escapeHTML(task.id) + '">Update</button>';
+  }
+
+  return `
+    <tr data-task-id="${escapeHTML(task.id)}">
+
+      <td>
+        <button type="button" class="sf-task-title-link"
+          data-action="details" data-id="${escapeHTML(task.id)}">
+          ${escapeHTML(task.title)}
+        </button>
+
+        ${task.description
+          ? '<div class="sf-task-description-preview">' +
+            escapeHTML(task.description) + '</div>'
+          : ''}
+      </td>
+
+      <td>${escapeHTML(employee)}</td>
+
+      <td>${escapeHTML(property)}</td>
+
+      <td>
+        <span class="sf-task-priority ${priorityClass(task.priority)}">
+          ${escapeHTML(task.priority || 'Medium')}
+        </span>
+      </td>
+
+      <td>
+        <span class="${overdue ? 'sf-task-overdue' : ''}">
+          ${formatDate(task.due_date)}
+        </span>
+        ${overdue ? '<small class="sf-task-overdue-label">Overdue</small>' : ''}
+      </td>
+
+      <td>
+        <span class="sf-task-status ${statusClass(task.status)}">
+          ${escapeHTML(task.status || 'Open')}
+        </span>
+      </td>
+
+      <td>
+        <button type="button" class="sf-task-action"
+          data-action="details" data-id="${escapeHTML(task.id)}">
+          View
+        </button>
+      </td>
+
+      <td>${actions || '—'}</td>
+
+    </tr>
+  `;
+}).join('');
 
     updatePagination(filtered.length, totalPages);
   }
 
-  function updatePagination(total, totalPages) {
-    var info = $('sf-task-page-info');
-    var prev = $('sf-task-prev-page');
-    var next = $('sf-task-next-page');
+  
+function updatePagination(total, totalPages) {
+  var info = $('sf-tasks-pagination-info');
+  var pageNumber = $('sf-tasks-page-number');
+  var prev = $('sf-task-prev-page');
+  var next = $('sf-task-next-page');
 
-    if (info) {
-      info.textContent = total
-        ? 'Page ' + currentPage + ' of ' + totalPages + ' · ' + total + ' tasks'
-        : 'No tasks';
-    }
-
-    if (prev) prev.disabled = currentPage <= 1;
-    if (next) next.disabled = currentPage >= totalPages;
+  if (info) {
+    info.textContent = total
+      ? 'Showing ' + total + ' tasks'
+      : 'Showing 0 tasks';
   }
 
-  function applyFilters() {
-    filters.search = getValue('sf-task-search').toLowerCase();
-    filters.status = getValue('sf-task-status-filter');
-    filters.priority = getValue('sf-task-priority-filter');
-    filters.assignee = getValue('sf-task-assignee-filter');
-    filters.property = getValue('sf-task-property-filter');
-    filters.company = isPlatformAdmin
-      ? getValue('sf-task-company-filter')
-      : '';
-
-    currentPage = 1;
-    renderTasks();
+  if (pageNumber) {
+    pageNumber.textContent = currentPage + ' / ' + totalPages;
   }
+
+  if (prev) prev.disabled = currentPage <= 1;
+  if (next) next.disabled = currentPage >= totalPages;
+}
+
+  
+function applyFilters() {
+  filters.search = getValue('sf-task-search').toLowerCase();
+
+  var status = getValue('sf-task-status-filter');
+  var priority = getValue('sf-task-priority-filter');
+  var assignee = getValue('sf-task-assignee-filter');
+  var property = getValue('sf-task-property-filter');
+  var company = getValue('sf-task-company-filter');
+
+  filters.status = status === 'all' ? '' : status;
+  filters.priority = priority === 'all' ? '' : priority;
+  filters.assignee = assignee === 'all' ? '' : assignee;
+  filters.property = property === 'all' ? '' : property;
+
+  filters.company = isPlatformAdmin && company !== 'all'
+    ? company
+    : '';
+
+  currentPage = 1;
+  renderTasks();
+}
+
 
   /* =========================================================
      CREATE / EDIT TASK MODAL
@@ -926,7 +957,10 @@
 
     if (!task) return;
 
-    selectedTask = task;
+    selectedTask = task; 
+     if (isPlatformAdmin) {
+  await loadReferenceData(task.company_id);
+}
 
     var content = $('sf-task-details-content');
 
@@ -1122,7 +1156,19 @@
     if (createButton) {
       createButton.addEventListener('click', openCreateTask);
     }
+[
+  'sf-task-modal-overlay',
+  'sf-task-details-overlay',
+  'sf-task-delete-overlay'
+].forEach(function (id) {
+  var overlay = $(id);
+  if (!overlay) return;
 
+  overlay.addEventListener('click', function () {
+    var modal = overlay.closest('.sf-task-modal');
+    if (modal) hideModal(modal.id);
+  });
+});
     var form = $('sf-task-form');
     if (form) {
       form.addEventListener('submit', saveTask);
@@ -1151,13 +1197,15 @@
     var companyFilter = $('sf-task-company-filter');
     if (companyFilter) {
       companyFilter.addEventListener('change', async function () {
-        filters.company = companyFilter.value;
-        currentPage = 1;
+  var selectedCompany = companyFilter.value;
 
-        await loadReferenceData(filters.company);
-        applyFilters();
-        await loadTasks();
-      });
+  filters.company = selectedCompany === 'all' ? '' : selectedCompany;
+
+  currentPage = 1;
+
+  await loadReferenceData(filters.company);
+  await loadTasks();
+});
     }
 
     var companySelect = $('sf-task-company');
