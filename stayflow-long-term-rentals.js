@@ -614,24 +614,38 @@ function renderDueCenter() {
 }
 
   function renderDueList(elementId, list) {
-    var element = document.getElementById(elementId);
-    if (!element) return;
+  var element = document.getElementById(elementId);
+  if (!element) return;
 
-    if (!list.length) {
-      element.innerHTML = '<div class="sf-ltr-empty-small">No payments</div>';
-      return;
-    }
-
-    element.innerHTML = list.slice(0, 5).map(function (payment) {
-      return '<div class="sf-ltr-due-item">' +
-        '<div class="sf-ltr-due-item-main">' +
-          '<strong>' + escapeHtml(getContractLabel(payment.contract_id)) + '</strong>' +
-          '<span>' + escapeHtml(formatDate(payment.due_date)) + '</span>' +
-        '</div>' +
-        '<strong>' + escapeHtml(formatMoney(getBalance(payment), payment.currency)) + '</strong>' +
-      '</div>';
-    }).join('');
+  if (!list.length) {
+    element.innerHTML = '<div class="sf-ltr-empty-small">No payments</div>';
+    return;
   }
+
+  element.innerHTML = list.slice(0, 5).map(function (payment) {
+    var contract = contractMap[payment.contract_id];
+    var property = contract ? propertyMap[contract.property_id] : null;
+
+    var unitName = property
+      ? [
+          property.property_name,
+          property.building,
+          property.apartment
+        ].filter(Boolean).join(' · ')
+      : '—';
+
+    var guest = contract ? guestMap[contract.guest_id] : null;
+
+    return '<div class="sf-ltr-due-item">' +
+      '<div class="sf-ltr-due-item-main">' +
+        '<strong>' + escapeHtml(guest ? guest.full_name : '—') + '</strong>' +
+        '<span>' + escapeHtml(unitName) + ' · ' +
+          escapeHtml(formatDate(payment.due_date)) + '</span>' +
+      '</div>' +
+      '<strong>' + escapeHtml(formatMoney(getBalance(payment), payment.currency)) + '</strong>' +
+    '</div>';
+  }).join('');
+}
 
   // =========================================
   // CONTRACTS TABLE
