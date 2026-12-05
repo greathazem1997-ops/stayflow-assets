@@ -1,0 +1,1357 @@
+
+(function () {
+  'use strict';
+
+  var root = document.getElementById('sf-housekeeping');
+
+  if (!root || root.dataset.initialized === '1') return;
+
+  root.dataset.initialized = '1';
+
+  var db = null;
+  var session = null;
+  var profile = null;
+  var companyId = null;
+  var userId = null;
+
+  var properties = [];
+  var tasks = [];
+  var housekeepingData = [];
+  var employees = [];
+
+  var isManager = false;
+
+  var $ = function (id) {
+    return document.getElementById(id);
+  };
+
+  /* ========================================
+     HELPERS
+  ======================================== */
+
+  function escapeHTML(value) {
+    return String(value == null ? '' : value)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#039;');
+  }
+
+  function formatDate(value) {
+    if (!value) return '—';
+
+    var date = new Date(value);
+
+    if (isNaN(date.getTime())) return '—';
+
+    return date.toLocaleDateString('en-GB', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric'
+    });
+  }
+
+  function formatDateTime(value) {
+    if (!value) return '—';
+
+    var date = new Date(value);
+
+    if (isNaN(date.getTime())) return '—';
+
+    return date.toLocaleString('en-GB', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  }
+
+  function showNotice(message, type) {
+    var notice = $('sf-hk-notice');
+
+    if (!notice) return;
+
+    notice.textContent = message;
+    notice.className = 'sf-hk-notice ' + (type || 'info');
+    notice.style.display = 'block';
+  }
+
+  function hideNotice() {
+    var notice = $('sf-hk-notice');
+
+    if (!notice) return;
+
+    notice.textContent = '';
+    notice.className = 'sf-hk-notice';
+    notice.style.display = 'none';
+  }
+
+  function showFormMessage(message, type) {
+    var box = $('sf-hk-form-message');
+
+    if (!box) return;
+
+    box.textContent = message;
+    box.className = 'sf-hk-form-message ' + (type || 'error');
+    box.style.display = 'block';
+  }
+
+  function hideFormMessage() {
+    var box = $('sf-hk-form-message');
+
+    if (!box) return;
+
+    box.textContent = '';
+    box.className = 'sf-hk-form-message';
+    box.style.display = 'none';
+  }
+
+  function getProperty(propertyId) {
+    return properties.find(function (item) {
+      return item.id === propertyId;
+    });
+  }
+
+  function getEmployee(employeeId) {
+    return employees.find(function (item) {
+      return item.id === employeeId;
+    });
+  }
+
+  function getHousekeeping(taskId) {
+    return housekeepingData.find(function (item) {
+      return item.task_id === taskId;
+    });
+  }
+
+  function getUnitName(property) {
+    if (!property) return 'Unknown Unit';
+
+    return [
+      property.property_name,
+      property.building ? 'Building ' + property.building : '',
+      property.apartment ? 'Unit ' + property.apartment : ''
+    ].filter(Boolean).join(' - ');
+  }
+
+  function statusClass(status) {
+    var map = {
+      'Pending': 'pending',
+      'In Progress': 'progress',
+      'Completed': 'completed',
+      'Cancelled': 'cancelled'
+    };
+
+    return map[status] || 'pending';
+  }
+
+  function cleaningClass(status) {
+    var map = {
+      'Dirty': 'dirty',
+      'Cleaning': 'cleaning',
+      'Clean': 'clean',
+      'Inspected': 'inspected'
+    };
+
+    return map[status] || 'dirty';
+  }
+
+  function priorityClass(priority) {
+    return String(priority || 'Medium').toLowerCase();
+  }
+
+  function showModal() {
+    var modal = $('sf-hk-modal');
+
+    if (!modal) return;
+
+    modal.style.display = 'flex';
+    document.body.style.overflow = 'hidden';
+    hideFormMessage();
+  }
+
+  function closeModal() {
+    var modal = $('sf-hk-modal');
+
+    if (!modal) return;
+
+    modal.style.display = 'none';
+    document.body.style.overflow = '';
+    hideFormMessage();
+  }
+
+  function setButtonLoading(button, loading, loadingText, normalText) {
+    if (!button) return;
+
+    button.disabled = loading;
+    button.textContent = loading ? loadingText : normalText;
+  }
+
+  /* ========================================
+     AUTH INITIALIZATION
+  ======================================== */
+
+  function waitForStayFlowReady(timeoutMs) {
+    timeoutMs = timeoutMs || 15000;
+
+    return new Promise(function (resolve, reject) {
+      var started = Date.now();
+
+      var timer = setInterval(function () {
+
+        if (window.StayFlowReady) {
+          clearInterval(timer);
+
+          Promise.resolve(window.StayFlowReady)
+            .then(function (client) {
+              var supabaseClient =
+                client || window.StayFlowSupabase;
+
+              if (!supabaseClient) {
+                reject(new Error(
+                  'StayFlow Supabase client is unavailable.'
+                ));
+                return;
+              }
+
+              resolve(supabaseClient);
+            })
+            .catch(reject);
+
+          return;
+        }
+
+        if (Date.now() - started >= timeoutMs) {
+          clearInterval(timer);
+
+          reject(new Error(
+            'StayFlow authentication did not finish loading.'
+          ));
+        }
+
+      }, 100);
+    });
+  }
+
+  async function initialize() {
+
+    db = await waitForStayFlowReady(15000);
+
+    var sessionResult = await db.auth.getSession();
+
+    if (sessionResult.error) {
+      throw sessionResult.error;
+    }
+
+    session = sessionResult.data.session;
+
+    if (!session) {
+      window.location.href = '/login';
+      return;
+    }
+
+    userId = session.user.id;
+
+    var profileResult = await db
+      .from('profiles')
+      .select(
+        'id, company_id, role, is_active, is_super_admin, is_platform_admin, full_name, department'
+      )
+      .eq('id', userId)
+      .maybeSingle();
+
+    if (profileResult.error) {
+      throw profileResult.error;
+    }
+
+    profile = profileResult.data;
+
+    if (
+      !profile ||
+      !profile.is_active ||
+      !profile.company_id ||
+      !['owner', 'admin', 'employee'].includes(profile.role)
+    ) {
+      window.location.href = '/login';
+      return;
+    }
+
+    companyId = profile.company_id;
+
+    isManager =
+      profile.role === 'owner' ||
+      profile.role === 'admin' ||
+      profile.is_super_admin === true ||
+      profile.is_platform_admin === true;
+
+    if (!isManager) {
+      var newTaskButton = $('sf-hk-new-btn');
+
+      if (newTaskButton) {
+        newTaskButton.style.display = 'none';
+      }
+
+      var employeeFilter = $('sf-hk-employee-filter');
+
+      if (employeeFilter) {
+        employeeFilter.style.display = 'none';
+      }
+    }
+
+    bindEvents();
+
+    await loadInitialData();
+  }
+
+  /* ========================================
+     LOAD INITIAL DATA
+  ======================================== */
+
+  async function loadInitialData() {
+
+    hideNotice();
+
+    await Promise.all([
+      loadProperties(),
+      loadEmployees()
+    ]);
+
+    await loadTasks();
+
+    renderCleaningOverview();
+    renderStatistics();
+    renderTasks();
+  }
+
+  /* ========================================
+     LOAD PROPERTIES
+  ======================================== */
+
+  async function loadProperties() {
+
+    var result = await db
+      .from('properties')
+      .select(
+        'id, company_id, property_name, property_type, building, apartment, status, occupancy_status, cleaning_status'
+      )
+      .eq('company_id', companyId)
+      .order('property_name', { ascending: true });
+
+    if (result.error) throw result.error;
+
+    properties = result.data || [];
+
+    populatePropertyFilters();
+  }
+
+  function populatePropertyFilters() {
+
+    var filter = $('sf-hk-property-filter');
+    var formSelect = $('sf-hk-form-property');
+
+    if (filter) {
+      filter.innerHTML =
+        '<option value="all">All Units</option>' +
+        properties.map(function (property) {
+          return '<option value="' +
+            escapeHTML(property.id) +
+            '">' +
+            escapeHTML(getUnitName(property)) +
+            '</option>';
+        }).join('');
+    }
+
+    if (formSelect) {
+      formSelect.innerHTML =
+        '<option value="">Select Property</option>' +
+        properties.map(function (property) {
+          return '<option value="' +
+            escapeHTML(property.id) +
+            '">' +
+            escapeHTML(getUnitName(property)) +
+            '</option>';
+        }).join('');
+    }
+  }
+
+  /* ========================================
+     LOAD EMPLOYEES
+  ======================================== */
+
+  async function loadEmployees() {
+
+    employees = [];
+
+    var result = await db
+      .from('profiles')
+      .select(
+        'id, company_id, full_name, department, job_title, role, is_active, created_at'
+      )
+      .eq('company_id', companyId)
+      .eq('is_active', true);
+
+    if (result.error) {
+      console.warn(
+        'StayFlow Housekeeping: Employee list unavailable.',
+        result.error
+      );
+
+      return;
+    }
+
+    employees = result.data || [];
+
+    var filter = $('sf-hk-employee-filter');
+
+    if (!filter) return;
+
+    filter.innerHTML =
+      '<option value="all">All Employees</option>' +
+      employees.map(function (employee) {
+        return '<option value="' +
+          escapeHTML(employee.id) +
+          '">' +
+          escapeHTML(employee.full_name || employee.job_title || 'Employee') +
+          '</option>';
+      }).join('');
+  }
+
+  /* ========================================
+     LOAD TASKS
+  ======================================== */
+
+  async function loadTasks() {
+
+    var result = await db
+      .from('tasks')
+      .select(
+        'id, company_id, property_id, assigned_to, created_by, title, description, priority, status, due_date, completed_at, created_at, updated_at, notes'
+      )
+      .eq('company_id', companyId)
+      .order('created_at', { ascending: false });
+
+    if (result.error) throw result.error;
+
+    var allTasks = result.data || [];
+
+    if (!allTasks.length) {
+      tasks = [];
+      housekeepingData = [];
+      return;
+    }
+
+    var taskIds = allTasks.map(function (task) {
+      return task.id;
+    });
+
+    var hkResult = await db
+      .from('housekeeping_tasks')
+      .select(
+        'task_id, reservation_id, trigger_source, started_at, ended_at, inspection_required, inspection_status'
+      )
+      .in('task_id', taskIds);
+
+    if (hkResult.error) throw hkResult.error;
+
+    housekeepingData = hkResult.data || [];
+
+    var housekeepingIds = new Set(
+      housekeepingData.map(function (item) {
+        return item.task_id;
+      })
+    );
+
+    tasks = allTasks.filter(function (task) {
+      return housekeepingIds.has(task.id);
+    });
+  }
+
+  /* ========================================
+     STATISTICS
+  ======================================== */
+
+  function renderStatistics() {
+
+    var total = tasks.length;
+
+    var pending = tasks.filter(function (task) {
+      return task.status === 'Pending';
+    }).length;
+
+    var progress = tasks.filter(function (task) {
+      return task.status === 'In Progress';
+    }).length;
+
+    var completed = tasks.filter(function (task) {
+      return task.status === 'Completed';
+    }).length;
+
+    $('sf-hk-stat-total').textContent = total;
+    $('sf-hk-stat-pending').textContent = pending;
+    $('sf-hk-stat-progress').textContent = progress;
+    $('sf-hk-stat-completed').textContent = completed;
+  }
+
+  /* ========================================
+     UNIT CLEANING OVERVIEW
+  ======================================== */
+
+  function renderCleaningOverview() {
+
+    var counts = {
+      Dirty: 0,
+      Cleaning: 0,
+      Clean: 0,
+      Inspected: 0
+    };
+
+    properties.forEach(function (property) {
+      var status = property.cleaning_status || 'Dirty';
+
+      if (Object.prototype.hasOwnProperty.call(counts, status)) {
+        counts[status]++;
+      }
+    });
+
+    $('sf-hk-units-dirty').textContent = counts.Dirty;
+    $('sf-hk-units-cleaning').textContent = counts.Cleaning;
+    $('sf-hk-units-clean').textContent = counts.Clean;
+    $('sf-hk-units-inspected').textContent = counts.Inspected;
+  }
+
+  /* ========================================
+     RENDER TASK TABLE
+  ======================================== */
+
+  function renderTasks() {
+
+    var tbody = $('sf-hk-tbody');
+
+    if (!tbody) return;
+
+    var search = (
+      $('sf-hk-search').value || ''
+    ).toLowerCase().trim();
+
+    var statusFilter =
+      $('sf-hk-status-filter').value;
+
+    var cleaningFilter =
+      $('sf-hk-cleaning-filter').value;
+
+    var propertyFilter =
+      $('sf-hk-property-filter').value;
+
+    var employeeFilter =
+      $('sf-hk-employee-filter').value;
+
+    var filtered = tasks.filter(function (task) {
+
+      var property = getProperty(task.property_id);
+      var housekeeping = getHousekeeping(task.id);
+
+      var unitName = getUnitName(property);
+      var title = task.title || '';
+
+      var assignedName = '';
+
+      if (task.assigned_to) {
+        var employee = getEmployee(task.assigned_to);
+
+        assignedName = employee
+          ? (employee.full_name || employee.job_title || 'Employee')
+          : 'Assigned Employee';
+      }
+
+      var cleaningStatus = property
+        ? (property.cleaning_status || 'Dirty')
+        : 'Dirty';
+
+      if (
+        search &&
+        !(
+          unitName.toLowerCase().includes(search) ||
+          title.toLowerCase().includes(search) ||
+          assignedName.toLowerCase().includes(search)
+        )
+      ) {
+        return false;
+      }
+
+      if (
+        statusFilter !== 'all' &&
+        task.status !== statusFilter
+      ) {
+        return false;
+      }
+
+      if (
+        cleaningFilter !== 'all' &&
+        cleaningStatus !== cleaningFilter
+      ) {
+        return false;
+      }
+
+      if (
+        propertyFilter !== 'all' &&
+        task.property_id !== propertyFilter
+      ) {
+        return false;
+      }
+
+      if (
+        employeeFilter !== 'all' &&
+        task.assigned_to !== employeeFilter
+      ) {
+        return false;
+      }
+
+      return !!housekeeping;
+    });
+
+    if (!filtered.length) {
+      tbody.innerHTML =
+        '<tr><td colspan="9" class="sf-hk-empty">' +
+        'No housekeeping tasks found.' +
+        '</td></tr>';
+
+      return;
+    }
+
+    tbody.innerHTML = filtered.map(function (task) {
+
+      var property = getProperty(task.property_id);
+      var hk = getHousekeeping(task.id);
+
+      var employee = getEmployee(task.assigned_to);
+
+      var assignedName = task.assigned_to
+        ? (
+          employee
+            ? (employee.full_name || employee.job_title || 'Employee')
+            : 'Assigned Employee'
+        )
+        : 'Unassigned';
+
+      var cleaningStatus = property
+        ? (property.cleaning_status || 'Dirty')
+        : 'Dirty';
+
+      var actions = [];
+
+      if (task.status === 'Pending') {
+        actions.push(
+          '<button type="button" class="sf-hk-action-btn" data-action="start" data-id="' +
+          escapeHTML(task.id) +
+          '">Start</button>'
+        );
+      }
+
+      if (task.status === 'In Progress') {
+        actions.push(
+          '<button type="button" class="sf-hk-action-btn" data-action="complete" data-id="' +
+          escapeHTML(task.id) +
+          '">Complete</button>'
+        );
+      }
+
+      actions.push(
+        '<button type="button" class="sf-hk-action-btn" data-action="photos" data-id="' +
+        escapeHTML(task.id) +
+        '">Upload Photo</button>'
+      );
+
+      tbody.innerHTML +=
+        '<tr>' +
+
+          '<td><strong>' +
+            escapeHTML(getUnitName(property)) +
+          '</strong></td>' +
+
+          '<td>' +
+            escapeHTML(task.title || 'Cleaning Task') +
+          '</td>' +
+
+          '<td>' +
+            escapeHTML(assignedName) +
+          '</td>' +
+
+          '<td><span class="sf-hk-priority sf-hk-priority-' +
+            escapeHTML(priorityClass(task.priority)) +
+          '">' +
+            escapeHTML(task.priority || 'Medium') +
+          '</span></td>' +
+
+          '<td><span class="sf-hk-status sf-hk-status-' +
+            statusClass(task.status) +
+          '">' +
+            escapeHTML(task.status) +
+          '</span></td>' +
+
+          '<td><span class="sf-hk-cleaning-status sf-hk-cleaning-' +
+            cleaningClass(cleaningStatus) +
+          '">' +
+            escapeHTML(cleaningStatus) +
+          '</span></td>' +
+
+          '<td>' +
+            escapeHTML(formatDateTime(hk.started_at)) +
+          '</td>' +
+
+          '<td>' +
+            escapeHTML(formatDateTime(hk.ended_at)) +
+          '</td>' +
+
+          '<td><div class="sf-hk-row-actions">' +
+            actions.join(' ') +
+          '</div></td>' +
+
+        '</tr>';
+
+    }).join('');
+  }
+
+  /* ========================================
+     AUTOMATIC EMPLOYEE ASSIGNMENT
+  ======================================== */
+
+  async function chooseHousekeepingEmployee() {
+
+    var specialists = employees.filter(function (employee) {
+      return (
+        employee.department === 'House Keeping' &&
+        employee.is_active === true
+      );
+    });
+
+    if (!specialists.length) return null;
+
+    var specialistIds = specialists.map(function (employee) {
+      return employee.id;
+    });
+
+    var openCounts = {};
+
+    specialistIds.forEach(function (id) {
+      openCounts[id] = 0;
+    });
+
+    var hkResult = await db
+      .from('housekeeping_tasks')
+      .select('task_id');
+
+    if (hkResult.error) throw hkResult.error;
+
+    var hkIds = (hkResult.data || []).map(function (item) {
+      return item.task_id;
+    });
+
+    if (hkIds.length) {
+
+      var taskResult = await db
+        .from('tasks')
+        .select('id, assigned_to, status')
+        .eq('company_id', companyId)
+        .in('assigned_to', specialistIds)
+        .in('id', hkIds)
+        .in('status', ['Pending', 'In Progress']);
+
+      if (taskResult.error) throw taskResult.error;
+
+      (taskResult.data || []).forEach(function (task) {
+        if (openCounts[task.assigned_to] !== undefined) {
+          openCounts[task.assigned_to]++;
+        }
+      });
+    }
+
+    specialists.sort(function (a, b) {
+
+      var difference =
+        openCounts[a.id] - openCounts[b.id];
+
+      if (difference !== 0) return difference;
+
+      var dateA = new Date(a.created_at || 0).getTime();
+      var dateB = new Date(b.created_at || 0).getTime();
+
+      if (dateA !== dateB) return dateA - dateB;
+
+      return a.id.localeCompare(b.id);
+    });
+
+    return specialists[0].id;
+  }
+
+  /* ========================================
+     NOTIFY MANAGERS WHEN NO SPECIALIST
+  ======================================== */
+
+  async function notifyManagersNoSpecialist(task) {
+
+    var managers = employees.filter(function (employee) {
+      return (
+        employee.role === 'owner' ||
+        employee.role === 'admin'
+      );
+    });
+
+    for (var i = 0; i < managers.length; i++) {
+
+      var manager = managers[i];
+
+      try {
+        await db.rpc('stayflow_create_notification', {
+          p_company_id: companyId,
+          p_source_module: 'Housekeeping',
+          p_event_type: 'HousekeepingUnassigned',
+          p_title: 'Housekeeping Task Unassigned',
+          p_message:
+            'A cleaning task was created but no active House Keeping specialist is available.',
+          p_severity: 'Warning',
+          p_entity_type: 'Task',
+          p_entity_id: task.id,
+          p_action_url: '/housekeeping',
+          p_dedupe_key:
+            'housekeeping-unassigned-' + task.id + '-' + manager.id,
+          p_expires_at: null,
+          p_metadata: {
+            task_id: task.id,
+            property_id: task.property_id
+          },
+          p_recipient_user_id: manager.id
+        });
+
+      } catch (error) {
+        console.warn(
+          'StayFlow Housekeeping: Manager notification failed.',
+          error
+        );
+      }
+    }
+  }
+
+  /* ========================================
+     CREATE MANUAL TASK
+  ======================================== */
+
+  async function createTask() {
+
+    if (!isManager) {
+      showFormMessage(
+        'You do not have permission to create housekeeping tasks.',
+        'error'
+      );
+      return;
+    }
+
+    hideFormMessage();
+
+    var propertyId = $('sf-hk-form-property').value;
+    var title = $('sf-hk-form-title').value.trim();
+    var description = $('sf-hk-form-description').value.trim();
+    var priority = $('sf-hk-form-priority').value;
+    var dueDate = $('sf-hk-form-due-date').value || null;
+    var notes = $('sf-hk-form-notes').value.trim();
+
+    if (!propertyId) {
+      showFormMessage('Please select a property.', 'error');
+      return;
+    }
+
+    if (!title) {
+      showFormMessage('Please enter a task title.', 'error');
+      return;
+    }
+
+    var property = getProperty(propertyId);
+
+    if (!property) {
+      showFormMessage('The selected property could not be found.', 'error');
+      return;
+    }
+
+    if (property.status !== 'Active') {
+      showFormMessage(
+        'Cleaning tasks cannot be created for inactive or maintenance units.',
+        'error'
+      );
+      return;
+    }
+
+    var button = $('sf-hk-save-btn');
+
+    setButtonLoading(
+      button,
+      true,
+      'Creating...',
+      'Create Task'
+    );
+
+    try {
+
+      var assignedTo = await chooseHousekeepingEmployee();
+
+      var insertResult = await db
+        .from('tasks')
+        .insert({
+          company_id: companyId,
+          property_id: propertyId,
+          assigned_to: assignedTo,
+          created_by: userId,
+          title: title,
+          description: description || null,
+          priority: priority,
+          status: 'Pending',
+          due_date: dueDate,
+          notes: notes || null
+        })
+        .select('id')
+        .single();
+
+      if (insertResult.error) throw insertResult.error;
+
+      var taskId = insertResult.data.id;
+
+      var hkInsert = await db
+        .from('housekeeping_tasks')
+        .insert({
+          task_id: taskId,
+          trigger_source: 'Manual',
+          inspection_required: false,
+          inspection_status: 'Not Required'
+        });
+
+      if (hkInsert.error) {
+
+        await db
+          .from('tasks')
+          .delete()
+          .eq('id', taskId)
+          .eq('company_id', companyId);
+
+        throw hkInsert.error;
+      }
+
+      var propertyUpdate = await db
+        .from('properties')
+        .update({
+          cleaning_status: 'Dirty'
+        })
+        .eq('id', propertyId)
+        .eq('company_id', companyId);
+
+      if (propertyUpdate.error) {
+        console.error(
+          'StayFlow Housekeeping: Property cleaning status update failed.',
+          propertyUpdate.error
+        );
+      }
+
+      if (!assignedTo) {
+        await notifyManagersNoSpecialist({
+          id: taskId,
+          property_id: propertyId
+        });
+      }
+
+      closeModal();
+
+      $('sf-hk-form-property').value = '';
+      $('sf-hk-form-title').value = '';
+      $('sf-hk-form-description').value = '';
+      $('sf-hk-form-priority').value = 'Medium';
+      $('sf-hk-form-due-date').value = '';
+      $('sf-hk-form-notes').value = '';
+
+      await loadProperties();
+      await loadTasks();
+
+      renderStatistics();
+      renderCleaningOverview();
+      renderTasks();
+
+      showNotice(
+        assignedTo
+          ? 'Cleaning task created and assigned successfully.'
+          : 'Cleaning task created. No active House Keeping specialist is available, so the task remains unassigned.',
+        assignedTo ? 'success' : 'info'
+      );
+
+    } catch (error) {
+
+      console.error('StayFlow Housekeeping Error:', error);
+
+      showFormMessage(
+        error.message || 'Unable to create cleaning task.',
+        'error'
+      );
+
+    } finally {
+
+      setButtonLoading(
+        button,
+        false,
+        'Creating...',
+        'Create Task'
+      );
+    }
+  }
+
+  /* ========================================
+     UPDATE TASK STATUS
+  ======================================== */
+
+  async function updateTaskStatus(taskId, newStatus) {
+
+    var task = tasks.find(function (item) {
+      return item.id === taskId;
+    });
+
+    if (!task) return;
+
+    if (
+      newStatus !== 'In Progress' &&
+      newStatus !== 'Completed'
+    ) {
+      return;
+    }
+
+    if (
+      newStatus === 'In Progress' &&
+      task.status !== 'Pending'
+    ) {
+      return;
+    }
+
+    if (
+      newStatus === 'Completed' &&
+      task.status !== 'In Progress'
+    ) {
+      return;
+    }
+
+    if (
+      !isManager &&
+      task.assigned_to !== userId
+    ) {
+      showNotice(
+        'You can only update tasks assigned to you.',
+        'error'
+      );
+      return;
+    }
+
+    var confirmation = newStatus === 'Completed'
+      ? 'Confirm that cleaning has been completed? The unit will become Clean.'
+      : 'Start cleaning this unit?';
+
+    if (!window.confirm(confirmation)) return;
+
+    try {
+
+      var result = await db
+        .from('tasks')
+        .update({
+          status: newStatus
+        })
+        .eq('id', taskId)
+        .eq('company_id', companyId)
+        .select('id, status')
+        .maybeSingle();
+
+      if (result.error) throw result.error;
+
+      if (!result.data) {
+        throw new Error(
+          'The task was not updated. Check your permissions or refresh the page.'
+        );
+      }
+
+      await loadProperties();
+      await loadTasks();
+
+      renderStatistics();
+      renderCleaningOverview();
+      renderTasks();
+
+      showNotice(
+        newStatus === 'Completed'
+          ? 'Cleaning completed. The unit is now marked as Clean.'
+          : 'Cleaning started successfully.',
+        'success'
+      );
+
+    } catch (error) {
+
+      console.error('StayFlow Housekeeping Error:', error);
+
+      showNotice(
+        error.message || 'Unable to update task status.',
+        'error'
+      );
+    }
+  }
+
+  /* ========================================
+     UPLOAD HOUSEKEEPING PHOTO
+  ======================================== */
+
+  async function uploadTaskPhoto(taskId) {
+
+    var task = tasks.find(function (item) {
+      return item.id === taskId;
+    });
+
+    if (!task) return;
+
+    if (
+      !isManager &&
+      task.assigned_to !== userId
+    ) {
+      showNotice(
+        'You can only upload photos for tasks assigned to you.',
+        'error'
+      );
+      return;
+    }
+
+    var stage = window.prompt(
+      'Enter photo stage: Before, During, or After'
+    );
+
+    if (!stage) return;
+
+    stage = stage.trim();
+
+    var validStages = ['Before', 'During', 'After'];
+
+    if (!validStages.includes(stage)) {
+      showNotice(
+        'Invalid photo stage. Use Before, During, or After.',
+        'error'
+      );
+      return;
+    }
+
+    var property = getProperty(task.property_id);
+
+    if (!property) {
+      showNotice('Property not found.', 'error');
+      return;
+    }
+
+    var fileInput = document.createElement('input');
+
+    fileInput.type = 'file';
+    fileInput.accept = 'image/jpeg,image/png,image/webp';
+    fileInput.style.display = 'none';
+
+    document.body.appendChild(fileInput);
+
+    fileInput.addEventListener('change', async function () {
+
+      var file = fileInput.files && fileInput.files[0];
+
+      if (!file) {
+        fileInput.remove();
+        return;
+      }
+
+      var allowedTypes = [
+        'image/jpeg',
+        'image/png',
+        'image/webp'
+      ];
+
+      if (!allowedTypes.includes(file.type)) {
+        showNotice(
+          'Only JPG, PNG, and WEBP images are allowed.',
+          'error'
+        );
+        fileInput.remove();
+        return;
+      }
+
+      if (file.size > 10 * 1024 * 1024) {
+        showNotice(
+          'Image size must not exceed 10 MB.',
+          'error'
+        );
+        fileInput.remove();
+        return;
+      }
+
+      try {
+
+        showNotice('Uploading photo...', 'info');
+
+        var safeName = file.name
+          .replace(/[^a-zA-Z0-9._-]/g, '_');
+
+        var filePath =
+          companyId + '/' +
+          taskId + '/' +
+          stage + '/' +
+          Date.now() + '_' + safeName;
+
+        var uploadResult = await db
+          .storage
+          .from('housekeeping-photos')
+          .upload(filePath, file, {
+            contentType: file.type,
+            upsert: false
+          });
+
+        if (uploadResult.error) throw uploadResult.error;
+
+        var photoResult = await db
+          .from('housekeeping_task_photos')
+          .insert({
+            task_id: taskId,
+            company_id: companyId,
+            photo_stage: stage,
+            storage_path: filePath,
+            uploaded_by: userId
+          });
+
+        if (photoResult.error) {
+
+          await db
+            .storage
+            .from('housekeeping-photos')
+            .remove([filePath]);
+
+          throw photoResult.error;
+        }
+
+        showNotice(
+          stage + ' photo uploaded successfully.',
+          'success'
+        );
+
+      } catch (error) {
+
+        console.error('StayFlow Housekeeping Photo Error:', error);
+
+        showNotice(
+          error.message || 'Unable to upload photo.',
+          'error'
+        );
+
+      } finally {
+        fileInput.remove();
+      }
+    });
+
+    fileInput.click();
+  }
+
+  /* ========================================
+     EVENT BINDING
+  ======================================== */
+
+  function bindEvents() {
+
+    var newButton = $('sf-hk-new-btn');
+
+    if (newButton) {
+      newButton.addEventListener('click', function () {
+        if (!isManager) return;
+        showModal();
+      });
+    }
+
+    var closeButton = $('sf-hk-close-btn');
+
+    if (closeButton) {
+      closeButton.addEventListener('click', closeModal);
+    }
+
+    var cancelButton = $('sf-hk-cancel-btn');
+
+    if (cancelButton) {
+      cancelButton.addEventListener('click', closeModal);
+    }
+
+    var overlay = $('sf-hk-modal-overlay');
+
+    if (overlay) {
+      overlay.addEventListener('click', closeModal);
+    }
+
+    var saveButton = $('sf-hk-save-btn');
+
+    if (saveButton) {
+      saveButton.addEventListener('click', createTask);
+    }
+
+    [
+      'sf-hk-search',
+      'sf-hk-status-filter',
+      'sf-hk-cleaning-filter',
+      'sf-hk-property-filter',
+      'sf-hk-employee-filter'
+    ].forEach(function (id) {
+
+      var element = $(id);
+
+      if (!element) return;
+
+      element.addEventListener(
+        id === 'sf-hk-search' ? 'input' : 'change',
+        renderTasks
+      );
+    });
+
+    var tbody = $('sf-hk-tbody');
+
+    if (tbody) {
+
+      tbody.addEventListener('click', function (event) {
+
+        var button = event.target.closest('[data-action][data-id]');
+
+        if (!button) return;
+
+        var action = button.dataset.action;
+        var taskId = button.dataset.id;
+
+        if (action === 'start') {
+          updateTaskStatus(taskId, 'In Progress');
+        }
+
+        if (action === 'complete') {
+          updateTaskStatus(taskId, 'Completed');
+        }
+
+        if (action === 'photos') {
+          uploadTaskPhoto(taskId);
+        }
+      });
+    }
+
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape') {
+        closeModal();
+      }
+    });
+  }
+
+  /* ========================================
+     START
+  ======================================== */
+
+  initialize().catch(function (error) {
+
+    console.error('StayFlow Housekeeping Error:', error);
+
+    showNotice(
+      error.message || 'Unable to initialize Housekeeping.',
+      'error'
+    );
+  });
+
+})();
