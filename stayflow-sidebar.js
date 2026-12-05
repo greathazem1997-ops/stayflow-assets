@@ -46,52 +46,52 @@
     ======================================== */
 
     async function canViewEmployees() {
-        try {
-            if (
-                window.StayFlowReady &&
-                typeof window.StayFlowReady.then === 'function'
-            ) {
-                await window.StayFlowReady;
-            }
-
-            const supabase = window.StayFlowSupabase;
-
-            if (!supabase) return false;
-
-            const { data: userResult, error: userError } =
-                await supabase.auth.getUser();
-
-            if (userError) throw userError;
-
-            const user = userResult.user;
-
-            if (!user) return false;
-
-            const { data: profile, error: profileError } =
-                await supabase
-                    .from('profiles')
-                    .select('role, is_super_admin')
-                    .eq('id', user.id)
-                    .maybeSingle();
-
-            if (profileError) throw profileError;
-
-            return !!profile && (
-                profile.role === 'owner' ||
-                profile.role === 'admin' ||
-                profile.is_super_admin === true
-            );
-
-        } catch (error) {
-            console.error(
-                'StayFlow Employees permission error:',
-                error
-            );
-
-            return false;
+    try {
+        if (
+            window.StayFlowReady &&
+            typeof window.StayFlowReady.then === 'function'
+        ) {
+            await window.StayFlowReady;
         }
-    }
 
+        const supabase = window.StayFlowSupabase;
+
+        if (!supabase) return false;
+
+        const { data: userResult, error: userError } =
+            await supabase.auth.getUser();
+
+        if (userError) throw userError;
+
+        const user = userResult.user;
+
+        if (!user) return false;
+
+        const { data: profile, error: profileError } =
+            await supabase
+                .from('profiles')
+                .select('role, is_super_admin, is_platform_admin')
+                .eq('id', user.id)
+                .maybeSingle();
+
+        if (profileError) throw profileError;
+
+        return !!profile && (
+            profile.role === 'owner' ||
+            profile.role === 'admin' ||
+            profile.is_super_admin === true ||
+            profile.is_platform_admin === true
+        );
+
+    } catch (error) {
+        console.error(
+            'StayFlow Employees permission error:',
+            error
+        );
+
+        return false;
+    }
+}
     /* ========================================
        LOGOUT
     ======================================== */
