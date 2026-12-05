@@ -698,7 +698,7 @@ function clearTaskFields() {
   if (priority) priority.value = 'Medium';
 
   var status = $('sf-task-status');
-  if (status) status.value = 'Open';
+if (status) status.value = 'Pending';
 }
   function resetTaskForm() {
     clearTaskFields();
