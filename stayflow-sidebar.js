@@ -543,14 +543,16 @@
     ======================================== */
 
     async function initializeSidebar() {
-        const layout = document.querySelector(
-            '#sf-dashboard .sf-dashboard-layout, ' +
-            '#sf-properties .sf-layout, ' +
-            '#sf-guests .sf-layout, ' +
-            '#sf-reservations .sf-layout, ' +
-            '#sf-reservations .sf-dashboard-layout, ' +
-            '#layout.sitePage11-layout'
-        );
+    const layout = document.querySelector(
+        '#sf-dashboard .sf-dashboard-layout, ' +
+        '#sf-properties .sf-layout, ' +
+        '#sf-guests .sf-layout, ' +
+        '#sf-reservations .sf-layout, ' +
+        '#sf-reservations .sf-dashboard-layout, ' +
+        '#sf-employees.sf-shared-layout, ' +
+        '#sf-tasks.sf-shared-layout, ' +
+        '#layout.sitePage11-layout'
+    );
 
         if (!layout) return;
 
