@@ -1,14 +1,19 @@
 
 /* ========================================
    STAYFLOW - SHARED SIDEBAR
-   Shared navigation controller
-   Reliable Supabase Logout
+   Unified Shared Navigation Controller
+   Supabase Auth + Notifications
 ======================================== */
 
 (function () {
     'use strict';
 
-    const currentPath = window.location.pathname.replace(/\/+$/, '') || '/dashboard';
+    /* ========================================
+       CONFIGURATION
+    ======================================== */
+
+    const currentPath =
+        window.location.pathname.replace(/\/+$/, '') || '/dashboard';
 
     const navigation = [
         {
@@ -25,7 +30,7 @@
         {
             label: 'OPERATIONS',
             items: [
-                { name: 'Housekeeping', url: '/housekeeping', icon: '⌂' },                
+                { name: 'Housekeeping', url: '/housekeeping', icon: '⌂' },
                 { name: 'Maintenance', url: '#', icon: '⚙', soon: true },
                 { name: 'Tasks', url: '/tasks', icon: '☑' },
                 { name: 'Reports', url: '#', icon: '▤', soon: true }
@@ -41,12 +46,10 @@
     ];
 
     /* ========================================
-       EMPLOYEES SIDEBAR PERMISSION
-       Owner / Admin / Super Admin only
+       SUPABASE READY
     ======================================== */
 
-    async function canViewEmployees() {
-    try {
+    async function waitForSupabase() {
         if (
             window.StayFlowReady &&
             typeof window.StayFlowReady.then === 'function'
@@ -56,42 +59,61 @@
 
         const supabase = window.StayFlowSupabase;
 
-        if (!supabase) return false;
+        if (!supabase) {
+            throw new Error('Supabase is not ready.');
+        }
 
-        const { data: userResult, error: userError } =
-            await supabase.auth.getUser();
+        return supabase;
+    }
 
-        if (userError) throw userError;
+    /* ========================================
+       EMPLOYEES SIDEBAR PERMISSION
+       Owner / Admin / Super Admin only
+    ======================================== */
 
-        const user = userResult.user;
+    async function canViewEmployees() {
+        try {
+            const supabase = await waitForSupabase();
 
-        if (!user) return false;
+            const {
+                data: userResult,
+                error: userError
+            } = await supabase.auth.getUser();
 
-        const { data: profile, error: profileError } =
-            await supabase
+            if (userError) throw userError;
+
+            const user = userResult.user;
+
+            if (!user) return false;
+
+            const {
+                data: profile,
+                error: profileError
+            } = await supabase
                 .from('profiles')
                 .select('role, is_super_admin, is_platform_admin')
                 .eq('id', user.id)
                 .maybeSingle();
 
-        if (profileError) throw profileError;
+            if (profileError) throw profileError;
 
-        return !!profile && (
-            profile.role === 'owner' ||
-            profile.role === 'admin' ||
-            profile.is_super_admin === true ||
-            profile.is_platform_admin === true
-        );
+            return !!profile && (
+                profile.role === 'owner' ||
+                profile.role === 'admin' ||
+                profile.is_super_admin === true ||
+                profile.is_platform_admin === true
+            );
 
-    } catch (error) {
-        console.error(
-            'StayFlow Employees permission error:',
-            error
-        );
+        } catch (error) {
+            console.error(
+                'StayFlow Employees permission error:',
+                error
+            );
 
-        return false;
+            return false;
+        }
     }
-}
+
     /* ========================================
        LOGOUT
     ======================================== */
@@ -105,17 +127,9 @@
         messageElement.textContent = '';
 
         try {
-            if (
-                window.StayFlowReady &&
-                typeof window.StayFlowReady.then === 'function'
-            ) {
-                await window.StayFlowReady;
-            }
-
-            const supabase = window.StayFlowSupabase;
+            const supabase = await waitForSupabase();
 
             if (
-                !supabase ||
                 !supabase.auth ||
                 typeof supabase.auth.signOut !== 'function'
             ) {
@@ -155,19 +169,23 @@
 
         if (!trigger || !countElement || !list) return;
 
+        function showMessage(message, className) {
+            list.replaceChildren();
+
+            const element = document.createElement('div');
+            element.className = className;
+            element.textContent = message;
+
+            list.appendChild(element);
+        }
+
         try {
-            if (window.StayFlowReady) {
-                await window.StayFlowReady;
-            }
+            const supabase = await waitForSupabase();
 
-            const supabase = window.StayFlowSupabase;
-
-            if (!supabase) {
-                throw new Error('Supabase is not ready.');
-            }
-
-            const { data: userResult, error: userError } =
-                await supabase.auth.getUser();
+            const {
+                data: userResult,
+                error: userError
+            } = await supabase.auth.getUser();
 
             if (userError) throw userError;
 
@@ -189,33 +207,27 @@
             }
 
             function updateCount(rows) {
-                const unread = rows.filter(row => !row.is_read).length;
+                const unread = rows.filter(
+                    row => !row.is_read
+                ).length;
 
-                countElement.textContent = unread > 99 ? '99+' : (
-                    unread > 0 ? String(unread) : ''
-                );
+                countElement.textContent =
+                    unread > 99 ? '99+' :
+                    unread > 0 ? String(unread) : '';
 
                 countElement.dataset.count = String(unread);
             }
 
-            function showMessage(message, className) {
-                list.replaceChildren();
-
-                const element = document.createElement('div');
-                element.className = className;
-                element.textContent = message;
-
-                list.appendChild(element);
-            }
-
             async function loadNotifications() {
-                const { data: recipients, error: recipientsError } =
-                    await supabase
-                        .from('notification_recipients')
-                        .select('id, notification_id, is_read, created_at')
-                        .eq('user_id', user.id)
-                        .eq('is_dismissed', false)
-                        .order('created_at', { ascending: false });
+                const {
+                    data: recipients,
+                    error: recipientsError
+                } = await supabase
+                    .from('notification_recipients')
+                    .select('id, notification_id, is_read, created_at')
+                    .eq('user_id', user.id)
+                    .eq('is_dismissed', false)
+                    .order('created_at', { ascending: false });
 
                 if (recipientsError) throw recipientsError;
 
@@ -232,18 +244,22 @@
                     row => row.notification_id
                 );
 
-                const { data: notifications, error: notificationsError } =
-                    await supabase
-                        .from('notifications')
-                        .select(
-                            'id, title, message, severity, source_module, action_url, created_at'
-                        )
-                        .in('id', notificationIds);
+                const {
+                    data: notifications,
+                    error: notificationsError
+                } = await supabase
+                    .from('notifications')
+                    .select(
+                        'id, title, message, severity, source_module, action_url, created_at'
+                    )
+                    .in('id', notificationIds);
 
                 if (notificationsError) throw notificationsError;
 
                 const notificationMap = new Map(
-                    (notifications || []).map(item => [item.id, item])
+                    (notifications || []).map(
+                        item => [item.id, item]
+                    )
                 );
 
                 const rows = recipients
@@ -271,6 +287,7 @@
                     const notification = row.notification;
 
                     const item = document.createElement('div');
+
                     item.className =
                         'sf-notification-item' +
                         (row.is_read ? '' : ' is-unread');
@@ -280,7 +297,8 @@
 
                     const title = document.createElement('div');
                     title.className = 'sf-notification-item-title';
-                    title.textContent = notification.title || 'Notification';
+                    title.textContent =
+                        notification.title || 'Notification';
 
                     const message = document.createElement('div');
                     message.className = 'sf-notification-item-message';
@@ -297,31 +315,37 @@
                     dismiss.type = 'button';
                     dismiss.className = 'sf-notification-dismiss';
                     dismiss.textContent = '×';
-                    dismiss.setAttribute('aria-label', 'Dismiss notification');
+                    dismiss.setAttribute(
+                        'aria-label',
+                        'Dismiss notification'
+                    );
 
                     dismiss.addEventListener('click', async event => {
                         event.stopPropagation();
                         dismiss.disabled = true;
 
-                        const { error } = await supabase
-                            .from('notification_recipients')
-                            .update({
-                                is_dismissed: true,
-                                dismissed_at: new Date().toISOString()
-                            })
-                            .eq('id', row.id)
-                            .eq('user_id', user.id);
+                        try {
+                            const { error } = await supabase
+                                .from('notification_recipients')
+                                .update({
+                                    is_dismissed: true,
+                                    dismissed_at: new Date().toISOString()
+                                })
+                                .eq('id', row.id)
+                                .eq('user_id', user.id);
 
-                        if (error) {
+                            if (error) throw error;
+
+                            await loadNotifications();
+
+                        } catch (error) {
                             console.error(
                                 'StayFlow notification dismiss error:',
                                 error
                             );
-                            dismiss.disabled = false;
-                            return;
-                        }
 
-                        await loadNotifications();
+                            dismiss.disabled = false;
+                        }
                     });
 
                     async function openNotification() {
@@ -368,7 +392,10 @@
                     item.addEventListener('click', openNotification);
 
                     item.addEventListener('keydown', event => {
-                        if (event.key === 'Enter' || event.key === ' ') {
+                        if (
+                            event.key === 'Enter' ||
+                            event.key === ' '
+                        ) {
                             event.preventDefault();
                             openNotification();
                         }
@@ -385,7 +412,15 @@
 
             await loadNotifications();
 
-            window.setInterval(loadNotifications, 60000);
+            // Prevent duplicate polling intervals.
+            if (sidebar._sfNotificationInterval) {
+                window.clearInterval(
+                    sidebar._sfNotificationInterval
+                );
+            }
+
+            sidebar._sfNotificationInterval =
+                window.setInterval(loadNotifications, 60000);
 
         } catch (error) {
             console.error('StayFlow notification error:', error);
@@ -412,6 +447,7 @@
             .filter(section => section.items.length > 0);
 
         const sidebar = document.createElement('aside');
+
         sidebar.className = 'sf-shared-sidebar';
         sidebar.id = 'sf-sidebar';
 
@@ -446,7 +482,9 @@
                     aria-label="Notifications"
                 >
                     <div class="sf-notification-panel-header">
-                        <span class="sf-notification-panel-title">Notifications</span>
+                        <span class="sf-notification-panel-title">
+                            Notifications
+                        </span>
                     </div>
 
                     <div
@@ -467,7 +505,9 @@
 
                 <nav class="sf-shared-nav">
                     ${section.items.map(item => {
-                        const active = item.url !== '#' && currentPath === item.url;
+                        const active =
+                            item.url !== '#' &&
+                            currentPath === item.url;
 
                         return `
                             <a
@@ -478,18 +518,23 @@
                                 ${item.soon ? 'aria-disabled="true"' : ''}
                                 ${active ? 'aria-current="page"' : ''}
                             >
-                                <span class="sf-shared-nav-icon">${item.icon}</span>
+                                <span class="sf-shared-nav-icon">
+                                    ${item.icon}
+                                </span>
                                 <span>${item.name}</span>
-                                ${item.soon ? '<small class="sf-shared-soon">SOON</small>' : ''}
+                                ${item.soon
+                                    ? '<small class="sf-shared-soon">SOON</small>'
+                                    : ''}
                             </a>
                         `;
                     }).join('')}
                 </nav>
             `).join('')}
 
-            <div class="sf-shared-logout-area"
-                 style="padding:14px 16px 10px; margin-top:auto;">
-
+            <div
+                class="sf-shared-logout-area"
+                style="padding:14px 16px 10px; margin-top:auto;"
+            >
                 <button
                     type="button"
                     class="sf-shared-logout-button"
@@ -539,174 +584,245 @@
     }
 
     /* ========================================
+       FIND UNIFIED PAGE LAYOUT
+       Never target uCoz #layout
+    ======================================== */
+
+    function findSharedLayout() {
+        return document.querySelector(
+            '#sf-dashboard > .sf-shared-layout, ' +
+            '#sf-properties > .sf-shared-layout, ' +
+            '#sf-long-term-rentals-layout.sf-shared-layout'
+        );
+    }
+
+    /* ========================================
        INITIALIZE SIDEBAR
     ======================================== */
 
     async function initializeSidebar() {
-    const layout = document.querySelector(
-    '#sf-long-term-rentals-layout, ' +
-    '#sf-dashboard .sf-dashboard-layout, ' +
-    '#sf-properties .sf-layout, ' +
-    '#sf-guests .sf-layout, ' +
-    '#sf-reservations .sf-layout, ' +
-    '#sf-reservations .sf-dashboard-layout, ' +
-    '#sf-employees.sf-shared-layout, ' +
-    '#sf-tasks.sf-shared-layout'
-);
+        const layout = findSharedLayout();
 
-        if (!layout) return;
-
-        const showEmployees = await canViewEmployees();
-       
-        // Apply shared flex layout to Long-Term Rentals and Housekeeping.
-        if (
-            layout.id === 'layout' &&
-            (
-                layout.classList.contains('sitePage11-layout') ||
-                layout.classList.contains('sitePage13-layout')
-            )
-        ) {
-            layout.classList.add('sf-shared-layout');
+        if (!layout) {
+            console.warn(
+                'StayFlow Sidebar: No unified page layout found.'
+            );
+            return;
         }
 
-
-        // Replace the existing sidebar without changing the page layout.
-        const existingSharedSidebar = layout.querySelector(
-            '.sf-shared-sidebar'
-        );
-
-        const oldSidebar = layout.querySelector('.sf-sidebar');
-        const sidebar = createSidebar(showEmployees);
-
-        if (existingSharedSidebar) {
-            existingSharedSidebar.replaceWith(sidebar);
-        } else if (oldSidebar) {
-            oldSidebar.replaceWith(sidebar);
-        } else {
-            layout.insertBefore(sidebar, layout.firstChild);
+        // Prevent duplicate initialization.
+        if (layout.dataset.sfSidebarInitialized === '1') {
+            return;
         }
 
-        // Remove old mobile header.
-        const oldMobileHeader = layout.querySelector(
-            '.sf-mobile-header, .sf-shared-mobile-header'
-        );
+        const pageContent = layout.querySelector('.sf-page-content');
 
-        if (oldMobileHeader) oldMobileHeader.remove();
-
-        // Remove old mobile overlay.
-        const oldOverlay = layout.querySelector(
-            '#sf-shared-mobile-overlay'
-        );
-
-        if (oldOverlay) oldOverlay.remove();
-
-        // Create mobile header.
-        const mobileHeader = document.createElement('div');
-        mobileHeader.className = 'sf-shared-mobile-header';
-
-        mobileHeader.innerHTML = `
-            <div class="sf-shared-mobile-brand">STAYFLOW</div>
-            <button
-                type="button"
-                class="sf-shared-mobile-button"
-                id="sf-shared-mobile-button"
-                aria-label="Open navigation"
-                aria-expanded="false"
-            >☰</button>
-        `;
-
-        layout.insertBefore(mobileHeader, sidebar);
-
-        // Create mobile overlay.
-        const overlay = document.createElement('div');
-        overlay.className = 'sf-shared-mobile-overlay';
-        overlay.id = 'sf-shared-mobile-overlay';
-
-        layout.appendChild(overlay);
-
-        // Mobile navigation controls.
-        const mobileButton = mobileHeader.querySelector(
-            '#sf-shared-mobile-button'
-        );
-
-        function closeSidebar() {
-            sidebar.classList.remove('sf-sidebar-open');
-            overlay.classList.remove('sf-overlay-open');
-            mobileButton.setAttribute('aria-expanded', 'false');
-            mobileButton.textContent = '☰';
+        if (!pageContent) {
+            console.error(
+                'StayFlow Sidebar: .sf-page-content is missing.',
+                layout
+            );
+            return;
         }
 
-        function toggleSidebar() {
-            const isOpen = sidebar.classList.toggle('sf-sidebar-open');
+        layout.dataset.sfSidebarInitialized = '1';
 
-            overlay.classList.toggle('sf-overlay-open', isOpen);
-            mobileButton.setAttribute('aria-expanded', String(isOpen));
-            mobileButton.textContent = isOpen ? '×' : '☰';
-        }
+        try {
+            const showEmployees = await canViewEmployees();
 
-        mobileButton.addEventListener('click', toggleSidebar);
-        overlay.addEventListener('click', closeSidebar);
-
-        // Disable Coming Soon links.
-        sidebar.querySelectorAll('.sf-shared-nav-link.disabled').forEach(link => {
-            link.addEventListener('click', event => {
-                event.preventDefault();
-            });
-        });
-
-        // Notification center.
-        const notificationTrigger = sidebar.querySelector(
-            '#sf-notification-trigger'
-        );
-
-        const notificationPanel = sidebar.querySelector(
-            '#sf-notification-panel'
-        );
-
-        initializeNotifications(sidebar);
-
-        notificationTrigger.addEventListener('click', function () {
-            const isOpen = notificationPanel.classList.toggle(
-                'sf-notification-open'
+            // Remove any previous shared sidebar.
+            const existingSidebar = layout.querySelector(
+                '.sf-shared-sidebar'
             );
 
-            notificationTrigger.setAttribute(
-                'aria-expanded',
-                String(isOpen)
+            if (existingSidebar) {
+                if (existingSidebar._sfNotificationInterval) {
+                    window.clearInterval(
+                        existingSidebar._sfNotificationInterval
+                    );
+                }
+
+                existingSidebar.remove();
+            }
+
+            // Remove old sidebar markup if any remains.
+            layout.querySelectorAll(
+                '.sf-sidebar, .sf-mobile-header, .sf-shared-mobile-header, #sf-shared-mobile-overlay'
+            ).forEach(element => element.remove());
+
+            // Create the shared sidebar.
+            const sidebar = createSidebar(showEmployees);
+
+            // Insert sidebar before page content.
+            layout.insertBefore(sidebar, pageContent);
+
+            // Create mobile header.
+            const mobileHeader = document.createElement('div');
+            mobileHeader.className = 'sf-shared-mobile-header';
+
+            mobileHeader.innerHTML = `
+                <div class="sf-shared-mobile-brand">STAYFLOW</div>
+                <button
+                    type="button"
+                    class="sf-shared-mobile-button"
+                    id="sf-shared-mobile-button"
+                    aria-label="Open navigation"
+                    aria-expanded="false"
+                >☰</button>
+            `;
+
+            layout.insertBefore(mobileHeader, sidebar);
+
+            // Create mobile overlay.
+            const overlay = document.createElement('div');
+            overlay.className = 'sf-shared-mobile-overlay';
+            overlay.id = 'sf-shared-mobile-overlay';
+
+            layout.appendChild(overlay);
+
+            /* Mobile navigation */
+
+            const mobileButton = mobileHeader.querySelector(
+                '#sf-shared-mobile-button'
             );
-        });
 
-        // Close notifications when clicking outside.
-        document.addEventListener('click', function (event) {
-            if (!event.target.closest('#sf-notification-center')) {
-                notificationPanel.classList.remove(
-                    'sf-notification-open'
-                );
+            function closeSidebar() {
+                sidebar.classList.remove('sf-sidebar-open');
+                overlay.classList.remove('sf-overlay-open');
 
-                notificationTrigger.setAttribute(
+                mobileButton.setAttribute(
                     'aria-expanded',
                     'false'
                 );
+
+                mobileButton.textContent = '☰';
             }
-        });
 
-        // Logout button.
-        const logoutButton = sidebar.querySelector(
-            '#sf-shared-logout-button'
-        );
+            function toggleSidebar() {
+                const isOpen = sidebar.classList.toggle(
+                    'sf-sidebar-open'
+                );
 
-        const logoutMessage = sidebar.querySelector(
-            '#sf-shared-logout-message'
-        );
+                overlay.classList.toggle(
+                    'sf-overlay-open',
+                    isOpen
+                );
 
-        logoutButton.addEventListener('click', function () {
-            handleLogout(logoutButton, logoutMessage);
-        });
+                mobileButton.setAttribute(
+                    'aria-expanded',
+                    String(isOpen)
+                );
 
-        // Escape key closes mobile navigation.
-        document.addEventListener('keydown', event => {
-            if (event.key === 'Escape') closeSidebar();
-        });
+                mobileButton.textContent = isOpen ? '×' : '☰';
+            }
+
+            mobileButton.addEventListener(
+                'click',
+                toggleSidebar
+            );
+
+            overlay.addEventListener(
+                'click',
+                closeSidebar
+            );
+
+            /* Coming Soon links */
+
+            sidebar
+                .querySelectorAll('.sf-shared-nav-link.disabled')
+                .forEach(link => {
+                    link.addEventListener('click', event => {
+                        event.preventDefault();
+                    });
+                });
+
+            /* Notification center */
+
+            const notificationTrigger = sidebar.querySelector(
+                '#sf-notification-trigger'
+            );
+
+            const notificationPanel = sidebar.querySelector(
+                '#sf-notification-panel'
+            );
+
+            initializeNotifications(sidebar);
+
+            notificationTrigger.addEventListener(
+                'click',
+                function () {
+                    const isOpen =
+                        notificationPanel.classList.toggle(
+                            'sf-notification-open'
+                        );
+
+                    notificationTrigger.setAttribute(
+                        'aria-expanded',
+                        String(isOpen)
+                    );
+                }
+            );
+
+            // Close notifications when clicking outside.
+            document.addEventListener('click', function (event) {
+                if (
+                    !event.target.closest('#sf-notification-center')
+                ) {
+                    notificationPanel.classList.remove(
+                        'sf-notification-open'
+                    );
+
+                    notificationTrigger.setAttribute(
+                        'aria-expanded',
+                        'false'
+                    );
+                }
+            });
+
+            /* Logout */
+
+            const logoutButton = sidebar.querySelector(
+                '#sf-shared-logout-button'
+            );
+
+            const logoutMessage = sidebar.querySelector(
+                '#sf-shared-logout-message'
+            );
+
+            logoutButton.addEventListener('click', function () {
+                handleLogout(logoutButton, logoutMessage);
+            });
+
+            /* Escape key */
+
+            document.addEventListener('keydown', event => {
+                if (event.key === 'Escape') {
+                    closeSidebar();
+
+                    notificationPanel.classList.remove(
+                        'sf-notification-open'
+                    );
+
+                    notificationTrigger.setAttribute(
+                        'aria-expanded',
+                        'false'
+                    );
+                }
+            });
+
+            console.log(
+                'StayFlow Shared Sidebar initialized:',
+                layout
+            );
+
+        } catch (error) {
+            layout.dataset.sfSidebarInitialized = '0';
+
+            console.error(
+                'StayFlow Sidebar initialization error:',
+                error
+            );
+        }
     }
 
     /* ========================================
@@ -714,7 +830,11 @@
     ======================================== */
 
     if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', initializeSidebar);
+        document.addEventListener(
+            'DOMContentLoaded',
+            initializeSidebar,
+            { once: true }
+        );
     } else {
         initializeSidebar();
     }
