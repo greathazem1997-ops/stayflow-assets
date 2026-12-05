@@ -28,16 +28,69 @@
                 { name: 'Housekeeping', url: '#', icon: '⌂', soon: true },
                 { name: 'Maintenance', url: '#', icon: '⚙', soon: true },
                 { name: 'Tasks', url: '/tasks', icon: '☑' },
-               { name: 'Reports', url: '#', icon: '▤', soon: true }
+                { name: 'Reports', url: '#', icon: '▤', soon: true }
             ]
         },
         {
             label: 'SETTINGS',
             items: [
+                { name: 'Employees', url: '/employees', icon: '♙' },
                 { name: 'Plugins', url: '/plugins', icon: '🔌' }
             ]
         }
     ];
+
+    /* ========================================
+       EMPLOYEES SIDEBAR PERMISSION
+       Owner / Admin / Super Admin only
+    ======================================== */
+
+    async function canViewEmployees() {
+        try {
+            if (
+                window.StayFlowReady &&
+                typeof window.StayFlowReady.then === 'function'
+            ) {
+                await window.StayFlowReady;
+            }
+
+            const supabase = window.StayFlowSupabase;
+
+            if (!supabase) return false;
+
+            const { data: userResult, error: userError } =
+                await supabase.auth.getUser();
+
+            if (userError) throw userError;
+
+            const user = userResult.user;
+
+            if (!user) return false;
+
+            const { data: profile, error: profileError } =
+                await supabase
+                    .from('profiles')
+                    .select('role, is_super_admin')
+                    .eq('id', user.id)
+                    .maybeSingle();
+
+            if (profileError) throw profileError;
+
+            return !!profile && (
+                profile.role === 'owner' ||
+                profile.role === 'admin' ||
+                profile.is_super_admin === true
+            );
+
+        } catch (error) {
+            console.error(
+                'StayFlow Employees permission error:',
+                error
+            );
+
+            return false;
+        }
+    }
 
     /* ========================================
        LOGOUT
@@ -52,29 +105,31 @@
         messageElement.textContent = '';
 
         try {
-            // Wait for the shared authentication setup if available.
-            if (window.StayFlowReady &&
-                typeof window.StayFlowReady.then === 'function') {
+            if (
+                window.StayFlowReady &&
+                typeof window.StayFlowReady.then === 'function'
+            ) {
                 await window.StayFlowReady;
             }
 
             const supabase = window.StayFlowSupabase;
 
-            if (!supabase || !supabase.auth ||
-                typeof supabase.auth.signOut !== 'function') {
+            if (
+                !supabase ||
+                !supabase.auth ||
+                typeof supabase.auth.signOut !== 'function'
+            ) {
                 throw new Error(
                     'Authentication service is not ready. Please refresh the page.'
                 );
             }
 
-            // Sign out this device's session.
             const { error } = await supabase.auth.signOut({
                 scope: 'local'
             });
 
             if (error) throw error;
 
-            // Redirect only after successful sign out.
             window.location.replace('/login');
 
         } catch (error) {
@@ -330,7 +385,6 @@
 
             await loadNotifications();
 
-            // Refresh notifications every 60 seconds.
             window.setInterval(loadNotifications, 60000);
 
         } catch (error) {
@@ -347,7 +401,16 @@
        CREATE SIDEBAR
     ======================================== */
 
-    function createSidebar() {
+    function createSidebar(showEmployees) {
+        const visibleNavigation = navigation
+            .map(section => ({
+                ...section,
+                items: section.items.filter(item =>
+                    item.name !== 'Employees' || showEmployees
+                )
+            }))
+            .filter(section => section.items.length > 0);
+
         const sidebar = document.createElement('aside');
         sidebar.className = 'sf-shared-sidebar';
         sidebar.id = 'sf-sidebar';
@@ -360,44 +423,44 @@
                 </div>
             </div>
 
-<div class="sf-notification-center" id="sf-notification-center">
-    <button
-        type="button"
-        class="sf-notification-trigger"
-        id="sf-notification-trigger"
-        aria-expanded="false"
-        aria-controls="sf-notification-panel"
-    >
-        <span class="sf-notification-bell">♧</span>
-        <span>Notifications</span>
-        <span
-            class="sf-notification-count"
-            id="sf-notification-count"
-            data-count="0"
-        ></span>
-    </button>
+            <div class="sf-notification-center" id="sf-notification-center">
+                <button
+                    type="button"
+                    class="sf-notification-trigger"
+                    id="sf-notification-trigger"
+                    aria-expanded="false"
+                    aria-controls="sf-notification-panel"
+                >
+                    <span class="sf-notification-bell">♧</span>
+                    <span>Notifications</span>
+                    <span
+                        class="sf-notification-count"
+                        id="sf-notification-count"
+                        data-count="0"
+                    ></span>
+                </button>
 
-    <div
-        class="sf-notification-panel"
-        id="sf-notification-panel"
-        aria-label="Notifications"
-    >
-        <div class="sf-notification-panel-header">
-            <span class="sf-notification-panel-title">Notifications</span>
-        </div>
+                <div
+                    class="sf-notification-panel"
+                    id="sf-notification-panel"
+                    aria-label="Notifications"
+                >
+                    <div class="sf-notification-panel-header">
+                        <span class="sf-notification-panel-title">Notifications</span>
+                    </div>
 
-        <div
-            class="sf-notification-list"
-            id="sf-notification-list"
-        >
-            <div class="sf-notification-loading">
-                Loading notifications...
+                    <div
+                        class="sf-notification-list"
+                        id="sf-notification-list"
+                    >
+                        <div class="sf-notification-loading">
+                            Loading notifications...
+                        </div>
+                    </div>
+                </div>
             </div>
-        </div>
-    </div>
-</div>
 
-            ${navigation.map(section => `
+            ${visibleNavigation.map(section => `
                 <div class="sf-shared-nav-label ${section.label !== 'WORKSPACE' ? 'sf-shared-nav-spaced' : ''}">
                     ${section.label}
                 </div>
@@ -479,31 +542,35 @@
        INITIALIZE SIDEBAR
     ======================================== */
 
-    function initializeSidebar() {
-       const layout = document.querySelector(
-    '#sf-dashboard .sf-dashboard-layout, ' +
-    '#sf-properties .sf-layout, ' +
-    '#sf-guests .sf-layout, ' +
-    '#sf-reservations .sf-layout, ' +
-    '#sf-reservations .sf-dashboard-layout, ' +
-    '#layout.sitePage11-layout'
-);
+    async function initializeSidebar() {
+        const layout = document.querySelector(
+            '#sf-dashboard .sf-dashboard-layout, ' +
+            '#sf-properties .sf-layout, ' +
+            '#sf-guests .sf-layout, ' +
+            '#sf-reservations .sf-layout, ' +
+            '#sf-reservations .sf-dashboard-layout, ' +
+            '#layout.sitePage11-layout'
+        );
 
-if (!layout) return;
-// Apply shared flex layout to Long-Term Rentals.
-if (
-    layout.id === 'layout' &&
-    layout.classList.contains('sitePage11-layout')
-) {
-    layout.classList.add('sf-shared-layout');
-}
+        if (!layout) return;
+
+        const showEmployees = await canViewEmployees();
+
+        // Apply shared flex layout to Long-Term Rentals.
+        if (
+            layout.id === 'layout' &&
+            layout.classList.contains('sitePage11-layout')
+        ) {
+            layout.classList.add('sf-shared-layout');
+        }
+
         // Replace the existing sidebar without changing the page layout.
         const existingSharedSidebar = layout.querySelector(
             '.sf-shared-sidebar'
         );
 
         const oldSidebar = layout.querySelector('.sf-sidebar');
-        const sidebar = createSidebar();
+        const sidebar = createSidebar(showEmployees);
 
         if (existingSharedSidebar) {
             existingSharedSidebar.replaceWith(sidebar);
@@ -581,27 +648,27 @@ if (
             });
         });
 
-        // Notification center
-const notificationTrigger = sidebar.querySelector(
-    '#sf-notification-trigger'
-);
+        // Notification center.
+        const notificationTrigger = sidebar.querySelector(
+            '#sf-notification-trigger'
+        );
 
-const notificationPanel = sidebar.querySelector(
-    '#sf-notification-panel'
-);
+        const notificationPanel = sidebar.querySelector(
+            '#sf-notification-panel'
+        );
 
-initializeNotifications(sidebar);
+        initializeNotifications(sidebar);
 
-notificationTrigger.addEventListener('click', function () {
-    const isOpen = notificationPanel.classList.toggle(
-        'sf-notification-open'
-    );
+        notificationTrigger.addEventListener('click', function () {
+            const isOpen = notificationPanel.classList.toggle(
+                'sf-notification-open'
+            );
 
-    notificationTrigger.setAttribute(
-        'aria-expanded',
-        String(isOpen)
-    );
-});
+            notificationTrigger.setAttribute(
+                'aria-expanded',
+                String(isOpen)
+            );
+        });
 
         // Close notifications when clicking outside.
         document.addEventListener('click', function (event) {
