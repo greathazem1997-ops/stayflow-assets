@@ -676,10 +676,32 @@ function applyFilters() {
   /* =========================================================
      CREATE / EDIT TASK MODAL
      ========================================================= */
+function clearTaskFields() {
+  var fields = [
+    'sf-task-title',
+    'sf-task-description',
+    'sf-task-priority',
+    'sf-task-status',
+    'sf-task-assignee',
+    'sf-task-property',
+    'sf-task-due-date',
+    'sf-task-notes',
+    'sf-task-company'
+  ];
 
+  fields.forEach(function(id) {
+    var field = $(id);
+    if (field) field.value = '';
+  });
+
+  var priority = $('sf-task-priority');
+  if (priority) priority.value = 'Medium';
+
+  var status = $('sf-task-status');
+  if (status) status.value = 'Open';
+}
   function resetTaskForm() {
-    var form = $('sf-task-form');
-    if (form) form.reset();
+    clearTaskFields();
 
     editingTask = null;
 
@@ -770,8 +792,7 @@ function applyFilters() {
       await loadReferenceData(task.company_id);
     }
 
-    var form = $('sf-task-form');
-    if (form) form.reset();
+    clearTaskFields();
 
     setText('sf-task-modal-title', canManageTasks ? 'Edit Task' : 'Update Task');
     setText('sf-task-save-btn', 'Save Changes');
@@ -1169,10 +1190,11 @@ function applyFilters() {
     if (modal) hideModal(modal.id);
   });
 });
-    var form = $('sf-task-form');
-    if (form) {
-      form.addEventListener('submit', saveTask);
-    }
+   var saveButton = $('sf-task-save-btn');
+
+if (saveButton) {
+  saveButton.addEventListener('click', saveTask);
+}
 
     var commentForm = $('sf-task-comment-form');
     if (commentForm) {
