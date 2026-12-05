@@ -62,7 +62,7 @@
   }
 
   function addCompanyField() {
-    if (!currentProfile || currentProfile.is_super_admin !== true) return;
+    if (!currentProfile || currentProfile.is_platform_admin !== true) return;
 
     var grid = root.querySelector('.sf-emp-form-grid');
 
@@ -111,7 +111,7 @@
   async function loadCompanies() {
     if (!currentProfile) return;
 
-    if (currentProfile.is_super_admin === true) {
+    if (currentProfile.is_platform_admin === true) {
       addCompanyField();
     }
 
@@ -120,7 +120,7 @@
       .select('id, name, is_active')
       .order('name');
 
-    if (currentProfile.is_super_admin !== true) {
+    if (currentProfile.is_platform_admin !== true) {
       query = query.eq('id', currentProfile.company_id);
     }
 
@@ -130,7 +130,7 @@
 
     companies = result.data || [];
 
-    if (currentProfile.is_super_admin === true && companySelect) {
+    if (currentProfile.is_platform_admin === true && companySelect) {
       companySelect.innerHTML = '';
 
       var placeholder = document.createElement('option');
@@ -221,10 +221,8 @@
       return td;
     }
 
-    if (
-      !isSuperAdmin &&
-      employee.company_id !== currentProfile.company_id
-    ) {
+    // Role changes are restricted to the current company.
+    if (employee.company_id !== currentProfile.company_id) {
       td.textContent = '—';
       return td;
     }
@@ -301,10 +299,8 @@
       return td;
     }
 
-    if (
-      !isSuperAdmin &&
-      employee.company_id !== currentProfile.company_id
-    ) {
+    // Employee management is restricted to the current company.
+    if (employee.company_id !== currentProfile.company_id) {
       td.textContent = '—';
       return td;
     }
@@ -513,7 +509,8 @@
       .in('role', ['employee', 'admin', 'owner'])
       .order('created_at', { ascending: false });
 
-    if (!currentProfile.is_super_admin) {
+    // Only Platform Admin can load employees across all companies.
+    if (currentProfile.is_platform_admin !== true) {
       query = query.eq('company_id', currentProfile.company_id);
     }
 
@@ -590,10 +587,7 @@
       return;
     }
 
-    if (
-      !isSuperAdmin &&
-      target.company_id !== currentProfile.company_id
-    ) {
+    if (target.company_id !== currentProfile.company_id) {
       showNotice(
         'You cannot manage employees from another company.',
         'error'
@@ -733,7 +727,7 @@
 
       if (companyWrapper) {
         companyWrapper.style.display =
-          currentProfile && currentProfile.is_super_admin === true
+          currentProfile && currentProfile.is_platform_admin === true
             ? ''
             : 'none';
       }
@@ -745,7 +739,10 @@
       if (passwordField) passwordField.style.display = '';
 
       if (companyWrapper) {
-        companyWrapper.style.display = '';
+        companyWrapper.style.display =
+          currentProfile && currentProfile.is_platform_admin === true
+            ? ''
+            : 'none';
       }
     }
   }
@@ -872,7 +869,7 @@
           job_title: jobTitle
         };
 
-        if (currentProfile.is_super_admin === true) {
+        if (currentProfile.is_platform_admin === true) {
           var selectedCompany = getInput('sf-employee-company');
 
           if (!selectedCompany || !selectedCompany.value) {
@@ -911,7 +908,7 @@
           job_title: jobTitle
         };
 
-        if (currentProfile.is_super_admin === true) {
+        if (currentProfile.is_platform_admin === true) {
           var companyElement = getInput('sf-employee-company');
           body.company_id = companyElement ? companyElement.value : '';
 
@@ -1050,7 +1047,7 @@
 
     var profileResult = await db
       .from('profiles')
-      .select('id, company_id, role, is_active, is_super_admin')
+      .select('id, company_id, role, is_active, is_super_admin, is_platform_admin')
       .eq('id', authResult.data.user.id)
       .maybeSingle();
 
@@ -1064,6 +1061,7 @@
     }
 
     var allowed =
+      currentProfile.is_platform_admin === true ||
       currentProfile.is_super_admin === true ||
       ['owner', 'admin'].includes(currentProfile.role);
 
