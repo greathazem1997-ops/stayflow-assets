@@ -25,7 +25,7 @@
         {
             label: 'OPERATIONS',
             items: [
-                { name: 'Housekeeping', url: '#', icon: '⌂', soon: true },
+                { name: 'Housekeeping', url: '/housekeeping', icon: '⌂' },                
                 { name: 'Maintenance', url: '#', icon: '⚙', soon: true },
                 { name: 'Tasks', url: '/tasks', icon: '☑' },
                 { name: 'Reports', url: '#', icon: '▤', soon: true }
@@ -544,14 +544,15 @@
 
     async function initializeSidebar() {
     const layout = document.querySelector(
-        '#sf-dashboard .sf-dashboard-layout, ' +
-        '#sf-properties .sf-layout, ' +
-        '#sf-guests .sf-layout, ' +
-        '#sf-reservations .sf-layout, ' +
-        '#sf-reservations .sf-dashboard-layout, ' +
-        '#sf-employees.sf-shared-layout, ' +
-        '#sf-tasks.sf-shared-layout, ' +
-        '#layout.sitePage11-layout'
+    '#sf-dashboard .sf-dashboard-layout, ' +
+    '#sf-properties .sf-layout, ' +
+    '#sf-guests .sf-layout, ' +
+    '#sf-reservations .sf-layout, ' +
+    '#sf-reservations .sf-dashboard-layout, ' +
+    '#sf-employees.sf-shared-layout, ' +
+    '#sf-tasks.sf-shared-layout, ' +
+    '#layout.sitePage11-layout, ' +
+    '#layout.sitePage13-layout'
     );
 
         if (!layout) return;
@@ -559,10 +560,12 @@
         const showEmployees = await canViewEmployees();
 
         // Apply shared flex layout to Long-Term Rentals.
-        if (
-            layout.id === 'layout' &&
-            layout.classList.contains('sitePage11-layout')
-        ) {
+       if (
+    layout.id === 'layout' &&
+    (
+        layout.classList.contains('sitePage11-layout') ||
+        layout.classList.contains('sitePage13-layout')
+     {
             layout.classList.add('sf-shared-layout');
         }
 
