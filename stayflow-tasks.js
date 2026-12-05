@@ -533,6 +533,106 @@
     });
   }
 
+  /* =========================================================
+     TASK ACTION BUTTONS
+     ========================================================= */
+
+  function renderTaskWorkflowButton(task) {
+    // Only the employee assigned to this task can change its workflow status.
+    if (!currentUser || task.assigned_to !== currentUser.id) {
+      return '';
+    }
+
+    if (task.status === 'Pending') {
+      return (
+        '<button type="button" class="sf-task-action sf-task-accept-action" ' +
+        'data-action="accept-task" data-id="' + escapeHTML(task.id) + '">' +
+        'Accept Task</button>'
+      );
+    }
+
+    if (task.status === 'In Progress') {
+      return (
+        '<button type="button" class="sf-task-action sf-task-complete-action" ' +
+        'data-action="complete-task" data-id="' + escapeHTML(task.id) + '">' +
+        'Complete Task</button>'
+      );
+    }
+
+    return '';
+  }
+
+  async function updateTaskWorkflow(taskId, expectedStatus, newStatus, button) {
+    if (!currentUser || !taskId) return;
+
+    var task = tasks.find(function (item) {
+      return item.id === taskId;
+    });
+
+    if (!task) {
+      notifyError('Task not found. Please refresh the page.');
+      return;
+    }
+
+    // Verify assignment on the client before attempting the update.
+    if (task.assigned_to !== currentUser.id) {
+      notifyError('You can only update tasks assigned to you.');
+      return;
+    }
+
+    // Only the two defined workflow transitions are allowed.
+    var validTransition =
+      (expectedStatus === 'Pending' && newStatus === 'In Progress') ||
+      (expectedStatus === 'In Progress' && newStatus === 'Completed');
+
+    if (!validTransition || task.status !== expectedStatus) {
+      notifyError('This task status has already changed. Please refresh the page.');
+      await loadTasks();
+      return;
+    }
+
+    if (button) {
+      button.disabled = true;
+      button.textContent = 'Updating...';
+    }
+
+    try {
+      // The current status and assigned employee are checked again
+      // in the database update to prevent stale or duplicate transitions.
+      var result = await db
+        .from('tasks')
+        .update({ status: newStatus })
+        .eq('id', taskId)
+        .eq('assigned_to', currentUser.id)
+        .eq('status', expectedStatus)
+        .select()
+        .maybeSingle();
+
+      if (result.error) throw result.error;
+
+      if (!result.data) {
+        throw new Error(
+          'Task was not updated. It may have been changed already, or you do not have permission.'
+        );
+      }
+
+      await loadTasks();
+
+    } catch (error) {
+      console.error('Task workflow update error:', error);
+      notifyError(error.message || 'Unable to update task status.');
+
+      await loadTasks();
+
+    } finally {
+      if (button) button.disabled = false;
+    }
+  }
+
+  /* =========================================================
+     RENDER TASKS
+     ========================================================= */
+
   function renderTasks() {
     var tbody = $('sf-tasks-tbody');
     if (!tbody) return;
@@ -559,6 +659,7 @@
 
       var actions = '';
 
+      // Managers retain their management actions.
       if (canManageTasks) {
         actions +=
           '<button type="button" class="sf-task-action" data-action="edit" data-id="' +
@@ -567,16 +668,11 @@
         actions +=
           '<button type="button" class="sf-task-action sf-task-delete-action" data-action="delete" data-id="' +
           escapeHTML(task.id) + '">Delete</button>';
-
-      } else if (
-        task.assigned_to === currentUser.id &&
-        task.status !== 'Completed' &&
-        task.status !== 'Cancelled'
-      ) {
-        actions +=
-          '<button type="button" class="sf-task-action" data-action="edit" data-id="' +
-          escapeHTML(task.id) + '">Update</button>';
       }
+
+      // The assigned employee gets the workflow button.
+      // This also applies when a manager is assigned to their own task.
+      actions += renderTaskWorkflowButton(task);
 
       return `
         <tr data-task-id="${escapeHTML(task.id)}">
@@ -742,14 +838,10 @@
 
     var status = $('sf-task-status');
     if (status) {
-      status.disabled = false;
+      status.disabled = !!isEmployeeEditing;
 
       Array.from(status.options).forEach(function (option) {
-        if (isEmployeeEditing && option.value === 'Cancelled') {
-          option.disabled = true;
-        } else {
-          option.disabled = false;
-        }
+        option.disabled = !!isEmployeeEditing;
       });
     }
 
@@ -778,13 +870,8 @@
 
     if (!task) return;
 
-    var isAssignedEmployee =
-      !canManageTasks &&
-      task.assigned_to === currentUser.id;
-
-    if (!canManageTasks && !isAssignedEmployee) {
-      return;
-    }
+    // Only managers can open the edit form.
+    if (!canManageTasks) return;
 
     editingTask = task;
 
@@ -794,7 +881,7 @@
 
     clearTaskFields();
 
-    setText('sf-task-modal-title', canManageTasks ? 'Edit Task' : 'Update Task');
+    setText('sf-task-modal-title', 'Edit Task');
     setText('sf-task-save-btn', 'Save Changes');
 
     setValue('sf-task-title', task.title);
@@ -818,6 +905,11 @@
   async function saveTask(event) {
     if (event) event.preventDefault();
 
+    if (!canManageTasks) {
+      showMessage('sf-task-form-message', 'You do not have permission to create or edit tasks.', 'error');
+      return;
+    }
+
     var title = getValue('sf-task-title');
 
     if (!title) {
@@ -827,45 +919,15 @@
 
     var status = getValue('sf-task-status') || 'Pending';
 
+    // Compatibility with older cached HTML versions.
+    if (status === 'Open') status = 'Pending';
+
     if (allowedStatuses.indexOf(status) === -1) {
       showMessage(
         'sf-task-form-message',
         'Invalid task status. Please select a valid status.',
         'error'
       );
-      return;
-    }
-
-    if (!canManageTasks) {
-      if (!editingTask || editingTask.assigned_to !== currentUser.id) {
-        showMessage('sf-task-form-message', 'You cannot create or edit this task.', 'error');
-        return;
-      }
-
-      if (status === 'Cancelled') {
-        showMessage('sf-task-form-message', 'You cannot cancel a task.', 'error');
-        return;
-      }
-
-      // Employees are only allowed to update task status.
-      var employeeUpdate = {
-        status: status
-      };
-
-      var employeeResult = await db
-        .from('tasks')
-        .update(employeeUpdate)
-        .eq('id', editingTask.id)
-        .select()
-        .single();
-
-      if (employeeResult.error) {
-        showMessage('sf-task-form-message', employeeResult.error.message, 'error');
-        return;
-      }
-
-      hideModal('sf-task-modal');
-      await loadTasks();
       return;
     }
 
@@ -1223,10 +1285,11 @@
       saveButton.addEventListener('click', saveTask);
     }
 
-    var commentForm = $('sf-task-comment-form');
+    // The HTML uses a button, not a form, for comment submission.
+    var commentButton = $('sf-task-comment-submit');
 
-    if (commentForm) {
-      commentForm.addEventListener('submit', addComment);
+    if (commentButton) {
+      commentButton.addEventListener('click', addComment);
     }
 
     var search = $('sf-task-search');
@@ -1331,12 +1394,21 @@
 
       if (action === 'details') {
         openTaskDetails(id);
+
       } else if (action === 'edit') {
         openEditTask(id);
+
       } else if (action === 'delete') {
         askDeleteTask(id);
+
       } else if (action === 'delete-comment') {
         deleteComment(id);
+
+      } else if (action === 'accept-task') {
+        updateTaskWorkflow(id, 'Pending', 'In Progress', button);
+
+      } else if (action === 'complete-task') {
+        updateTaskWorkflow(id, 'In Progress', 'Completed', button);
       }
     });
 
