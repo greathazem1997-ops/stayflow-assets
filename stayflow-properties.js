@@ -10,7 +10,10 @@
   var profile = null;
   var properties = [];
   var editingId = null;
-  var isSaving = false;
+  var isSaving = false; 
+  var availabilityOnly =
+  new URLSearchParams(window.location.search)
+    .get('availability') === 'available';
 
   var saveButton = document.getElementById('sf-save-button');
   var rows = document.getElementById('sf-property-rows');
@@ -143,11 +146,21 @@ function getPropertySaveError(error) {
       }).length;
     };
 
-    var occupancyCount = function (status) {
-      return properties.filter(function (p) {
-        return (p.occupancy_status || 'Available') === status;
-      }).length;
-    };
+    
+var occupancyCount = function (status) {
+  return properties.filter(function (p) {
+
+    var occupancy = p.occupancy_status || 'Available';
+
+    if (status === 'Available') {
+      return p.status === 'Active' &&
+        occupancy === 'Available';
+    }
+
+    return occupancy === status;
+  }).length;
+};
+
 
     var set = function (id, value) {
       var el = get(id);
@@ -193,20 +206,28 @@ function getPropertySaveError(error) {
     var type = filter ? filter.value : '';
 
     var filtered = properties.filter(function (p) {
-      var searchable = [
-        p.property_name,
-        p.property_type,
-        p.location,
-        p.property_group,
-        p.building,
-        p.apartment,
-        p.status,
-        p.occupancy_status
-      ].join(' ').toLowerCase();
+  var searchable = [
+    p.property_name,
+    p.property_type,
+    p.location,
+    p.property_group,
+    p.building,
+    p.apartment,
+    p.status,
+    p.occupancy_status
+  ].join(' ').toLowerCase();
 
-      return searchable.indexOf(q) !== -1 &&
-        (!type || p.property_type === type);
-    });
+  var matchesSearch = searchable.indexOf(q) !== -1;
+  var matchesType = !type || p.property_type === type;
+
+  var matchesAvailability = !availabilityOnly ||
+    (
+      p.status === 'Active' &&
+      (p.occupancy_status || 'Available') === 'Available'
+    );
+
+  return matchesSearch && matchesType && matchesAvailability;
+});
 
     updateStats();
 
@@ -611,6 +632,36 @@ function getPropertySaveError(error) {
       renderProperties
     );
   }
+
+var availableCard = get('sf-available-card');
+
+function updateAvailabilityCard() {
+  if (!availableCard) return;
+
+  availableCard.setAttribute(
+    'aria-pressed',
+    availabilityOnly ? 'true' : 'false'
+  );
+
+  var hint = availableCard.querySelector('.sf-stat-hint');
+
+  if (hint) {
+    hint.textContent = availabilityOnly
+      ? 'Showing available units · Click to clear'
+      : 'View available units →';
+  }
+}
+
+if (availableCard) {
+  availableCard.addEventListener('click', function () {
+    availabilityOnly = !availabilityOnly;
+
+    updateAvailabilityCard();
+    renderProperties();
+  });
+}
+
+updateAvailabilityCard();
 
   async function initialize() {
     try {
