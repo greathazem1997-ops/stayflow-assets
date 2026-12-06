@@ -550,11 +550,12 @@ var calendarConnections = [];
   async function loadCalendarConnections(property) {
     var result = await db
       .from('calendar_connections')
+      
       .select(
-        'id, property_id, provider, inbound_ical_url, ' +
-        'import_enabled, export_enabled, last_sync_at, ' +
-        'last_sync_status, last_sync_error'
-      )
+  'id, property_id, provider, inbound_ical_url, ' +
+  'import_enabled, export_enabled, export_token, last_sync_at, ' +
+  'last_sync_status, last_sync_error'
+)
       .eq('company_id', profile.company_id)
       .eq('property_id', property.id);
 
