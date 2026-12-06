@@ -810,3 +810,39 @@
     width: 100%;
   }
 }
+
+/* =========================================
+   FIX - SHARED LAYOUT HORIZONTAL OVERFLOW
+   ========================================= */
+
+#sf-dashboard {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+#sf-dashboard .sf-shared-layout {
+  display: flex;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+#sf-dashboard .sf-page-content {
+  flex: 1 1 0%;
+  width: 0;
+  max-width: 100%;
+  min-width: 0;
+}
+
+#sf-dashboard .sf-dashboard-main {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+#sf-housekeeping {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
