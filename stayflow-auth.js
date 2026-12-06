@@ -19,7 +19,7 @@
   path === '/guests' ||
   path === '/longtermrentals' ||
   path === '/tasks';
-
+  path === '/housekeeping' ||
   if (!isLoginPage && !isProtectedPage) return;
 
   function loadSupabase() {
