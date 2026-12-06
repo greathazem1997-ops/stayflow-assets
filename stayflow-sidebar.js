@@ -53,22 +53,41 @@
        WAIT FOR SUPABASE
     ======================================== */
 
-    async function waitForSupabase() {
-        if (
-            window.StayFlowReady &&
-            typeof window.StayFlowReady.then === 'function'
-        ) {
-            await window.StayFlowReady;
+  
+async function waitForSupabase(timeoutMs = 15000) {
+    const startTime = Date.now();
+
+    while (!window.StayFlowReady) {
+        if (Date.now() - startTime >= timeoutMs) {
+            throw new Error(
+                'Supabase initialization timed out: StayFlowReady was not found.'
+            );
         }
 
-        const supabase = window.StayFlowSupabase;
-
-        if (!supabase) {
-            throw new Error('Supabase is not ready.');
-        }
-
-        return supabase;
+        await new Promise(resolve => setTimeout(resolve, 100));
     }
+
+    const supabase = await window.StayFlowReady;
+
+    if (
+        !supabase ||
+        typeof supabase.from !== 'function' ||
+        !supabase.auth ||
+        typeof supabase.auth.getUser !== 'function'
+    ) {
+        throw new Error(
+            'Supabase initialization completed, but the client is invalid.'
+        );
+    }
+
+    if (window.StayFlowSupabase !== supabase) {
+        throw new Error(
+            'Supabase client mismatch between StayFlowReady and StayFlowSupabase.'
+        );
+    }
+
+    return supabase;
+}
 
     /* ========================================
        EMPLOYEES SIDEBAR PERMISSION
