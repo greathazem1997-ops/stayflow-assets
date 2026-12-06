@@ -620,3 +620,70 @@
     font-size:11px;
   }
 }
+
+/* ========================================
+   STAYFLOW DASHBOARD - ANALYTICS CHARTS
+======================================== */
+
+#sf-dashboard .sf-dashboard-charts-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  width: 100%;
+  margin-top: 20px;
+}
+
+#sf-dashboard .sf-dashboard-chart-card {
+  min-width: 0;
+  padding: 22px;
+  background: #FFFFFF;
+  border: 1px solid #E9E8DC;
+  border-radius: 16px;
+  box-shadow: 0 3px 12px rgba(41, 43, 37, 0.04);
+}
+
+#sf-dashboard .sf-dashboard-chart-header {
+  margin-bottom: 18px;
+}
+
+#sf-dashboard .sf-dashboard-chart-header h3 {
+  margin: 0;
+  color: #46532E;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+#sf-dashboard .sf-dashboard-chart-header p {
+  margin: 6px 0 0;
+  color: #85877B;
+  font-size: 11px;
+}
+
+#sf-dashboard .sf-dashboard-chart-container {
+  position: relative;
+  width: 100%;
+  height: 260px;
+  min-width: 0;
+}
+
+#sf-dashboard .sf-dashboard-chart-container canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+@media (max-width: 900px) {
+  #sf-dashboard .sf-dashboard-charts-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  #sf-dashboard .sf-dashboard-chart-card {
+    padding: 16px;
+  }
+
+  #sf-dashboard .sf-dashboard-chart-container {
+    height: 230px;
+  }
+}
