@@ -880,6 +880,41 @@ async function loadReturningGuests() {
     guestReservations[guestId].push(reservation);
   });
 
+  var contractsResult = await db
+    .from('long_term_contracts')
+    .select(`
+      guest_id,
+      contract_status,
+      contract_start_date,
+      contract_end_date,
+      property_id,
+      properties (
+        property_name,
+        building,
+        apartment
+      )
+    `)
+    .eq('company_id', profile.company_id)
+    .not('guest_id', 'is', null);
+
+  if (contractsResult.error) throw contractsResult.error;
+
+  (contractsResult.data || []).forEach(function (contract) {
+    var guestId = String(contract.guest_id);
+
+    if (!guestReservations[guestId]) {
+      guestReservations[guestId] = [];
+    }
+
+    guestReservations[guestId].push({
+      properties: contract.properties,
+      check_in: contract.contract_start_date,
+      check_out: contract.contract_end_date,
+      reservation_status: 'Long-Term Rental — ' +
+        (contract.contract_status || 'Unknown')
+    });
+  });
+
   returningGuestsCount = guests.filter(function (guest) {
     return (guestReservationCounts[String(guest.id)] || 0) >= 2;
   }).length;
