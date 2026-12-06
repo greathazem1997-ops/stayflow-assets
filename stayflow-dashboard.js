@@ -896,6 +896,77 @@ function updateReservationStatusChart(data) {
   });
 }
 
+  
+function updateBookingSourcesChart(data) {
+  var canvas = document.getElementById('sf-chart-sources');
+  if (!canvas || !chartLibraryReady || !window.Chart) return;
+
+  var sources = {};
+
+  data.forEach(function (reservation) {
+    var source = String(reservation.booking_source || 'Unknown').trim();
+
+    if (!source) source = 'Unknown';
+
+    sources[source] = (sources[source] || 0) + 1;
+  });
+
+  var labels = Object.keys(sources);
+  var counts = labels.map(function (source) {
+    return sources[source];
+  });
+
+  if (dashboardCharts.sources) {
+    dashboardCharts.sources.destroy();
+  }
+
+  dashboardCharts.sources = new Chart(canvas, {
+    type: 'bar',
+    data: {
+      labels: labels,
+      datasets: [{
+        label: 'Reservations',
+        data: counts,
+        backgroundColor: '#A5AE8B',
+        hoverBackgroundColor: '#59663A',
+        borderRadius: 7,
+        borderSkipped: false,
+        barThickness: 24
+      }]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: {
+          display: false
+        },
+        tooltip: {
+          backgroundColor: '#292B25',
+          padding: 10
+        }
+      },
+      scales: {
+        x: {
+          beginAtZero: true,
+          ticks: {
+            precision: 0
+          },
+          grid: {
+            color: '#EEEEEA'
+          }
+        },
+        y: {
+          grid: {
+            display: false
+          }
+        }
+      }
+    }
+  });
+}
+
 
   /* RECENT RESERVATIONS */
 
