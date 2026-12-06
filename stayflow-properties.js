@@ -288,17 +288,46 @@ var occupancyCount = function (status) {
         '</div>' +
         '</td>' +
 
-        '<td class="sf-actions">' +
+        
+'<td class="sf-actions">' +
 
-        '<button type="button" class="sf-edit-btn" ' +
-        'data-action="edit" data-id="' +
-        escapeHTML(p.id) + '">Edit</button> ' +
+'<div class="sf-action-group">' +
 
-        '<button type="button" class="sf-delete-btn" ' +
-        'data-action="delete" data-id="' +
-        escapeHTML(p.id) + '">Delete</button>' +
+'<button type="button" class="sf-action-btn sf-edit-btn" ' +
+'title="Edit Property" aria-label="Edit Property" ' +
+'data-action="edit" data-id="' +
+escapeHTML(p.id) + '">' +
+'<svg viewBox="0 0 24 24" aria-hidden="true">' +
+'<path d="M12 20h9"/>' +
+'<path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L9 17l-4 1 1-4Z"/>' +
+'</svg>' +
+'</button>' +
 
-        '</td>' +
+'<button type="button" class="sf-action-btn sf-calendar-btn" ' +
+'title="Calendar Sync" aria-label="Calendar Sync" ' +
+'data-action="calendar-sync" data-id="' +
+escapeHTML(p.id) + '">' +
+'<svg viewBox="0 0 24 24" aria-hidden="true">' +
+'<rect x="3" y="5" width="18" height="16" rx="2"/>' +
+'<path d="M16 3v4M8 3v4M3 11h18"/>' +
+'<path d="m9 16 2 2 4-4"/>' +
+'</svg>' +
+'</button>' +
+
+'<button type="button" class="sf-action-btn sf-delete-btn" ' +
+'title="Delete Property" aria-label="Delete Property" ' +
+'data-action="delete" data-id="' +
+escapeHTML(p.id) + '">' +
+'<svg viewBox="0 0 24 24" aria-hidden="true">' +
+'<path d="M3 6h18M8 6V4h8v2"/>' +
+'<path d="m19 6-1 14H6L5 6"/>' +
+'<path d="M10 11v5M14 11v5"/>' +
+'</svg>' +
+'</button>' +
+
+'</div>' +
+
+'</td>' +
 
         '</tr>';
     }).join('');
