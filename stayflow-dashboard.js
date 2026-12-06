@@ -296,6 +296,35 @@
     });
   }
 
+/* CHART.JS LOADER */
+
+function loadChartJs() {
+  if (window.Chart) {
+    return Promise.resolve(window.Chart);
+  }
+
+  return new Promise(function (resolve, reject) {
+    var script = document.createElement('script');
+
+    script.src = 'https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js';
+    script.async = true;
+
+    script.onload = function () {
+      if (window.Chart) {
+        resolve(window.Chart);
+      } else {
+        reject(new Error('Chart.js failed to initialize.'));
+      }
+    };
+
+    script.onerror = function () {
+      reject(new Error('Could not load Chart.js library.'));
+    };
+
+    document.head.appendChild(script);
+  });
+}
+
   /* FILTERS */
 
   function getSelectedPropertyId() {
@@ -867,9 +896,13 @@ var departures = operationalReservations.filter(function (r) {
 
   /* INITIALIZE */
 
-  async function initialize() {
-    try {
-      db = await waitForStayFlowReady(15000);
+ async function initialize() {
+  try {
+    await loadChartJs().catch(function (error) {
+      console.error('StayFlow Chart.js Error:', error);
+    });
+
+    db = await waitForStayFlowReady(15000);
 
       var sessionResult = await db.auth.getSession();
 
