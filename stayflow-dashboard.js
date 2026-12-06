@@ -827,6 +827,75 @@ function updateBookingChart(data, range) {
   });
 }
 
+  
+function updateReservationStatusChart(data) {
+  var canvas = document.getElementById('sf-chart-status');
+  if (!canvas || !chartLibraryReady || !window.Chart) return;
+
+  var statuses = [
+    'Confirmed',
+    'Pending',
+    'Checked In',
+    'Checked Out',
+    'Cancelled',
+    'No Show'
+  ];
+
+  var counts = statuses.map(function (status) {
+    return data.filter(function (reservation) {
+      return reservation.reservation_status === status;
+    }).length;
+  });
+
+  if (dashboardCharts.status) {
+    dashboardCharts.status.destroy();
+  }
+
+  dashboardCharts.status = new Chart(canvas, {
+    type: 'doughnut',
+    data: {
+      labels: statuses,
+      datasets: [{
+        data: counts,
+        backgroundColor: [
+          '#59663A',
+          '#D6B56D',
+          '#7A9E8E',
+          '#8C9AB5',
+          '#C77D72',
+          '#A5A5A0'
+        ],
+        borderColor: '#FFFFFF',
+        borderWidth: 3,
+        hoverOffset: 7
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      cutout: '66%',
+      plugins: {
+        legend: {
+          position: 'bottom',
+          labels: {
+            usePointStyle: true,
+            pointStyle: 'circle',
+            padding: 16,
+            color: '#596057',
+            font: {
+              size: 11
+            }
+          }
+        },
+        tooltip: {
+          backgroundColor: '#292B25',
+          padding: 10
+        }
+      }
+    }
+  });
+}
+
 
   /* RECENT RESERVATIONS */
 
