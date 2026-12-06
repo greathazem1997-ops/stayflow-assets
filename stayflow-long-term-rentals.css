@@ -957,3 +957,77 @@ body:has(#sf-long-term-rentals),
 #layout.sitePage11-layout > #sf-sidebar {
     margin-top: 58px !important;
 }
+
+/* ========================================
+   LONG TERM RENTALS - ACTION BUTTONS
+======================================== */
+
+#sf-long-term-rentals .sf-ltr-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 32px;
+    padding: 0 11px;
+    margin: 2px 5px 2px 0;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    font-family: Arial, sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: all .2s ease;
+}
+
+/* View / Edit */
+#sf-long-term-rentals .sf-ltr-edit-contract {
+    background: #F7F4EC;
+    color: #59663A;
+    border-color: #DCDCCF;
+}
+
+#sf-long-term-rentals .sf-ltr-edit-contract:hover {
+    background: #E9E8DC;
+    border-color: #A5AE8B;
+}
+
+/* Delete */
+#sf-long-term-rentals .sf-ltr-delete-contract {
+    background: #FAECEA;
+    color: #A65348;
+    border-color: #F0D7D3;
+}
+
+#sf-long-term-rentals .sf-ltr-delete-contract:hover {
+    background: #F5DEDA;
+    border-color: #DCA9A1;
+}
+
+/* Record Payment */
+#sf-long-term-rentals .sf-ltr-record-payment {
+    background: #59663A;
+    color: #FFFFFF;
+    border-color: #59663A;
+}
+
+#sf-long-term-rentals .sf-ltr-record-payment:hover {
+    background: #46532E;
+    border-color: #46532E;
+}
+
+/* Click effect */
+#sf-long-term-rentals .sf-ltr-action:active {
+    transform: scale(.96);
+}
+
+#sf-long-term-rentals .sf-ltr-action:disabled {
+    opacity: .6;
+    cursor: not-allowed;
+}
+
+@media (max-width: 600px) {
+    #sf-long-term-rentals .sf-ltr-action {
+        padding: 0 9px;
+        font-size: 10px;
+    }
+}
