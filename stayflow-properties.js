@@ -640,8 +640,28 @@ escapeHTML(p.id) + '">' +
       var id = button.getAttribute('data-id');
       var action = button.getAttribute('data-action');
 
-      if (action === 'edit') editProperty(id);
-      if (action === 'delete') deleteProperty(id);
+      
+if (action === 'edit') {
+  editProperty(id);
+}
+
+if (action === 'delete') {
+  deleteProperty(id);
+}
+
+if (action === 'calendar-sync') {
+  var selectedProperty = properties.find(function (p) {
+    return String(p.id) === String(id);
+  });
+
+  if (!selectedProperty) {
+    notice('Property not found.', 'error');
+    return;
+  }
+
+  window.sfOpenCalendarSync(selectedProperty);
+}
+
     });
   }
 
