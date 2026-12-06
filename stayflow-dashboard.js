@@ -710,85 +710,123 @@ var departures = operationalReservations.filter(function (r) {
 
   /* CHECK-IN CHART */
 
-  function updateBookingChart(data, range) {
-    var chart = document.getElementById('sf-booking-chart');
-    if (!chart) return;
+  
+function updateBookingChart(data, range) {
+  var canvas = document.getElementById('sf-chart-reservations');
+  if (!canvas || !chartLibraryReady || !window.Chart) return;
 
-    if (!range) {
-      chart.innerHTML =
-        '<div class="sf-dashboard-chart-placeholder">Select a valid date range</div>';
-      return;
+  if (!range) {
+    if (dashboardCharts.reservations) {
+      dashboardCharts.reservations.destroy();
+      dashboardCharts.reservations = null;
     }
-
-    var startDate = dateFromString(range.start);
-    var endDate = dateFromString(range.end);
-
-    if (!startDate || !endDate) return;
-
-    var totalDays = Math.round(
-      (endDate.getTime() - startDate.getTime()) / 86400000
-    ) + 1;
-
-    var bucketCount = Math.min(totalDays, 14);
-    var days = [];
-
-    for (var i = 0; i < bucketCount; i++) {
-      var bucketStart = Math.floor(i * totalDays / bucketCount);
-      var bucketEnd = Math.floor((i + 1) * totalDays / bucketCount) - 1;
-
-      var fromDate = addDays(startDate, bucketStart);
-      var toDate = addDays(startDate, Math.max(bucketStart, bucketEnd));
-
-      days.push({
-        start: localDateString(fromDate),
-        end: localDateString(toDate),
-        label: bucketCount <= 7
-          ? fromDate.toLocaleDateString('en-US', { weekday: 'short' })
-          : fromDate.toLocaleDateString('en-US', {
-              month: 'short',
-              day: 'numeric'
-            }),
-        count: 0
-      });
-    }
-
-    data.forEach(function (reservation) {
-      if (!reservation.check_in || isExcludedReservation(reservation)) return;
-
-      var checkIn = String(reservation.check_in).slice(0, 10);
-
-      var bucket = days.find(function (item) {
-        return checkIn >= item.start && checkIn <= item.end;
-      });
-
-      if (bucket) bucket.count++;
-    });
-
-    var max = Math.max.apply(null, days.map(function (d) {
-      return d.count;
-    }));
-
-    if (max === 0) max = 1;
-
-    var html = '<div style="display:flex;align-items:flex-end;gap:8px;height:175px;padding:10px 4px 0;">';
-
-    days.forEach(function (day) {
-      var height = Math.max((day.count / max) * 125, 4);
-
-      html += '<div style="flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:7px;">' +
-        '<span style="font-size:11px;color:#59663A;font-weight:600;">' +
-        day.count +
-        '</span>' +
-        '<div style="width:100%;max-width:38px;height:' + height + 'px;background:#A5AE8B;border-radius:6px 6px 2px 2px;"></div>' +
-        '<span style="font-size:10px;color:#85877B;white-space:nowrap;">' +
-        escapeHTML(day.label) +
-        '</span>' +
-        '</div>';
-    });
-
-    html += '</div>';
-    chart.innerHTML = html;
+    return;
   }
+
+  var startDate = dateFromString(range.start);
+  var endDate = dateFromString(range.end);
+
+  if (!startDate || !endDate) return;
+
+  var totalDays = Math.round(
+    (endDate.getTime() - startDate.getTime()) / 86400000
+  ) + 1;
+
+  var bucketCount = Math.min(totalDays, 14);
+  var buckets = [];
+
+  for (var i = 0; i < bucketCount; i++) {
+    var bucketStart = Math.floor(i * totalDays / bucketCount);
+    var bucketEnd = Math.floor((i + 1) * totalDays / bucketCount) - 1;
+    var fromDate = addDays(startDate, bucketStart);
+
+    buckets.push({
+      start: localDateString(fromDate),
+      end: localDateString(
+        addDays(startDate, Math.max(bucketStart, bucketEnd))
+      ),
+      label: bucketCount <= 7
+        ? fromDate.toLocaleDateString('en-US', { weekday: 'short' })
+        : fromDate.toLocaleDateString('en-US', {
+            month: 'short',
+            day: 'numeric'
+          }),
+      count: 0
+    });
+  }
+
+  data.forEach(function (reservation) {
+    if (!reservation.check_in || isExcludedReservation(reservation)) return;
+
+    var checkIn = String(reservation.check_in).slice(0, 10);
+
+    var bucket = buckets.find(function (item) {
+      return checkIn >= item.start && checkIn <= item.end;
+    });
+
+    if (bucket) bucket.count++;
+  });
+
+  if (dashboardCharts.reservations) {
+    dashboardCharts.reservations.destroy();
+  }
+
+  dashboardCharts.reservations = new Chart(canvas, {
+    type: 'line',
+    data: {
+      labels: buckets.map(function (item) {
+        return item.label;
+      }),
+      datasets: [{
+        label: 'Reservations',
+        data: buckets.map(function (item) {
+          return item.count;
+        }),
+        borderColor: '#59663A',
+        backgroundColor: 'rgba(89, 102, 58, 0.12)',
+        borderWidth: 2.5,
+        fill: true,
+        tension: 0.35,
+        pointRadius: 4,
+        pointHoverRadius: 6,
+        pointBackgroundColor: '#59663A',
+        pointBorderColor: '#FFFFFF',
+        pointBorderWidth: 2
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: {
+          display: false
+        },
+        tooltip: {
+          backgroundColor: '#292B25',
+          padding: 10,
+          displayColors: false
+        }
+      },
+      scales: {
+        y: {
+          beginAtZero: true,
+          ticks: {
+            precision: 0
+          },
+          grid: {
+            color: '#EEEEEA'
+          }
+        },
+        x: {
+          grid: {
+            display: false
+          }
+        }
+      }
+    }
+  });
+}
+
 
   /* RECENT RESERVATIONS */
 
