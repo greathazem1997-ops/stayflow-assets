@@ -304,7 +304,58 @@ var chartLibraryReady = false;
       }, 100);
     });
   }
+  
+/* CHARTS LIBRARY LOADER */
+function loadChartLibrary() {
+  return new Promise(function (resolve, reject) {
+    if (window.Chart) {
+      chartLibraryReady = true;
+      resolve();
+      return;
+    }
 
+    var existingScript = document.querySelector(
+      'script[data-stayflow-chartjs="1"]'
+    );
+
+    if (existingScript) {
+      existingScript.addEventListener('load', function () {
+        chartLibraryReady = !!window.Chart;
+        chartLibraryReady ? resolve() : reject(
+          new Error('Chart.js failed to initialize.')
+        );
+      }, { once: true });
+
+      existingScript.addEventListener('error', function () {
+        reject(new Error('Could not load Chart.js.'));
+      }, { once: true });
+
+      return;
+    }
+
+    var script = document.createElement('script');
+
+    script.src = 'https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js';
+    script.async = true;
+    script.dataset.stayflowChartjs = '1';
+
+    script.onload = function () {
+      if (!window.Chart) {
+        reject(new Error('Chart.js loaded but is unavailable.'));
+        return;
+      }
+
+      chartLibraryReady = true;
+      resolve();
+    };
+
+    script.onerror = function () {
+      reject(new Error('Could not load Chart.js.'));
+    };
+
+    document.head.appendChild(script);
+  });
+}
 /* CHART.JS LOADER */
 
 function loadChartJs() {
@@ -912,7 +963,7 @@ var departures = operationalReservations.filter(function (r) {
     });
 
     db = await waitForStayFlowReady(15000);
-
+        await loadChartLibrary();
       var sessionResult = await db.auth.getSession();
 
       if (sessionResult.error) throw sessionResult.error;
