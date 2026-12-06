@@ -1222,6 +1222,7 @@ function updateOccupancyChart(propertyReservations, selectedProperties, range) {
       updateGuestStats([], []);
       updateBookingChart([], null);
       updateReservationStatusChart([]);
+      updateOccupancyChart(propertyReservations, selectedProperties, null);
       updateRecentReservations([]);
       return;
     }
@@ -1238,6 +1239,7 @@ function updateOccupancyChart(propertyReservations, selectedProperties, range) {
     updateBookingChart(selectedReservations, range);
     updateReservationStatusChart(selectedReservations);
     updateBookingSourcesChart(selectedReservations);
+    updateOccupancyChart(propertyReservations, selectedProperties, range);
     updateRecentReservations(selectedReservations);
   }
 
