@@ -498,28 +498,79 @@
      UNIT CLEANING OVERVIEW
   ======================================== */
 
-  function renderCleaningOverview() {
+  
+function renderCleaningOverview() {
 
-    var counts = {
-      Dirty: 0,
-      Cleaning: 0,
-      Clean: 0,
-      Inspected: 0
-    };
+  var counts = {
+    Dirty: 0,
+    Cleaning: 0,
+    Clean: 0,
+    Inspected: 0
+  };
 
-    properties.forEach(function (property) {
-      var status = property.cleaning_status || 'Dirty';
+  properties.forEach(function (property) {
+    var status = property.cleaning_status;
 
-      if (Object.prototype.hasOwnProperty.call(counts, status)) {
-        counts[status]++;
-      }
-    });
+    if (
+      status &&
+      Object.prototype.hasOwnProperty.call(counts, status)
+    ) {
+      counts[status]++;
+    }
+  });
 
-    $('sf-hk-units-dirty').textContent = counts.Dirty;
-    $('sf-hk-units-cleaning').textContent = counts.Cleaning;
-    $('sf-hk-units-clean').textContent = counts.Clean;
-    $('sf-hk-units-inspected').textContent = counts.Inspected;
+  $('sf-hk-units-dirty').textContent = counts.Dirty;
+  $('sf-hk-units-cleaning').textContent = counts.Cleaning;
+  $('sf-hk-units-clean').textContent = counts.Clean;
+  $('sf-hk-units-inspected').textContent = counts.Inspected;
+
+  renderDirtyUnits();
+}
+
+function renderDirtyUnits() {
+
+  var tbody = $('sf-hk-dirty-units-tbody');
+
+  if (!tbody) return;
+
+  var dirtyProperties = properties.filter(function (property) {
+    return property.cleaning_status === 'Dirty';
+  });
+
+  if (!dirtyProperties.length) {
+    tbody.innerHTML =
+      '<tr><td colspan="4" class="sf-hk-empty">' +
+      'No units currently require cleaning.' +
+      '</td></tr>';
+
+    return;
   }
+
+  tbody.innerHTML = dirtyProperties.map(function (property) {
+
+    return '<tr>' +
+
+      '<td><strong>' +
+        escapeHTML(property.property_name || 'Unnamed Property') +
+      '</strong></td>' +
+
+      '<td>' +
+        escapeHTML(property.building || '—') +
+      '</td>' +
+
+      '<td>' +
+        escapeHTML(property.apartment || '—') +
+      '</td>' +
+
+      '<td><span class="sf-hk-cleaning-status sf-hk-cleaning-dirty">' +
+        'Dirty' +
+      '</span></td>' +
+
+    '</tr>';
+
+  }).join('');
+}
+
 
   /* ========================================
      RENDER TASK TABLE
