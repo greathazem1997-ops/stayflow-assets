@@ -884,13 +884,17 @@ var propertyName = property
     return '<tr>' +
 
       '<td>' +
-        escapeHtml(guest ? guest.full_name : '—') +
+  escapeHtml(guest ? guest.full_name : '—') +
+'</td>' +
+
+       '<td>' +
+  escapeHtml(propertyName) +
       '</td>' +
 
-      '<td>' +
-        escapeHtml(contract ? contract.contract_number || '—' : '—') +
-      '</td>' +
-
+       '<td>' +
+  escapeHtml(contract ? contract.contract_number || '—' : '—') +
+     '</td>' +
+      
       '<td>' +
         escapeHtml(period) +
       '</td>' +
