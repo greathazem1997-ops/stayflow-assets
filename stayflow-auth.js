@@ -10,16 +10,20 @@
   var isLoginPage = path === '/login';
   var isCompaniesPage = path === '/companies';
 
+  
   var isProtectedPage =
-  path === '/dashboard' ||
-  path === '/properties' ||
-  path === '/companies' ||
-  path === '/employees' ||
-  path === '/reservations' ||
-  path === '/guests' ||
-  path === '/longtermrentals' ||
-  path === '/tasks';
-  path === '/housekeeping' ||
+    path === '/dashboard' ||
+    path === '/properties' ||
+    path === '/companies' ||
+    path === '/employees' ||
+    path === '/reservations' ||
+    path === '/guests' ||
+    path === '/longtermrentals' ||
+    path === '/tasks' ||
+    path === '/housekeeping';
+
+  if (!isLoginPage && !isProtectedPage) return;
+
   if (!isLoginPage && !isProtectedPage) return;
 
   function loadSupabase() {
