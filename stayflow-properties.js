@@ -501,51 +501,60 @@ escapeHTML(p.id) + '">' +
 var calendarProperty = null;
 var calendarConnections = [];
   
-  function setCalendarProvider(provider, connection) {
-    var prefix = provider === 'Airbnb' ? 'sf-airbnb' : 'sf-booking';
+function setCalendarProvider(provider, connection) {
+  var prefix = provider === 'Airbnb' ? 'sf-airbnb' : 'sf-booking';
 
-    var urlInput = get(prefix + '-url');
-    var enabledInput = get(prefix + '-enabled');
-    var statusElement = get(prefix + '-status');
-    var lastSyncElement = get(prefix + '-last-sync');
-    var resultElement = get(prefix + '-last-result');
+  var urlInput = get(prefix + '-url');
+  var enabledInput = get(prefix + '-enabled');
+  var statusElement = get(prefix + '-status');
+  var lastSyncElement = get(prefix + '-last-sync');
+  var resultElement = get(prefix + '-last-result');
+  var exportUrlInput = get(prefix + '-export-url');
 
-    if (!connection) {
-      if (urlInput) urlInput.value = '';
-      if (enabledInput) enabledInput.checked = false;
-      if (statusElement) statusElement.textContent = 'Not Connected';
-      if (lastSyncElement) lastSyncElement.textContent = 'Never';
-      if (resultElement) resultElement.textContent = 'Not Synced';
-      return;
-    }
-
-    if (urlInput) {
-      urlInput.value = connection.inbound_ical_url || '';
-    }
-
-    if (enabledInput) {
-      enabledInput.checked = connection.import_enabled === true;
-    }
-
-    if (statusElement) {
-      statusElement.textContent = connection.import_enabled
-        ? 'Import Enabled'
-        : 'Import Disabled';
-    }
-
-    if (lastSyncElement) {
-      lastSyncElement.textContent = connection.last_sync_at
-        ? new Date(connection.last_sync_at).toLocaleString()
-        : 'Never';
-    }
-
-    if (resultElement) {
-      var result = connection.last_sync_status || 'Not Synced';
-
-      resultElement.textContent =
-        result.charAt(0).toUpperCase() + result.slice(1);
-    }
+  if (!connection) {
+    if (urlInput) urlInput.value = '';
+    if (enabledInput) enabledInput.checked = false;
+    if (statusElement) statusElement.textContent = 'Not Connected';
+    if (lastSyncElement) lastSyncElement.textContent = 'Never';
+    if (resultElement) resultElement.textContent = 'Not Synced';
+    if (exportUrlInput) exportUrlInput.value = '';
+    return;
   }
+
+  if (urlInput) {
+    urlInput.value = connection.inbound_ical_url || '';
+  }
+
+  if (enabledInput) {
+    enabledInput.checked = connection.import_enabled === true;
+  }
+
+  if (statusElement) {
+    statusElement.textContent = connection.import_enabled
+      ? 'Import Enabled'
+      : 'Import Disabled';
+  }
+
+  if (lastSyncElement) {
+    lastSyncElement.textContent = connection.last_sync_at
+      ? new Date(connection.last_sync_at).toLocaleString()
+      : 'Never';
+  }
+
+  if (resultElement) {
+    var result = connection.last_sync_status || 'Not Synced';
+
+    resultElement.textContent =
+      result.charAt(0).toUpperCase() + result.slice(1);
+  }
+
+  if (exportUrlInput) {
+    exportUrlInput.value = connection.export_token
+      ? 'https://lgqqdtbctaabhvokztmh.supabase.co/functions/v1/stayflow-ical-export?token=' +
+        encodeURIComponent(connection.export_token)
+      : '';
+  }
+}
 
   async function loadCalendarConnections(property) {
     var result = await db
