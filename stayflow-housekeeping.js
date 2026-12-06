@@ -576,193 +576,193 @@ function renderDirtyUnits() {
      RENDER TASK TABLE
   ======================================== */
 
-  function renderTasks() {
+  
+function renderTasks() {
 
-    var tbody = $('sf-hk-tbody');
+  var tbody = $('sf-hk-tbody');
 
-    if (!tbody) return;
+  if (!tbody) return;
 
-    var search = (
-      $('sf-hk-search').value || ''
-    ).toLowerCase().trim();
+  var search = (
+    $('sf-hk-search').value || ''
+  ).toLowerCase().trim();
 
-    var statusFilter =
-      $('sf-hk-status-filter').value;
+  var statusFilter =
+    $('sf-hk-status-filter').value;
 
-    var cleaningFilter =
-      $('sf-hk-cleaning-filter').value;
+  var cleaningFilter =
+    $('sf-hk-cleaning-filter').value;
 
-    var propertyFilter =
-      $('sf-hk-property-filter').value;
+  var propertyFilter =
+    $('sf-hk-property-filter').value;
 
-    var employeeFilter =
-      $('sf-hk-employee-filter').value;
+  var employeeFilter =
+    $('sf-hk-employee-filter').value;
 
-    var filtered = tasks.filter(function (task) {
+  var filtered = tasks.filter(function (task) {
 
-      var property = getProperty(task.property_id);
-      var housekeeping = getHousekeeping(task.id);
+    var property = getProperty(task.property_id);
+    var housekeeping = getHousekeeping(task.id);
 
-      var unitName = getUnitName(property);
-      var title = task.title || '';
+    var unitName = getUnitName(property);
+    var title = task.title || '';
 
-      var assignedName = '';
+    var assignedName = '';
 
-      if (task.assigned_to) {
-        var employee = getEmployee(task.assigned_to);
-
-        assignedName = employee
-          ? (employee.full_name || employee.job_title || 'Employee')
-          : 'Assigned Employee';
-      }
-
-      var cleaningStatus = property
-        ? (property.cleaning_status || 'Dirty')
-        : 'Dirty';
-
-      if (
-        search &&
-        !(
-          unitName.toLowerCase().includes(search) ||
-          title.toLowerCase().includes(search) ||
-          assignedName.toLowerCase().includes(search)
-        )
-      ) {
-        return false;
-      }
-
-      if (
-        statusFilter !== 'all' &&
-        task.status !== statusFilter
-      ) {
-        return false;
-      }
-
-      if (
-        cleaningFilter !== 'all' &&
-        cleaningStatus !== cleaningFilter
-      ) {
-        return false;
-      }
-
-      if (
-        propertyFilter !== 'all' &&
-        task.property_id !== propertyFilter
-      ) {
-        return false;
-      }
-
-      if (
-        employeeFilter !== 'all' &&
-        task.assigned_to !== employeeFilter
-      ) {
-        return false;
-      }
-
-      return !!housekeeping;
-    });
-
-    if (!filtered.length) {
-      tbody.innerHTML =
-        '<tr><td colspan="9" class="sf-hk-empty">' +
-        'No housekeeping tasks found.' +
-        '</td></tr>';
-
-      return;
-    }
-
-    tbody.innerHTML = filtered.map(function (task) {
-
-      var property = getProperty(task.property_id);
-      var hk = getHousekeeping(task.id);
-
+    if (task.assigned_to) {
       var employee = getEmployee(task.assigned_to);
 
-      var assignedName = task.assigned_to
-        ? (
-          employee
-            ? (employee.full_name || employee.job_title || 'Employee')
-            : 'Assigned Employee'
-        )
-        : 'Unassigned';
+      assignedName = employee
+        ? (employee.full_name || employee.job_title || 'Employee')
+        : 'Assigned Employee';
+    }
 
-      var cleaningStatus = property
-        ? (property.cleaning_status || 'Dirty')
-        : 'Dirty';
+    var cleaningStatus = property
+      ? (property.cleaning_status || 'Dirty')
+      : 'Dirty';
 
-      var actions = [];
+    if (
+      search &&
+      !(
+        unitName.toLowerCase().includes(search) ||
+        title.toLowerCase().includes(search) ||
+        assignedName.toLowerCase().includes(search)
+      )
+    ) {
+      return false;
+    }
 
-      if (task.status === 'Pending') {
-        actions.push(
-          '<button type="button" class="sf-hk-action-btn" data-action="start" data-id="' +
-          escapeHTML(task.id) +
-          '">Start</button>'
-        );
-      }
+    if (
+      statusFilter !== 'all' &&
+      task.status !== statusFilter
+    ) {
+      return false;
+    }
 
-      if (task.status === 'In Progress') {
-        actions.push(
-          '<button type="button" class="sf-hk-action-btn" data-action="complete" data-id="' +
-          escapeHTML(task.id) +
-          '">Complete</button>'
-        );
-      }
+    if (
+      cleaningFilter !== 'all' &&
+      cleaningStatus !== cleaningFilter
+    ) {
+      return false;
+    }
 
-      actions.push(
-        '<button type="button" class="sf-hk-action-btn" data-action="photos" data-id="' +
-        escapeHTML(task.id) +
-        '">Upload Photo</button>'
-      );
+    if (
+      propertyFilter !== 'all' &&
+      task.property_id !== propertyFilter
+    ) {
+      return false;
+    }
 
-      tbody.innerHTML +=
-        '<tr>' +
+    if (
+      employeeFilter !== 'all' &&
+      task.assigned_to !== employeeFilter
+    ) {
+      return false;
+    }
 
-          '<td><strong>' +
-            escapeHTML(getUnitName(property)) +
-          '</strong></td>' +
+    return !!housekeeping;
+  });
 
-          '<td>' +
-            escapeHTML(task.title || 'Cleaning Task') +
-          '</td>' +
+  if (!filtered.length) {
+    tbody.innerHTML =
+      '<tr><td colspan="9" class="sf-hk-empty">' +
+      'No housekeeping tasks found.' +
+      '</td></tr>';
 
-          '<td>' +
-            escapeHTML(assignedName) +
-          '</td>' +
-
-          '<td><span class="sf-hk-priority sf-hk-priority-' +
-            escapeHTML(priorityClass(task.priority)) +
-          '">' +
-            escapeHTML(task.priority || 'Medium') +
-          '</span></td>' +
-
-          '<td><span class="sf-hk-status sf-hk-status-' +
-            statusClass(task.status) +
-          '">' +
-            escapeHTML(task.status) +
-          '</span></td>' +
-
-          '<td><span class="sf-hk-cleaning-status sf-hk-cleaning-' +
-            cleaningClass(cleaningStatus) +
-          '">' +
-            escapeHTML(cleaningStatus) +
-          '</span></td>' +
-
-          '<td>' +
-            escapeHTML(formatDateTime(hk.started_at)) +
-          '</td>' +
-
-          '<td>' +
-            escapeHTML(formatDateTime(hk.ended_at)) +
-          '</td>' +
-
-          '<td><div class="sf-hk-row-actions">' +
-            actions.join(' ') +
-          '</div></td>' +
-
-        '</tr>';
-
-    }).join('');
+    return;
   }
+
+  tbody.innerHTML = filtered.map(function (task) {
+
+    var property = getProperty(task.property_id);
+    var hk = getHousekeeping(task.id);
+
+    var employee = getEmployee(task.assigned_to);
+
+    var assignedName = task.assigned_to
+      ? (
+        employee
+          ? (employee.full_name || employee.job_title || 'Employee')
+          : 'Assigned Employee'
+      )
+      : 'Unassigned';
+
+    var cleaningStatus = property
+      ? (property.cleaning_status || 'Dirty')
+      : 'Dirty';
+
+    var actions = [];
+
+    if (task.status === 'Pending') {
+      actions.push(
+        '<button type="button" class="sf-hk-action-btn" data-action="start" data-id="' +
+        escapeHTML(task.id) +
+        '">Start</button>'
+      );
+    }
+
+    if (task.status === 'In Progress') {
+      actions.push(
+        '<button type="button" class="sf-hk-action-btn" data-action="complete" data-id="' +
+        escapeHTML(task.id) +
+        '">Complete</button>'
+      );
+    }
+
+    actions.push(
+      '<button type="button" class="sf-hk-action-btn" data-action="photos" data-id="' +
+      escapeHTML(task.id) +
+      '">Upload Photo</button>'
+    );
+
+    return '<tr>' +
+
+      '<td><strong>' +
+        escapeHTML(getUnitName(property)) +
+      '</strong></td>' +
+
+      '<td>' +
+        escapeHTML(task.title || 'Cleaning Task') +
+      '</td>' +
+
+      '<td>' +
+        escapeHTML(assignedName) +
+      '</td>' +
+
+      '<td><span class="sf-hk-priority sf-hk-priority-' +
+        escapeHTML(priorityClass(task.priority)) +
+      '">' +
+        escapeHTML(task.priority || 'Medium') +
+      '</span></td>' +
+
+      '<td><span class="sf-hk-status sf-hk-status-' +
+        statusClass(task.status) +
+      '">' +
+        escapeHTML(task.status) +
+      '</span></td>' +
+
+      '<td><span class="sf-hk-cleaning-status sf-hk-cleaning-' +
+        cleaningClass(cleaningStatus) +
+      '">' +
+        escapeHTML(cleaningStatus) +
+      '</span></td>' +
+
+      '<td>' +
+        escapeHTML(formatDateTime(hk.started_at)) +
+      '</td>' +
+
+      '<td>' +
+        escapeHTML(formatDateTime(hk.ended_at)) +
+      '</td>' +
+
+      '<td><div class="sf-hk-row-actions">' +
+        actions.join(' ') +
+      '</div></td>' +
+
+    '</tr>';
+
+  }).join('');
+}
 
   /* ========================================
      AUTOMATIC EMPLOYEE ASSIGNMENT
