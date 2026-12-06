@@ -790,6 +790,139 @@ calendarConnections = connections;
     );
   }
 
+    /* ========================================
+     CALENDAR SYNC - RUN SYNC
+     ======================================== */
+
+  async function runCalendarSync(provider) {
+    if (!calendarProperty || !db) return;
+
+    var prefix = provider === 'Airbnb'
+      ? 'sf-airbnb'
+      : 'sf-booking';
+
+    var syncButton = get(prefix + '-sync');
+
+    var connection = calendarConnections.find(function (item) {
+      return item.provider === provider;
+    });
+
+    if (!connection) {
+      notice(
+        'Save the ' + provider + ' calendar settings first.',
+        'error',
+        'sf-calendar-notice'
+      );
+      return;
+    }
+
+    if (!connection.import_enabled) {
+      notice(
+        'Enable Import for ' + provider + ' before syncing.',
+        'error',
+        'sf-calendar-notice'
+      );
+      return;
+    }
+
+    try {
+      if (syncButton) {
+        syncButton.disabled = true;
+        syncButton.textContent = 'Syncing...';
+      }
+
+      notice(
+        'Syncing ' + provider + ' calendar...',
+        'success',
+        'sf-calendar-notice'
+      );
+
+      var result = await db.functions.invoke(
+        'stayflow-ical-sync',
+        {
+          body: {
+            connection_id: connection.id
+          }
+        }
+      );
+
+      if (result.error) {
+        var errorMessage = result.error.message ||
+          'Calendar sync failed.';
+
+        if (result.error.context &&
+            typeof result.error.context.json === 'function') {
+          try {
+            var errorData = await result.error.context.json();
+
+            if (errorData.error) {
+              errorMessage = errorData.error;
+            }
+          } catch (parseError) {
+            // Keep the original error message.
+          }
+        }
+
+        throw new Error(errorMessage);
+      }
+
+      var data = result.data || {};
+
+      if (data.error) {
+        throw new Error(data.error);
+      }
+
+      await loadCalendarConnections(calendarProperty);
+
+      var summary =
+        'Sync completed. ' +
+        'Found: ' + (data.eventsFound || 0) +
+        ' | Imported: ' + (data.reservationsCreated || 0) +
+        ' | Updated: ' + (data.reservationsUpdated || 0) +
+        ' | Cancelled: ' + (data.reservationsCancelled || 0) +
+        ' | Duplicates skipped: ' + (data.duplicatesSkipped || 0) +
+        ' | Conflicts: ' + (data.conflictsCount || 0);
+
+      notice(
+        summary,
+        data.status === 'partial' ? 'error' : 'success',
+        'sf-calendar-notice'
+      );
+
+    } catch (error) {
+      console.error(
+        'StayFlow Calendar Sync Error:',
+        error
+      );
+
+      notice(
+        'Sync failed: ' + (error.message || 'Unknown error'),
+        'error',
+        'sf-calendar-notice'
+      );
+
+    } finally {
+      if (syncButton) {
+        syncButton.disabled = false;
+        syncButton.textContent = 'Sync Now';
+      }
+    }
+  }
+
+  var airbnbSyncButton = get('sf-airbnb-sync');
+  var bookingSyncButton = get('sf-booking-sync');
+
+  if (airbnbSyncButton) {
+    airbnbSyncButton.addEventListener('click', function () {
+      runCalendarSync('Airbnb');
+    });
+  }
+
+  if (bookingSyncButton) {
+    bookingSyncButton.addEventListener('click', function () {
+      runCalendarSync('Booking.com');
+    });
+  }
   
   async function saveProperty() {
     if (isSaving) return;
