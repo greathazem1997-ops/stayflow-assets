@@ -12,6 +12,15 @@
   var reservations = [];
   var guests = [];
 
+var dashboardCharts = {
+  reservations: null,
+  occupancy: null,
+  status: null,
+  sources: null
+};
+
+var chartLibraryReady = false;
+  
   var selector = document.getElementById('sf-dashboard-property');
   var dateRangeSelector = document.getElementById('sf-dashboard-date-range');
   var customDates = document.getElementById('sf-dashboard-custom-dates');
