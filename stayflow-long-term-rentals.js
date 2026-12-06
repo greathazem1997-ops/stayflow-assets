@@ -857,7 +857,7 @@ function renderPayments(searchTerm) {
 
   if (!filtered.length) {
     element.innerHTML =
-      '<tr><td colspan="9" class="sf-ltr-empty">No payments found</td></tr>';
+      '<tr><td colspan="10" class="sf-ltr-empty">No payments found</td></tr>';
     return;
   }
 
