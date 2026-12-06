@@ -967,6 +967,186 @@ function updateBookingSourcesChart(data) {
   });
 }
 
+  
+function updateOccupancyChart(propertyReservations, selectedProperties, range) {
+  var canvas = document.getElementById('sf-chart-occupancy');
+  if (!canvas || !chartLibraryReady || !window.Chart) return;
+
+  if (dashboardCharts.occupancy) {
+    dashboardCharts.occupancy.destroy();
+    dashboardCharts.occupancy = null;
+  }
+
+  if (!range) return;
+
+  var activeProperties = selectedProperties.filter(function (property) {
+    return property.status === 'Active';
+  });
+
+  if (!activeProperties.length) return;
+
+  var startDate = dateFromString(range.start);
+  var endDate = dateFromString(range.end);
+
+  if (!startDate || !endDate) return;
+
+  function dayNumber(date) {
+    return Math.floor(Date.UTC(
+      date.getFullYear(),
+      date.getMonth(),
+      date.getDate()
+    ) / 86400000);
+  }
+
+  var totalDays = dayNumber(endDate) - dayNumber(startDate) + 1;
+  var bucketCount = Math.min(totalDays, 14);
+  var buckets = [];
+
+  for (var i = 0; i < bucketCount; i++) {
+    var offsetStart = Math.floor(i * totalDays / bucketCount);
+    var offsetEnd = Math.floor((i + 1) * totalDays / bucketCount);
+
+    var bucketStart = dayNumber(addDays(startDate, offsetStart));
+    var bucketEnd = dayNumber(addDays(startDate, offsetEnd));
+
+    buckets.push({
+      start: bucketStart,
+      end: bucketEnd,
+      days: bucketEnd - bucketStart,
+      label: bucketCount <= 7
+        ? addDays(startDate, offsetStart).toLocaleDateString('en-US', {
+            weekday: 'short'
+          })
+        : addDays(startDate, offsetStart).toLocaleDateString('en-US', {
+            month: 'short',
+            day: 'numeric'
+          }),
+      occupancy: 0
+    });
+  }
+
+  buckets.forEach(function (bucket) {
+    var occupiedNights = 0;
+
+    activeProperties.forEach(function (property) {
+      var intervals = [];
+
+      propertyReservations.forEach(function (reservation) {
+        if (
+          String(reservation.property_id) !== String(property.id) ||
+          isExcludedReservation(reservation) ||
+          !reservation.check_in ||
+          !reservation.check_out
+        ) {
+          return;
+        }
+
+        var checkIn = dateFromString(reservation.check_in);
+        var checkOut = dateFromString(reservation.check_out);
+
+        if (!checkIn || !checkOut) return;
+
+        var intervalStart = Math.max(dayNumber(checkIn), bucket.start);
+        var intervalEnd = Math.min(dayNumber(checkOut), bucket.end);
+
+        if (intervalEnd > intervalStart) {
+          intervals.push({
+            start: intervalStart,
+            end: intervalEnd
+          });
+        }
+      });
+
+      intervals.sort(function (a, b) {
+        return a.start - b.start;
+      });
+
+      var mergedStart = null;
+      var mergedEnd = null;
+
+      intervals.forEach(function (interval) {
+        if (mergedStart === null) {
+          mergedStart = interval.start;
+          mergedEnd = interval.end;
+        } else if (interval.start <= mergedEnd) {
+          mergedEnd = Math.max(mergedEnd, interval.end);
+        } else {
+          occupiedNights += mergedEnd - mergedStart;
+          mergedStart = interval.start;
+          mergedEnd = interval.end;
+        }
+      });
+
+      if (mergedStart !== null) {
+        occupiedNights += mergedEnd - mergedStart;
+      }
+    });
+
+    var availableNights = activeProperties.length * bucket.days;
+
+    bucket.occupancy = availableNights > 0
+      ? Math.min((occupiedNights / availableNights) * 100, 100)
+      : 0;
+  });
+
+  dashboardCharts.occupancy = new Chart(canvas, {
+    type: 'bar',
+    data: {
+      labels: buckets.map(function (bucket) {
+        return bucket.label;
+      }),
+      datasets: [{
+        label: 'Occupancy',
+        data: buckets.map(function (bucket) {
+          return Number(bucket.occupancy.toFixed(1));
+        }),
+        backgroundColor: '#A5AE8B',
+        hoverBackgroundColor: '#59663A',
+        borderRadius: 7,
+        borderSkipped: false,
+        maxBarThickness: 42
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: {
+          display: false
+        },
+        tooltip: {
+          backgroundColor: '#292B25',
+          padding: 10,
+          callbacks: {
+            label: function (context) {
+              return 'Occupancy: ' + context.parsed.y + '%';
+            }
+          }
+        }
+      },
+      scales: {
+        y: {
+          beginAtZero: true,
+          max: 100,
+          ticks: {
+            callback: function (value) {
+              return value + '%';
+            }
+          },
+          grid: {
+            color: '#EEEEEA'
+          }
+        },
+        x: {
+          grid: {
+            display: false
+          }
+        }
+      }
+    }
+  });
+}
+
 
   /* RECENT RESERVATIONS */
 
