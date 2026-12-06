@@ -863,9 +863,18 @@ function renderPayments(searchTerm) {
 
   element.innerHTML = filtered.map(function (payment) {
     var contract = contractMap[payment.contract_id];
-    var guest = contract
-      ? guestMap[contract.guest_id]
-      : null;
+
+var guest = contract
+  ? guestMap[contract.guest_id]
+  : null;
+
+var property = contract
+  ? propertyMap[contract.property_id]
+  : null;
+
+var propertyName = property
+  ? property.property_name || 'Unnamed Property'
+  : '—';
 
     var period = payment.period_start && payment.period_end
       ? formatDate(payment.period_start) + ' - ' +
