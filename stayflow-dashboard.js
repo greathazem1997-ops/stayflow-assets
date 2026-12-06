@@ -681,11 +681,48 @@ var departures = operationalReservations.filter(function (r) {
   /* FINANCIAL STATISTICS */
 
   function updateFinancialStats(data) {
-    setValue('sf-dash-income', moneyByCurrency(data, 'paid_amount'));
-    setValue('sf-dash-outstanding', moneyDifference(data));
-    setValue('sf-dash-average-booking', averageByCurrency(data));
+  var incomeElement = document.getElementById('sf-dash-income');
+
+  if (incomeElement) {
+    var incomeByCurrency = {};
+
+    data.forEach(function (item) {
+      var currency = String(item.currency || 'Unspecified').toUpperCase();
+      var amount = Number(item.paid_amount || 0);
+
+      if (!Number.isFinite(amount)) amount = 0;
+
+      incomeByCurrency[currency] =
+        (incomeByCurrency[currency] || 0) + amount;
+    });
+
+    var currencies = Object.keys(incomeByCurrency).filter(function (currency) {
+      return incomeByCurrency[currency] !== 0;
+    });
+
+    incomeElement.textContent = '';
+
+    if (!currencies.length) {
+      incomeElement.textContent = '0';
+    } else {
+      currencies.forEach(function (currency) {
+        var line = document.createElement('span');
+
+        line.className = 'sf-income-line';
+        line.textContent = currency + ' ' +
+          incomeByCurrency[currency].toLocaleString('en-US', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+          });
+
+        incomeElement.appendChild(line);
+      });
+    }
   }
 
+  setValue('sf-dash-outstanding', moneyDifference(data));
+  setValue('sf-dash-average-booking', averageByCurrency(data));
+}
   /* GUEST STATISTICS */
 
   function updateGuestStats(guestData, reservationData) {
