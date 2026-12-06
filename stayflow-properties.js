@@ -636,6 +636,77 @@ calendarConnections = connections;
   });
 
 
+function copyCalendarExportUrl(provider) {
+  var prefix = provider === 'Airbnb' ? 'sf-airbnb' : 'sf-booking';
+  var input = get(prefix + '-export-url');
+
+  if (!input || !input.value) {
+    notice(
+      'Export URL is not available. Check the calendar connection.',
+      'error',
+      'sf-calendar-notice'
+    );
+    return;
+  }
+
+  var copyText = input.value;
+
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(copyText)
+      .then(function () {
+        notice(
+          provider + ' Export URL copied successfully.',
+          'success',
+          'sf-calendar-notice'
+        );
+      })
+      .catch(function () {
+        fallbackCopyCalendarUrl(input, provider);
+      });
+    return;
+  }
+
+  fallbackCopyCalendarUrl(input, provider);
+}
+
+function fallbackCopyCalendarUrl(input, provider) {
+  input.focus();
+  input.select();
+  input.setSelectionRange(0, input.value.length);
+
+  var copied = false;
+
+  try {
+    copied = document.execCommand('copy');
+  } catch (error) {
+    copied = false;
+  }
+
+  notice(
+    copied
+      ? provider + ' Export URL copied successfully.'
+      : 'Could not copy the URL. Please copy it manually.',
+    copied ? 'success' : 'error',
+    'sf-calendar-notice'
+  );
+}
+
+var copyAirbnbExportButton = get('sf-copy-airbnb-export');
+var copyBookingExportButton = get('sf-copy-booking-export');
+
+if (copyAirbnbExportButton) {
+  copyAirbnbExportButton.addEventListener('click', function () {
+    copyCalendarExportUrl('Airbnb');
+  });
+}
+
+if (copyBookingExportButton) {
+  copyBookingExportButton.addEventListener('click', function () {
+    copyCalendarExportUrl('Booking.com');
+  });
+}
+
+  
   /* ========================================
      CALENDAR SYNC - SAVE SETTINGS
      ======================================== */
