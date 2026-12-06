@@ -969,6 +969,7 @@ function updateReservationStatusChart(data) {
       updateFinancialStats([]);
       updateGuestStats([], []);
       updateBookingChart([], null);
+      updateReservationStatusChart([]);
       updateRecentReservations([]);
       return;
     }
@@ -983,6 +984,7 @@ function updateReservationStatusChart(data) {
     updateFinancialStats(selectedReservations);
     updateGuestStats(selectedGuests, selectedReservations);
     updateBookingChart(selectedReservations, range);
+    updateReservationStatusChart(selectedReservations);
     updateRecentReservations(selectedReservations);
   }
 
