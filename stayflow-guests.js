@@ -1090,72 +1090,117 @@ async function deleteGuest(guestId) {
     );
   }
 }
-  function renderTable() {
-    if (!tableBody) return;
+  
+function renderTable() {
+  if (!tableBody) return;
 
-    var search = searchInput
-      ? searchInput.value.trim().toLowerCase()
-      : '';
+  var search = searchInput
+    ? searchInput.value.trim().toLowerCase()
+    : '';
 
-    var filtered = guests.filter(function (guest) {
-      return (
-        !search ||
-        String(guest.full_name || '').toLowerCase().includes(search) ||
-        String(guest.phone || '').toLowerCase().includes(search) ||
-        String(guest.email || '').toLowerCase().includes(search) ||
-        String(guest.nationality || '').toLowerCase().includes(search)
-      );
-    });
+  var filtered = guests.filter(function (guest) {
+    return (
+      !search ||
+      String(guest.full_name || '').toLowerCase().includes(search) ||
+      String(guest.phone || '').toLowerCase().includes(search) ||
+      String(guest.email || '').toLowerCase().includes(search) ||
+      String(guest.nationality || '').toLowerCase().includes(search)
+    );
+  });
 
-    if (!filtered.length) {
-      var message = guests.length
-        ? 'No guests match your search.'
-        : 'No guests found yet.';
+  if (!filtered.length) {
+    var message = guests.length
+      ? 'No guests match your search.'
+      : 'No guests found yet.';
 
-      tableBody.innerHTML =
-        '<tr><td colspan="5" class="sf-guests-empty">' +
-        escapeHTML(message) +
-        '</td></tr>';
+    tableBody.innerHTML =
+      '<tr><td colspan="5" class="sf-guests-empty">' +
+      escapeHTML(message) +
+      '</td></tr>';
 
-      return;
-    }
-
-    tableBody.innerHTML = filtered.map(function (guest) {
-      return '<tr>' +
-
-        '<td>' +
-          '<strong>' + escapeHTML(guest.full_name) + '</strong>' +
-          '<br>' +
-          getGuestTypeBadge(guest) +
-        '</td>' +
-
-        '<td>' + escapeHTML(guest.phone || '—') + '</td>' +
-
-        '<td>' + escapeHTML(guest.email || '—') + '</td>' +
-
-        '<td>' + escapeHTML(guest.nationality || '—') + '</td>' +
-
-'<td class="sf-guests-actions">' +
-
-  '<button type="button" class="sf-guest-edit-btn" data-guest-id="' +
-    escapeHTML(guest.id) +
-  '">Edit</button>' +
-
-  (
-    guest.id_document_path
-      ? '<button type="button" class="sf-guest-download-btn" data-guest-id="' +
-          escapeHTML(guest.id) +
-        '">Download</button>'
-      : '<span class="sf-guests-action-placeholder">No Document</span>'
-  ) +
-
-  '<button type="button" class="sf-guest-delete-btn" data-guest-id="' +
-    escapeHTML(guest.id) +
-  '">Delete</button>' +
-
-'</td>' +      '</tr>';
-    }).join('');
+    return;
   }
+
+  tableBody.innerHTML = filtered.map(function (guest) {
+    var stays = guestReservations[String(guest.id)] || [];
+
+    var staysHTML = stays.length
+      ? '<div class="sf-guest-stays">' +
+        stays.map(function (reservation) {
+          var property = reservation.properties || {};
+
+          if (Array.isArray(property)) {
+            property = property[0] || {};
+          }
+
+          var unitDetails = [
+            property.building ? 'Building ' + property.building : '',
+            property.apartment ? 'Apartment ' + property.apartment : ''
+          ].filter(Boolean).join(' · ');
+
+          var dates = [
+            reservation.check_in || '',
+            reservation.check_out || ''
+          ].filter(Boolean).map(function (date) {
+            return String(date).substring(0, 10);
+          }).join(' → ');
+
+          return '<div class="sf-guest-stay">' +
+            '<strong>' +
+              escapeHTML(property.property_name || 'Property not found') +
+            '</strong>' +
+            (unitDetails
+              ? '<div>' + escapeHTML(unitDetails) + '</div>'
+              : '') +
+            (dates
+              ? '<div>' + escapeHTML(dates) + '</div>'
+              : '') +
+            '<span>' +
+              escapeHTML(reservation.reservation_status || 'Unknown') +
+            '</span>' +
+          '</div>';
+        }).join('') +
+      '</div>'
+      : '<div class="sf-guest-stays-empty">No stays recorded</div>';
+
+    return '<tr>' +
+
+      '<td>' +
+        '<strong>' + escapeHTML(guest.full_name) + '</strong>' +
+        '<br>' +
+        getGuestTypeBadge(guest) +
+        staysHTML +
+      '</td>' +
+
+      '<td>' + escapeHTML(guest.phone || '—') + '</td>' +
+
+      '<td>' + escapeHTML(guest.email || '—') + '</td>' +
+
+      '<td>' + escapeHTML(guest.nationality || '—') + '</td>' +
+
+      '<td class="sf-guests-actions">' +
+
+        '<button type="button" class="sf-guest-edit-btn" data-guest-id="' +
+          escapeHTML(guest.id) +
+        '">Edit</button>' +
+
+        (
+          guest.id_document_path
+            ? '<button type="button" class="sf-guest-download-btn" data-guest-id="' +
+                escapeHTML(guest.id) +
+              '">Download</button>'
+            : '<span class="sf-guests-action-placeholder">No Document</span>'
+        ) +
+
+        '<button type="button" class="sf-guest-delete-btn" data-guest-id="' +
+          escapeHTML(guest.id) +
+        '">Delete</button>' +
+
+      '</td>' +
+
+    '</tr>';
+  }).join('');
+}
 
   /* ==============================
      LOAD GUESTS
