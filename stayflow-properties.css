@@ -284,38 +284,71 @@
   gap: 7px;
 }
 
-/* Row Actions */
+
+/* ========================================
+   PREMIUM MINIMAL - PROPERTY ACTIONS
+   ======================================== */
 
 #sf-properties .sf-actions {
   white-space: nowrap;
 }
 
-#sf-properties .sf-edit-btn,
-#sf-properties .sf-delete-btn {
+#sf-properties .sf-action-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 4px;
+  background: #F7F6F1;
+  border: 1px solid #ECEAE1;
+  border-radius: 10px;
+}
+
+#sf-properties .sf-action-btn {
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
   border: 0;
-  border-radius: 5px;
-  padding: 7px 10px;
-  font-size: 11px;
-  font-weight: bold;
+  border-radius: 7px;
+  background: transparent;
+  color: #59663A;
+  cursor: pointer;
+  transition: background .2s ease, color .2s ease,
+              transform .2s ease;
 }
 
-#sf-properties .sf-edit-btn {
-  background: #edf2e7;
-  color: #59663A;
+#sf-properties .sf-action-btn svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#sf-properties .sf-edit-btn:hover,
+#sf-properties .sf-calendar-btn:hover {
+  background: #E8EBDD;
+  color: #39442A;
+  transform: translateY(-1px);
 }
 
 #sf-properties .sf-delete-btn {
-  background: #fff0f0;
-  color: #a33b3b;
-  margin-left: 4px;
-}
-
-#sf-properties .sf-edit-btn:hover {
-  background: #dfe8d5;
+  color: #A33B3B;
 }
 
 #sf-properties .sf-delete-btn:hover {
-  background: #f8dddd;
+  background: #FCE8E6;
+  color: #8D2929;
+  transform: translateY(-1px);
+}
+
+#sf-properties .sf-action-btn:focus-visible {
+  outline: 2px solid #A5AE8B;
+  outline-offset: 2px;
 }
 
 /* Empty State */
