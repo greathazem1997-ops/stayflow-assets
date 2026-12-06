@@ -203,13 +203,9 @@
     }
 }
 
+
 /* Long-Term Rentals - Hide Original Header on Mobile */
 @media (max-width: 900px) {
-    #layout.sitePage11-layout > .sf-header {
-        display: none !important;
-    }
-}
-@media screen and (max-width: 900px) {
     #layout.sitePage11-layout > header.sf-header {
         display: none !important;
         visibility: hidden !important;
@@ -218,12 +214,6 @@
         margin: 0 !important;
         padding: 0 !important;
         overflow: hidden !important;
-    }
-}
-
-@media (min-width: 901px) {
-    .sf-shared-sidebar {
-        position: relative;
     }
 }
 
