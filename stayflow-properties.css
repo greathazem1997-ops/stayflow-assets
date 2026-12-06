@@ -523,3 +523,119 @@
     max-height: 45px;
   }
 }
+
+/* ========================================
+   STAYFLOW - CALENDAR SYNC MODAL
+   ======================================== */
+
+#sf-properties .sf-calendar-modal-content {
+  width: min(680px, calc(100% - 30px));
+  max-height: 88vh;
+  overflow-y: auto;
+}
+
+#sf-properties #sf-calendar-property-name {
+  margin: 5px 0 0;
+  color: #929287;
+  font-size: 12px;
+}
+
+#sf-properties .sf-calendar-provider,
+#sf-properties .sf-calendar-export {
+  padding: 18px;
+  margin-top: 16px;
+  border: 1px solid #ECEAE1;
+  border-radius: 12px;
+  background: #FFFFFF;
+}
+
+#sf-properties .sf-calendar-provider-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+#sf-properties .sf-calendar-provider h3,
+#sf-properties .sf-calendar-export h3 {
+  margin: 0;
+  color: #39442A;
+  font-size: 15px;
+}
+
+#sf-properties .sf-calendar-status {
+  padding: 5px 10px;
+  border-radius: 20px;
+  background: #F2F1EB;
+  color: #77786E;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+#sf-properties .sf-calendar-toggle {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 14px 0;
+  color: #59663A;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+#sf-properties .sf-calendar-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 0;
+  border-top: 1px solid #F0EFE9;
+  font-size: 12px;
+}
+
+#sf-properties .sf-calendar-meta span {
+  color: #929287;
+}
+
+#sf-properties .sf-calendar-meta strong {
+  color: #39442A;
+  font-weight: 600;
+  text-align: right;
+}
+
+#sf-properties .sf-calendar-provider > .sf-primary {
+  margin-top: 12px;
+}
+
+#sf-properties .sf-calendar-export > p {
+  color: #858579;
+  font-size: 12px;
+  line-height: 1.6;
+  margin: 8px 0 16px;
+}
+
+#sf-properties .sf-calendar-copy-row {
+  display: flex;
+  gap: 8px;
+}
+
+#sf-properties .sf-calendar-copy-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+#sf-properties .sf-calendar-copy-row button {
+  flex-shrink: 0;
+}
+
+@media (max-width: 600px) {
+  #sf-properties .sf-calendar-modal-content {
+    width: calc(100% - 20px);
+    padding: 18px;
+  }
+
+  #sf-properties .sf-calendar-provider,
+  #sf-properties .sf-calendar-export {
+    padding: 14px;
+  }
+}
