@@ -1037,6 +1037,7 @@ function updateBookingSourcesChart(data) {
     if (!range) {
       updatePropertyStats(selectedProperties, propertyReservations, null);
       updateReservationStats([], { start: '', end: '' });
+      updateBookingSourcesChart([]);
       updateFinancialStats([]);
       updateGuestStats([], []);
       updateBookingChart([], null);
@@ -1056,6 +1057,7 @@ function updateBookingSourcesChart(data) {
     updateGuestStats(selectedGuests, selectedReservations);
     updateBookingChart(selectedReservations, range);
     updateReservationStatusChart(selectedReservations);
+    updateBookingSourcesChart(selectedReservations);
     updateRecentReservations(selectedReservations);
   }
 
