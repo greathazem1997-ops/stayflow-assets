@@ -498,8 +498,9 @@ escapeHTML(p.id) + '">' +
      CALENDAR SYNC - LOAD PROPERTY SETTINGS
      ======================================== */
 
-  var calendarProperty = null;
-
+var calendarProperty = null;
+var calendarConnections = [];
+  
   function setCalendarProvider(provider, connection) {
     var prefix = provider === 'Airbnb' ? 'sf-airbnb' : 'sf-booking';
 
@@ -559,8 +560,9 @@ escapeHTML(p.id) + '">' +
 
     if (result.error) throw result.error;
 
-    var connections = result.data || [];
-
+var connections = result.data || [];
+calendarConnections = connections;
+    
     var airbnb = connections.find(function (item) {
       return item.provider === 'Airbnb';
     });
@@ -633,6 +635,162 @@ escapeHTML(p.id) + '">' +
     }
   });
 
+
+  /* ========================================
+     CALENDAR SYNC - SAVE SETTINGS
+     ======================================== */
+
+  function validateCalendarUrl(value, provider) {
+    if (!value) return true;
+
+    try {
+      var parsed = new URL(value);
+      var host = parsed.hostname.toLowerCase();
+
+      var allowedDomain = provider === 'Airbnb'
+        ? 'airbnb.com'
+        : 'booking.com';
+
+      return parsed.protocol === 'https:' &&
+        (
+          host === allowedDomain ||
+          host.endsWith('.' + allowedDomain)
+        );
+    } catch (error) {
+      return false;
+    }
+  }
+
+  async function saveCalendarSettings() {
+    if (!calendarProperty || !profile || !db) return;
+
+    if (['owner', 'admin'].indexOf(profile.role) === -1) {
+      notice(
+        'Only company owners and admins can manage calendar settings.',
+        'error',
+        'sf-calendar-notice'
+      );
+      return;
+    }
+
+    var saveButton = get('sf-calendar-save');
+
+    var providers = [
+      {
+        name: 'Airbnb',
+        prefix: 'sf-airbnb'
+      },
+      {
+        name: 'Booking.com',
+        prefix: 'sf-booking'
+      }
+    ];
+
+    var payload = [];
+
+    for (var i = 0; i < providers.length; i++) {
+      var item = providers[i];
+
+      var urlInput = get(item.prefix + '-url');
+      var enabledInput = get(item.prefix + '-enabled');
+
+      var url = urlInput ? urlInput.value.trim() : '';
+      var enabled = enabledInput
+        ? enabledInput.checked
+        : false;
+
+      var existing = calendarConnections.find(function (connection) {
+        return connection.provider === item.name;
+      });
+
+      if (enabled && !url) {
+        notice(
+          'Enter the ' + item.name + ' iCal URL before enabling Import.',
+          'error',
+          'sf-calendar-notice'
+        );
+        return;
+      }
+
+      if (!validateCalendarUrl(url, item.name)) {
+        notice(
+          'Please enter a valid HTTPS ' + item.name + ' calendar URL.',
+          'error',
+          'sf-calendar-notice'
+        );
+        return;
+      }
+
+      if (!url && !existing) continue;
+
+      payload.push({
+        company_id: profile.company_id,
+        property_id: calendarProperty.id,
+        provider: item.name,
+        inbound_ical_url: url || null,
+        import_enabled: enabled
+      });
+    }
+
+    if (!payload.length) {
+      notice(
+        'Enter at least one calendar URL before saving.',
+        'error',
+        'sf-calendar-notice'
+      );
+      return;
+    }
+
+    try {
+      if (saveButton) {
+        saveButton.disabled = true;
+        saveButton.textContent = 'Saving...';
+      }
+
+      var result = await db
+        .from('calendar_connections')
+        .upsert(payload, {
+          onConflict: 'property_id,provider'
+        });
+
+      if (result.error) throw result.error;
+
+      await loadCalendarConnections(calendarProperty);
+
+      notice(
+        'Calendar settings saved successfully.',
+        'success',
+        'sf-calendar-notice'
+      );
+
+    } catch (error) {
+      console.error('StayFlow Calendar Save Error:', error);
+
+      notice(
+        'Could not save calendar settings: ' +
+        (error.message || 'Unknown error'),
+        'error',
+        'sf-calendar-notice'
+      );
+
+    } finally {
+      if (saveButton) {
+        saveButton.disabled = false;
+        saveButton.textContent = 'Save Settings';
+      }
+    }
+  }
+
+  var calendarSaveButton = get('sf-calendar-save');
+
+  if (calendarSaveButton) {
+    calendarSaveButton.addEventListener(
+      'click',
+      saveCalendarSettings
+    );
+  }
+
+  
   async function saveProperty() {
     if (isSaving) return;
 
