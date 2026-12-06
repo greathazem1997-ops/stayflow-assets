@@ -1999,7 +1999,7 @@ console.error('StayFlow contract save error:', {
       setLoadingMessage(
         '#sf-ltr-payment-rows',
         'Loading rent payments...',
-        8
+        10
       );
 
       setLoadingMessage(
