@@ -494,6 +494,145 @@ escapeHTML(p.id) + '">' +
     }
   }
 
+  /* ========================================
+     CALENDAR SYNC - LOAD PROPERTY SETTINGS
+     ======================================== */
+
+  var calendarProperty = null;
+
+  function setCalendarProvider(provider, connection) {
+    var prefix = provider === 'Airbnb' ? 'sf-airbnb' : 'sf-booking';
+
+    var urlInput = get(prefix + '-url');
+    var enabledInput = get(prefix + '-enabled');
+    var statusElement = get(prefix + '-status');
+    var lastSyncElement = get(prefix + '-last-sync');
+    var resultElement = get(prefix + '-last-result');
+
+    if (!connection) {
+      if (urlInput) urlInput.value = '';
+      if (enabledInput) enabledInput.checked = false;
+      if (statusElement) statusElement.textContent = 'Not Connected';
+      if (lastSyncElement) lastSyncElement.textContent = 'Never';
+      if (resultElement) resultElement.textContent = 'Not Synced';
+      return;
+    }
+
+    if (urlInput) {
+      urlInput.value = connection.inbound_ical_url || '';
+    }
+
+    if (enabledInput) {
+      enabledInput.checked = connection.import_enabled === true;
+    }
+
+    if (statusElement) {
+      statusElement.textContent = connection.import_enabled
+        ? 'Import Enabled'
+        : 'Import Disabled';
+    }
+
+    if (lastSyncElement) {
+      lastSyncElement.textContent = connection.last_sync_at
+        ? new Date(connection.last_sync_at).toLocaleString()
+        : 'Never';
+    }
+
+    if (resultElement) {
+      var result = connection.last_sync_status || 'Not Synced';
+
+      resultElement.textContent =
+        result.charAt(0).toUpperCase() + result.slice(1);
+    }
+  }
+
+  async function loadCalendarConnections(property) {
+    var result = await db
+      .from('calendar_connections')
+      .select(
+        'id, property_id, provider, inbound_ical_url, ' +
+        'import_enabled, export_enabled, last_sync_at, ' +
+        'last_sync_status, last_sync_error'
+      )
+      .eq('company_id', profile.company_id)
+      .eq('property_id', property.id);
+
+    if (result.error) throw result.error;
+
+    var connections = result.data || [];
+
+    var airbnb = connections.find(function (item) {
+      return item.provider === 'Airbnb';
+    });
+
+    var booking = connections.find(function (item) {
+      return item.provider === 'Booking.com';
+    });
+
+    setCalendarProvider('Airbnb', airbnb || null);
+    setCalendarProvider('Booking.com', booking || null);
+  }
+
+  window.sfOpenCalendarSync = async function (property) {
+    if (!property || !property.id) return;
+
+    calendarProperty = property;
+
+    var modal = get('sf-calendar-modal');
+    var propertyName = get('sf-calendar-property-name');
+    var calendarNotice = get('sf-calendar-notice');
+
+    if (!modal) {
+      notice('Calendar Sync modal was not found.', 'error');
+      return;
+    }
+
+    if (propertyName) {
+      propertyName.textContent = property.property_name || '';
+    }
+
+    if (calendarNotice) {
+      calendarNotice.style.display = 'none';
+    }
+
+    setCalendarProvider('Airbnb', null);
+    setCalendarProvider('Booking.com', null);
+
+    modal.classList.add('open');
+
+    try {
+      await loadCalendarConnections(property);
+
+    } catch (error) {
+      console.error('StayFlow Calendar Load Error:', error);
+
+      notice(
+        'Could not load calendar settings: ' +
+        (error.message || 'Unknown error'),
+        'error',
+        'sf-calendar-notice'
+      );
+    }
+  };
+
+  function closeCalendarSync() {
+    var modal = get('sf-calendar-modal');
+
+    if (modal) {
+      modal.classList.remove('open');
+    }
+
+    calendarProperty = null;
+  }
+
+  ['sf-calendar-close', 'sf-calendar-cancel'].forEach(function (id) {
+    var button = get(id);
+
+    if (button) {
+      button.addEventListener('click', closeCalendarSync);
+    }
+  });
+
   async function saveProperty() {
     if (isSaving) return;
 
