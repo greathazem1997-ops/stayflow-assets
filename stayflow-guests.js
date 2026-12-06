@@ -12,6 +12,7 @@
   var guests = [];
   var returningGuestsCount = 0;
   var guestReservationCounts = {};
+  var guestReservations = {};
 
   var tableBody = document.getElementById('sf-guests-table-body');
   var searchInput = document.getElementById('sf-guests-search');
@@ -822,49 +823,67 @@ async function saveGuest(event) {
      LOAD RESERVATION COUNTS
   ============================== */
 
-  async function loadReturningGuests() {
-    var allReservations = [];
-    var pageSize = 1000;
-    var offset = 0;
+async function loadReturningGuests() {
+  var allReservations = [];
+  var pageSize = 1000;
+  var offset = 0;
 
-    guestReservationCounts = {};
+  guestReservationCounts = {};
+  guestReservations = {};
 
-    while (true) {
-      var result = await db
-        .from('reservations')
-        .select('guest_id, reservation_status')
-        .eq('company_id', profile.company_id)
-        .not('guest_id', 'is', null)
-        .range(offset, offset + pageSize - 1);
+  while (true) {
+    var result = await db
+      .from('reservations')
+      .select(`
+        guest_id,
+        reservation_status,
+        check_in,
+        check_out,
+        property_id,
+        properties (
+          property_name,
+          building,
+          apartment
+        )
+      `)
+      .eq('company_id', profile.company_id)
+      .not('guest_id', 'is', null)
+      .range(offset, offset + pageSize - 1);
 
-      if (result.error) throw result.error;
+    if (result.error) throw result.error;
 
-      var batch = result.data || [];
+    var batch = result.data || [];
 
-      allReservations = allReservations.concat(batch);
+    allReservations = allReservations.concat(batch);
 
-      if (batch.length < pageSize) break;
+    if (batch.length < pageSize) break;
 
-      offset += pageSize;
+    offset += pageSize;
+  }
+
+  allReservations.forEach(function (reservation) {
+    if (!reservation.guest_id) return;
+
+    if (!isValidReservation(reservation.reservation_status)) {
+      return;
     }
 
-    allReservations.forEach(function (reservation) {
-      if (!reservation.guest_id) return;
+    var guestId = String(reservation.guest_id);
 
-      if (!isValidReservation(reservation.reservation_status)) {
-        return;
-      }
+    guestReservationCounts[guestId] =
+      (guestReservationCounts[guestId] || 0) + 1;
 
-      var guestId = String(reservation.guest_id);
+    if (!guestReservations[guestId]) {
+      guestReservations[guestId] = [];
+    }
 
-      guestReservationCounts[guestId] =
-        (guestReservationCounts[guestId] || 0) + 1;
-    });
+    guestReservations[guestId].push(reservation);
+  });
 
-    returningGuestsCount = guests.filter(function (guest) {
-      return (guestReservationCounts[String(guest.id)] || 0) >= 2;
-    }).length;
-  }
+  returningGuestsCount = guests.filter(function (guest) {
+    return (guestReservationCounts[String(guest.id)] || 0) >= 2;
+  }).length;
+}
 
   /* ==============================
      GUEST TYPE BADGE
