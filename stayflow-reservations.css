@@ -892,3 +892,98 @@
     right: 14px;
   }
 }
+
+/* ========================================
+   RESERVATIONS - ACTION BUTTONS
+======================================== */
+
+#sf-reservations .sf-res-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+}
+
+#sf-reservations .sf-res-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  min-height: 32px;
+  padding: 0 11px;
+
+  border-radius: 7px;
+  border: 1px solid transparent;
+
+  font-family: Arial, sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+
+  cursor: pointer;
+  transition: all .2s ease;
+}
+
+/* Check-in */
+#sf-reservations .sf-res-actions button[data-action="checkin"] {
+  background: #59663A;
+  color: #FFFFFF;
+  border-color: #59663A;
+}
+
+#sf-reservations .sf-res-actions button[data-action="checkin"]:hover {
+  background: #46532E;
+  border-color: #46532E;
+}
+
+/* Check-out */
+#sf-reservations .sf-res-actions button[data-action="checkout"] {
+  background: #E7F0E2;
+  color: #49683C;
+  border-color: #D5E3CE;
+}
+
+#sf-reservations .sf-res-actions button[data-action="checkout"]:hover {
+  background: #D9E8D2;
+}
+
+/* Edit */
+#sf-reservations .sf-res-actions button[data-action="edit"] {
+  background: #F7F4EC;
+  color: #59663A;
+  border-color: #DCDCCF;
+}
+
+#sf-reservations .sf-res-actions button[data-action="edit"]:hover {
+  background: #E9E8DC;
+  border-color: #A5AE8B;
+}
+
+/* Delete */
+#sf-reservations .sf-res-actions button[data-action="delete"] {
+  background: #FAECEA;
+  color: #A65348;
+  border-color: #F0D7D3;
+}
+
+#sf-reservations .sf-res-actions button[data-action="delete"]:hover {
+  background: #F5DEDA;
+  border-color: #DCA9A1;
+}
+
+/* Click effect */
+#sf-reservations .sf-res-actions button:active {
+  transform: scale(.96);
+}
+
+/* Mobile */
+@media (max-width: 600px) {
+  #sf-reservations .sf-res-actions {
+    gap: 6px;
+  }
+
+  #sf-reservations .sf-res-actions button {
+    padding: 0 9px;
+    font-size: 10px;
+  }
+}
+
