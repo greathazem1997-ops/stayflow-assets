@@ -687,3 +687,138 @@
     height: 230px;
   }
 }
+/* =====================================
+   BUSINESS OVERVIEW - EXECUTIVE PREMIUM
+===================================== */
+
+#sf-dashboard .sf-primary-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 15px;
+}
+
+#sf-dashboard .sf-primary-grid .sf-compact-card {
+  min-width: 0;
+  min-height: 155px;
+  padding: 19px 18px;
+  background: #FFFFFF;
+  border: 1px solid rgba(89, 102, 58, 0.13);
+  border-radius: 15px;
+  box-shadow: 0 4px 14px rgba(41, 43, 37, 0.045);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+#sf-dashboard .sf-primary-grid .sf-compact-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 20px rgba(41, 43, 37, 0.085);
+}
+
+#sf-dashboard .sf-primary-grid .sf-compact-label {
+  color: #686D5D;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.35px;
+}
+
+#sf-dashboard .sf-primary-grid .sf-compact-icon {
+  width: 34px;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: #F0F1E9;
+  color: #59663A;
+  font-size: 17px;
+}
+
+#sf-dashboard .sf-primary-grid .sf-compact-number {
+  margin-top: 17px;
+  color: #39442A;
+  font-size: 29px;
+  font-weight: 750;
+  line-height: 1.2;
+  letter-spacing: -0.7px;
+  overflow-wrap: anywhere;
+}
+
+#sf-dashboard .sf-primary-grid .sf-compact-description {
+  margin-top: 9px;
+  color: #85877B;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+/* TOTAL INCOME - DARK OLIVE */
+
+#sf-dashboard .sf-primary-grid .sf-compact-card:first-child {
+  background: #46532E;
+  border-color: #46532E;
+  box-shadow: 0 5px 16px rgba(70, 83, 46, 0.16);
+}
+
+#sf-dashboard .sf-primary-grid .sf-compact-card:first-child .sf-compact-label {
+  color: rgba(255, 255, 255, 0.82);
+}
+
+#sf-dashboard .sf-primary-grid .sf-compact-card:first-child .sf-compact-icon {
+  background: rgba(255, 255, 255, 0.13);
+  color: #FFFFFF;
+}
+
+#sf-dashboard .sf-primary-grid .sf-compact-card:first-child .sf-compact-number {
+  color: #FFFFFF;
+  font-size: 22px;
+  line-height: 1.65;
+  letter-spacing: 0;
+  margin-top: 12px;
+}
+
+#sf-dashboard .sf-income-values {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+#sf-dashboard .sf-income-line {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+#sf-dashboard .sf-primary-grid .sf-compact-card:first-child .sf-compact-description {
+  color: rgba(255, 255, 255, 0.65);
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 1000px) {
+  #sf-dashboard .sf-primary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 650px) {
+  #sf-dashboard .sf-primary-grid {
+    gap: 10px;
+  }
+
+  #sf-dashboard .sf-primary-grid .sf-compact-card {
+    min-height: 145px;
+    padding: 14px;
+  }
+
+  #sf-dashboard .sf-primary-grid .sf-compact-number {
+    font-size: 25px;
+  }
+
+  #sf-dashboard .sf-primary-grid .sf-compact-card:first-child .sf-compact-number {
+    font-size: 18px;
+  }
+
+  #sf-dashboard .sf-primary-grid .sf-compact-label {
+    font-size: 11px;
+  }
+
+  #sf-dashboard .sf-primary-grid .sf-compact-description {
+    font-size: 10px;
+  }
+}
