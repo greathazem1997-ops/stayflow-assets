@@ -749,6 +749,40 @@ setValue(
     isSaving = false;
   }
 
+function openCheckinModal(reservation) {
+  if (!checkinModal || !reservation) return;
+
+  if (!reservation.security_deposit) {
+    showNotice(
+      'Security deposit record is missing for this reservation. Please review the reservation first.'
+    );
+    return;
+  }
+
+  checkinReservationId = reservation.id;
+
+  document.getElementById('sf-checkin-required-deposit').value =
+    Number(reservation.security_deposit.deposit_amount || 0).toFixed(2);
+
+  document.getElementById('sf-checkin-currency').value =
+    reservation.security_deposit.currency || reservation.currency || 'EGP';
+
+  document.getElementById('sf-checkin-decision').value = '';
+  document.getElementById('sf-checkin-collected-amount').value = '0';
+  document.getElementById('sf-checkin-payment-method').value = '';
+  document.getElementById('sf-checkin-receipt-number').value = '';
+  document.getElementById('sf-checkin-notes').value = '';
+
+  var message = document.getElementById('sf-checkin-message');
+
+  if (message) {
+    message.style.display = 'none';
+    message.textContent = '';
+  }
+
+  checkinModal.style.display = 'flex';
+}
+  
   function closeModal() {
     if (!modal || isSaving) return;
 
