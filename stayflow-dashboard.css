@@ -822,3 +822,131 @@
     font-size: 10px;
   }
 }
+
+
+/* ========================================
+   STAYFLOW - UPCOMING RESERVATIONS DETAILS
+======================================== */
+
+#sf-dashboard .sf-dash-upcoming-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 20px;
+}
+
+#sf-dashboard .sf-dash-upcoming-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 15px;
+  min-width: 0;
+  padding: 20px;
+  background: #FFFFFF;
+  border: 1px solid #E9E8DC;
+  border-radius: 14px;
+  box-shadow: 0 3px 12px rgba(41, 43, 37, 0.04);
+}
+
+#sf-dashboard .sf-dash-upcoming-icon {
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 11px;
+  background: #F0F1E9;
+  color: #59663A;
+  font-size: 20px;
+}
+
+#sf-dashboard .sf-dash-upcoming-info {
+  flex: 1;
+  min-width: 0;
+}
+
+#sf-dashboard .sf-dash-upcoming-info > span {
+  display: block;
+  color: #686D5D;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+#sf-dashboard .sf-dash-upcoming-info > strong {
+  display: block;
+  margin-top: 8px;
+  color: #39442A;
+  font-size: 29px;
+  line-height: 1.2;
+}
+
+#sf-dashboard .sf-dash-upcoming-info > small {
+  display: block;
+  margin-top: 5px;
+  color: #85877B;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+#sf-dashboard .sf-dash-upcoming-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+#sf-dashboard .sf-dash-upcoming-item {
+  padding: 12px 13px;
+  background: #F8F8F3;
+  border: 1px solid #EAEADF;
+  border-radius: 9px;
+  min-width: 0;
+}
+
+#sf-dashboard .sf-dash-upcoming-guest {
+  color: #39442A;
+  font-size: 13px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+#sf-dashboard .sf-dash-upcoming-property {
+  margin-top: 5px;
+  color: #77796F;
+  font-size: 11px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+#sf-dashboard .sf-dash-upcoming-date {
+  margin-top: 8px;
+  color: #59663A;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+#sf-dashboard .sf-dash-upcoming-date span {
+  color: #929287;
+  font-weight: 400;
+}
+
+#sf-dashboard .sf-dash-upcoming-empty {
+  padding: 13px;
+  background: #F8F8F3;
+  border: 1px dashed #DCDDCF;
+  border-radius: 9px;
+  color: #929287;
+  font-size: 11px;
+  text-align: center;
+}
+
+@media (max-width: 700px) {
+  #sf-dashboard .sf-dash-upcoming-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  #sf-dashboard .sf-dash-upcoming-card {
+    padding: 16px;
+  }
+}
