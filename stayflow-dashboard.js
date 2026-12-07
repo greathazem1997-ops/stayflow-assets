@@ -1531,7 +1531,7 @@ function updateOccupancyChart(propertyReservations, selectedProperties, range) {
 
       var profileResult = await db
         .from('profiles')
-        .select('company_id, role, is_active')
+        .select('company_id, role, is_active, full_name')
         .eq('id', session.user.id)
         .maybeSingle();
 
