@@ -1463,7 +1463,17 @@ if (reservationCurrency) {
     if (overlay) {
       overlay.addEventListener('click', closeModal);
     }
+if (checkinCloseButton) {
+  checkinCloseButton.addEventListener('click', closeCheckinModal);
+}
 
+if (checkinCancelButton) {
+  checkinCancelButton.addEventListener('click', closeCheckinModal);
+}
+
+if (checkinOverlay) {
+  checkinOverlay.addEventListener('click', closeCheckinModal);
+}
     if (formGuest) {
       formGuest.addEventListener('change', toggleNewGuestFields);
     }
