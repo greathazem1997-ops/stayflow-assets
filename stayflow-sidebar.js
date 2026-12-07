@@ -758,6 +758,10 @@ async function initializeWorkspaceUserName(layout) {
 
             layout.insertBefore(sidebar, layout.firstChild);
 
+            /* Load logged-in user name */
+  
+            await initializeWorkspaceUserName(layout);
+           
             /* Create mobile header */
 
             const mobileHeader = document.createElement('div');
