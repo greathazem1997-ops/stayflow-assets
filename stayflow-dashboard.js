@@ -1549,8 +1549,8 @@ if (topbarUser) {
   topbarUser.textContent = userName;
 }
 
-var welcomeTitle = root.querySelector('h1');
-if (welcomeTitle) {
+var welcomeTitle = root.querySelector('.sf-welcome-text h1');
+    if (welcomeTitle) {
   welcomeTitle.textContent = 'Welcome, ' + userName;
 }
 
