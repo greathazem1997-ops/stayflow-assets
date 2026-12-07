@@ -950,3 +950,24 @@
     padding: 16px;
   }
 }
+
+/* UPCOMING CARDS - COLLAPSIBLE DETAILS */
+
+#sf-dashboard .sf-dash-upcoming-list {
+  display: none;
+}
+
+#sf-dashboard .sf-dash-upcoming-card.sf-upcoming-expanded
+.sf-dash-upcoming-list {
+  display: flex;
+}
+
+#sf-dashboard .sf-dash-upcoming-card {
+  cursor: pointer;
+  transition: box-shadow .2s ease, transform .2s ease;
+}
+
+#sf-dashboard .sf-dash-upcoming-card:hover {
+  box-shadow: 0 6px 18px rgba(41, 43, 37, .09);
+  transform: translateY(-2px);
+}
