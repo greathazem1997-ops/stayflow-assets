@@ -288,7 +288,8 @@ function syncDepositCurrency() {
     });
   }
 
-  function renderStats() {
+  
+function renderStats() {
   var values = {
     'sf-res-stat-total': reservations.length,
 
@@ -321,7 +322,6 @@ function syncDepositCurrency() {
   }
 
   var today = new Date();
-
   var todayString = toLocalDateString(today);
 
   var endDate = new Date(
@@ -340,7 +340,7 @@ function syncDepositCurrency() {
       r.check_in >= todayString &&
       r.check_in <= endDateString
     );
-  }).length;
+  });
 
   var upcomingCheckouts = reservations.filter(function (r) {
     return (
@@ -350,7 +350,7 @@ function syncDepositCurrency() {
       r.check_out >= todayString &&
       r.check_out <= endDateString
     );
-  }).length;
+  });
 
   var upcomingReservationsElement = document.getElementById(
     'sf-res-upcoming-reservations'
@@ -361,13 +361,69 @@ function syncDepositCurrency() {
   );
 
   if (upcomingReservationsElement) {
-    upcomingReservationsElement.textContent = upcomingReservations;
+    upcomingReservationsElement.textContent = upcomingReservations.length;
   }
 
   if (upcomingCheckoutsElement) {
-    upcomingCheckoutsElement.textContent = upcomingCheckouts;
+    upcomingCheckoutsElement.textContent = upcomingCheckouts.length;
   }
+
+  /* Render Upcoming Reservation Details */
+
+  function renderUpcomingList(list, containerId, dateField, dateLabel) {
+    var container = document.getElementById(containerId);
+    if (!container) return;
+
+    if (!list.length) {
+      container.innerHTML =
+        '<div class="sf-res-upcoming-empty">No upcoming reservations.</div>';
+      return;
+    }
+
+    container.innerHTML = list.map(function (reservation) {
+      var guest = getGuest(reservation.guest_id);
+      var property = getProperty(reservation.property_id);
+
+      var guestName = guest ? guest.full_name : 'Unknown Guest';
+      var propertyName = property
+        ? property.property_name
+        : 'Unknown Property';
+
+      var date = reservation[dateField];
+
+      return (
+        '<div class="sf-res-upcoming-item">' +
+
+          '<div class="sf-res-upcoming-item-main">' +
+            '<strong>' + escapeHTML(guestName) + '</strong>' +
+            '<span>' + escapeHTML(propertyName) + '</span>' +
+          '</div>' +
+
+          '<div class="sf-res-upcoming-item-date">' +
+            '<span>' + dateLabel + '</span>' +
+            '<strong>' + formatDate(date) + '</strong>' +
+          '</div>' +
+
+        '</div>'
+      );
+    }).join('');
+  }
+
+  renderUpcomingList(
+    upcomingReservations,
+    'sf-res-upcoming-reservations-list',
+    'check_in',
+    'CHECK-IN'
+  );
+
+  renderUpcomingList(
+    upcomingCheckouts,
+    'sf-res-upcoming-checkout-list',
+    'check_out',
+    'CHECK-OUT'
+  );
 }
+
   /* ==============================
      TABLE ACTIONS COLUMN
   ============================== */
