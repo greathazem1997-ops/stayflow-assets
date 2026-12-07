@@ -777,7 +777,8 @@ setValue(
 
     var total = Number(getValue('sf-res-total'));
     var paid = Number(getValue('sf-res-paid') || 0);
-
+    var depositAmount = Number(getValue('sf-res-deposit-amount') || 0);
+    
     if (!propertyId) {
       return 'Please select a property.';
     }
@@ -850,7 +851,9 @@ setValue(
     if (paid > total) {
       return 'Paid amount cannot be greater than total amount.';
     }
-
+if (!Number.isFinite(depositAmount) || depositAmount < 0) {
+  return 'Please enter a valid security deposit amount.';
+}
     if (!getValue('sf-res-source')) {
       return 'Please select a booking source.';
     }
@@ -1101,7 +1104,18 @@ async function saveSecurityDeposit(reservationId, reservationCurrency) {
 
         throw result.error;
       }
-
+try {
+  await saveSecurityDeposit(
+    result.data.id,
+    reservationData.currency
+  );
+} catch (depositError) {
+  throw new Error(
+    'Reservation was saved, but the Security Deposit could not be saved: ' +
+    depositError.message +
+    '. Please try saving again.'
+  );
+}
       showFormMessage(
         wasEditing
           ? 'Reservation updated successfully.'
