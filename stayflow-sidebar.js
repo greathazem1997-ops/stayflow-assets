@@ -137,6 +137,52 @@ async function waitForSupabase(timeoutMs = 15000) {
         }
     }
 
+/* ========================================
+   LOAD LOGGED-IN USER NAME
+======================================== */
+
+async function initializeWorkspaceUserName(layout) {
+    try {
+        const userElement = layout.querySelector('.sf-topbar-user');
+
+        if (!userElement) return;
+
+        const supabase = await waitForSupabase();
+
+        const {
+            data: userResult,
+            error: userError
+        } = await supabase.auth.getUser();
+
+        if (userError) throw userError;
+
+        const user = userResult?.user;
+
+        if (!user) return;
+
+        const {
+            data: profile,
+            error: profileError
+        } = await supabase
+            .from('profiles')
+            .select('full_name')
+            .eq('id', user.id)
+            .maybeSingle();
+
+        if (profileError) throw profileError;
+
+        const fullName = profile?.full_name?.trim();
+
+        userElement.textContent = fullName || 'Employee Workspace';
+
+    } catch (error) {
+        console.error(
+            'StayFlow workspace username error:',
+            error
+        );
+    }
+}
+   
     /* ========================================
        LOGOUT
     ======================================== */
