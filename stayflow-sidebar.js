@@ -750,220 +750,286 @@ async function initializeWorkspaceUserName(layout) {
        INITIALIZE ONE PAGE LAYOUT
     ======================================== */
 
-    async function initializeLayout(layout) {
-        if (!layout || layout.dataset.sidebarInitialized === '1') {
-            return;
-        }
 
-        /* Never use the uCoz Main Template as the layout */
+/* ========================================
+   INITIALIZE ONE PAGE LAYOUT
+   Sidebar appears immediately
+======================================== */
 
-        if (layout.id === 'layout') return;
+async function initializeLayout(layout) {
+    if (!layout || layout.dataset.sidebarInitialized === '1') {
+        return;
+    }
 
-        layout.dataset.sidebarInitialized = '1';
+    /* Never use the uCoz Main Template as the layout */
+    if (layout.id === 'layout') return;
 
-        try {
-            const showEmployees = await canViewEmployees();
+    layout.dataset.sidebarInitialized = '1';
 
-            /* Remove previous sidebar instances */
+    try {
+        /* Remove previous sidebar instances */
+        layout.querySelectorAll(
+            '.sf-shared-sidebar, .sf-sidebar'
+        ).forEach(element => element.remove());
 
-            layout.querySelectorAll(
-                '.sf-shared-sidebar, .sf-sidebar'
-            ).forEach(element => element.remove());
+        /* Remove previous shared mobile elements */
+        layout.querySelectorAll(
+            '.sf-mobile-header, .sf-shared-mobile-header, #sf-shared-mobile-overlay'
+        ).forEach(element => element.remove());
 
-            /* Remove previous shared mobile elements */
+        /* ========================================
+           CREATE SIDEBAR IMMEDIATELY
+        ======================================== */
 
-            layout.querySelectorAll(
-                '.sf-mobile-header, .sf-shared-mobile-header, #sf-shared-mobile-overlay'
-            ).forEach(element => element.remove());
+        const sidebar = createSidebar(false);
 
-            /* Create sidebar */
+        layout.insertBefore(sidebar, layout.firstChild);
 
-            const sidebar = createSidebar(showEmployees);
+        /* ========================================
+           LOAD EMPLOYEE PERMISSION IN BACKGROUND
+        ======================================== */
 
-            /* Insert sidebar before page content */
+        canViewEmployees().then(showEmployees => {
+            if (!showEmployees) return;
 
-            layout.insertBefore(sidebar, layout.firstChild);
-
-            /* Load logged-in user name */
-  
-            await initializeWorkspaceUserName(layout);
-           
-            /* Create mobile header */
-
-            const mobileHeader = document.createElement('div');
-
-            mobileHeader.className = 'sf-shared-mobile-header';
-
-            mobileHeader.innerHTML = `
-                <div class="sf-shared-mobile-brand">STAYFLOW</div>
-
-                <button
-                    type="button"
-                    class="sf-shared-mobile-button"
-                    id="sf-shared-mobile-button"
-                    aria-label="Open navigation"
-                    aria-expanded="false"
-                >☰</button>
-            `;
-
-            layout.insertBefore(mobileHeader, sidebar);
-
-            /* Create mobile overlay */
-
-            const overlay = document.createElement('div');
-
-            overlay.className = 'sf-shared-mobile-overlay';
-            overlay.id = 'sf-shared-mobile-overlay';
-
-            layout.appendChild(overlay);
-
-            /* Mobile controls */
-
-            const mobileButton = mobileHeader.querySelector(
-                '#sf-shared-mobile-button'
+            const settingsLabel = Array.from(
+                sidebar.querySelectorAll('.sf-shared-nav-label')
+            ).find(label =>
+                label.textContent.trim() === 'SETTINGS'
             );
 
-            function closeSidebar() {
-                sidebar.classList.remove('sf-sidebar-open');
-                overlay.classList.remove('sf-overlay-open');
+            if (!settingsLabel) return;
 
-                mobileButton.setAttribute(
-                    'aria-expanded',
-                    'false'
-                );
+            const settingsNav = settingsLabel.nextElementSibling;
 
-                mobileButton.textContent = '☰';
+            if (
+                !settingsNav ||
+                !settingsNav.classList.contains('sf-shared-nav') ||
+                settingsNav.querySelector('a[href="/employees"]')
+            ) {
+                return;
             }
 
-            function toggleSidebar() {
-                const isOpen = sidebar.classList.toggle(
-                    'sf-sidebar-open'
+            const employeeLink = document.createElement('a');
+
+            employeeLink.href = '/employees';
+            employeeLink.className = 'sf-shared-nav-link';
+
+            employeeLink.innerHTML = `
+                <span class="sf-shared-nav-icon">♙</span>
+                <span>Employees</span>
+            `;
+
+            if (currentPath === '/employees') {
+                employeeLink.classList.add('active');
+                employeeLink.setAttribute('aria-current', 'page');
+            }
+
+            settingsNav.insertBefore(
+                employeeLink,
+                settingsNav.firstChild
+            );
+
+        }).catch(error => {
+            console.error(
+                'StayFlow Employees permission error:',
+                error
+            );
+        });
+
+        /* ========================================
+           LOAD USER NAME IN BACKGROUND
+        ======================================== */
+
+        initializeWorkspaceUserName(layout);
+
+        /* ========================================
+           CREATE MOBILE HEADER
+        ======================================== */
+
+        const mobileHeader = document.createElement('div');
+
+        mobileHeader.className = 'sf-shared-mobile-header';
+
+        mobileHeader.innerHTML = `
+            <div class="sf-shared-mobile-brand">STAYFLOW</div>
+
+            <button
+                type="button"
+                class="sf-shared-mobile-button"
+                id="sf-shared-mobile-button"
+                aria-label="Open navigation"
+                aria-expanded="false"
+            >☰</button>
+        `;
+
+        layout.insertBefore(mobileHeader, sidebar);
+
+        /* ========================================
+           CREATE MOBILE OVERLAY
+        ======================================== */
+
+        const overlay = document.createElement('div');
+
+        overlay.className = 'sf-shared-mobile-overlay';
+        overlay.id = 'sf-shared-mobile-overlay';
+
+        layout.appendChild(overlay);
+
+        /* ========================================
+           MOBILE CONTROLS
+        ======================================== */
+
+        const mobileButton = mobileHeader.querySelector(
+            '#sf-shared-mobile-button'
+        );
+
+        function closeSidebar() {
+            sidebar.classList.remove('sf-sidebar-open');
+            overlay.classList.remove('sf-overlay-open');
+
+            mobileButton.setAttribute(
+                'aria-expanded',
+                'false'
+            );
+
+            mobileButton.textContent = '☰';
+        }
+
+        function toggleSidebar() {
+            const isOpen = sidebar.classList.toggle(
+                'sf-sidebar-open'
+            );
+
+            overlay.classList.toggle(
+                'sf-overlay-open',
+                isOpen
+            );
+
+            mobileButton.setAttribute(
+                'aria-expanded',
+                String(isOpen)
+            );
+
+            mobileButton.textContent = isOpen ? '×' : '☰';
+        }
+
+        mobileButton.addEventListener(
+            'click',
+            toggleSidebar
+        );
+
+        overlay.addEventListener(
+            'click',
+            closeSidebar
+        );
+
+        /* ========================================
+           DISABLE COMING SOON LINKS
+        ======================================== */
+
+        sidebar.querySelectorAll(
+            '.sf-shared-nav-link.disabled'
+        ).forEach(link => {
+            link.addEventListener('click', event => {
+                event.preventDefault();
+            });
+        });
+
+        /* ========================================
+           NOTIFICATION CENTER
+        ======================================== */
+
+        const notificationTrigger = sidebar.querySelector(
+            '#sf-notification-trigger'
+        );
+
+        const notificationPanel = sidebar.querySelector(
+            '#sf-notification-panel'
+        );
+
+        notificationTrigger.addEventListener(
+            'click',
+            function () {
+                const isOpen = notificationPanel.classList.toggle(
+                    'sf-notification-open'
                 );
 
-                overlay.classList.toggle(
-                    'sf-overlay-open',
-                    isOpen
-                );
-
-                mobileButton.setAttribute(
+                notificationTrigger.setAttribute(
                     'aria-expanded',
                     String(isOpen)
                 );
-
-                mobileButton.textContent = isOpen ? '×' : '☰';
             }
+        );
 
-            mobileButton.addEventListener(
-                'click',
-                toggleSidebar
-            );
-
-            overlay.addEventListener(
-                'click',
-                closeSidebar
-            );
-
-            /* Disable Coming Soon links */
-
-            sidebar.querySelectorAll(
-                '.sf-shared-nav-link.disabled'
-            ).forEach(link => {
-                link.addEventListener('click', event => {
-                    event.preventDefault();
-                });
-            });
-
-            /* Notification center */
-
-            const notificationTrigger = sidebar.querySelector(
-                '#sf-notification-trigger'
-            );
-
-            const notificationPanel = sidebar.querySelector(
-                '#sf-notification-panel'
-            );
-
-            notificationTrigger.addEventListener(
-                'click',
-                function () {
-                    const isOpen = notificationPanel.classList.toggle(
-                        'sf-notification-open'
-                    );
-
-                    notificationTrigger.setAttribute(
-                        'aria-expanded',
-                        String(isOpen)
-                    );
-                }
-            );
-
-            /* Close notifications when clicking outside */
-
-            document.addEventListener('click', function (event) {
-                if (
-                    !event.target.closest('#sf-notification-center')
-                ) {
-                    notificationPanel.classList.remove(
-                        'sf-notification-open'
-                    );
-
-                    notificationTrigger.setAttribute(
-                        'aria-expanded',
-                        'false'
-                    );
-                }
-            });
-
-            /* Logout */
-
-            const logoutButton = sidebar.querySelector(
-                '#sf-shared-logout-button'
-            );
-
-            const logoutMessage = sidebar.querySelector(
-                '#sf-shared-logout-message'
-            );
-
-            logoutButton.addEventListener('click', function () {
-                handleLogout(
-                    logoutButton,
-                    logoutMessage
+        document.addEventListener('click', function (event) {
+            if (
+                !event.target.closest('#sf-notification-center')
+            ) {
+                notificationPanel.classList.remove(
+                    'sf-notification-open'
                 );
-            });
 
-            /* Escape key */
+                notificationTrigger.setAttribute(
+                    'aria-expanded',
+                    'false'
+                );
+            }
+        });
 
-            document.addEventListener('keydown', event => {
-                if (event.key === 'Escape') {
-                    closeSidebar();
+        /* ========================================
+           LOGOUT
+        ======================================== */
 
-                    notificationPanel.classList.remove(
-                        'sf-notification-open'
-                    );
+        const logoutButton = sidebar.querySelector(
+            '#sf-shared-logout-button'
+        );
 
-                    notificationTrigger.setAttribute(
-                        'aria-expanded',
-                        'false'
-                    );
-                }
-            });
+        const logoutMessage = sidebar.querySelector(
+            '#sf-shared-logout-message'
+        );
 
-            /* Load notifications */
-
-            initializeNotifications(sidebar);
-
-        } catch (error) {
-            console.error(
-                'StayFlow sidebar initialization error:',
-                error
+        logoutButton.addEventListener('click', function () {
+            handleLogout(
+                logoutButton,
+                logoutMessage
             );
+        });
 
-            /* Allow retry if initialization failed */
+        /* ========================================
+           ESCAPE KEY
+        ======================================== */
 
-            delete layout.dataset.sidebarInitialized;
-        }
+        document.addEventListener('keydown', event => {
+            if (event.key === 'Escape') {
+                closeSidebar();
+
+                notificationPanel.classList.remove(
+                    'sf-notification-open'
+                );
+
+                notificationTrigger.setAttribute(
+                    'aria-expanded',
+                    'false'
+                );
+            }
+        });
+
+        /* ========================================
+           LOAD NOTIFICATIONS IN BACKGROUND
+        ======================================== */
+
+        initializeNotifications(sidebar);
+
+    } catch (error) {
+        console.error(
+            'StayFlow sidebar initialization error:',
+            error
+        );
+
+        delete layout.dataset.sidebarInitialized;
     }
-
+}
     /* ========================================
        INITIALIZE ALL STANDARDIZED PAGE LAYOUTS
     ======================================== */
