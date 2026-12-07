@@ -1471,6 +1471,40 @@ function updateOccupancyChart(propertyReservations, selectedProperties, range) {
       dateToInput.addEventListener('change', updateDashboard);
     }
 
+    /* UPCOMING CARDS - EXPAND / COLLAPSE */
+
+    var upcomingCards = root.querySelectorAll('.sf-dash-upcoming-card');
+
+    upcomingCards.forEach(function (card) {
+      card.setAttribute('role', 'button');
+      card.setAttribute('tabindex', '0');
+      card.setAttribute('aria-expanded', 'false');
+    });
+
+    root.addEventListener('click', function (event) {
+      var card = event.target.closest('.sf-dash-upcoming-card');
+
+      if (!card || !root.contains(card)) return;
+
+      var expanded = card.classList.toggle('sf-upcoming-expanded');
+
+      card.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+    });
+
+    root.addEventListener('keydown', function (event) {
+      var card = event.target.closest('.sf-dash-upcoming-card');
+
+      if (!card || !root.contains(card)) return;
+
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+
+        var expanded = card.classList.toggle('sf-upcoming-expanded');
+
+        card.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+      }
+    });
+    
     updateCustomDateVisibility();
   }
 
