@@ -1539,6 +1539,21 @@ function updateOccupancyChart(propertyReservations, selectedProperties, range) {
 
       profile = profileResult.data;
 
+    // DISPLAY LOGGED-IN USER NAME
+var userName = profile && profile.full_name
+  ? profile.full_name.trim()
+  : 'User';
+
+var topbarUser = root.querySelector('.sf-topbar-user');
+if (topbarUser) {
+  topbarUser.textContent = userName;
+}
+
+var welcomeTitle = root.querySelector('h1');
+if (welcomeTitle) {
+  welcomeTitle.textContent = 'Welcome, ' + userName;
+}
+
       if (
         !profile ||
         profile.is_active !== true ||
