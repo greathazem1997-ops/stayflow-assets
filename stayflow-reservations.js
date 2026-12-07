@@ -57,7 +57,9 @@ function syncDepositCurrency() {
     'sf-res-status',
     'sf-res-source',
     'sf-res-special',
-    'sf-res-notes'
+'sf-res-notes',
+'sf-res-deposit-amount',
+'sf-res-deposit-notes'
   ];
 
   function showNotice(message) {
@@ -579,27 +581,52 @@ function syncDepositCurrency() {
   }
 
   async function loadReservations() {
-    var result = await db
-      .from('reservations')
+  var result = await db
+    .from('reservations')
+    .select(
+      'id, company_id, property_id, guest_id, check_in, check_out, ' +
+      'adults, children, reservation_status, booking_source, ' +
+      'total_amount, paid_amount, currency, payment_status, ' +
+      'special_requests, internal_notes, created_at'
+    )
+    .eq('company_id', profile.company_id)
+    .order('created_at', { ascending: false });
+
+  if (result.error) throw result.error;
+
+  reservations = result.data || [];
+
+  var reservationIds = reservations.map(function (reservation) {
+    return reservation.id;
+  });
+
+  var deposits = [];
+
+  if (reservationIds.length > 0) {
+    var depositResult = await db
+      .from('reservation_security_deposits')
       .select(
-        'id, company_id, property_id, guest_id, check_in, check_out, ' +
-        'adults, children, reservation_status, booking_source, ' +
-        'total_amount, paid_amount, currency, payment_status, ' +
-        'special_requests, internal_notes, created_at'
+        'id, reservation_id, deposit_amount, currency, status, notes'
       )
       .eq('company_id', profile.company_id)
-      .order('created_at', { ascending: false });
+      .in('reservation_id', reservationIds);
 
-    if (result.error) throw result.error;
+    if (depositResult.error) throw depositResult.error;
 
-    reservations = result.data || [];
-
-    renderStats();
-    renderTable();
-
-    hideNotice();
+    deposits = depositResult.data || [];
   }
 
+  reservations.forEach(function (reservation) {
+    reservation.security_deposit = deposits.find(function (deposit) {
+      return String(deposit.reservation_id) === String(reservation.id);
+    }) || null;
+  });
+
+  renderStats();
+  renderTable();
+
+  hideNotice();
+}
   async function refreshPropertyOccupancy() {
     var result = await db.rpc('stayflow_refresh_property_occupancy');
 
@@ -678,6 +705,19 @@ function syncDepositCurrency() {
 
       setValue('sf-res-currency', reservation.currency || 'EGP');
       syncDepositCurrency();
+      setValue(
+  'sf-res-deposit-amount',
+  reservation.security_deposit
+    ? reservation.security_deposit.deposit_amount
+    : 0
+);
+
+setValue(
+  'sf-res-deposit-notes',
+  reservation.security_deposit
+    ? reservation.security_deposit.notes || ''
+    : ''
+);
       setValue('sf-res-status', reservation.reservation_status || 'Pending');
       setValue('sf-res-source', reservation.booking_source || 'Direct');
 
