@@ -973,8 +973,6 @@ async function saveSecurityDeposit(reservationId, reservationCurrency) {
 
   var existingDeposit = existingResult.data;
 
-  // Do not create an empty deposit record.
-  if (amount === 0 && !existingDeposit) return;
 
   var depositData = {
     deposit_amount: amount,
