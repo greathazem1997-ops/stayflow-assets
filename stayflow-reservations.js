@@ -614,8 +614,8 @@ function syncDepositCurrency() {
     var depositResult = await db
       .from('reservation_security_deposits')
       .select(
-        'id, reservation_id, deposit_amount, currency, status, notes'
-      )
+  'id, reservation_id, deposit_amount, currency, status, checkin_deposit_status, notes'
+)
       .eq('company_id', profile.company_id)
       .in('reservation_id', reservationIds);
 
