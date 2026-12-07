@@ -848,6 +848,84 @@ function closeCheckinModal() {
 
   return true;
 }
+
+  async function confirmCheckin() {
+  if (isSaving) return;
+
+  if (!checkinReservationId) {
+    showNotice('No reservation selected for Check-in.');
+    return;
+  }
+
+  if (!validateCheckinDeposit()) return;
+
+  var decision = document.getElementById('sf-checkin-decision').value;
+  var collectedAmount = Number(
+    document.getElementById('sf-checkin-collected-amount').value
+  );
+
+  var paymentMethod =
+    document.getElementById('sf-checkin-payment-method').value || null;
+
+  var receiptNumber =
+    document.getElementById('sf-checkin-receipt-number').value.trim() || null;
+
+  var notes =
+    document.getElementById('sf-checkin-notes').value.trim() || null;
+
+  isSaving = true;
+
+  if (checkinConfirmButton) {
+    checkinConfirmButton.disabled = true;
+    checkinConfirmButton.textContent = 'Processing...';
+  }
+
+  try {
+    showNotice('Processing guest Check-in...');
+
+    var result = await db.rpc('checkin_reservation', {
+      p_reservation_id: checkinReservationId,
+      p_deposit_decision: decision,
+      p_collected_amount: collectedAmount,
+      p_payment_method: paymentMethod,
+      p_receipt_number: receiptNumber,
+      p_notes: notes
+    });
+
+    if (result.error) throw result.error;
+
+    if (!result.data || result.data.success !== true) {
+      throw new Error(
+        result.data && result.data.message
+          ? result.data.message
+          : 'Check-in could not be completed.'
+      );
+    }
+
+    closeCheckinModal();
+
+    await refreshPropertyOccupancy();
+    await loadReservations();
+
+    showNotice('Guest checked in successfully.');
+
+  } catch (error) {
+    console.error('StayFlow Check-in Error:', error);
+
+    showNotice(
+      'Could not complete Check-in: ' +
+      (error.message || 'Unknown error')
+    );
+
+  } finally {
+    isSaving = false;
+
+    if (checkinConfirmButton) {
+      checkinConfirmButton.disabled = false;
+      checkinConfirmButton.textContent = 'Confirm Check-in';
+    }
+  }
+}
   
   function closeModal() {
     if (!modal || isSaving) return;
@@ -1518,6 +1596,11 @@ if (checkinCancelButton) {
 if (checkinOverlay) {
   checkinOverlay.addEventListener('click', closeCheckinModal);
 }
+
+if (checkinConfirmButton) {
+  checkinConfirmButton.addEventListener('click', confirmCheckin);
+}
+    
     if (formGuest) {
       formGuest.addEventListener('change', toggleNewGuestFields);
     }
