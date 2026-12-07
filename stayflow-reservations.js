@@ -26,7 +26,15 @@
   var cancelButton = document.getElementById('sf-res-cancel-btn');
   var overlay = document.getElementById('sf-res-modal-overlay');
   var saveButton = document.getElementById('sf-res-save-btn');
+    // Check-in Modal Elements
+  var checkinModal = document.getElementById('sf-checkin-modal');
+  var checkinOverlay = document.getElementById('sf-checkin-modal-overlay');
+  var checkinCloseButton = document.getElementById('sf-checkin-close-btn');
+  var checkinCancelButton = document.getElementById('sf-checkin-cancel-btn');
+  var checkinConfirmButton = document.getElementById('sf-checkin-confirm-btn');
 
+  var checkinReservationId = null;
+  
   var formProperty = document.getElementById('sf-res-form-property');
   var formGuest = document.getElementById('sf-res-form-guest');
   var newGuestFields = document.getElementById('sf-res-new-guest-fields');
