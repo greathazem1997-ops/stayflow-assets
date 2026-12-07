@@ -1215,6 +1215,11 @@ try {
       return;
     }
 
+        if (action === 'checkin') {
+      openCheckinModal(reservation);
+      return;
+    }
+
     var nextStatus;
     var expectedStatus;
     var confirmationMessage;
