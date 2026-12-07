@@ -31,6 +31,14 @@
   var formGuest = document.getElementById('sf-res-form-guest');
   var newGuestFields = document.getElementById('sf-res-new-guest-fields');
   var formMessage = document.getElementById('sf-res-form-message');
+  var reservationCurrency = document.getElementById('sf-res-currency');
+var depositCurrency = document.getElementById('sf-res-deposit-currency');
+
+function syncDepositCurrency() {
+  if (reservationCurrency && depositCurrency) {
+    depositCurrency.value = reservationCurrency.value || 'EGP';
+  }
+}
 
   var fieldIds = [
     'sf-res-form-property',
@@ -151,6 +159,7 @@
 
     var checkout = document.getElementById('sf-res-checkout');
     if (checkout) checkout.removeAttribute('min');
+    syncDepositCurrency();
   }
 
   function waitForStayFlowReady(timeoutMs) {
@@ -668,6 +677,7 @@
       setValue('sf-res-paid', reservation.paid_amount);
 
       setValue('sf-res-currency', reservation.currency || 'EGP');
+      syncDepositCurrency();
       setValue('sf-res-status', reservation.reservation_status || 'Pending');
       setValue('sf-res-source', reservation.booking_source || 'Direct');
 
@@ -1245,7 +1255,10 @@
     if (searchInput) {
       searchInput.addEventListener('input', renderTable);
     }
-
+    
+if (reservationCurrency) {
+  reservationCurrency.addEventListener('change', syncDepositCurrency);
+}
     if (statusFilter) {
       statusFilter.addEventListener('change', renderTable);
     }
