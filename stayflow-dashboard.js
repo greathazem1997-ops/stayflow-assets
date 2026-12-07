@@ -665,7 +665,126 @@ var departures = operationalReservations.filter(function (r) {
     }).length;
 
     setValue('sf-dash-upcoming-reservations', upcomingReservations);
-    setValue('sf-dash-upcoming-checkout', upcomingCheckouts);
+
+    // UPCOMING RESERVATIONS - NEXT 7 DAYS
+
+    var today = localDateString(new Date());
+    var nextWeek = localDateString(addDays(new Date(), 7));
+
+    var upcomingReservations = operationalReservations.filter(function (r) {
+      var checkIn = String(r.check_in || '').slice(0, 10);
+
+      return checkIn >= today &&
+        checkIn <= nextWeek &&
+        (r.reservation_status === 'Confirmed' ||
+         r.reservation_status === 'Pending');
+    });
+
+    var upcomingCheckouts = operationalReservations.filter(function (r) {
+      var checkOut = String(r.check_out || '').slice(0, 10);
+
+      return checkOut >= today &&
+        checkOut <= nextWeek &&
+        (r.reservation_status === 'Confirmed' ||
+         r.reservation_status === 'Checked In');
+    });
+
+    setValue('sf-dash-upcoming-reservations', upcomingReservations.length);
+    setValue('sf-dash-upcoming-checkout', upcomingCheckouts.length);
+
+    function renderUpcomingList(items, containerId, dateField, dateLabel, emptyText) {
+      var container = document.getElementById(containerId);
+      if (!container) return;
+
+      if (!items.length) {
+        container.innerHTML =
+          '<div class="sf-dash-upcoming-empty">' +
+          escapeHTML(emptyText) +
+          '</div>';
+        return;
+      }
+
+      var sortedItems = items.slice().sort(function (a, b) {
+        return String(a[dateField] || '').localeCompare(
+          String(b[dateField] || '')
+        );
+      });
+
+      var html = '';
+
+      sortedItems.forEach(function (reservation) {
+        var guest = guests.find(function (g) {
+          return String(g.id) === String(reservation.guest_id);
+        });
+
+        var property = properties.find(function (p) {
+          return String(p.id) === String(reservation.property_id);
+        });
+
+        var guestName = guest ? guest.full_name : 'Guest';
+        var propertyName = property ? property.property_name : 'Property';
+
+        var propertyDetails = [];
+
+        if (property && property.building) {
+          propertyDetails.push('Building ' + property.building);
+        }
+
+        if (property && property.apartment) {
+          propertyDetails.push('Unit ' + property.apartment);
+        }
+
+        if (propertyDetails.length) {
+          propertyName += ' · ' + propertyDetails.join(' · ');
+        }
+
+        var rawDate = String(reservation[dateField] || '').slice(0, 10);
+        var displayDate = rawDate;
+
+        if (rawDate) {
+          var dateParts = rawDate.split('-');
+
+          if (dateParts.length === 3) {
+            displayDate = dateParts[2] + '/' +
+              dateParts[1] + '/' +
+              dateParts[0];
+          }
+        }
+
+        html +=
+          '<div class="sf-dash-upcoming-item">' +
+            '<div class="sf-dash-upcoming-guest">' +
+              escapeHTML(guestName) +
+            '</div>' +
+            '<div class="sf-dash-upcoming-property">' +
+              escapeHTML(propertyName) +
+            '</div>' +
+            '<div class="sf-dash-upcoming-date">' +
+              '<span>' + escapeHTML(dateLabel) + '</span> ' +
+              escapeHTML(displayDate || '—') +
+            '</div>' +
+          '</div>';
+      });
+
+      container.innerHTML = html;
+    }
+
+    renderUpcomingList(
+      upcomingReservations,
+      'sf-dash-upcoming-reservations-list',
+      'check_in',
+      'Check-in:',
+      'No upcoming reservations'
+    );
+
+    renderUpcomingList(
+      upcomingCheckouts,
+      'sf-dash-upcoming-checkout-list',
+      'check_out',
+      'Check-out:',
+      'No upcoming check-outs'
+    );
+    
     var directBookings = data.filter(function (r) {
       var source = String(r.booking_source || '').toLowerCase();
 
