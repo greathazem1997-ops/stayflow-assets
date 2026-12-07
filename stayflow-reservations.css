@@ -987,3 +987,34 @@
   }
 }
 
+/* UPCOMING RESERVATIONS - COLLAPSIBLE DETAILS */
+
+#sf-reservations .sf-res-upcoming-list {
+  display: none;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(89, 102, 58, 0.18);
+}
+
+#sf-reservations .sf-res-upcoming-card.sf-upcoming-expanded
+.sf-res-upcoming-list {
+  display: flex;
+}
+
+#sf-reservations .sf-res-upcoming-card {
+  cursor: pointer;
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+#sf-reservations .sf-res-upcoming-card:hover {
+  box-shadow: 0 6px 18px rgba(41, 43, 37, 0.09);
+  transform: translateY(-2px);
+}
+
+#sf-reservations .sf-res-upcoming-card:focus-visible {
+  outline: 2px solid #59663A;
+  outline-offset: 3px;
+}
