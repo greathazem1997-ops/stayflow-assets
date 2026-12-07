@@ -951,6 +951,57 @@ setValue(
     };
   }
 
+async function saveSecurityDeposit(reservationId, reservationCurrency) {
+  var amount = Number(getValue('sf-res-deposit-amount') || 0);
+  var notes = getValue('sf-res-deposit-notes') || null;
+
+  if (!Number.isFinite(amount) || amount < 0) {
+    throw new Error('Please enter a valid security deposit amount.');
+  }
+
+  var existingResult = await db
+    .from('reservation_security_deposits')
+    .select('id')
+    .eq('reservation_id', reservationId)
+    .eq('company_id', profile.company_id)
+    .maybeSingle();
+
+  if (existingResult.error) throw existingResult.error;
+
+  var existingDeposit = existingResult.data;
+
+  // Do not create an empty deposit record.
+  if (amount === 0 && !existingDeposit) return;
+
+  var depositData = {
+    deposit_amount: amount,
+    currency: reservationCurrency,
+    notes: notes
+  };
+
+  var result;
+
+  if (existingDeposit) {
+    result = await db
+      .from('reservation_security_deposits')
+      .update(depositData)
+      .eq('id', existingDeposit.id)
+      .eq('company_id', profile.company_id);
+  } else {
+    result = await db
+      .from('reservation_security_deposits')
+      .insert({
+        reservation_id: reservationId,
+        company_id: profile.company_id,
+        deposit_amount: amount,
+        currency: reservationCurrency,
+        notes: notes
+      });
+  }
+
+  if (result.error) throw result.error;
+}
+  
   /* ==============================
      SAVE RESERVATION
      CREATE OR UPDATE
