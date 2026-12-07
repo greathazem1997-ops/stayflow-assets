@@ -1475,71 +1475,80 @@ try {
       isSaving = false;
     }
   }
-  /* ==============================
-     DELETE RESERVATION
-  ============================== */
+ 
+/* ==============================
+   DELETE RESERVATION
+============================== */
 
-  async function deleteReservation(id) {
-    if (isSaving) return;
+async function deleteReservation(id) {
+  if (isSaving) return;
 
-    var reservation = reservations.find(function (item) {
-      return String(item.id) === String(id);
+  var reservation = reservations.find(function (item) {
+    return String(item.id) === String(id);
+  });
+
+  if (!reservation) {
+    showNotice('The selected reservation could not be found.');
+    return;
+  }
+
+  var guest = getGuest(reservation.guest_id);
+  var guestName = guest ? guest.full_name : 'this guest';
+
+  var confirmed = window.confirm(
+    'Are you sure you want to delete the reservation for ' +
+    guestName +
+    '?\n\nThis action cannot be undone.'
+  );
+
+  if (!confirmed) return;
+
+  isSaving = true;
+
+  try {
+    showNotice('Deleting reservation...');
+
+    var result = await db.rpc('delete_reservation_safely', {
+      p_reservation_id: id
     });
 
-    if (!reservation) {
-      showNotice('The selected reservation could not be found.');
-      return;
-    }
+    if (result.error) throw result.error;
 
-    var guest = getGuest(reservation.guest_id);
-    var guestName = guest ? guest.full_name : 'this guest';
-
-    var confirmed = window.confirm(
-      'Are you sure you want to delete the reservation for ' +
-      guestName +
-      '?\n\nThis action cannot be undone.'
-    );
-
-    if (!confirmed) return;
-
-    isSaving = true;
-
-    try {
-      showNotice('Deleting reservation...');
-
-      var result = await db
-        .from('reservations')
-        .delete()
-        .eq('id', id)
-        .eq('company_id', profile.company_id)
-        .select('id')
-        .maybeSingle();
-
-      if (result.error) throw result.error;
-
-      if (!result.data) {
-        throw new Error(
-          'The reservation was not deleted. Check your account permissions.'
+    if (!result.data || result.data.success !== true) {
+      if (
+        result.data &&
+        result.data.code === 'DEPOSIT_TRANSACTIONS_EXIST'
+      ) {
+        showNotice(
+          'This reservation cannot be permanently deleted because it has security deposit transactions. It must be retained for financial records.'
         );
+        return;
       }
 
-      await loadReservations();
-      await refreshPropertyOccupancy();
-
-      showNotice('Reservation deleted successfully.');
-
-    } catch (error) {
-      console.error('StayFlow Delete Reservation Error:', error);
-
-      showNotice(
-        'Could not delete reservation: ' +
-        (error.message || 'Unknown error')
+      throw new Error(
+        result.data && result.data.message
+          ? result.data.message
+          : 'Reservation could not be deleted.'
       );
-
-    } finally {
-      isSaving = false;
     }
+
+    await loadReservations();
+    await refreshPropertyOccupancy();
+
+    showNotice('Reservation deleted successfully.');
+
+  } catch (error) {
+    console.error('StayFlow Delete Reservation Error:', error);
+
+    showNotice(
+      'Could not delete reservation: ' +
+      (error.message || 'Unknown error')
+    );
+
+  } finally {
+    isSaving = false;
   }
+}
 
   /* ==============================
      EVENTS
