@@ -1611,6 +1611,39 @@ async function deleteReservation(id) {
   ============================== */
 
   function bindEvents() {
+
+
+    /* Upcoming Cards - Expand / Collapse */
+
+    var upcomingCards = root.querySelectorAll(
+      '.sf-res-upcoming-card'
+    );
+
+    upcomingCards.forEach(function (card) {
+
+      function toggleCard() {
+        var isExpanded = card.classList.toggle(
+          'sf-upcoming-expanded'
+        );
+
+        card.setAttribute(
+          'aria-expanded',
+          isExpanded ? 'true' : 'false'
+        );
+      }
+
+      card.addEventListener('click', toggleCard);
+
+      card.addEventListener('keydown', function (event) {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          toggleCard();
+        }
+      });
+
+    });
+
+    
     if (searchInput) {
       searchInput.addEventListener('input', renderTable);
     }
