@@ -137,16 +137,13 @@ async function waitForSupabase(timeoutMs = 15000) {
         }
     }
 
+
 /* ========================================
    LOAD LOGGED-IN USER NAME
 ======================================== */
 
 async function initializeWorkspaceUserName(layout) {
     try {
-        const userElement = layout.querySelector('.sf-topbar-user');
-
-        if (!userElement) return;
-
         const supabase = await waitForSupabase();
 
         const {
@@ -171,9 +168,38 @@ async function initializeWorkspaceUserName(layout) {
 
         if (profileError) throw profileError;
 
-        const fullName = profile?.full_name?.trim();
+        const fullName =
+            profile?.full_name?.trim() || 'Employee Workspace';
 
-        userElement.textContent = fullName || 'Employee Workspace';
+        /* Existing topbar username */
+
+        let userElement = layout.querySelector('.sf-topbar-user');
+
+        /* Fallback for pages without a topbar username */
+
+        if (!userElement) {
+            const pageHeader = layout.querySelector('.sf-top');
+
+            if (pageHeader) {
+                userElement = document.createElement('div');
+                userElement.className = 'sf-topbar-user';
+
+                userElement.style.cssText = `
+                    margin-left:auto;
+                    color:#59663A;
+                    font-size:13px;
+                    font-weight:600;
+                    white-space:nowrap;
+                    align-self:center;
+                `;
+
+                pageHeader.appendChild(userElement);
+            }
+        }
+
+        if (userElement) {
+            userElement.textContent = fullName;
+        }
 
     } catch (error) {
         console.error(
