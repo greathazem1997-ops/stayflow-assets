@@ -1675,14 +1675,6 @@ if (checkinConfirmButton) {
     });
   }
 
-  if (
-  event.key === 'Escape' &&
-  modal &&
-  modal.style.display !== 'none'
-) {
-  closeModal();
-}
-
   /* ==============================
      INITIALIZE
   ============================== */
