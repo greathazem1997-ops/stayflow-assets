@@ -782,6 +782,28 @@ function openCheckinModal(reservation) {
 
   checkinModal.style.display = 'flex';
 }
+
+function closeCheckinModal() {
+  if (!checkinModal) return;
+
+  checkinModal.style.display = 'none';
+  checkinReservationId = null;
+
+  document.getElementById('sf-checkin-required-deposit').value = '';
+  document.getElementById('sf-checkin-currency').value = '';
+  document.getElementById('sf-checkin-decision').value = '';
+  document.getElementById('sf-checkin-collected-amount').value = '0';
+  document.getElementById('sf-checkin-payment-method').value = '';
+  document.getElementById('sf-checkin-receipt-number').value = '';
+  document.getElementById('sf-checkin-notes').value = '';
+
+  var message = document.getElementById('sf-checkin-message');
+
+  if (message) {
+    message.style.display = 'none';
+    message.textContent = '';
+  }
+}
   
   function closeModal() {
     if (!modal || isSaving) return;
