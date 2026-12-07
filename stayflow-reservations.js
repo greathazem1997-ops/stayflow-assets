@@ -804,6 +804,50 @@ function closeCheckinModal() {
     message.textContent = '';
   }
 }
+
+  function validateCheckinDeposit() {
+  var decision = document.getElementById('sf-checkin-decision').value;
+  var requiredAmount = Number(
+    document.getElementById('sf-checkin-required-deposit').value
+  );
+  var collectedAmount = Number(
+    document.getElementById('sf-checkin-collected-amount').value
+  );
+
+  if (!decision) {
+    showNotice('Please select a Security Deposit Decision.');
+    return false;
+  }
+
+  if (!Number.isFinite(collectedAmount) || collectedAmount < 0) {
+    showNotice('Collected amount must be zero or greater.');
+    return false;
+  }
+
+  if (decision === 'Not Required') {
+    if (requiredAmount !== 0 || collectedAmount !== 0) {
+      showNotice('Not Required is only valid when the required deposit and collected amount are both zero.');
+      return false;
+    }
+  } else if (decision === 'Not Collected') {
+    if (requiredAmount <= 0 || collectedAmount !== 0) {
+      showNotice('Not Collected requires a deposit greater than zero and no collected amount.');
+      return false;
+    }
+  } else if (decision === 'Partially Collected') {
+    if (collectedAmount <= 0 || collectedAmount >= requiredAmount) {
+      showNotice('Collected amount must be greater than zero and less than the required deposit.');
+      return false;
+    }
+  } else if (decision === 'Collected') {
+    if (requiredAmount <= 0 || collectedAmount !== requiredAmount) {
+      showNotice('Collected amount must equal the required deposit.');
+      return false;
+    }
+  }
+
+  return true;
+}
   
   function closeModal() {
     if (!modal || isSaving) return;
