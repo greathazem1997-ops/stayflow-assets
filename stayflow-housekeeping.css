@@ -836,3 +836,38 @@
   min-width: 0;
   box-sizing: border-box;
 }
+
+/* MOBILE CONTENT VISIBILITY FIX */
+@media (max-width: 768px) {
+  #sf-dashboard .sf-shared-layout {
+    display: flex !important;
+    flex-direction: column !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  #sf-dashboard .sf-page-content {
+    display: block !important;
+    flex: 1 1 auto !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+  }
+
+  #sf-dashboard .sf-dashboard-main {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  #sf-housekeeping {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+  }
+}
