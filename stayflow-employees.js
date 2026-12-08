@@ -338,124 +338,194 @@ function createRoleActions(employee) {
   return td;
 }
 
-  function createEmployeeActions(employee) {
-    var td = document.createElement('td');
+  
+function createEmployeeActions(employee) {
+  var td = document.createElement('td');
 
-    var isSuperAdmin = currentProfile.is_super_admin === true;
-    var isOwner = currentProfile.role === 'owner';
-    var isAdmin = currentProfile.role === 'admin';
-    var isOwnAccount = employee.id === currentProfile.id;
-    var isSuperAdminTarget = employee.is_super_admin === true;
+  if (!currentProfile) {
+    td.textContent = '—';
+    return td;
+  }
 
-    if (isOwnAccount) {
-      td.textContent = '—';
-      return td;
-    }
+  var isPlatformAdmin = currentProfile.is_platform_admin === true;
+  var isSuperAdmin = currentProfile.is_super_admin === true;
+  var isOwner = currentProfile.role === 'owner';
+  var isAdmin = currentProfile.role === 'admin';
 
-    // Employee management is restricted to the current company.
-    if (employee.company_id !== currentProfile.company_id) {
-      td.textContent = '—';
-      return td;
-    }
+  var isOwnAccount = employee.id === currentProfile.id;
+  var isSuperAdminTarget = employee.is_super_admin === true;
+  var isPlatformAdminTarget = employee.is_platform_admin === true;
 
-    if (isSuperAdmin) {
-      if (isSuperAdminTarget) {
-        var removeButton = createActionButton(
-          'Remove Super Admin',
-          'sf-super-admin-remove',
-          '#9B3030'
-        );
+  if (isOwnAccount || isPlatformAdminTarget) {
+    td.textContent = '—';
+    return td;
+  }
 
-        removeButton.dataset.userId = employee.id;
-        td.appendChild(removeButton);
-        return td;
-      }
+  // Platform Admin can manage eligible accounts across all companies.
+  if (isPlatformAdmin) {
 
-      var editButton = createActionButton(
-        'Edit',
-        'sf-employee-edit',
-        '#59663A'
-      );
-
-      editButton.dataset.userId = employee.id;
-      td.appendChild(editButton);
-
-      var statusButton = createActionButton(
-        employee.is_active ? 'Deactivate' : 'Activate',
-        'sf-employee-toggle',
-        employee.is_active ? '#A44848' : '#477044'
-      );
-
-      statusButton.dataset.userId = employee.id;
-      td.appendChild(statusButton);
-
-      var deleteButton = createActionButton(
-        'Delete',
-        'sf-employee-delete',
+    if (isSuperAdminTarget) {
+      var removeButton = createActionButton(
+        'Remove Super Admin',
+        'sf-super-admin-remove',
         '#9B3030'
       );
 
-      deleteButton.dataset.userId = employee.id;
-      td.appendChild(deleteButton);
-
-      if (
-        ['owner', 'admin'].includes(employee.role) &&
-        employee.is_active === true
-      ) {
-        var promoteButton = createActionButton(
-          'Make Super Admin',
-          'sf-super-admin-promote',
-          '#46522D'
-        );
-
-        promoteButton.dataset.userId = employee.id;
-        td.appendChild(promoteButton);
-      }
+      removeButton.dataset.userId = employee.id;
+      td.appendChild(removeButton);
 
       return td;
     }
 
-    var canManageEmployee =
-      (isOwner || isAdmin) &&
-      employee.role === 'employee' &&
-      employee.is_super_admin !== true;
-
-    if (!canManageEmployee) {
-      td.textContent = '—';
-      return td;
-    }
-
-    var employeeEditButton = createActionButton(
+    var platformEditButton = createActionButton(
       'Edit',
       'sf-employee-edit',
       '#59663A'
     );
 
-    employeeEditButton.dataset.userId = employee.id;
-    td.appendChild(employeeEditButton);
+    platformEditButton.dataset.userId = employee.id;
+    td.appendChild(platformEditButton);
 
-    var employeeStatusButton = createActionButton(
+    var platformStatusButton = createActionButton(
       employee.is_active ? 'Deactivate' : 'Activate',
       'sf-employee-toggle',
       employee.is_active ? '#A44848' : '#477044'
     );
 
-    employeeStatusButton.dataset.userId = employee.id;
-    td.appendChild(employeeStatusButton);
+    platformStatusButton.dataset.userId = employee.id;
+    td.appendChild(platformStatusButton);
 
-    if (isOwner) {
-      var employeeDeleteButton = createActionButton(
-        'Delete',
-        'sf-employee-delete',
-        '#9B3030'
+    var platformDeleteButton = createActionButton(
+      'Delete',
+      'sf-employee-delete',
+      '#9B3030'
+    );
+
+    platformDeleteButton.dataset.userId = employee.id;
+    td.appendChild(platformDeleteButton);
+
+    if (
+      ['owner', 'admin'].includes(employee.role) &&
+      employee.is_active === true
+    ) {
+      var platformPromoteButton = createActionButton(
+        'Make Super Admin',
+        'sf-super-admin-promote',
+        '#46522D'
       );
 
-      employeeDeleteButton.dataset.userId = employee.id;
-      td.appendChild(employeeDeleteButton);
+      platformPromoteButton.dataset.userId = employee.id;
+      td.appendChild(platformPromoteButton);
     }
 
     return td;
   }
+
+  // Existing company-level restrictions.
+  if (employee.company_id !== currentProfile.company_id) {
+    td.textContent = '—';
+    return td;
+  }
+
+  if (isSuperAdmin) {
+    if (isSuperAdminTarget) {
+      var removeSuperButton = createActionButton(
+        'Remove Super Admin',
+        'sf-super-admin-remove',
+        '#9B3030'
+      );
+
+      removeSuperButton.dataset.userId = employee.id;
+      td.appendChild(removeSuperButton);
+
+      return td;
+    }
+
+    var editButton = createActionButton(
+      'Edit',
+      'sf-employee-edit',
+      '#59663A'
+    );
+
+    editButton.dataset.userId = employee.id;
+    td.appendChild(editButton);
+
+    var statusButton = createActionButton(
+      employee.is_active ? 'Deactivate' : 'Activate',
+      'sf-employee-toggle',
+      employee.is_active ? '#A44848' : '#477044'
+    );
+
+    statusButton.dataset.userId = employee.id;
+    td.appendChild(statusButton);
+
+    var deleteButton = createActionButton(
+      'Delete',
+      'sf-employee-delete',
+      '#9B3030'
+    );
+
+    deleteButton.dataset.userId = employee.id;
+    td.appendChild(deleteButton);
+
+    if (
+      ['owner', 'admin'].includes(employee.role) &&
+      employee.is_active === true
+    ) {
+      var promoteButton = createActionButton(
+        'Make Super Admin',
+        'sf-super-admin-promote',
+        '#46522D'
+      );
+
+      promoteButton.dataset.userId = employee.id;
+      td.appendChild(promoteButton);
+    }
+
+    return td;
+  }
+
+  var canManageEmployee =
+    (isOwner || isAdmin) &&
+    employee.role === 'employee' &&
+    employee.is_super_admin !== true;
+
+  if (!canManageEmployee) {
+    td.textContent = '—';
+    return td;
+  }
+
+  var employeeEditButton = createActionButton(
+    'Edit',
+    'sf-employee-edit',
+    '#59663A'
+  );
+
+  employeeEditButton.dataset.userId = employee.id;
+  td.appendChild(employeeEditButton);
+
+  var employeeStatusButton = createActionButton(
+    employee.is_active ? 'Deactivate' : 'Activate',
+    'sf-employee-toggle',
+    employee.is_active ? '#A44848' : '#477044'
+  );
+
+  employeeStatusButton.dataset.userId = employee.id;
+  td.appendChild(employeeStatusButton);
+
+  if (isOwner) {
+    var employeeDeleteButton = createActionButton(
+      'Delete',
+      'sf-employee-delete',
+      '#9B3030'
+    );
+
+    employeeDeleteButton.dataset.userId = employee.id;
+    td.appendChild(employeeDeleteButton);
+  }
+
+  return td;
+}
 
   function renderEmployees() {
     if (!rows) return;
