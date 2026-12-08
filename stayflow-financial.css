@@ -1,1 +1,709 @@
+/* =====================================================
+   STAYFLOW - FINANCIAL MANAGEMENT
+   Phase 1A: Foundation Styling
+   Cream + Olive Design System
+   ===================================================== */
 
+.sf-fin {
+  --sf-olive: #59663A;
+  --sf-olive-dark: #46532E;
+  --sf-cream: #F7F4EC;
+  --sf-sage: #A5AE8B;
+  --sf-light: #E9E8DC;
+  --sf-dark: #292B25;
+  --sf-muted: #858779;
+  --sf-border: #E5E4DA;
+  --sf-white: #FFFFFF;
+  --sf-info: #4A7C9E;
+  --sf-success: #5B7F4D;
+  --sf-warning: #C39B63;
+  --sf-error: #B54747;
+
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  padding: 32px;
+  background: var(--sf-cream);
+  color: var(--sf-dark);
+  font-family: Arial, sans-serif;
+  box-sizing: border-box;
+}
+
+.sf-fin *,
+.sf-fin *::before,
+.sf-fin *::after {
+  box-sizing: border-box;
+}
+
+/* =====================================================
+   PAGE HEADER
+   ===================================================== */
+
+.sf-fin-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 20px;
+  margin-bottom: 26px;
+  flex-wrap: wrap;
+}
+
+.sf-fin-eyebrow {
+  color: var(--sf-olive);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  margin-bottom: 8px;
+}
+
+.sf-fin-header h1 {
+  margin: 0;
+  color: var(--sf-dark);
+  font-size: 27px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.sf-fin-header p {
+  margin: 7px 0 0;
+  color: var(--sf-muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.sf-fin-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+/* =====================================================
+   BADGES & PILLS
+   ===================================================== */
+
+.sf-fin-badge-phase {
+  display: inline-flex;
+  align-items: center;
+  padding: 7px 11px;
+  border-radius: 7px;
+  background: var(--sf-light);
+  color: var(--sf-olive-dark);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+}
+
+.sf-fin-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 9px;
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.sf-fin-pill-active {
+  background: #E8F1E5;
+  color: #456B3B;
+}
+
+.sf-fin-pill-pending {
+  background: #FFF2D9;
+  color: #946B23;
+}
+
+.sf-fin-pill-info {
+  background: #E5F0F7;
+  color: var(--sf-info);
+}
+
+/* =====================================================
+   BUTTONS
+   ===================================================== */
+
+.sf-fin-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 10px 18px;
+  border: 0;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all .2s ease;
+  white-space: nowrap;
+}
+
+.sf-fin-btn-primary {
+  background: var(--sf-olive);
+  color: var(--sf-white);
+}
+
+.sf-fin-btn-primary:hover:not(:disabled) {
+  background: var(--sf-olive-dark);
+}
+
+.sf-fin-btn-secondary {
+  background: var(--sf-light);
+  color: var(--sf-olive-dark);
+  border: 1px solid var(--sf-border);
+}
+
+.sf-fin-btn-secondary:hover:not(:disabled) {
+  background: #E0DFD3;
+}
+
+.sf-fin-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* =====================================================
+   NOTICE BANNER
+   ===================================================== */
+
+.sf-fin-notice {
+  margin-bottom: 20px;
+  padding: 14px 18px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.6;
+}
+
+.sf-fin-notice[hidden] {
+  display: none;
+}
+
+.sf-fin-notice.error {
+  background: #FCE8E6;
+  color: var(--sf-error);
+  border: 1px solid #F5D3D0;
+}
+
+.sf-fin-notice.success {
+  background: #E8F1E5;
+  color: var(--sf-success);
+  border: 1px solid #D2E3CB;
+}
+
+.sf-fin-notice.info {
+  background: #E5F0F7;
+  color: var(--sf-info);
+  border: 1px solid #CCDFE9;
+}
+
+/* =====================================================
+   GLOBAL FILTER BAR
+   ===================================================== */
+
+.sf-fin-filter-bar {
+  display: flex;
+  align-items: flex-end;
+  gap: 15px;
+  flex-wrap: wrap;
+  margin-bottom: 25px;
+  padding: 18px;
+  background: var(--sf-white);
+  border: 1px solid var(--sf-border);
+  border-radius: 11px;
+}
+
+.sf-fin-filter-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 150px;
+}
+
+.sf-fin-filter-group label {
+  color: var(--sf-olive-dark);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+
+.sf-fin-custom-dates {
+  min-width: 140px;
+}
+
+.sf-fin-custom-dates[hidden] {
+  display: none;
+}
+
+/* =====================================================
+   INPUTS & SELECTS
+   ===================================================== */
+
+.sf-fin-input,
+.sf-fin-select {
+  width: 100%;
+  min-height: 40px;
+  padding: 9px 12px;
+  border: 1px solid var(--sf-border);
+  border-radius: 7px;
+  background: var(--sf-white);
+  color: var(--sf-dark);
+  font-family: inherit;
+  font-size: 13px;
+  outline: none;
+  transition: border-color .2s ease, box-shadow .2s ease;
+}
+
+.sf-fin-input:focus,
+.sf-fin-select:focus {
+  border-color: var(--sf-sage);
+  box-shadow: 0 0 0 3px rgba(165, 174, 139, .15);
+}
+
+.sf-fin-input::placeholder {
+  color: var(--sf-muted);
+  opacity: 0.7;
+}
+
+.sf-fin-checkbox-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--sf-dark);
+  user-select: none;
+}
+
+.sf-fin-checkbox-label input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+  cursor: pointer;
+}
+
+/* =====================================================
+   TABS NAVIGATION
+   ===================================================== */
+
+.sf-fin-tabs {
+  display: flex;
+  align-items: center;
+  gap: 25px;
+  border-bottom: 1px solid var(--sf-border);
+  margin-bottom: 24px;
+  overflow-x: auto;
+}
+
+.sf-fin-tab {
+  position: relative;
+  border: 0;
+  background: transparent;
+  color: var(--sf-muted);
+  padding: 13px 2px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color .2s ease;
+}
+
+.sf-fin-tab:hover,
+.sf-fin-tab.active {
+  color: var(--sf-olive);
+}
+
+.sf-fin-tab.active::after {
+  content: "";
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  width: 100%;
+  height: 3px;
+  background: var(--sf-olive);
+  border-radius: 3px 3px 0 0;
+}
+
+/* =====================================================
+   PANELS (Tab Content)
+   ===================================================== */
+
+.sf-fin-panel {
+  display: none;
+}
+
+.sf-fin-panel.active {
+  display: block;
+}
+
+/* =====================================================
+   CARDS
+   ===================================================== */
+
+.sf-fin-card {
+  background: var(--sf-white);
+  border: 1px solid var(--sf-border);
+  border-radius: 11px;
+  margin-bottom: 20px;
+  overflow: hidden;
+}
+
+.sf-fin-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 15px;
+  padding: 20px 22px;
+  border-bottom: 1px solid var(--sf-border);
+}
+
+.sf-fin-card-header h2 {
+  margin: 0 0 6px;
+  color: var(--sf-olive-dark);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.sf-fin-card-header p {
+  margin: 0;
+  color: var(--sf-muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+/* =====================================================
+   KPI GRID (Dashboard)
+   ===================================================== */
+
+.sf-fin-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+  margin-bottom: 25px;
+}
+
+.sf-fin-kpi-card {
+  background: var(--sf-white);
+  border: 1px solid var(--sf-border);
+  border-radius: 11px;
+  padding: 19px;
+  min-width: 0;
+}
+
+.sf-fin-kpi-label {
+  color: var(--sf-muted);
+  font-size: 12px;
+  font-weight: 400;
+  margin-bottom: 12px;
+}
+
+.sf-fin-kpi-value {
+  color: var(--sf-olive);
+  font-size: 27px;
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.sf-fin-kpi-note {
+  color: var(--sf-muted);
+  font-size: 11px;
+  margin-top: 9px;
+  line-height: 1.5;
+}
+
+/* =====================================================
+   OPERATIONAL REFERENCE CARD
+   ===================================================== */
+
+.sf-fin-ops-ref {
+  background: linear-gradient(135deg, #FCFCFA 0%, #F9F8F3 100%);
+  border-left: 4px solid var(--sf-info);
+}
+
+.sf-fin-ops-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 18px;
+  padding: 22px;
+}
+
+.sf-fin-ops-item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sf-fin-ops-label {
+  color: var(--sf-muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.sf-fin-ops-val {
+  color: var(--sf-dark);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+/* =====================================================
+   TOOLBAR (Section Headers)
+   ===================================================== */
+
+.sf-fin-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 15px;
+  flex-wrap: wrap;
+  padding: 20px 22px;
+  border-bottom: 1px solid var(--sf-border);
+}
+
+.sf-fin-toolbar h2 {
+  margin: 0 0 6px;
+  color: var(--sf-dark);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.sf-fin-toolbar p {
+  margin: 0;
+  color: var(--sf-muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.sf-fin-toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* =====================================================
+   SUB-FILTERS (Section-Specific)
+   ===================================================== */
+
+.sf-fin-subfilters {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 18px 22px;
+  background: #FAFAF7;
+  border-bottom: 1px solid var(--sf-border);
+}
+
+/* =====================================================
+   TABLES
+   ===================================================== */
+
+.sf-fin-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.sf-fin-table {
+  width: 100%;
+  min-width: 850px;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 13px;
+}
+
+.sf-fin-table th {
+  background: #FAFAF7;
+  color: var(--sf-muted);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--sf-border);
+  white-space: nowrap;
+}
+
+.sf-fin-table td {
+  color: var(--sf-dark);
+  padding: 15px 16px;
+  border-bottom: 1px solid #F0EFE9;
+  vertical-align: middle;
+}
+
+.sf-fin-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.sf-fin-table tbody tr:hover {
+  background: #FCFBF8;
+}
+
+.sf-fin-empty {
+  text-align: center;
+  color: var(--sf-muted) !important;
+  padding: 35px 15px !important;
+  font-size: 13px;
+}
+
+/* =====================================================
+   PAYMENT METHODS GRID
+   ===================================================== */
+
+.sf-fin-methods-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 16px;
+  padding: 22px;
+}
+
+.sf-fin-method-card {
+  padding: 18px;
+  background: var(--sf-white);
+  border: 1px solid var(--sf-border);
+  border-radius: 10px;
+  transition: box-shadow .2s ease;
+}
+
+.sf-fin-method-card:hover {
+  box-shadow: 0 4px 12px rgba(41, 43, 37, .08);
+}
+
+.sf-fin-method-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.sf-fin-method-card strong {
+  color: var(--sf-dark);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.sf-fin-method-card p {
+  margin: 0;
+  color: var(--sf-muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.sf-fin-method-configurable {
+  border-style: dashed;
+  background: #FCFCFA;
+}
+
+/* =====================================================
+   REPORTS GRID
+   ===================================================== */
+
+.sf-fin-reports-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 18px;
+  margin-bottom: 25px;
+}
+
+.sf-fin-report-empty {
+  padding: 30px 22px;
+  text-align: center;
+  color: var(--sf-muted);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+/* =====================================================
+   RESPONSIVE
+   ===================================================== */
+
+@media (max-width: 1050px) {
+  .sf-fin-kpi-grid {
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  }
+
+  .sf-fin-ops-grid {
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  }
+}
+
+@media (max-width: 850px) {
+  .sf-fin {
+    padding: 22px 16px;
+  }
+
+  .sf-fin-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .sf-fin-header h1 {
+    font-size: 23px;
+  }
+
+  .sf-fin-filter-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .sf-fin-filter-group {
+    min-width: 100%;
+  }
+
+  .sf-fin-kpi-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .sf-fin-ops-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .sf-fin-toolbar {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .sf-fin-subfilters {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .sf-fin-subfilters .sf-fin-input,
+  .sf-fin-subfilters .sf-fin-select {
+    width: 100%;
+  }
+
+  .sf-fin-methods-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .sf-fin-reports-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* =====================================================
+   PRINT STYLES (Future)
+   ===================================================== */
+
+@media print {
+  .sf-fin-header-actions,
+  .sf-fin-toolbar-actions,
+  .sf-fin-btn,
+  .sf-fin-tabs {
+    display: none;
+  }
+
+  .sf-fin-panel {
+    display: block !important;
+  }
+
+  .sf-fin-card {
+    page-break-inside: avoid;
+  }
+}
