@@ -553,29 +553,35 @@ function createRoleActions(employee) {
     });
   }
 
-  async function loadEmployees() {
-    var query = db
-      .from('profiles')
-      .select(
-        'id, company_id, full_name, phone, department, job_title, role, is_active, is_super_admin, created_at'
-      )
-      .in('role', ['employee', 'admin', 'owner'])
-      .order('created_at', { ascending: false });
+ 
+async function loadEmployees() {
+  var query = db
+    .from('profiles')
+    .select(
+      'id, company_id, full_name, phone, department, job_title, role, is_active, is_super_admin, is_platform_admin, created_at'
+    )
+    .order('created_at', { ascending: false });
 
-    // Only Platform Admin can load employees across all companies.
-    if (currentProfile.is_platform_admin !== true) {
-      query = query.eq('company_id', currentProfile.company_id);
-    }
-
-    var result = await query;
-
-    if (result.error) throw result.error;
-
-    employees = result.data || [];
-
-    updateStats();
-    renderEmployees();
+  // Only Platform Admin can load profiles across all companies.
+  if (currentProfile.is_platform_admin !== true) {
+    query = query.eq('company_id', currentProfile.company_id);
   }
+
+  var result = await query;
+
+  if (result.error) throw result.error;
+
+  employees = (result.data || []).filter(function (employee) {
+    return (
+      ['employee', 'admin', 'owner'].includes(employee.role) ||
+      employee.is_super_admin === true ||
+      employee.is_platform_admin === true
+    );
+  });
+
+  updateStats();
+  renderEmployees();
+}
 
   async function invokeFunction(name, body) {
     var result = await db.functions.invoke(name, { body: body });
