@@ -196,45 +196,42 @@
   // Super Admin: Employee, Admin and Owner.
   // Owner: Employee, Admin and Owner within own company.
   // Admin: Employee and Admin only.
-  function createRoleActions(employee) {
-    var td = document.createElement('td');
+  
+  
+function createRoleActions(employee) {
+  var td = document.createElement('td');
 
-    if (!currentProfile) {
-      td.textContent = '—';
-      return td;
-    }
+  if (!currentProfile) {
+    td.textContent = '—';
+    return td;
+  }
 
-    var isSuperAdmin = currentProfile.is_super_admin === true;
-    var isOwner = currentProfile.role === 'owner';
-    var isAdmin = currentProfile.role === 'admin';
+  // Display role badge
+  var roleBadge = document.createElement('span');
+  roleBadge.className = 'sf-emp-role';
 
-    if (!isSuperAdmin && !isOwner && !isAdmin) {
-      td.textContent = '—';
-      return td;
-    }
+  roleBadge.textContent = employee.is_platform_admin
+    ? 'Platform Admin'
+    : employee.is_super_admin
+      ? 'Super Admin'
+      : (employee.role || 'employee');
 
-    if (
-      employee.id === currentProfile.id ||
-      employee.is_super_admin === true
-    ) {
-      td.textContent = '—';
-      return td;
-    }
+  td.appendChild(roleBadge);
 
-    // Role changes are restricted to the current company.
-    if (employee.company_id !== currentProfile.company_id) {
-      td.textContent = '—';
-      return td;
-    }
+  var isPlatformAdmin =
+    currentProfile.is_platform_admin === true;
 
-    if (isAdmin && !['employee', 'admin'].includes(employee.role)) {
-      td.textContent = '—';
-      return td;
-    }
+  // Platform Admin: cross-company role management
+  if (isPlatformAdmin) {
 
-    var options = isAdmin
-      ? ['employee', 'admin']
-      : ['employee', 'admin', 'owner'];
+    var canChangeRole =
+      employee.id !== currentProfile.id &&
+      ['employee', 'admin'].includes(employee.role) &&
+      employee.is_super_admin !== true &&
+      employee.is_platform_admin !== true &&
+      !!employee.company_id;
+
+    if (!canChangeRole) return td;
 
     var select = document.createElement('select');
     select.className = 'sf-role-select';
@@ -242,18 +239,16 @@
     select.style.border = '1px solid #D9DCCF';
     select.style.borderRadius = '6px';
     select.style.background = '#FFFFFF';
-    select.style.maxWidth = '105px';
+    select.style.maxWidth = '110px';
+    select.style.marginTop = '6px';
 
-    options.forEach(function (roleName) {
+    ['employee', 'admin'].forEach(function (roleName) {
       var option = document.createElement('option');
       option.value = roleName;
       option.textContent =
         roleName.charAt(0).toUpperCase() + roleName.slice(1);
 
-      if (employee.role === roleName) {
-        option.selected = true;
-      }
-
+      option.selected = employee.role === roleName;
       select.appendChild(option);
     });
 
@@ -264,12 +259,10 @@
     );
 
     roleButton.dataset.userId = employee.id;
-    roleButton.dataset.currentRole = employee.role || 'employee';
+    roleButton.dataset.currentRole = employee.role;
 
-    if (select.value === roleButton.dataset.currentRole) {
-      roleButton.disabled = true;
-      roleButton.style.opacity = '0.5';
-    }
+    roleButton.disabled = true;
+    roleButton.style.opacity = '0.5';
 
     select.addEventListener('change', function () {
       var unchanged =
@@ -279,11 +272,86 @@
       roleButton.style.opacity = unchanged ? '0.5' : '1';
     });
 
+    td.appendChild(document.createElement('br'));
     td.appendChild(select);
     td.appendChild(roleButton);
 
     return td;
   }
+
+  // Preserve existing company-level role management
+  var isSuperAdmin = currentProfile.is_super_admin === true;
+  var isOwner = currentProfile.role === 'owner';
+  var isAdmin = currentProfile.role === 'admin';
+
+  if (!isSuperAdmin && !isOwner && !isAdmin) {
+    return td;
+  }
+
+  if (
+    employee.id === currentProfile.id ||
+    employee.is_super_admin === true ||
+    employee.is_platform_admin === true
+  ) {
+    return td;
+  }
+
+  if (employee.company_id !== currentProfile.company_id) {
+    return td;
+  }
+
+  if (isAdmin && !['employee', 'admin'].includes(employee.role)) {
+    return td;
+  }
+
+  var options = isAdmin
+    ? ['employee', 'admin']
+    : ['employee', 'admin', 'owner'];
+
+  var localSelect = document.createElement('select');
+  localSelect.className = 'sf-role-select';
+  localSelect.style.padding = '7px';
+  localSelect.style.border = '1px solid #D9DCCF';
+  localSelect.style.borderRadius = '6px';
+  localSelect.style.background = '#FFFFFF';
+  localSelect.style.maxWidth = '105px';
+
+  options.forEach(function (roleName) {
+    var option = document.createElement('option');
+    option.value = roleName;
+    option.textContent =
+      roleName.charAt(0).toUpperCase() + roleName.slice(1);
+
+    option.selected = employee.role === roleName;
+    localSelect.appendChild(option);
+  });
+
+  var localButton = createActionButton(
+    'Save Role',
+    'sf-role-save',
+    '#59663A'
+  );
+
+  localButton.dataset.userId = employee.id;
+  localButton.dataset.currentRole = employee.role || 'employee';
+
+  localButton.disabled = true;
+  localButton.style.opacity = '0.5';
+
+  localSelect.addEventListener('change', function () {
+    var unchanged =
+      localSelect.value === localButton.dataset.currentRole;
+
+    localButton.disabled = unchanged;
+    localButton.style.opacity = unchanged ? '0.5' : '1';
+  });
+
+  td.appendChild(document.createElement('br'));
+  td.appendChild(localSelect);
+  td.appendChild(localButton);
+
+  return td;
+}
 
   function createEmployeeActions(employee) {
     var td = document.createElement('td');
