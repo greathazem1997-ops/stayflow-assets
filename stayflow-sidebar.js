@@ -1,4 +1,3 @@
-
 /* ========================================
    STAYFLOW - SHARED SIDEBAR
    Unified navigation controller
@@ -28,7 +27,7 @@
                 { name: 'Reservations', url: '/reservations', icon: '▣' },
                 { name: 'Guests', url: '/guests', icon: '♙' },
                 { name: 'Long-Term Rentals', url: '/longtermrentals', icon: '⌂' },
-                                { name: 'Leads & Follow-up', url: '#', icon: '◎', soon: true }
+                { name: 'Leads & Follow-up', url: '#', icon: '◎', soon: true }
             ]
         },
         {
@@ -59,7 +58,7 @@
        WAIT FOR SUPABASE
     ======================================== */
 
-  
+
 async function waitForSupabase(timeoutMs = 15000) {
     const startTime = Date.now();
 
@@ -214,7 +213,7 @@ async function initializeWorkspaceUserName(layout) {
         );
     }
 }
-   
+
     /* ========================================
        LOGOUT
     ======================================== */
@@ -892,12 +891,10 @@ async function initializeLayout(layout) {
 
         function closeSidebar() {
             sidebar.classList.remove('sf-sidebar-open');
+
             overlay.classList.remove('sf-overlay-open');
 
-            mobileButton.setAttribute(
-                'aria-expanded',
-                'false'
-            );
+            mobileButton.setAttribute('aria-expanded', 'false');
 
             mobileButton.textContent = '☰';
         }
