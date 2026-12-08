@@ -1,4 +1,3 @@
-
 (function () {
   'use strict';
 
@@ -10,8 +9,8 @@
   var isLoginPage = path === '/login';
   var isCompaniesPage = path === '/companies';
 
-  
-    var isProtectedPage =
+
+  var isProtectedPage =
     path === '/dashboard' ||
     path === '/properties' ||
     path === '/companies' ||
