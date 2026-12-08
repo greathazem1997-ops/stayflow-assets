@@ -615,107 +615,131 @@ function createRoleActions(employee) {
     return result.data;
   }
 
-  async function updateEmployeeRole(userId, newRole, button) {
-    if (!currentProfile) {
-      showNotice('Your profile is not available.', 'error');
+  
+async function updateEmployeeRole(userId, newRole, button) {
+  if (!currentProfile) {
+    showNotice('Your profile is not available.', 'error');
+    return;
+  }
+
+  var target = employees.find(function (employee) {
+    return employee.id === userId;
+  });
+
+  if (!target) {
+    showNotice('Employee not found.', 'error');
+    return;
+  }
+
+  if (target.id === currentProfile.id) {
+    showNotice('You cannot change your own role.', 'error');
+    return;
+  }
+
+  var isPlatformAdmin = currentProfile.is_platform_admin === true;
+
+  if (isPlatformAdmin) {
+    if (
+      !['employee', 'admin'].includes(newRole) ||
+      !['employee', 'admin'].includes(target.role) ||
+      target.is_super_admin === true ||
+      target.is_platform_admin === true ||
+      !target.company_id
+    ) {
+      showNotice('This account cannot be modified.', 'error');
       return;
     }
-
+  } else {
     var isSuperAdmin = currentProfile.is_super_admin === true;
     var isOwner = currentProfile.role === 'owner';
     var isAdmin = currentProfile.role === 'admin';
 
     if (!isSuperAdmin && !isOwner && !isAdmin) {
-      showNotice(
-        'You are not allowed to change employee roles.',
-        'error'
-      );
+      showNotice('You are not allowed to change employee roles.', 'error');
       return;
     }
 
-    var target = employees.find(function (employee) {
-      return employee.id === userId;
-    });
-
-    if (!target) {
-      showNotice('Employee not found.', 'error');
-      return;
-    }
-
-    if (target.id === currentProfile.id) {
-      showNotice('You cannot change your own role.', 'error');
-      return;
-    }
-
-    if (target.is_super_admin === true) {
-      showNotice(
-        'Super Admin role cannot be changed here.',
-        'error'
-      );
+    if (
+      target.is_super_admin === true ||
+      target.is_platform_admin === true
+    ) {
+      showNotice('This account cannot be modified here.', 'error');
       return;
     }
 
     if (target.company_id !== currentProfile.company_id) {
-      showNotice(
-        'You cannot manage employees from another company.',
-        'error'
-      );
+      showNotice('You cannot manage employees from another company.', 'error');
       return;
     }
 
-    if (isAdmin) {
-      if (!['employee', 'admin'].includes(target.role)) {
-        showNotice('Admin cannot modify Owner accounts.', 'error');
-        return;
-      }
-
-      if (!['employee', 'admin'].includes(newRole)) {
-        showNotice(
-          'Admin can only assign Employee or Admin roles.',
-          'error'
-        );
-        return;
-      }
+    if (
+      isAdmin &&
+      (
+        !['employee', 'admin'].includes(target.role) ||
+        !['employee', 'admin'].includes(newRole)
+      )
+    ) {
+      showNotice('Admin can only assign Employee or Admin roles.', 'error');
+      return;
     }
 
     if (!['employee', 'admin', 'owner'].includes(newRole)) {
       showNotice('Invalid role.', 'error');
       return;
     }
+  }
 
-    if (button) {
-      button.disabled = true;
-      button.textContent = 'Saving...';
-    }
+  if (button) {
+    button.disabled = true;
+    button.textContent = 'Saving...';
+  }
 
-    try {
+  try {
+    if (isPlatformAdmin) {
+      var result = await db.rpc(
+        'platform_admin_update_employee_role',
+        {
+          p_target_user_id: userId,
+          p_new_role: newRole
+        }
+      );
+
+      if (result.error) throw result.error;
+
+      if (!result.data || result.data.success !== true) {
+        throw new Error(
+          result.data && result.data.message
+            ? result.data.message
+            : 'Could not update employee role.'
+        );
+      }
+    } else {
       await invokeFunction('update-employee-role', {
         user_id: userId,
         role: newRole
       });
+    }
 
-      showNotice(
-        'Employee role updated successfully.',
-        'success'
-      );
+    showNotice('Employee role updated successfully.', 'success');
 
-      await loadEmployees();
+    await loadEmployees();
 
-    } catch (error) {
-      console.error('Update employee role error:', error);
+  } catch (error) {
+    console.error('Update employee role error:', error);
 
-      showNotice(
-        error.message || 'Could not update employee role.',
-        'error'
-      );
+    showNotice(
+      error.message || 'Could not update employee role.',
+      'error'
+    );
 
-    } finally {
-      if (button) {
-        button.disabled = false;
-        button.textContent = 'Save Role';
-      }
+  } finally {
+    if (button) {
+      button.disabled = false;
+      button.textContent = 'Save Role';
     }
   }
+}
+
 
   async function manageSuperAdmin(employee, makeSuperAdmin, button) {
     if (!employee || !currentProfile || currentProfile.is_super_admin !== true) {
