@@ -28,7 +28,13 @@
                 { name: 'Reservations', url: '/reservations', icon: '▣' },
                 { name: 'Guests', url: '/guests', icon: '♙' },
                 { name: 'Long-Term Rentals', url: '/longtermrentals', icon: '⌂' },
-                { name: 'Leads & Follow-up', url: '#', icon: '◎', soon: true }
+                                { name: 'Leads & Follow-up', url: '#', icon: '◎', soon: true }
+            ]
+        },
+        {
+            label: 'FINANCIALS',
+            items: [
+                { name: 'Financial Management', url: '/financial', icon: '＄' }
             ]
         },
         {
