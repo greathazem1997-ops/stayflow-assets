@@ -198,6 +198,7 @@
   // Admin: Employee and Admin only.
   
   
+
 function createRoleActions(employee) {
   var td = document.createElement('td');
 
@@ -206,7 +207,6 @@ function createRoleActions(employee) {
     return td;
   }
 
-  // Display role badge
   var roleBadge = document.createElement('span');
   roleBadge.className = 'sf-emp-role';
 
@@ -218,12 +218,8 @@ function createRoleActions(employee) {
 
   td.appendChild(roleBadge);
 
-  var isPlatformAdmin =
-    currentProfile.is_platform_admin === true;
-
   // Platform Admin: cross-company role management
-  if (isPlatformAdmin) {
-
+  if (currentProfile.is_platform_admin === true) {
     var canChangeRole =
       employee.id !== currentProfile.id &&
       ['employee', 'admin'].includes(employee.role) &&
@@ -247,56 +243,47 @@ function createRoleActions(employee) {
       option.value = roleName;
       option.textContent =
         roleName.charAt(0).toUpperCase() + roleName.slice(1);
-
       option.selected = employee.role === roleName;
       select.appendChild(option);
     });
 
-    var roleButton = createActionButton(
+    var button = createActionButton(
       'Save Role',
       'sf-role-save',
       '#59663A'
     );
 
-    roleButton.dataset.userId = employee.id;
-    roleButton.dataset.currentRole = employee.role;
-
-    roleButton.disabled = true;
-    roleButton.style.opacity = '0.5';
+    button.dataset.userId = employee.id;
+    button.dataset.currentRole = employee.role;
+    button.disabled = true;
+    button.style.opacity = '0.5';
 
     select.addEventListener('change', function () {
-      var unchanged =
-        select.value === roleButton.dataset.currentRole;
-
-      roleButton.disabled = unchanged;
-      roleButton.style.opacity = unchanged ? '0.5' : '1';
+      var unchanged = select.value === button.dataset.currentRole;
+      button.disabled = unchanged;
+      button.style.opacity = unchanged ? '0.5' : '1';
     });
 
     td.appendChild(document.createElement('br'));
     td.appendChild(select);
-    td.appendChild(roleButton);
+    td.appendChild(button);
 
     return td;
   }
 
-  // Preserve existing company-level role management
+  // Existing company-level permissions
   var isSuperAdmin = currentProfile.is_super_admin === true;
   var isOwner = currentProfile.role === 'owner';
   var isAdmin = currentProfile.role === 'admin';
 
-  if (!isSuperAdmin && !isOwner && !isAdmin) {
-    return td;
-  }
+  if (!isSuperAdmin && !isOwner && !isAdmin) return td;
 
   if (
     employee.id === currentProfile.id ||
     employee.is_super_admin === true ||
-    employee.is_platform_admin === true
+    employee.is_platform_admin === true ||
+    employee.company_id !== currentProfile.company_id
   ) {
-    return td;
-  }
-
-  if (employee.company_id !== currentProfile.company_id) {
     return td;
   }
 
@@ -321,7 +308,6 @@ function createRoleActions(employee) {
     option.value = roleName;
     option.textContent =
       roleName.charAt(0).toUpperCase() + roleName.slice(1);
-
     option.selected = employee.role === roleName;
     localSelect.appendChild(option);
   });
@@ -334,7 +320,6 @@ function createRoleActions(employee) {
 
   localButton.dataset.userId = employee.id;
   localButton.dataset.currentRole = employee.role || 'employee';
-
   localButton.disabled = true;
   localButton.style.opacity = '0.5';
 
