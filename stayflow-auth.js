@@ -11,7 +11,7 @@
   var isCompaniesPage = path === '/companies';
 
   
-  var isProtectedPage =
+    var isProtectedPage =
     path === '/dashboard' ||
     path === '/properties' ||
     path === '/companies' ||
@@ -20,7 +20,8 @@
     path === '/guests' ||
     path === '/longtermrentals' ||
     path === '/tasks' ||
-    path === '/housekeeping';
+    path === '/housekeeping' ||
+    path === '/financial';
 
   if (!isLoginPage && !isProtectedPage) return;
 
