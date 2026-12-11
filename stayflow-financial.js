@@ -165,6 +165,106 @@
     return { hasData: true, text: text };
   }
 
+  // Sum the given metrics per currency. Never merges currencies.
+  function sumByCurrency(rows, metrics) {
+    var wanted = {};
+    metrics.forEach(function (m) { wanted[m] = true; });
+
+    var totals = {};
+    (rows || []).forEach(function (row) {
+      if (!row || !wanted[row.metric]) return;
+      var code = String(row.currency || '').toUpperCase();
+      if (!code) return;
+      var amount = Number(row.total);
+      if (!Number.isFinite(amount)) amount = 0;
+      totals[code] = (totals[code] || 0) + amount;
+    });
+
+    return totals;
+  }
+
+  // Render one KPI card: primary currency as the value, any other
+  // currencies appended to the sub line so nothing is silently dropped.
+  function renderKpi(valueId, subId, totals, subText) {
+    var valueEl = document.getElementById(valueId);
+    var subEl = document.getElementById(subId);
+    if (!valueEl) return;
+
+    var codes = Object.keys(totals).sort(function (a, b) {
+      if (a === 'EGP') return -1;
+      if (b === 'EGP') return 1;
+      return a.localeCompare(b);
+    });
+
+    if (!codes.length) {
+      valueEl.textContent = '—';
+      if (subEl) subEl.textContent = subText;
+      return;
+    }
+
+    valueEl.textContent = codes[0] + ' ' + formatNumber(totals[codes[0]]);
+
+    if (subEl) {
+      var extra = codes.slice(1).map(function (code) {
+        return code + ' ' + formatNumber(totals[code]);
+      });
+      subEl.textContent = extra.length
+        ? extra.join(' · ') + ' · ' + subText
+        : subText;
+    }
+  }
+
+  function renderPortfolioKpis() {
+    // Reservation metrics come only from the period-filtered RPC;
+    // dashboardRows also carries all-time reservation totals, so
+    // concatenating the two would double-count them.
+    var collected = sumByCurrency(reservationRows, ['reservations_paid']);
+    var ltrCollected = sumByCurrency(dashboardRows, ['ltr_collected']);
+    Object.keys(ltrCollected).forEach(function (code) {
+      collected[code] = (collected[code] || 0) + ltrCollected[code];
+    });
+
+    var outstanding = sumByCurrency(reservationRows, ['reservations_unpaid']);
+    var ltrOpen = sumByCurrency(dashboardRows, ['ltr_open']);
+    Object.keys(ltrOpen).forEach(function (code) {
+      outstanding[code] = (outstanding[code] || 0) + ltrOpen[code];
+    });
+
+    renderKpi(
+      'sf-fin-kpi-collected',
+      'sf-fin-kpi-collected-sub',
+      collected,
+      'Reservations (selected period) + LTR (all time)'
+    );
+
+    renderKpi(
+      'sf-fin-kpi-outstanding',
+      'sf-fin-kpi-outstanding-sub',
+      outstanding,
+      'Unpaid reservation and rent balances'
+    );
+
+    renderKpi(
+      'sf-fin-kpi-deposits',
+      'sf-fin-kpi-deposits-sub',
+      sumByCurrency(dashboardRows, ['deposits_held']),
+      'Net of refunds and deductions'
+    );
+
+    var propertiesEl = document.getElementById('sf-fin-kpi-properties');
+    if (propertiesEl) {
+      var seen = {};
+      var count = 0;
+      performanceRows.forEach(function (row) {
+        var id = String(row.property_id || '');
+        if (!id || seen[id]) return;
+        seen[id] = true;
+        count += 1;
+      });
+      propertiesEl.textContent = count ? String(count) : '—';
+    }
+  }
+
   // Toggle loading / error / content for one section.
   function setSectionState(prefix, state, errorMessage) {
     setHidden(prefix + '-loading', state !== 'loading');
@@ -480,6 +580,7 @@
 
       reservationRows = res.data || [];
       renderReservationSummary();
+      renderPortfolioKpis();
       setSectionState('sf-fin-res', 'ready');
     } catch (error) {
       if (mySeq !== seq.resSummary) return;
@@ -505,6 +606,7 @@
 
       dashboardRows = res.data || [];
       renderDashboardSummarySections();
+      renderPortfolioKpis();
       setSectionState('sf-fin-ltr', 'ready');
       setSectionState('sf-fin-dep', 'ready');
     } catch (error) {
@@ -533,6 +635,7 @@
       performanceRows = res.data || [];
       populatePropertyFilter();
       renderPropertyPerformance();
+      renderPortfolioKpis();
       setSectionState('sf-fin-perf', 'ready');
     } catch (error) {
       if (mySeq !== seq.performance) return;
