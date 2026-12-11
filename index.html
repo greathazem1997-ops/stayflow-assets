@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>StayFlow Financial Management</title>
-  <link rel="stylesheet" href="stayflow-financial.css">
+  <link rel="stylesheet" href="stayflow-financial.css?v=2">
 </head>
 <body>
   <div id="sf-shared-layout" class="sf-shared-layout">
@@ -12,7 +12,6 @@
     <div id="sf-shared-sidebar-container"></div>
 
     <main id="sf-financial" class="sf-fin" role="main">
-      <!-- Paste your provided financial-page.html content here -->
       <div class="sf-fin-header">
         <div>
           <div class="sf-fin-eyebrow">Financials</div>
@@ -25,15 +24,179 @@
       <div id="sf-fin-notice" class="sf-fin-notice" hidden role="alert"></div>
 
       <div class="sf-fin-filter-bar" aria-label="Financial Filters">
-        <!-- ... (rest of your financial-page.html content) ... -->
+        <div class="sf-fin-filter-group">
+          <label for="sf-fin-date-preset">Reservation Period</label>
+          <select id="sf-fin-date-preset" class="sf-fin-select">
+            <option value="last30" selected>Last 30 Days</option>
+            <option value="thisMonth">This Month</option>
+            <option value="lastMonth">Last Month</option>
+            <option value="thisYear">This Year</option>
+            <option value="allTime">All Time</option>
+            <option value="custom">Custom Range</option>
+          </select>
+          <span class="sf-fin-filter-hint">Applies to Reservation Financial Summary only</span>
+        </div>
+
+        <div id="sf-fin-custom-dates" class="sf-fin-filter-group" hidden>
+          <label for="sf-fin-date-from">Check-in From</label>
+          <input id="sf-fin-date-from" type="date" class="sf-fin-input">
+        </div>
+
+        <div id="sf-fin-custom-dates-to" class="sf-fin-filter-group" hidden>
+          <label for="sf-fin-date-to">Check-in To (Inclusive)</label>
+          <input id="sf-fin-date-to" type="date" class="sf-fin-input">
+        </div>
+
+        <div class="sf-fin-filter-group">
+          <label for="sf-fin-property-filter">Property Filter</label>
+          <select id="sf-fin-property-filter" class="sf-fin-select">
+            <option value="all">All Properties (Property Performance)</option>
+          </select>
+          <span class="sf-fin-filter-hint">Applies to Property Performance tab only</span>
+        </div>
+
+        <div class="sf-fin-filter-actions">
+          <button id="sf-fin-refresh-btn" type="button" class="sf-fin-btn">Refresh All</button>
+        </div>
       </div>
 
-      <!-- Tabs and sections as in your HTML -->
+      <div class="sf-fin-tabs" role="tablist" aria-label="Financial Sections">
+        <button type="button" class="sf-fin-tab active" data-tab="overview" role="tab" aria-selected="true" aria-controls="sf-fin-panel-overview">Overview</button>
+        <button type="button" class="sf-fin-tab" data-tab="performance" role="tab" aria-selected="false" aria-controls="sf-fin-panel-performance">Property Performance</button>
+        <button type="button" class="sf-fin-tab" data-tab="payments" role="tab" aria-selected="false" aria-controls="sf-fin-panel-payments">Long-Term Rental Payments</button>
+      </div>
+
+      <!-- Overview Section -->
+      <section id="sf-fin-panel-overview" class="sf-fin-panel active" role="tabpanel">
+        <div class="sf-fin-overview-grid">
+          <!-- Reservation Summary Card -->
+          <article aria-labelledby="sf-fin-res-heading">
+            <div class="sf-fin-card-header">
+              <div>
+                <h2 id="sf-fin-res-heading">Reservation Financial Summary</h2>
+                <p class="sf-fin-card-subtitle">Company-wide · Based on check-in date · Inclusive end date</p>
+              </div>
+              <span id="sf-fin-res-period-badge" class="sf-fin-scope-badge sf-fin-scope-period">Selected Period</span>
+            </div>
+            <div class="sf-fin-card-body">
+              <div id="sf-fin-res-loading" class="sf-fin-state-box" hidden>Loading...</div>
+              <div id="sf-fin-res-error" class="sf-fin-state-error" hidden>
+                <p id="sf-fin-res-error-msg"></p>
+                <button class="sf-fin-btn sf-fin-btn-secondary">Retry</button>
+              </div>
+              <div id="sf-fin-res-content" class="sf-fin-metric-stack"></div>
+            </div>
+          </article>
+
+          <!-- LTR Summary Card -->
+          <article aria-labelledby="sf-fin-ltr-heading">
+            <div class="sf-fin-card-header">
+              <div>
+                <h2 id="sf-fin-ltr-heading">Long-Term Rental Summary</h2>
+                <p class="sf-fin-card-subtitle">Company-wide · No date or property filter</p>
+              </div>
+              <span class="sf-fin-scope-badge sf-fin-scope-alltime">All Time</span>
+            </div>
+            <div class="sf-fin-card-body">
+              <div id="sf-fin-ltr-loading" class="sf-fin-state-box" hidden>Loading...</div>
+              <div id="sf-fin-ltr-error" class="sf-fin-state-error" hidden>
+                <p id="sf-fin-ltr-error-msg"></p>
+                <button class="sf-fin-btn sf-fin-btn-secondary">Retry</button>
+              </div>
+              <div id="sf-fin-ltr-content" class="sf-fin-metric-stack"></div>
+            </div>
+          </article>
+
+          <!-- Security Deposits Card -->
+          <article aria-labelledby="sf-fin-dep-heading">
+            <div class="sf-fin-card-header">
+              <div>
+                <h2 id="sf-fin-dep-heading">Security Deposits</h2>
+                <p class="sf-fin-card-subtitle">Company-wide · No date or property filter</p>
+              </div>
+              <span class="sf-fin-scope-badge sf-fin-scope-alltime">All Time</span>
+            </div>
+            <div class="sf-fin-card-body">
+              <div id="sf-fin-dep-loading" class="sf-fin-state-box" hidden>Loading...</div>
+              <div id="sf-fin-dep-error" class="sf-fin-state-error" hidden>
+                <p id="sf-fin-dep-error-msg"></p>
+                <button class="sf-fin-btn sf-fin-btn-secondary">Retry</button>
+              </div>
+              <div id="sf-fin-dep-content" class="sf-fin-metric-stack"></div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- Property Performance Tab -->
+      <section id="sf-fin-panel-performance" class="sf-fin-panel" role="tabpanel" hidden>
+        <div class="sf-fin-card">
+          <div class="sf-fin-card-header">
+            <div>
+              <h2>Property Performance</h2>
+              <p class="sf-fin-card-subtitle">All Time · Property filter applies to this section only · Deposits not split by property.</p>
+            </div>
+            <span class="sf-fin-scope-badge sf-fin-scope-alltime">All Time · Per Property</span>
+          </div>
+          <div id="sf-fin-perf-loading" class="sf-fin-state-box" hidden>Loading...</div>
+          <div id="sf-fin-perf-error" class="sf-fin-state-error" hidden>
+            <p id="sf-fin-perf-error-msg"></p>
+            <button class="sf-fin-btn sf-fin-btn-secondary">Retry</button>
+          </div>
+          <div id="sf-fin-perf-content" class="sf-fin-table-wrap">
+            <table class="sf-fin-table">
+              <thead>
+                <tr>
+                  <th>Property</th>
+                  <th>Status</th>
+                  <th>Metric</th>
+                  <th>Currency</th>
+                  <th>Amount</th>
+                </tr>
+              </thead>
+              <tbody id="sf-fin-property-perf-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- LTR Payments Tab -->
+      <section id="sf-fin-panel-payments" class="sf-fin-panel" role="tabpanel" hidden>
+        <div class="sf-fin-card">
+          <div class="sf-fin-card-header">
+            <div>
+              <h2>Long-Term Rental Payments</h2>
+              <p class="sf-fin-card-subtitle">Latest 20 recorded LTR payment transactions.</p>
+            </div>
+            <span class="sf-fin-scope-badge sf-fin-scope-alltime">Latest 20 Transactions</span>
+          </div>
+          <div id="sf-fin-pay-loading" class="sf-fin-state-box" hidden>Loading...</div>
+          <div id="sf-fin-pay-error" class="sf-fin-state-error" hidden>
+            <p id="sf-fin-pay-error-msg"></p>
+            <button class="sf-fin-btn sf-fin-btn-secondary">Retry</button>
+          </div>
+          <div id="sf-fin-pay-content" class="sf-fin-table-wrap">
+            <table class="sf-fin-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Property</th>
+                  <th>Payment Method</th>
+                  <th>Receipt Number</th>
+                  <th>Amount</th>
+                  <th>Notes</th>
+                </tr>
+              </thead>
+              <tbody id="sf-fin-payments-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
     </main>
   </div>
 
   <script src="stayflow-auth.js"></script>
   <script src="stayflow-sidebar.js"></script>
-  <script src="stayflow-financial.js" defer></script>
+  <script src="stayflow-financial.js?v=2" defer></script>
 </body>
 </html>
