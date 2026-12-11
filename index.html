@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>StayFlow Financial Management</title>
+  <link rel="stylesheet" href="stayflow-financial.css">
+</head>
+<body>
+  <div id="sf-shared-layout" class="sf-shared-layout">
+    <!-- Sidebar will be injected here by stayflow-sidebar.js -->
+    <div id="sf-shared-sidebar-container"></div>
+
+    <main id="sf-financial" class="sf-fin" role="main">
+      <!-- Paste your provided financial-page.html content here -->
+      <div class="sf-fin-header">
+        <div>
+          <div class="sf-fin-eyebrow">Financials</div>
+          <h1>Financial Management</h1>
+          <p>Company-wide financial summaries, property performance, and long-term rental payment records.</p>
+        </div>
+        <span class="sf-fin-badge-phase">Read-Only RPC View</span>
+      </div>
+
+      <div id="sf-fin-notice" class="sf-fin-notice" hidden role="alert"></div>
+
+      <div class="sf-fin-filter-bar" aria-label="Financial Filters">
+        <!-- ... (rest of your financial-page.html content) ... -->
+      </div>
+
+      <!-- Tabs and sections as in your HTML -->
+    </main>
+  </div>
+
+  <script src="stayflow-auth.js"></script>
+  <script src="stayflow-sidebar.js"></script>
+  <script src="stayflow-financial.js" defer></script>
+</body>
+</html>
