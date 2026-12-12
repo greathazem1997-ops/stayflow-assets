@@ -716,11 +716,42 @@ function renderContracts(searchTerm) {
 }
 
   
+function contractHasFinancialHistory(contractId) {
+  var contractPayments = payments.filter(function (payment) {
+    return payment.contract_id === contractId;
+  });
+
+  if (contractPayments.some(function (payment) {
+    return Number(payment.amount_paid || 0) > 0;
+  })) return true;
+
+  var paymentIds = {};
+  contractPayments.forEach(function (payment) {
+    paymentIds[payment.id] = true;
+  });
+
+  return transactions.some(function (transaction) {
+    return Boolean(paymentIds[transaction.rent_payment_id]);
+  });
+}
+
 function renderContractActions(contract) {
-  return '<button type="button" class="sf-ltr-action sf-ltr-edit-contract" data-id="' +
-    escapeHtml(contract.id) + '">View / Edit</button>' +
-    '<button type="button" class="sf-ltr-action sf-ltr-delete-contract" data-id="' +
-    escapeHtml(contract.id) + '">Delete</button>';
+  var actions = '<button type="button" class="sf-ltr-action sf-ltr-edit-contract" data-id="' +
+    escapeHtml(contract.id) + '">View / Edit</button>';
+
+  if (contractHasFinancialHistory(contract.id)) {
+    if (contract.contract_status === 'Terminated') {
+      actions += '<button type="button" class="sf-ltr-action sf-ltr-terminated-contract" disabled>Terminated</button>';
+    } else {
+      actions += '<button type="button" class="sf-ltr-action sf-ltr-terminate-contract" data-id="' +
+        escapeHtml(contract.id) + '">Terminate</button>';
+    }
+  } else {
+    actions += '<button type="button" class="sf-ltr-action sf-ltr-delete-contract" data-id="' +
+      escapeHtml(contract.id) + '">Delete</button>';
+  }
+
+  return actions;
 }
 
 function initContractActions() {
@@ -728,6 +759,52 @@ function initContractActions() {
   if (!element) return;
 
   element.addEventListener('click', async function (event) {
+    var terminateButton = event.target.closest('.sf-ltr-terminate-contract');
+
+    if (terminateButton) {
+      var terminateContractId = terminateButton.getAttribute('data-id');
+      var terminateContract = contractMap[terminateContractId];
+
+      if (!terminateContract) return;
+
+      var confirmedTermination = window.confirm(
+        'TERMINATE THIS RENTAL CONTRACT?\\n\\n' +
+        'This contract has recorded financial history.\\n' +
+        'Its payment records and collected payment history will be preserved.\\n\\n' +
+        'The contract status will be changed to Terminated.\\n' +
+        'No financial records will be deleted.\\n\\n' +
+        'Continue?'
+      );
+
+      if (!confirmedTermination) return;
+
+      terminateButton.disabled = true;
+      terminateButton.textContent = 'Terminating...';
+
+      try {
+        var terminateResult = await db
+          .from('long_term_contracts')
+          .update({ contract_status: 'Terminated' })
+          .eq('id', terminateContractId)
+          .eq('company_id', companyId)
+          .select('id')
+          .single();
+
+        if (terminateResult.error) throw terminateResult.error;
+
+        showNotice('Contract terminated. Financial history has been preserved.', 'success');
+        await loadAllData();
+
+      } catch (error) {
+        console.error('Terminate rental contract error:', error);
+        showNotice(error.message || 'Unable to terminate the rental contract.', 'error');
+        terminateButton.disabled = false;
+        terminateButton.textContent = 'Terminate';
+      }
+
+      return;
+    }
+
     var deleteButton = event.target.closest('.sf-ltr-delete-contract');
 
     if (deleteButton) {
@@ -736,14 +813,19 @@ function initContractActions() {
 
       if (!contract) return;
 
+      if (contractHasFinancialHistory(contractId)) {
+        showNotice(
+          'This contract has financial history. Use Terminate instead of Delete.',
+          'error'
+        );
+        return;
+      }
+
       var confirmed = window.confirm(
-        'PERMANENTLY DELETE THIS RENTAL CONTRACT?\n\n' +
-        'This will permanently delete:\n' +
-        '- The rental contract\n' +
-        '- All rent payment records\n' +
-        '- All payment transactions and collected payment history\n' +
-        '- All documents attached to this contract\n\n' +
-        'This action cannot be undone.\n\n' +
+        'DELETE THIS RENTAL CONTRACT?\\n\\n' +
+        'This will delete the contract and its unpaid rent payment schedules.\\n' +
+        'The contract has no recorded payments or payment transactions.\\n\\n' +
+        'This action cannot be undone.\\n\\n' +
         'Are you sure you want to continue?'
       );
 
