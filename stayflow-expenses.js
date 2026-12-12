@@ -99,7 +99,13 @@
       var label = c.label_en || c.slug;
       return '<option value="' + esc(c.id) + '">' + esc(label) + '</option>';
     }).join('');
-    if (categorySelect) categorySelect.innerHTML = opts;
+    var createExpenseOpts = categories.filter(function (c) {
+      return c.slug !== 'apartment_rent';
+    }).map(function (c) {
+      var label = c.label_en || c.slug;
+      return '<option value="' + esc(c.id) + '">' + esc(label) + '</option>';
+    }).join('');
+    if (categorySelect) categorySelect.innerHTML = createExpenseOpts;
     if (filterCategory) filterCategory.innerHTML =
       '<option value="all">All categories</option>' + opts;
     if (recurringCategory) recurringCategory.innerHTML = opts;
