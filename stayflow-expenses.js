@@ -466,12 +466,23 @@
   }
   async function handleReversePayment(entryId, amount, currency) {
     if (!window.confirm('Reverse this payment of ' + money(amount, currency) + '? The original ledger entry remains in the ledger.')) return;
+    var reason = window.prompt('Enter the reason for reversing this payment (required):');
+    if (reason === null) return;
+    reason = reason.trim();
+    if (!reason) {
+      message('A reason is required to reverse a payment.', true);
+      return;
+    }
+    if (reason.length > 500) {
+      message('The reversal reason must be 500 characters or fewer.', true);
+      return;
+    }
     var buttons = Array.prototype.slice.call(document.querySelectorAll('.sf-exp-reverse-btn'));
     buttons.forEach(function (button) { button.disabled = true; });
     try {
       var res = await db.rpc('sf_exp_reverse_entry', {
         p_entry_id: entryId, p_entry_date: localToday(),
-        p_reason: 'Local Staging test reversal'
+        p_reason: reason
       });
       if (res.error) throw res.error;
       await loadExpenses();
