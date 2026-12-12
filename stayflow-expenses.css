@@ -248,3 +248,10 @@
     width: 100%;
   }
 }
+
+/* Recurring rules management */
+#sf-financial .sf-exp-recurring-card { margin-bottom: 22px; }
+#sf-financial .sf-exp-recurring-card .sf-fin-card-header { padding: 20px 22px; }
+#sf-financial .sf-exp-recurring-card .sf-fin-table { min-width: 1050px; }
+#sf-financial .sf-exp-recurring-card .sf-exp-list-state { padding: 12px 22px; }
+#sf-financial .sf-exp-recurring-card .sf-fin-btn { min-height: 32px; padding: 6px 10px; font-size: 11px; }
