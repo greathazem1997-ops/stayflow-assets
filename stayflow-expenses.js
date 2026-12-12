@@ -360,7 +360,7 @@
       if (!user) throw new Error('Not authenticated.');
 
       var profileResult = await db.from('profiles')
-        .select('company_id, role, is_active, is_platform_admin')
+        .select('company_id, role, is_active, is_platform_admin, is_super_admin')
         .eq('id', user.id).maybeSingle();
       if (profileResult.error) throw profileResult.error;
       var profile = profileResult.data;
