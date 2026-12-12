@@ -85,14 +85,21 @@
   function updateCategoryFields() {
     var cat = selectedCategory();
     var isOther = !!cat && cat.slug === 'other';
-    var isRent = !!cat && cat.slug === 'apartment_rent';
     if (customWrap) customWrap.hidden = !isOther;
     if (customInput) customInput.required = isOther;
-    if (propertySelect) propertySelect.required = isRent;
+    if (propertySelect) propertySelect.required = false;
     var hint = $('sf-exp-property-hint');
-    if (hint) hint.textContent = isRent
-      ? 'Required for Apartment Rent paid by Company.'
-      : 'Optional for other expense categories.';
+    if (hint) hint.textContent = 'Optional for ordinary expense categories.';
+  }
+  function updateRecurringCategoryFields() {
+    var cat = categoryById(recurringCategory && recurringCategory.value);
+    var isOther = !!cat && cat.slug === 'other';
+    var isRent = !!cat && cat.slug === 'apartment_rent';
+    var recurringCustom = $('sf-exp-recurring-custom');
+    var propertyLabel = document.querySelector('label[for="sf-exp-recurring-property"]');
+    if (recurringCustom) recurringCustom.required = isOther;
+    if (recurringProperty) recurringProperty.required = isRent;
+    if (propertyLabel) propertyLabel.textContent = isRent ? 'Property *' : 'Property';
   }
   function populateCategories() {
     var opts = categories.map(function (c) {
@@ -109,6 +116,7 @@
     if (filterCategory) filterCategory.innerHTML =
       '<option value="all">All categories</option>' + opts;
     if (recurringCategory) recurringCategory.innerHTML = opts;
+    updateRecurringCategoryFields();
   }
   function populateProperties() {
     var options = '<option value="">No property (company-wide)</option>' +
@@ -122,6 +130,7 @@
         return '<option value="' + esc(p.id) + '">' + esc(p.property_name) + '</option>';
       }).join('');
     if (recurringProperty) recurringProperty.innerHTML = options;
+    updateRecurringCategoryFields();
   }
   function populatePaymentExpenses() {
     if (!paymentExpense) return;
@@ -270,6 +279,7 @@
     if (!cat || !title || !Number.isFinite(amount) || amount <= 0 || !start) return recurringFormError('Complete the required fields with valid values.');
     if (end && end < start) return recurringFormError('End date cannot be earlier than the first due date.');
     if (cat.slug === 'other' && !custom) return recurringFormError('Enter a custom category name for Other.');
+    if (cat.slug === 'apartment_rent' && !recurringProperty.value) return recurringFormError('Apartment Rent recurring rules require a property.');
     var button = $('sf-exp-recurring-submit');
     button.disabled = true;
     try {
@@ -393,7 +403,7 @@
     if (!titleInput.value.trim()) return formError('Enter an expense title.');
     if (!dateInput.value) return formError('Choose the expense date.');
     if (!amountInput.value || Number(amountInput.value) <= 0) return formError('Enter a valid amount.');
-    if (cat.slug === 'apartment_rent' && !propertySelect.value) return formError('Apartment Rent requires a property.');
+    if (cat.slug === 'apartment_rent') return formError('Apartment Rent is available only in Recurring Expenses.');
     if (cat.slug === 'other' && !customInput.value.trim()) return formError('Enter a custom category name for Other.');
 
     var button = $('sf-exp-submit');
@@ -488,6 +498,7 @@
     (edit ? editRecurringRule(id) : toggleRecurringRule(id)).catch(function (err) { recurringMessage(rpcError(err), true); });
   });
   if (categorySelect) categorySelect.addEventListener('change', updateCategoryFields);
+  if (recurringCategory) recurringCategory.addEventListener('change', updateRecurringCategoryFields);
   if (paymentForm) paymentForm.addEventListener('submit', handlePayment);
   if (tbody) tbody.addEventListener('click', function (event) {
     var button = event.target.closest('.sf-exp-reverse-btn');
