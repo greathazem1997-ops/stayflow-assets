@@ -155,7 +155,7 @@
       if (entry.reference_number) label += ' · ' + esc(entry.reference_number);
       return '<div style="margin:4px 0">' + label +
         (reversed ? ' <strong>(reversed)</strong>' :
-          ' <button type="button" class="sf-fin-btn sf-fin-btn-secondary sf-exp-reverse-btn" data-entry-id="' + esc(entry.id) + '" data-amount="' + esc(entry.amount) + '" style="padding:4px 8px;margin-left:6px">Reverse</button>') +
+          ' <button type="button" class="sf-fin-btn sf-fin-btn-secondary sf-exp-reverse-btn" data-entry-id="' + esc(entry.id) + '" data-amount="' + esc(entry.amount) + '" data-currency="' + esc(expense.currency) + '" style="padding:4px 8px;margin-left:6px">Reverse</button>') +
         '</div>';
     }).join('');
   }
@@ -464,8 +464,8 @@
       if (button) button.disabled = false;
     }
   }
-  async function handleReversePayment(entryId, amount) {
-    if (!window.confirm('Reverse this payment of ' + money(amount, 'EGP') + '? The original ledger entry remains in the ledger.')) return;
+  async function handleReversePayment(entryId, amount, currency) {
+    if (!window.confirm('Reverse this payment of ' + money(amount, currency) + '? The original ledger entry remains in the ledger.')) return;
     var buttons = Array.prototype.slice.call(document.querySelectorAll('.sf-exp-reverse-btn'));
     buttons.forEach(function (button) { button.disabled = true; });
     try {
@@ -502,7 +502,11 @@
   if (paymentForm) paymentForm.addEventListener('submit', handlePayment);
   if (tbody) tbody.addEventListener('click', function (event) {
     var button = event.target.closest('.sf-exp-reverse-btn');
-    if (button) handleReversePayment(button.getAttribute('data-entry-id'), button.getAttribute('data-amount'));
+    if (button) handleReversePayment(
+      button.getAttribute('data-entry-id'),
+      button.getAttribute('data-amount'),
+      button.getAttribute('data-currency')
+    );
   });
   [filterStatus, filterCategory, filterFrom, filterTo, filterProperty].forEach(function (el) {
     if (el) el.addEventListener('change', function () {
