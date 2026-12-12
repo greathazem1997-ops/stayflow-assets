@@ -189,7 +189,7 @@ FOR EACH ROW EXECUTE FUNCTION public.sf_exp_prevent_ledger_mutation();
 CREATE OR REPLACE FUNCTION public.sf_exp_write_audit_log()
 RETURNS trigger
 LANGUAGE plpgsql
-SECURITY INVOKER
+SECURITY DEFINER
 SET search_path = ''
 AS $$
 DECLARE
