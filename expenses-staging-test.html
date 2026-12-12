@@ -64,6 +64,27 @@
       </form>
      </article>
     </div>
+    <article class="sf-fin-section-card sf-exp-recurring-card">
+     <div class="sf-fin-card-header"><div class="sf-fin-card-heading"><h2>Recurring Expenses</h2><p class="sf-fin-card-subtitle">Create each expense 3 days before its due date. Generated expenses remain open until paid.</p></div></div>
+     <form id="sf-exp-recurring-form" class="sf-exp-form">
+      <div id="sf-exp-recurring-error" class="sf-exp-form-error" role="alert" hidden></div>
+      <div class="sf-exp-form-grid">
+       <div class="sf-exp-field sf-exp-field-wide"><label for="sf-exp-recurring-title">Expense title *</label><input id="sf-exp-recurring-title" class="sf-fin-input" maxlength="160" required></div>
+       <div class="sf-exp-field"><label for="sf-exp-recurring-category">Category *</label><select id="sf-exp-recurring-category" class="sf-fin-select" required></select></div>
+       <div class="sf-exp-field"><label for="sf-exp-recurring-custom">Custom category name</label><input id="sf-exp-recurring-custom" class="sf-fin-input" maxlength="100" placeholder="Required for Other"></div>
+       <div class="sf-exp-field"><label for="sf-exp-recurring-property">Property</label><select id="sf-exp-recurring-property" class="sf-fin-select"><option value="">No property (company-wide)</option></select></div>
+       <div class="sf-exp-field"><label for="sf-exp-recurring-amount">Amount *</label><input id="sf-exp-recurring-amount" class="sf-fin-input" type="number" min="0.01" step="0.0001" required></div>
+       <div class="sf-exp-field"><label for="sf-exp-recurring-currency">Currency</label><input id="sf-exp-recurring-currency" class="sf-fin-input" value="EGP" maxlength="3" required></div>
+       <div class="sf-exp-field"><label for="sf-exp-recurring-frequency">Frequency *</label><select id="sf-exp-recurring-frequency" class="sf-fin-select" required><option value="monthly">Monthly</option><option value="weekly">Weekly</option><option value="yearly">Yearly</option></select></div>
+       <div class="sf-exp-field"><label for="sf-exp-recurring-start">First due date *</label><input id="sf-exp-recurring-start" class="sf-fin-input" type="date" required></div>
+       <div class="sf-exp-field"><label for="sf-exp-recurring-end">End date (optional)</label><input id="sf-exp-recurring-end" class="sf-fin-input" type="date"></div>
+       <div class="sf-exp-field sf-exp-field-wide"><label for="sf-exp-recurring-description">Description</label><textarea id="sf-exp-recurring-description" class="sf-fin-input sf-exp-textarea" rows="2" maxlength="2000"></textarea></div>
+      </div>
+      <div class="sf-exp-form-actions"><button id="sf-exp-recurring-submit" type="submit" class="sf-fin-btn" disabled>Create recurring rule</button></div>
+     </form>
+     <div id="sf-exp-recurring-state" class="sf-exp-list-state" role="status">Recurring rules will load after sign in.</div>
+     <div class="sf-fin-table-wrap"><table class="sf-fin-table sf-exp-table"><thead><tr><th>Expense</th><th>Category</th><th>Property</th><th>Amount</th><th>Frequency</th><th>Next due</th><th>End date</th><th>Status</th><th>Actions</th></tr></thead><tbody id="sf-exp-recurring-tbody"><tr><td colspan="9" class="sf-fin-empty">No recurring rules loaded.</td></tr></tbody></table></div>
+    </article>
     <article class="sf-fin-section-card sf-exp-list-card">
      <div class="sf-fin-card-header"><div class="sf-fin-card-heading"><h2>Expenses</h2><p class="sf-fin-card-subtitle">Staging company records</p></div></div>
      <div class="sf-exp-filter-bar" aria-label="Expense filters">
