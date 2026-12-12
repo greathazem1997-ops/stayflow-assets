@@ -92,7 +92,7 @@ CREATE POLICY expense_recurring_rules_company_manage
     AND public.can_manage_company_users()
   );
 
-REVOKE ALL ON TABLE public.expense_recurring_rules FROM PUBLIC, anon;
+REVOKE ALL ON TABLE public.expense_recurring_rules FROM PUBLIC, anon, authenticated;
 GRANT SELECT ON TABLE public.expense_recurring_rules TO authenticated;
 
 CREATE OR REPLACE FUNCTION public.sf_exp_create_recurring_rule(
