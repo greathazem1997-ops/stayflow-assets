@@ -147,9 +147,27 @@
     return 'Upcoming';
   }
 
+  function isWithinContractTerm(payment) {
+    var contract = contractMap[payment.contract_id];
+
+    if (!contract || !contract.contract_end_date) return true;
+
+    var endDate = String(contract.contract_end_date).substring(0, 10);
+    var periodStart = String(payment.period_start || '').substring(0, 10);
+
+    // End Date is the final included rental day. Keep an installment if
+    // its rental period starts on or before that day, even when its due
+    // date falls later. Legacy rows without period_start use due_date.
+    if (periodStart) return periodStart <= endDate;
+
+    return dueDateOf(payment) <= endDate;
+  }
+
   function isOpenPayment(payment) {
     var status = getPaymentStatus(payment);
-    return status !== 'Paid' && status !== 'Cancelled';
+    return status !== 'Paid' &&
+      status !== 'Cancelled' &&
+      isWithinContractTerm(payment);
   }
 
   function dueDateOf(payment) {
@@ -936,8 +954,10 @@ function renderPayments(searchTerm) {
     var status = getPaymentStatus(payment);
     var balance = getBalance(payment);
 
-    // Payment status filter
-    if (filterValue === 'Outstanding' && (status === 'Paid' || balance <= 0)) {
+    // Paid history remains visible. Operational outstanding excludes
+    // installments whose rental period begins after the contract end date.
+    if (filterValue === 'Outstanding' &&
+        (status === 'Paid' || balance <= 0 || !isWithinContractTerm(payment))) {
       return false;
     }
 
