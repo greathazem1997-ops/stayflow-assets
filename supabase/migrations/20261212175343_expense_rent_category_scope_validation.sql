@@ -83,6 +83,13 @@ ON public.expense_recurring_rules
 FOR EACH ROW
 EXECUTE FUNCTION public.sf_exp_validate_recurring_rule_fields();
 
+-- Trigger functions are invoked by PostgreSQL, not directly by API roles.
+-- Remove the default PUBLIC EXECUTE grant and keep them internal-only.
+REVOKE ALL ON FUNCTION public.sf_exp_validate_expense_fields()
+  FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.sf_exp_validate_recurring_rule_fields()
+  FROM PUBLIC, anon, authenticated;
+
 CREATE OR REPLACE FUNCTION public.sf_exp_create_recurring_rule(
   p_category_id uuid,
   p_title text,
