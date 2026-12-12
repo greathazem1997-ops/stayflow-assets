@@ -768,11 +768,11 @@ function initContractActions() {
       if (!terminateContract) return;
 
       var confirmedTermination = window.confirm(
-        'TERMINATE THIS RENTAL CONTRACT?\\n\\n' +
-        'This contract has recorded financial history.\\n' +
-        'Its payment records and collected payment history will be preserved.\\n\\n' +
-        'The contract status will be changed to Terminated.\\n' +
-        'No financial records will be deleted.\\n\\n' +
+        'TERMINATE THIS RENTAL CONTRACT?\n\n' +
+        'This contract has recorded financial history.\n' +
+        'Its payment records and collected payment history will be preserved.\n\n' +
+        'The contract status will be changed to Terminated.\n' +
+        'No financial records will be deleted.\n\n' +
         'Continue?'
       );
 
@@ -822,10 +822,10 @@ function initContractActions() {
       }
 
       var confirmed = window.confirm(
-        'DELETE THIS RENTAL CONTRACT?\\n\\n' +
-        'This will delete the contract and its unpaid rent payment schedules.\\n' +
-        'The contract has no recorded payments or payment transactions.\\n\\n' +
-        'This action cannot be undone.\\n\\n' +
+        'DELETE THIS RENTAL CONTRACT?\n\n' +
+        'This will delete the contract and its unpaid rent payment schedules.\n' +
+        'The contract has no recorded payments or payment transactions.\n\n' +
+        'This action cannot be undone.\n\n' +
         'Are you sure you want to continue?'
       );
 
