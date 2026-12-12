@@ -86,7 +86,7 @@
     var cat = selectedCategory();
     var isOther = !!cat && cat.slug === 'other';
     if (customWrap) customWrap.hidden = !isOther;
-    if (customInput) customInput.required = isOther;
+    if (customInput) customInput.required = false;
     if (propertySelect) propertySelect.required = false;
     var hint = $('sf-exp-property-hint');
     if (hint) hint.textContent = 'Optional for ordinary expense categories.';
@@ -99,8 +99,8 @@
     var recurringCustomWrap = $('sf-exp-recurring-custom-wrap');
     var propertyLabel = document.querySelector('label[for="sf-exp-recurring-property"]');
     if (recurringCustomWrap) recurringCustomWrap.hidden = !isOther;
-    if (recurringCustom) recurringCustom.required = isOther;
-    if (recurringProperty) recurringProperty.required = isRent;
+    if (recurringCustom) recurringCustom.required = false;
+    if (recurringProperty) recurringProperty.required = false;
     if (propertyLabel) propertyLabel.textContent = isRent ? 'Property *' : 'Property';
   }
   function populateCategories() {
