@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>StayFlow — Expenses Staging Test</title>
+<link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-financial.css?v=staging-test-20261212">
+<link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/test/expenses-staging-page-20261212/stayflow-expenses.css?v=staging-test-20261212">
+<style>
+#sf-staging-login{max-width:440px;margin:36px auto;padding:24px;border:1px solid #ddd;border-radius:12px;background:#fff}
+#sf-staging-login label{display:block;margin:12px 0 5px}
+#sf-staging-login input{width:100%;padding:11px;box-sizing:border-box}
+#sf-staging-login button{margin-top:16px;padding:11px 18px;cursor:pointer}
+#sf-staging-login-error{color:#a22;margin-top:12px}
+#sf-staging-banner{margin:12px 0;padding:12px;border:1px solid #c98b35;background:#fff8e9;border-radius:8px}
+#sf-staging-logout{float:right}
+</style>
+</head>
+<body>
+<div id="sf-financial">
+ <div class="sf-shared-layout"><div class="sf-page-content"><main class="sf-fin-main" role="main">
+  <header class="sf-fin-heading"><div><h1>Expenses — Staging Test</h1><p>Isolated test page. All data requests target the StayFlow Staging project.</p></div><button id="sf-staging-logout" type="button" hidden>Sign out</button></header>
+  <div id="sf-staging-banner" role="status">STAGING ENVIRONMENT ONLY — do not enter real financial records.</div>
+  <section id="sf-staging-login">
+   <h2>Staging sign in</h2><p>Use an active owner/admin account that exists in the Staging project.</p>
+   <form id="sf-staging-login-form">
+    <label for="sf-staging-email">Email</label><input id="sf-staging-email" type="email" autocomplete="username" required>
+    <label for="sf-staging-password">Password</label><input id="sf-staging-password" type="password" autocomplete="current-password" required>
+    <button type="submit">Sign in to Staging</button><div id="sf-staging-login-error" role="alert"></div>
+   </form>
+  </section>
+  <section id="sf-staging-app" hidden>
+   <section id="sf-fin-panel-expenses" class="sf-fin-panel active" role="tabpanel">
+    <div class="sf-exp-unavailable" id="sf-exp-unavailable" role="status" hidden><strong>Expenses backend is not connected.</strong></div>
+    <div class="sf-exp-layout">
+     <article class="sf-fin-section-card sf-exp-form-card">
+      <div class="sf-fin-card-header"><div class="sf-fin-card-heading"><h2>Create Expense</h2><p class="sf-fin-card-subtitle">Staging only · saved to StayFlow Staging</p></div></div>
+      <form id="sf-exp-form" class="sf-exp-form" novalidate>
+       <div id="sf-exp-form-error" class="sf-exp-form-error" role="alert" hidden></div>
+       <div class="sf-exp-form-grid">
+        <div class="sf-exp-field sf-exp-field-wide"><label for="sf-exp-title">Expense title *</label><input id="sf-exp-title" class="sf-fin-input" maxlength="160" required></div>
+        <div class="sf-exp-field sf-exp-field-wide"><label for="sf-exp-category">Category *</label><select id="sf-exp-category" class="sf-fin-select" required></select></div>
+        <div id="sf-exp-custom-category-wrap" class="sf-exp-field sf-exp-field-wide" hidden><label for="sf-exp-custom-category">Custom category name *</label><input id="sf-exp-custom-category" class="sf-fin-input" maxlength="100"></div>
+        <div class="sf-exp-field"><label for="sf-exp-property">Property</label><select id="sf-exp-property" class="sf-fin-select"><option value="">No property (company-wide)</option></select><span id="sf-exp-property-hint" class="sf-exp-helper"></span></div>
+        <div class="sf-exp-field"><label for="sf-exp-date">Expense date *</label><input id="sf-exp-date" class="sf-fin-input" type="date" required></div>
+        <div class="sf-exp-field"><label for="sf-exp-amount">Amount *</label><input id="sf-exp-amount" class="sf-fin-input" type="number" min="0.01" step="0.0001" required></div>
+        <div class="sf-exp-field"><label for="sf-exp-currency">Currency *</label><input id="sf-exp-currency" class="sf-fin-input" value="EGP" maxlength="3" required></div>
+        <div class="sf-exp-field sf-exp-field-wide"><label for="sf-exp-description">Description</label><textarea id="sf-exp-description" class="sf-fin-input sf-exp-textarea" rows="3" maxlength="2000"></textarea></div>
+       </div>
+       <div class="sf-exp-form-actions"><button id="sf-exp-submit" type="submit" class="sf-fin-btn" disabled>Save Expense</button><button id="sf-exp-reset" type="reset" class="sf-fin-btn sf-fin-btn-secondary">Clear</button></div>
+      </form>
+     </article>
+     <article class="sf-fin-section-card sf-exp-payment-card">
+      <div class="sf-fin-card-header"><div class="sf-fin-card-heading"><h2>Record Payment</h2><p class="sf-fin-card-subtitle">Full or partial payment · immutable ledger entry</p></div></div>
+      <form id="sf-exp-payment-form" class="sf-exp-form sf-exp-disabled-form">
+       <div class="sf-exp-form-grid">
+        <div class="sf-exp-field sf-exp-field-wide"><label for="sf-exp-payment-expense">Expense *</label><select id="sf-exp-payment-expense" class="sf-fin-select" disabled required><option value="">Loading expenses…</option></select></div>
+        <div class="sf-exp-field"><label for="sf-exp-payment-amount">Payment amount *</label><input id="sf-exp-payment-amount" class="sf-fin-input" type="number" min="0.01" step="0.0001" disabled required></div>
+        <div class="sf-exp-field"><label for="sf-exp-payment-date">Payment date *</label><input id="sf-exp-payment-date" class="sf-fin-input" type="date" disabled required></div>
+        <div class="sf-exp-field"><label for="sf-exp-payment-method">Payment method</label><select id="sf-exp-payment-method" class="sf-fin-select" disabled><option value="">Not specified</option><option value="cash">Cash</option><option value="bank_transfer">Bank transfer</option><option value="card">Card</option><option value="wallet">Wallet</option><option value="other">Other</option></select></div>
+        <div class="sf-exp-field"><label for="sf-exp-payment-reference">Reference</label><input id="sf-exp-payment-reference" class="sf-fin-input" maxlength="120" disabled></div>
+        <div class="sf-exp-field sf-exp-field-wide"><label for="sf-exp-payment-notes">Notes</label><textarea id="sf-exp-payment-notes" class="sf-fin-input sf-exp-textarea" rows="2" maxlength="1000" disabled></textarea></div>
+       </div><button id="sf-exp-payment-submit" type="submit" class="sf-fin-btn" disabled>Record Payment</button>
+      </form>
+     </article>
+    </div>
+    <article class="sf-fin-section-card sf-exp-list-card">
+     <div class="sf-fin-card-header"><div class="sf-fin-card-heading"><h2>Expenses</h2><p class="sf-fin-card-subtitle">Staging company records</p></div></div>
+     <div class="sf-exp-filter-bar" aria-label="Expense filters">
+      <div class="sf-exp-field"><label for="sf-exp-filter-status">Status</label><select id="sf-exp-filter-status" class="sf-fin-select"><option value="all">All statuses</option><option value="draft">Draft</option><option value="open">Open</option><option value="partially_paid">Partially paid</option><option value="paid">Paid</option></select></div>
+      <div class="sf-exp-field"><label for="sf-exp-filter-category">Category</label><select id="sf-exp-filter-category" class="sf-fin-select"><option value="all">All categories</option></select></div>
+      <div class="sf-exp-field"><label for="sf-exp-filter-property">Property</label><select id="sf-exp-filter-property" class="sf-fin-select"><option value="all">All properties</option></select></div>
+      <div class="sf-exp-field"><label for="sf-exp-filter-from">From</label><input id="sf-exp-filter-from" class="sf-fin-input" type="date"></div>
+      <div class="sf-exp-field"><label for="sf-exp-filter-to">To</label><input id="sf-exp-filter-to" class="sf-fin-input" type="date"></div>
+     </div>
+     <div id="sf-exp-list-state" class="sf-exp-list-state" role="status">Sign in to load Staging expenses.</div>
+     <div class="sf-fin-table-wrap"><table class="sf-fin-table sf-exp-table"><thead><tr><th>Date</th><th>Title</th><th>Category</th><th>Property</th><th>Amount</th><th>Paid</th><th>Outstanding</th><th>Status</th></tr></thead><tbody id="sf-exp-tbody"><tr><td colspan="8" class="sf-fin-empty">No connected expense records.</td></tr></tbody></table></div>
+    </article>
+   </section>
+  </section>
+ </main></div></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(function(){
+ 'use strict';
+ var URL='https://luggysfbdbsnadnskcrn.supabase.co';
+ var KEY='sb_publishable_jWcwlt0iBvOBqgKgEQwMug_TzVZQWWV';
+ var client=window.supabase.createClient(URL,KEY);
+ window.StayFlowSupabase=client;
+ var login=document.getElementById('sf-staging-login');
+ var app=document.getElementById('sf-staging-app');
+ var form=document.getElementById('sf-staging-login-form');
+ var error=document.getElementById('sf-staging-login-error');
+ var logout=document.getElementById('sf-staging-logout');
+ function showApp(){login.hidden=true;app.hidden=false;logout.hidden=false;}
+ window.StayFlowReady=new Promise(function(resolve,reject){
+  client.auth.getSession().then(function(r){
+   if(r.error){reject(r.error);return;}
+   if(r.data.session){showApp();resolve(client);}
+   else {login.hidden=false;app.hidden=true;}
+  }).catch(reject);
+  form.addEventListener('submit',async function(e){
+   e.preventDefault();error.textContent='';
+   var result=await client.auth.signInWithPassword({email:document.getElementById('sf-staging-email').value.trim(),password:document.getElementById('sf-staging-password').value});
+   if(result.error){error.textContent=result.error.message;return;}
+   showApp();resolve(client);
+  });
+ });
+ logout.addEventListener('click',async function(){await client.auth.signOut();window.location.reload();});
+})();
+</script>
+<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/test/expenses-staging-page-20261212/stayflow-expenses.js?v=staging-test-20261212"></script>
+</body></html>
