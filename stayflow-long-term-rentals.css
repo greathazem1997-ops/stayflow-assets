@@ -1031,3 +1031,25 @@ body:has(#sf-long-term-rentals),
         font-size: 10px;
     }
 }
+
+
+/* Financial-history contract actions */
+#sf-long-term-rentals .sf-ltr-terminate-contract {
+    background: #F4EBDD;
+    color: #8A5A24;
+    border-color: #E8D4B5;
+}
+
+#sf-long-term-rentals .sf-ltr-terminate-contract:hover {
+    background: #EBDCC4;
+    border-color: #D3B88F;
+}
+
+#sf-long-term-rentals .sf-ltr-terminated-contract,
+#sf-long-term-rentals .sf-ltr-terminated-contract:disabled {
+    background: #E9E8DC;
+    color: #59663A;
+    border-color: #DCDCCF;
+    cursor: default;
+    opacity: 1;
+}

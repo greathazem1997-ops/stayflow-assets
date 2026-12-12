@@ -147,9 +147,27 @@
     return 'Upcoming';
   }
 
+  function isWithinContractTerm(payment) {
+    var contract = contractMap[payment.contract_id];
+
+    if (!contract || !contract.contract_end_date) return true;
+
+    var endDate = String(contract.contract_end_date).substring(0, 10);
+    var periodStart = String(payment.period_start || '').substring(0, 10);
+
+    // End Date is the first excluded rental day. An installment must
+    // start strictly before that date. Legacy rows without period_start
+    // use due_date with the same exclusive boundary.
+    if (periodStart) return periodStart < endDate;
+
+    return dueDateOf(payment) < endDate;
+  }
+
   function isOpenPayment(payment) {
     var status = getPaymentStatus(payment);
-    return status !== 'Paid' && status !== 'Cancelled';
+    return status !== 'Paid' &&
+      status !== 'Cancelled' &&
+      isWithinContractTerm(payment);
   }
 
   function dueDateOf(payment) {
@@ -364,37 +382,60 @@
     contracts = result.data || [];
   }
 
+  // Fetch every matching row in bounded pages. This is important for
+  // financial-history checks: a truncated result must never make a
+  // contract appear eligible for deletion.
+  async function fetchAllRows(queryFactory) {
+    var pageSize = 1000;
+    var maxPages = 1000;
+    var offset = 0;
+    var rows = [];
+
+    for (var page = 0; page < maxPages; page += 1) {
+      var result = await queryFactory().range(offset, offset + pageSize - 1);
+
+      if (result.error) throw result.error;
+
+      var pageRows = result.data || [];
+      rows = rows.concat(pageRows);
+
+      if (pageRows.length < pageSize) return rows;
+
+      offset += pageSize;
+    }
+
+    throw new Error('Unable to load all financial records: pagination safety limit reached.');
+  }
+
   async function loadPayments() {
-    var result = await db
-      .from('rent_payments')
-      .select(
-        'id, company_id, contract_id, period_start, period_end, ' +
-        'due_date, amount_due, amount_paid, currency, payment_status, ' +
-        'payment_date, payment_method, receipt_number, created_at'
-      )
-      .eq('company_id', companyId)
-      .order('due_date', { ascending: true });
-
-    if (result.error) throw result.error;
-
-    payments = result.data || [];
+    payments = await fetchAllRows(function () {
+      return db
+        .from('rent_payments')
+        .select(
+          'id, company_id, contract_id, period_start, period_end, ' +
+          'due_date, amount_due, amount_paid, currency, payment_status, ' +
+          'payment_date, payment_method, receipt_number, created_at'
+        )
+        .eq('company_id', companyId)
+        .order('due_date', { ascending: true })
+        .order('id', { ascending: true });
+    });
   }
 
   async function loadPaymentTransactions() {
-    var result = await db
-      .from('rent_payment_transactions')
-      .select(
-        'id, company_id, rent_payment_id, amount, payment_date, ' +
-        'payment_method, receipt_number, receipt_url, notes, ' +
-        'received_by, created_at'
-      )
-      .eq('company_id', companyId)
-      .order('payment_date', { ascending: false })
-      .order('created_at', { ascending: false });
-
-    if (result.error) throw result.error;
-
-    transactions = result.data || [];
+    transactions = await fetchAllRows(function () {
+      return db
+        .from('rent_payment_transactions')
+        .select(
+          'id, company_id, rent_payment_id, amount, payment_date, ' +
+          'payment_method, receipt_number, receipt_url, notes, ' +
+          'received_by, created_at'
+        )
+        .eq('company_id', companyId)
+        .order('payment_date', { ascending: false })
+        .order('created_at', { ascending: false })
+        .order('id', { ascending: true });
+    });
   }
 
   async function loadDocuments() {
@@ -716,11 +757,42 @@ function renderContracts(searchTerm) {
 }
 
   
+function contractHasFinancialHistory(contractId) {
+  var contractPayments = payments.filter(function (payment) {
+    return payment.contract_id === contractId;
+  });
+
+  if (contractPayments.some(function (payment) {
+    return Number(payment.amount_paid || 0) > 0;
+  })) return true;
+
+  var paymentIds = {};
+  contractPayments.forEach(function (payment) {
+    paymentIds[payment.id] = true;
+  });
+
+  return transactions.some(function (transaction) {
+    return Boolean(paymentIds[transaction.rent_payment_id]);
+  });
+}
+
 function renderContractActions(contract) {
-  return '<button type="button" class="sf-ltr-action sf-ltr-edit-contract" data-id="' +
-    escapeHtml(contract.id) + '">View / Edit</button>' +
-    '<button type="button" class="sf-ltr-action sf-ltr-delete-contract" data-id="' +
-    escapeHtml(contract.id) + '">Delete</button>';
+  var actions = '<button type="button" class="sf-ltr-action sf-ltr-edit-contract" data-id="' +
+    escapeHtml(contract.id) + '">View / Edit</button>';
+
+  if (contractHasFinancialHistory(contract.id)) {
+    if (contract.contract_status === 'Terminated') {
+      actions += '<button type="button" class="sf-ltr-action sf-ltr-terminated-contract" disabled>Terminated</button>';
+    } else {
+      actions += '<button type="button" class="sf-ltr-action sf-ltr-terminate-contract" data-id="' +
+        escapeHtml(contract.id) + '">Terminate</button>';
+    }
+  } else {
+    actions += '<button type="button" class="sf-ltr-action sf-ltr-delete-contract" data-id="' +
+      escapeHtml(contract.id) + '">Delete</button>';
+  }
+
+  return actions;
 }
 
 function initContractActions() {
@@ -728,6 +800,52 @@ function initContractActions() {
   if (!element) return;
 
   element.addEventListener('click', async function (event) {
+    var terminateButton = event.target.closest('.sf-ltr-terminate-contract');
+
+    if (terminateButton) {
+      var terminateContractId = terminateButton.getAttribute('data-id');
+      var terminateContract = contractMap[terminateContractId];
+
+      if (!terminateContract) return;
+
+      var confirmedTermination = window.confirm(
+        'TERMINATE THIS RENTAL CONTRACT?\n\n' +
+        'This contract has recorded financial history.\n' +
+        'Its payment records and collected payment history will be preserved.\n\n' +
+        'The contract status will be changed to Terminated.\n' +
+        'No financial records will be deleted.\n\n' +
+        'Continue?'
+      );
+
+      if (!confirmedTermination) return;
+
+      terminateButton.disabled = true;
+      terminateButton.textContent = 'Terminating...';
+
+      try {
+        var terminateResult = await db
+          .from('long_term_contracts')
+          .update({ contract_status: 'Terminated' })
+          .eq('id', terminateContractId)
+          .eq('company_id', companyId)
+          .select('id')
+          .single();
+
+        if (terminateResult.error) throw terminateResult.error;
+
+        showNotice('Contract terminated. Financial history has been preserved.', 'success');
+        await loadAllData();
+
+      } catch (error) {
+        console.error('Terminate rental contract error:', error);
+        showNotice(error.message || 'Unable to terminate the rental contract.', 'error');
+        terminateButton.disabled = false;
+        terminateButton.textContent = 'Terminate';
+      }
+
+      return;
+    }
+
     var deleteButton = event.target.closest('.sf-ltr-delete-contract');
 
     if (deleteButton) {
@@ -736,13 +854,18 @@ function initContractActions() {
 
       if (!contract) return;
 
+      if (contractHasFinancialHistory(contractId)) {
+        showNotice(
+          'This contract has financial history. Use Terminate instead of Delete.',
+          'error'
+        );
+        return;
+      }
+
       var confirmed = window.confirm(
-        'PERMANENTLY DELETE THIS RENTAL CONTRACT?\n\n' +
-        'This will permanently delete:\n' +
-        '- The rental contract\n' +
-        '- All rent payment records\n' +
-        '- All payment transactions and collected payment history\n' +
-        '- All documents attached to this contract\n\n' +
+        'DELETE THIS RENTAL CONTRACT?\n\n' +
+        'This will delete the contract and its unpaid rent payment schedules.\n' +
+        'The contract has no recorded payments or payment transactions.\n\n' +
         'This action cannot be undone.\n\n' +
         'Are you sure you want to continue?'
       );
@@ -831,8 +954,10 @@ function renderPayments(searchTerm) {
     var status = getPaymentStatus(payment);
     var balance = getBalance(payment);
 
-    // Payment status filter
-    if (filterValue === 'Outstanding' && (status === 'Paid' || balance <= 0)) {
+    // Paid history remains visible. Operational outstanding excludes
+    // installments whose rental period begins after the contract end date.
+    if (filterValue === 'Outstanding' &&
+        (status === 'Paid' || balance <= 0 || !isWithinContractTerm(payment))) {
       return false;
     }
 
