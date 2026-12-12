@@ -473,7 +473,7 @@ BEGIN
   RETURN QUERY
   SELECT
     e.id, e.title, e.description, e.expense_date, e.amount, e.currency, e.status,
-    e.property_id, pr.name,
+    e.property_id, pr.property_name,
     e.category_id, ec.slug, ec.label_en, ec.label_ar, e.custom_category_name,
     COALESCE(ledger.paid,0)::numeric,
     (e.amount - COALESCE(ledger.paid,0))::numeric,
