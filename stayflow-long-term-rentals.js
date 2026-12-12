@@ -364,37 +364,60 @@
     contracts = result.data || [];
   }
 
+  // Fetch every matching row in bounded pages. This is important for
+  // financial-history checks: a truncated result must never make a
+  // contract appear eligible for deletion.
+  async function fetchAllRows(queryFactory) {
+    var pageSize = 1000;
+    var maxPages = 1000;
+    var offset = 0;
+    var rows = [];
+
+    for (var page = 0; page < maxPages; page += 1) {
+      var result = await queryFactory().range(offset, offset + pageSize - 1);
+
+      if (result.error) throw result.error;
+
+      var pageRows = result.data || [];
+      rows = rows.concat(pageRows);
+
+      if (pageRows.length < pageSize) return rows;
+
+      offset += pageSize;
+    }
+
+    throw new Error('Unable to load all financial records: pagination safety limit reached.');
+  }
+
   async function loadPayments() {
-    var result = await db
-      .from('rent_payments')
-      .select(
-        'id, company_id, contract_id, period_start, period_end, ' +
-        'due_date, amount_due, amount_paid, currency, payment_status, ' +
-        'payment_date, payment_method, receipt_number, created_at'
-      )
-      .eq('company_id', companyId)
-      .order('due_date', { ascending: true });
-
-    if (result.error) throw result.error;
-
-    payments = result.data || [];
+    payments = await fetchAllRows(function () {
+      return db
+        .from('rent_payments')
+        .select(
+          'id, company_id, contract_id, period_start, period_end, ' +
+          'due_date, amount_due, amount_paid, currency, payment_status, ' +
+          'payment_date, payment_method, receipt_number, created_at'
+        )
+        .eq('company_id', companyId)
+        .order('due_date', { ascending: true })
+        .order('id', { ascending: true });
+    });
   }
 
   async function loadPaymentTransactions() {
-    var result = await db
-      .from('rent_payment_transactions')
-      .select(
-        'id, company_id, rent_payment_id, amount, payment_date, ' +
-        'payment_method, receipt_number, receipt_url, notes, ' +
-        'received_by, created_at'
-      )
-      .eq('company_id', companyId)
-      .order('payment_date', { ascending: false })
-      .order('created_at', { ascending: false });
-
-    if (result.error) throw result.error;
-
-    transactions = result.data || [];
+    transactions = await fetchAllRows(function () {
+      return db
+        .from('rent_payment_transactions')
+        .select(
+          'id, company_id, rent_payment_id, amount, payment_date, ' +
+          'payment_method, receipt_number, receipt_url, notes, ' +
+          'received_by, created_at'
+        )
+        .eq('company_id', companyId)
+        .order('payment_date', { ascending: false })
+        .order('created_at', { ascending: false })
+        .order('id', { ascending: true });
+    });
   }
 
   async function loadDocuments() {
