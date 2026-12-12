@@ -96,7 +96,9 @@
     var isOther = !!cat && cat.slug === 'other';
     var isRent = !!cat && cat.slug === 'apartment_rent';
     var recurringCustom = $('sf-exp-recurring-custom');
+    var recurringCustomWrap = $('sf-exp-recurring-custom-wrap');
     var propertyLabel = document.querySelector('label[for="sf-exp-recurring-property"]');
+    if (recurringCustomWrap) recurringCustomWrap.hidden = !isOther;
     if (recurringCustom) recurringCustom.required = isOther;
     if (recurringProperty) recurringProperty.required = isRent;
     if (propertyLabel) propertyLabel.textContent = isRent ? 'Property *' : 'Property';
