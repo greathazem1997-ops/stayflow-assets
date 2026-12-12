@@ -255,3 +255,31 @@
 #sf-financial .sf-exp-recurring-card .sf-fin-table { min-width: 1050px; }
 #sf-financial .sf-exp-recurring-card .sf-exp-list-state { padding: 12px 22px; }
 #sf-financial .sf-exp-recurring-card .sf-fin-btn { min-height: 32px; padding: 6px 10px; font-size: 11px; }
+
+/* Expense status badges */
+#sf-financial .sf-exp-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 9px;
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+  text-transform: capitalize;
+}
+#sf-financial .sf-exp-status-open,
+#sf-financial .sf-exp-status-partially_paid {
+  background: #FBF3E4;
+  color: var(--warning);
+}
+#sf-financial .sf-exp-status-paid {
+  background: #EAF3EC;
+  color: #376B45;
+}
+#sf-financial .sf-exp-status-cancelled,
+#sf-financial .sf-exp-status-voided {
+  background: #FCEDEA;
+  color: #963D35;
+}
