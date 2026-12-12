@@ -1,6 +1,6 @@
 -- StayFlow Long-Term Rentals
--- Treat contract_end_date as the final included day.
--- Prorate a shortened final rent period by calendar days.
+-- Treat contract_end_date as the first excluded day.
+-- Prorate only a shortened period ending before contract_end_date.
 -- Applied and validated on Staging; do not run on Production without approval.
 
 create or replace function public.stayflow_generate_rent_schedule(p_contract_id uuid)
@@ -49,7 +49,7 @@ begin
     end if;
 
     if v_contract.contract_end_date is not null
-       and v_due_date > v_contract.contract_end_date then
+       and v_due_date >= v_contract.contract_end_date then
         raise exception 'First due date cannot be after contract end date.';
     end if;
 
@@ -71,7 +71,7 @@ begin
 
     loop
         if v_contract.contract_end_date is not null
-           and v_period_start > v_contract.contract_end_date then
+           and v_period_start >= v_contract.contract_end_date then
             exit;
         end if;
 
@@ -100,7 +100,7 @@ begin
         v_period_end := v_next_period_start - 1;
 
         if v_contract.contract_end_date is not null then
-            v_period_end := least(v_period_end,v_contract.contract_end_date);
+            v_period_end := least(v_period_end,v_contract.contract_end_date - 1);
         end if;
 
         v_actual_period_days := (v_period_end - v_period_start) + 1;
