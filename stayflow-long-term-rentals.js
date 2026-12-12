@@ -155,12 +155,12 @@
     var endDate = String(contract.contract_end_date).substring(0, 10);
     var periodStart = String(payment.period_start || '').substring(0, 10);
 
-    // End Date is the final included rental day. Keep an installment if
-    // its rental period starts on or before that day, even when its due
-    // date falls later. Legacy rows without period_start use due_date.
-    if (periodStart) return periodStart <= endDate;
+    // End Date is the first excluded rental day. An installment must
+    // start strictly before that date. Legacy rows without period_start
+    // use due_date with the same exclusive boundary.
+    if (periodStart) return periodStart < endDate;
 
-    return dueDateOf(payment) <= endDate;
+    return dueDateOf(payment) < endDate;
   }
 
   function isOpenPayment(payment) {
