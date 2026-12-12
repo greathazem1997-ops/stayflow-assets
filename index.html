@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>StayFlow Financial Management</title>
   <link rel="stylesheet" href="stayflow-financial.css?v=3">
+  <link rel="stylesheet" href="stayflow-expenses.css?v=1">
 </head>
 <body>
   <div id="sf-financial">
@@ -114,6 +115,7 @@
             <button type="button" class="sf-fin-tab active" data-tab="overview" role="tab" aria-selected="true" aria-controls="sf-fin-panel-overview">Overview</button>
             <button type="button" class="sf-fin-tab" data-tab="performance" role="tab" aria-selected="false" aria-controls="sf-fin-panel-performance">Property Performance</button>
             <button type="button" class="sf-fin-tab" data-tab="payments" role="tab" aria-selected="false" aria-controls="sf-fin-panel-payments">Rental Payments</button>
+            <button type="button" class="sf-fin-tab" data-tab="expenses" role="tab" aria-selected="false" aria-controls="sf-fin-panel-expenses">Expenses</button>
           </div>
 
           <!-- ============ OVERVIEW ============ -->
@@ -270,6 +272,156 @@
             </div>
           </section>
 
+          <!-- ============ EXPENSES ============ -->
+          <section id="sf-fin-panel-expenses" class="sf-fin-panel" role="tabpanel" aria-labelledby="sf-fin-tab-expenses" hidden>
+            <div class="sf-exp-unavailable" id="sf-exp-unavailable" role="status">
+              <strong>Expenses backend is not connected.</strong>
+              <span>This local page is ready for review, but it will not create, load, or record financial data until the approved backend is available.</span>
+            </div>
+
+            <div class="sf-exp-layout">
+              <article class="sf-fin-section-card sf-exp-form-card">
+                <div class="sf-fin-card-header">
+                  <div class="sf-fin-card-heading">
+                    <span class="sf-fin-card-icon" aria-hidden="true">
+                      <svg viewBox="0 0 24 24"><path d="M4 5h16v14H4z"/><path d="M8 9h8M8 13h5"/></svg>
+                    </span>
+                    <div>
+                      <h2>Create Expense</h2>
+                      <p class="sf-fin-card-subtitle">Local form preview · submission is unavailable</p>
+                    </div>
+                  </div>
+                </div>
+                <form id="sf-exp-form" class="sf-exp-form" novalidate>
+                  <div id="sf-exp-form-error" class="sf-exp-form-error" role="alert" hidden></div>
+                  <div class="sf-exp-form-grid">
+                    <div class="sf-exp-field sf-exp-field-wide">
+                      <label for="sf-exp-title">Expense title <span class="sf-exp-required">*</span></label>
+                      <input id="sf-exp-title" class="sf-fin-input" type="text" maxlength="160" autocomplete="off" required>
+                    </div>
+                    <div class="sf-exp-field sf-exp-field-wide">
+                      <label for="sf-exp-category">Category <span class="sf-exp-required">*</span></label>
+                      <select id="sf-exp-category" class="sf-fin-select" required></select>
+                    </div>
+                    <div id="sf-exp-custom-category-wrap" class="sf-exp-field sf-exp-field-wide" hidden>
+                      <label for="sf-exp-custom-category">Custom category name <span class="sf-exp-required">*</span></label>
+                      <input id="sf-exp-custom-category" class="sf-fin-input" type="text" maxlength="100" autocomplete="off">
+                    </div>
+                    <div class="sf-exp-field">
+                      <label for="sf-exp-property">Property</label>
+                      <select id="sf-exp-property" class="sf-fin-select">
+                        <option value="">No property (company-wide)</option>
+                      </select>
+                      <span id="sf-exp-property-hint" class="sf-exp-helper">Optional until property data is connected.</span>
+                    </div>
+                    <div class="sf-exp-field">
+                      <label for="sf-exp-date">Expense date <span class="sf-exp-required">*</span></label>
+                      <input id="sf-exp-date" class="sf-fin-input" type="date" required>
+                    </div>
+                    <div class="sf-exp-field">
+                      <label for="sf-exp-amount">Amount <span class="sf-exp-required">*</span></label>
+                      <input id="sf-exp-amount" class="sf-fin-input" type="number" min="0.01" step="0.0001" inputmode="decimal" required>
+                    </div>
+                    <div class="sf-exp-field">
+                      <label for="sf-exp-currency">Currency <span class="sf-exp-required">*</span></label>
+                      <input id="sf-exp-currency" class="sf-fin-input" type="text" value="EGP" maxlength="3" pattern="[A-Za-z]{3}" required>
+                    </div>
+                    <div class="sf-exp-field sf-exp-field-wide">
+                      <label for="sf-exp-description">Description</label>
+                      <textarea id="sf-exp-description" class="sf-fin-input sf-exp-textarea" rows="3" maxlength="2000"></textarea>
+                    </div>
+                  </div>
+                  <div class="sf-exp-form-actions">
+                    <button id="sf-exp-submit" type="submit" class="sf-fin-btn" disabled>Save Expense</button>
+                    <button id="sf-exp-reset" type="reset" class="sf-fin-btn sf-fin-btn-secondary">Clear</button>
+                  </div>
+                </form>
+              </article>
+
+              <article class="sf-fin-section-card sf-exp-payment-card">
+                <div class="sf-fin-card-header">
+                  <div class="sf-fin-card-heading">
+                    <span class="sf-fin-card-icon" aria-hidden="true">
+                      <svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/></svg>
+                    </span>
+                    <div>
+                      <h2>Record Payment</h2>
+                      <p class="sf-fin-card-subtitle">Full or partial payments · backend required</p>
+                    </div>
+                  </div>
+                </div>
+                <form class="sf-exp-form sf-exp-disabled-form" aria-disabled="true">
+                  <div class="sf-exp-disabled-note">Payment recording is unavailable until the approved ledger backend is connected. No payment data is stored locally.</div>
+                  <div class="sf-exp-form-grid">
+                    <div class="sf-exp-field sf-exp-field-wide">
+                      <label for="sf-exp-payment-expense">Expense</label>
+                      <select id="sf-exp-payment-expense" class="sf-fin-select" disabled>
+                        <option>No connected expenses</option>
+                      </select>
+                    </div>
+                    <div class="sf-exp-field">
+                      <label for="sf-exp-payment-amount">Payment amount</label>
+                      <input id="sf-exp-payment-amount" class="sf-fin-input" type="number" min="0.01" step="0.0001" disabled>
+                    </div>
+                    <div class="sf-exp-field">
+                      <label for="sf-exp-payment-date">Payment date</label>
+                      <input id="sf-exp-payment-date" class="sf-fin-input" type="date" disabled>
+                    </div>
+                  </div>
+                  <button type="button" class="sf-fin-btn" disabled>Record Payment</button>
+                </form>
+              </article>
+            </div>
+
+            <article class="sf-fin-section-card sf-exp-list-card">
+              <div class="sf-fin-card-header">
+                <div class="sf-fin-card-heading">
+                  <span class="sf-fin-card-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M4 5h16v14H4z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>
+                  </span>
+                  <div>
+                    <h2>Expenses</h2>
+                    <p class="sf-fin-card-subtitle">Outstanding balances and status · no connected records</p>
+                  </div>
+                </div>
+                <span class="sf-fin-scope-badge sf-fin-scope-alltime">MVP preview</span>
+              </div>
+              <div class="sf-exp-filter-bar" aria-label="Expense filters">
+                <div class="sf-exp-field">
+                  <label for="sf-exp-filter-status">Status</label>
+                  <select id="sf-exp-filter-status" class="sf-fin-select">
+                    <option value="all">All statuses</option>
+                    <option value="draft">Draft</option>
+                    <option value="approved">Approved</option>
+                    <option value="partially_paid">Partially paid</option>
+                    <option value="paid">Paid</option>
+                    <option value="cancelled">Cancelled</option>
+                    <option value="voided">Voided</option>
+                  </select>
+                </div>
+                <div class="sf-exp-field">
+                  <label for="sf-exp-filter-category">Category</label>
+                  <select id="sf-exp-filter-category" class="sf-fin-select"><option value="all">All categories</option></select>
+                </div>
+                <div class="sf-exp-field">
+                  <label for="sf-exp-filter-from">From</label>
+                  <input id="sf-exp-filter-from" class="sf-fin-input" type="date">
+                </div>
+                <div class="sf-exp-field">
+                  <label for="sf-exp-filter-to">To</label>
+                  <input id="sf-exp-filter-to" class="sf-fin-input" type="date">
+                </div>
+              </div>
+              <div id="sf-exp-list-state" class="sf-exp-list-state" role="status">No connected expense records. Connect the approved backend to load the list.</div>
+              <div class="sf-fin-table-wrap">
+                <table class="sf-fin-table sf-exp-table">
+                  <thead><tr><th scope="col">Date</th><th scope="col">Title</th><th scope="col">Category</th><th scope="col">Property</th><th scope="col">Amount</th><th scope="col">Paid</th><th scope="col">Outstanding</th><th scope="col">Status</th></tr></thead>
+                  <tbody id="sf-exp-tbody"><tr><td colspan="8" class="sf-fin-empty">No connected expense records.</td></tr></tbody>
+                </table>
+              </div>
+            </article>
+          </section>
+
         </main>
       </div>
     </div>
@@ -277,6 +429,7 @@
 
   <script src="stayflow-auth.js"></script>
   <script src="stayflow-sidebar.js"></script>
-  <script src="stayflow-financial.js?v=3" defer></script>
+  <script src="stayflow-expenses.js?v=1" defer>
+<script src="stayflow-financial.js?v=3" defer></script>
 </body>
 </html>
