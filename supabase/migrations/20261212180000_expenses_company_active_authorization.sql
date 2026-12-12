@@ -54,6 +54,7 @@ BEGIN
      OR p_company_id IS NULL
      OR p_company_id IS DISTINCT FROM v_company_id
      OR v_is_platform_admin IS DISTINCT FROM false
+     OR v_role IS NULL
      OR v_role NOT IN ('owner', 'admin') THEN
     RAISE EXCEPTION 'Insufficient permissions.';
   END IF;
