@@ -1,8 +1,8 @@
 (function () {
   'use strict';
 
-  var PROJECT_URL = 'https://lgqqdtbctaabhvokztmh.supabase.co';
-  var PUBLISHABLE_KEY = 'sb_publishable_nPws8wXK9aHSvI9b2oHl6Q_6yGLpFkh';
+  var PROJECT_URL = 'https://luggysfbdbsnadnskcrn.supabase.co';
+  var PUBLISHABLE_KEY = 'sb_publishable_jWcwlt0iBvOBqgKgEQwMug_TzVZQWWV';
 
   var path = window.location.pathname.replace(/\/+$/, '') || '/';
 
