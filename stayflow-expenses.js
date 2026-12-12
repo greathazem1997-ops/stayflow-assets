@@ -103,7 +103,10 @@
       }).join('');
     if (propertySelect) propertySelect.innerHTML = options;
     if (filterProperty) filterProperty.innerHTML =
-      '<option value="all">All properties</option>' + options;
+      '<option value="all">All properties</option>' +
+      properties.map(function (p) {
+        return '<option value="' + esc(p.id) + '">' + esc(p.property_name) + '</option>';
+      }).join('');
   }
   function populatePaymentExpenses() {
     if (!paymentExpense) return;
