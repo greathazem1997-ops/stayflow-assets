@@ -61,4 +61,11 @@ BEGIN
 END;
 $function$;
 
+-- These SECURITY DEFINER helpers are internal implementation details.
+-- Browser-facing roles must not be able to invoke them directly.
+REVOKE ALL ON FUNCTION public.sf_exp_current_company_id()
+  FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.sf_exp_authorize(uuid)
+  FROM PUBLIC, anon, authenticated;
+
 COMMIT;
