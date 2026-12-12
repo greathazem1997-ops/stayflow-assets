@@ -15,7 +15,7 @@
   var categories = [];
   var properties = [];
   var expenses = [];
-  var selectedExpense = null;
+  var ledgerEntries = [];
 
   var $ = function (id) { return document.getElementById(id); };
   var form = $('sf-exp-form');
@@ -118,6 +118,30 @@
           esc(e.title) + ' · ' + money(e.outstanding, e.currency) + ' outstanding</option>';
       }).join('');
   }
+  function renderPaymentLedger(expense) {
+    var entries = ledgerEntries.filter(function (entry) {
+      return entry.expense_id === expense.id && entry.entry_type === 'payment';
+    });
+    if (!entries.length) return '<span class="sf-exp-helper">No payments</span>';
+    return entries.map(function (entry) {
+      var reversed = ledgerEntries.some(function (candidate) {
+        return candidate.entry_type === 'reversal' && candidate.reverses_entry_id === entry.id;
+      });
+      var label = money(entry.amount, expense.currency) + ' · ' + esc(entry.entry_date);
+      if (entry.reference_number) label += ' · ' + esc(entry.reference_number);
+      return '<div style="margin:4px 0">' + label +
+        (reversed ? ' <strong>(reversed)</strong>' :
+          ' <button type="button" class="sf-fin-btn sf-fin-btn-secondary sf-exp-reverse-btn" data-entry-id="' + esc(entry.id) + '" data-amount="' + esc(entry.amount) + '" style="padding:4px 8px;margin-left:6px">Reverse</button>') +
+        '</div>';
+    }).join('');
+  }
+  async function loadLedgerEntries() {
+    var res = await db.from('expense_ledger_entries')
+      .select('id, expense_id, entry_type, amount, entry_date, reference_number, reverses_entry_id')
+      .order('created_at', { ascending: true }).limit(5000);
+    if (res.error) throw res.error;
+    ledgerEntries = res.data || [];
+  }
   function renderList() {
     var rows = expenses.filter(function (e) {
       if (filterStatus && filterStatus.value !== 'all' && e.status !== filterStatus.value) return false;
@@ -129,7 +153,7 @@
     });
     if (!tbody) return;
     if (!rows.length) {
-      tbody.innerHTML = '<tr><td colspan="8" class="sf-fin-empty">No matching expenses.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="9" class="sf-fin-empty">No matching expenses.</td></tr>';
     } else {
       tbody.innerHTML = rows.map(function (e) {
         var category = e.category_slug === 'other' ? e.custom_category_name : e.category_label_en;
@@ -142,6 +166,7 @@
           '<td>' + money(e.paid, e.currency) + '</td>' +
           '<td>' + money(e.outstanding, e.currency) + '</td>' +
           '<td><span class="sf-exp-status sf-exp-status-' + esc(e.status) + '">' + esc(e.status.replace(/_/g, ' ')) + '</span></td>' +
+          '<td>' + renderPaymentLedger(e) + '</td>' +
         '</tr>';
       }).join('');
     }
@@ -158,6 +183,7 @@
     var res = await db.rpc('sf_exp_get_expenses', args);
     if (res.error) throw res.error;
     expenses = res.data || [];
+    await loadLedgerEntries();
     renderList();
     populatePaymentExpenses();
   }
@@ -296,6 +322,24 @@
       if (button) button.disabled = false;
     }
   }
+  async function handleReversePayment(entryId, amount) {
+    if (!window.confirm('Reverse this payment of ' + money(amount, 'EGP') + '? The original ledger entry remains in the ledger.')) return;
+    var buttons = Array.prototype.slice.call(document.querySelectorAll('.sf-exp-reverse-btn'));
+    buttons.forEach(function (button) { button.disabled = true; });
+    try {
+      var res = await db.rpc('sf_exp_reverse_entry', {
+        p_entry_id: entryId, p_entry_date: localToday(),
+        p_reason: 'Local Staging test reversal'
+      });
+      if (res.error) throw res.error;
+      await loadExpenses();
+      message('Payment reversed successfully.');
+    } catch (error) {
+      message(rpcError(error), true);
+    } finally {
+      buttons.forEach(function (button) { button.disabled = false; });
+    }
+  }
   function localToday() {
     var d = new Date();
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' +
@@ -305,6 +349,10 @@
   if (form) form.addEventListener('submit', handleCreate);
   if (categorySelect) categorySelect.addEventListener('change', updateCategoryFields);
   if (paymentForm) paymentForm.addEventListener('submit', handlePayment);
+  if (tbody) tbody.addEventListener('click', function (event) {
+    var button = event.target.closest('.sf-exp-reverse-btn');
+    if (button) handleReversePayment(button.getAttribute('data-entry-id'), button.getAttribute('data-amount'));
+  });
   [filterStatus, filterCategory, filterFrom, filterTo, filterProperty].forEach(function (el) {
     if (el) el.addEventListener('change', function () {
       loadExpenses().catch(function (error) { message(rpcError(error), true); });
