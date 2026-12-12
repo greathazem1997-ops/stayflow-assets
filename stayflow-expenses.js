@@ -364,8 +364,8 @@
       var profile = profileResult.data;
       if (!profile || !profile.company_id || profile.is_active !== true ||
           profile.is_platform_admin === true ||
-          (profile.role !== 'owner' && profile.role !== 'admin')) {
-        throw new Error('Expenses access requires an active company owner or admin.');
+          (profile.role !== 'owner' && profile.role !== 'admin' && profile.is_super_admin !== true)) {
+        throw new Error('Expenses access requires an active company owner, admin, or company super admin.');
       }
       companyId = profile.company_id;
 
