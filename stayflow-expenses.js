@@ -1,267 +1,316 @@
 /* =====================================================
-   STAYFLOW - EXPENSES MANAGEMENT (LOCAL MVP)
-   Isolated UI controller. No Supabase calls. Validates input,
-   drives filters, and shows unavailable states.
+   STAYFLOW - EXPENSES MANAGEMENT
+   RPC-backed Expenses MVP. Shares the Financial page's
+   Supabase session and company context; no local persistence.
    ===================================================== */
-
 (function () {
   'use strict';
 
-  // ---------------------------------------------------------------
-  // State
-  // ---------------------------------------------------------------
+  var root = document.getElementById('sf-financial');
+  if (!root || root.dataset.expensesInitialized === '1') return;
+  root.dataset.expensesInitialized = '1';
 
+  var db = null;
+  var companyId = null;
+  var categories = [];
+  var properties = [];
   var expenses = [];
-  var activeCategoryId = 'apartment_rent';
-  var propertyFilter = '';
-  var dateRange = { from: '', to: '' };
-  var statusFilter = 'all';
+  var selectedExpense = null;
 
-  // ---------------------------------------------------------------
-  // DOM
-  // ---------------------------------------------------------------
+  var $ = function (id) { return document.getElementById(id); };
+  var form = $('sf-exp-form');
+  var paymentForm = $('sf-exp-payment-form');
+  var categorySelect = $('sf-exp-category');
+  var customWrap = $('sf-exp-custom-category-wrap');
+  var customInput = $('sf-exp-custom-category');
+  var propertySelect = $('sf-exp-property');
+  var dateInput = $('sf-exp-date');
+  var amountInput = $('sf-exp-amount');
+  var currencyInput = $('sf-exp-currency');
+  var titleInput = $('sf-exp-title');
+  var descriptionInput = $('sf-exp-description');
+  var errorBox = $('sf-exp-form-error');
+  var listState = $('sf-exp-list-state');
+  var tbody = $('sf-exp-tbody');
+  var paymentExpense = $('sf-exp-payment-expense');
+  var paymentAmount = $('sf-exp-payment-amount');
+  var paymentDate = $('sf-exp-payment-date');
+  var paymentMethod = $('sf-exp-payment-method');
+  var paymentReference = $('sf-exp-payment-reference');
+  var paymentNotes = $('sf-exp-payment-notes');
+  var filterStatus = $('sf-exp-filter-status');
+  var filterCategory = $('sf-exp-filter-category');
+  var filterFrom = $('sf-exp-filter-from');
+  var filterTo = $('sf-exp-filter-to');
+  var filterProperty = $('sf-exp-filter-property');
 
-  var form = document.getElementById('sf-exp-form');
-  var categorySelect = document.getElementById('sf-exp-category');
-  var customCategoryWrap = document.getElementById('sf-exp-custom-category-wrap');
-  var propertySelect = document.getElementById('sf-exp-property');
-  var dateInput = document.getElementById('sf-exp-date');
-  var amountInput = document.getElementById('sf-exp-amount');
-  var currencyInput = document.getElementById('sf-exp-currency');
-  var descriptionInput = document.getElementById('sf-exp-description');
-  var titleInput = document.getElementById('sf-exp-title');
-  var errorBox = document.getElementById('sf-exp-form-error');
-  var listState = document.getElementById('sf-exp-list-state');
-  var filterStatus = document.getElementById('sf-exp-filter-status');
-  var filterCategory = document.getElementById('sf-exp-filter-category');
-  var filterFrom = document.getElementById('sf-exp-filter-from');
-  var filterTo = document.getElementById('sf-exp-filter-to');
-
-  // ---------------------------------------------------------------
-  // Category definitions (mirrors future expense_categories table)
-  // ---------------------------------------------------------------
-
-  var CATEGORIES = [
-    { id: 'apartment_rent', name: 'Apartment Rent', requiredProperty: true },
-    { id: 'maintenance', name: 'Maintenance', requiredProperty: false },
-    { id: 'utilities', name: 'Utilities', requiredProperty: false },
-    { id: 'supplies', name: 'Supplies', requiredProperty: false },
-    { id: 'marketing', name: 'Marketing', requiredProperty: false },
-    { id: 'other', name: 'Other', requiredProperty: false }
-  ];
-
-  var PROPERTIES = [
-    { id: 'prop-1', name: 'Apartment 101' },
-    { id: 'prop-2', name: 'Apartment 102' },
-    { id: 'prop-3', name: 'Office Space' },
-    { id: 'prop-4', name: 'Warehouse' }
-  ];
-
-  // ---------------------------------------------------------------
-  // Helpers
-  // ---------------------------------------------------------------
-
-  function showError(message) {
-    if (!errorBox) return;
-    errorBox.textContent = message;
-    errorBox.hidden = false;
-  }
-
-  function clearError() {
-    if (!errorBox) return;
-    errorBox.hidden = true;
-    errorBox.textContent = '';
-  }
-
-  function getCategory(id) {
-    return CATEGORIES.find(function (c) { return c.id === id; });
-  }
-
-  function renderCategoryOptions() {
-    var html = '';
-    CATEGORIES.forEach(function (cat) {
-      html += '<option value="' + cat.id + '">' + cat.name + '</option>';
+  function esc(value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, function (ch) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch];
     });
-    categorySelect.innerHTML = html;
   }
-
-  function updateCustomCategoryVisibility() {
-    var cat = getCategory(activeCategoryId);
-    if (cat && cat.id === 'other') {
-      customCategoryWrap.hidden = false;
-    } else {
-      customCategoryWrap.hidden = true;
-    }
-  }
-
-  function renderPropertyOptions() {
-    var html = '<option value="">No property (company-wide)</option>';
-    PROPERTIES.forEach(function (p) {
-      html += '<option value="' + p.id + '">' + p.name + '</option>';
+  function money(value, currency) {
+    var n = Number(value || 0);
+    return esc(currency || 'EGP') + ' ' + n.toLocaleString('en-US', {
+      minimumFractionDigits: 2, maximumFractionDigits: 2
     });
-    propertySelect.innerHTML = html;
   }
-
-  function validate() {
-    if (!dateInput.value) {
-      showError('Please choose the expense date.');
-      return false;
-    }
-    if (!categorySelect.value) {
-      showError('Please choose a category.');
-      return false;
-    }
-    var cat = getCategory(activeCategoryId);
-    if (cat && cat.requiredProperty && !propertySelect.value) {
-      showError('Apartment Rent requires a property.');
-      return false;
-    }
-    if (!amountInput.value || isNaN(amountInput.value) || Number(amountInput.value) <= 0) {
-      showError('Amount must be a positive number.');
-      return false;
-    }
-    return true;
+  function message(text, isError) {
+    if (!listState) return;
+    listState.textContent = text;
+    listState.classList.toggle('is-error', !!isError);
   }
-
-  function formatAmount(value) {
-    var num = Number(value);
-    return num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  function formError(text) {
+    if (!errorBox) return;
+    errorBox.textContent = text || '';
+    errorBox.hidden = !text;
   }
-
-  // ---------------------------------------------------------------
-  // Form handling
-  // ---------------------------------------------------------------
-
-  function handleSubmit(event) {
-    event.preventDefault();
-    clearError();
-    if (!validate()) return;
-
-    var cat = getCategory(activeCategoryId);
-    var expense = {
-      id: 'exp-' + Date.now(),
-      date: dateInput.value,
-      categoryId: cat.id,
-      categoryName: cat.name,
-      propertyId: propertySelect.value || null,
-      amount: Number(amountInput.value),
-      currency: currencyInput.value || 'EGP',
-      description: descriptionInput.value.trim() || '',
-      status: 'draft',
-      createdAt: new Date().toISOString()
-    };
-
-    expenses.push(expense);
-    showNotice('Expense added locally: ' + expense.categoryName + ' · ' + expense.currency + ' ' + formatAmount(expense.amount));
-    renderList();
-    resetForm();
+  function rpcError(error) {
+    var msg = error && error.message ? error.message : 'The request could not be completed.';
+    return msg.replace(/^Error:s*/i, '');
   }
-
-  function resetForm() {
-    if (form) form.reset();
-    dateInput.value = new Date().toISOString().split('T')[0];
-    categorySelect.value = activeCategoryId;
-    updateCustomCategoryVisibility();
-    clearError();
+  function categoryById(id) {
+    return categories.find(function (c) { return c.id === id; });
   }
-
-  // ---------------------------------------------------------------
-  // List rendering and filtering
-  // ---------------------------------------------------------------
-
+  function selectedCategory() {
+    return categoryById(categorySelect && categorySelect.value);
+  }
+  function updateCategoryFields() {
+    var cat = selectedCategory();
+    var isOther = !!cat && cat.slug === 'other';
+    var isRent = !!cat && cat.slug === 'apartment_rent';
+    if (customWrap) customWrap.hidden = !isOther;
+    if (customInput) customInput.required = isOther;
+    if (propertySelect) propertySelect.required = isRent;
+    var hint = $('sf-exp-property-hint');
+    if (hint) hint.textContent = isRent
+      ? 'Required for Apartment Rent paid by Company.'
+      : 'Optional for other expense categories.';
+  }
+  function populateCategories() {
+    var opts = categories.map(function (c) {
+      var label = c.label_en || c.slug;
+      return '<option value="' + esc(c.id) + '">' + esc(label) + '</option>';
+    }).join('');
+    if (categorySelect) categorySelect.innerHTML = opts;
+    if (filterCategory) filterCategory.innerHTML =
+      '<option value="all">All categories</option>' + opts;
+  }
+  function populateProperties() {
+    var options = '<option value="">No property (company-wide)</option>' +
+      properties.map(function (p) {
+        return '<option value="' + esc(p.id) + '">' + esc(p.property_name) + '</option>';
+      }).join('');
+    if (propertySelect) propertySelect.innerHTML = options;
+    if (filterProperty) filterProperty.innerHTML =
+      '<option value="all">All properties</option>' +
+      properties.map(function (p) {
+        return '<option value="' + esc(p.id) + '">' + esc(p.property_name) + '</option>';
+      }).join('');
+  }
+  function populatePaymentExpenses() {
+    if (!paymentExpense) return;
+    paymentExpense.innerHTML = '<option value="">Select an expense</option>' +
+      expenses.filter(function (e) {
+        return e.status !== 'paid' && e.status !== 'cancelled' && e.status !== 'voided';
+      }).map(function (e) {
+        return '<option value="' + esc(e.id) + '">' +
+          esc(e.title) + ' · ' + money(e.outstanding, e.currency) + ' outstanding</option>';
+      }).join('');
+  }
   function renderList() {
-    var filtered = expenses.filter(function (e) {
-      if (statusFilter !== 'all' && e.status !== statusFilter) return false;
-      if (activeCategoryId && e.categoryId !== activeCategoryId) return false;
-      if (propertyFilter && e.propertyId !== propertyFilter) return false;
-      if (dateRange.from && e.date < dateRange.from) return false;
-      if (dateRange.to && e.date > dateRange.to) return false;
+    var rows = expenses.filter(function (e) {
+      if (filterStatus && filterStatus.value !== 'all' && e.status !== filterStatus.value) return false;
+      if (filterCategory && filterCategory.value !== 'all' && e.category_id !== filterCategory.value) return false;
+      if (filterProperty && filterProperty.value !== 'all' && (e.property_id || '') !== filterProperty.value) return false;
+      if (filterFrom && filterFrom.value && e.expense_date < filterFrom.value) return false;
+      if (filterTo && filterTo.value && e.expense_date > filterTo.value) return false;
       return true;
     });
-
-    var html = '';
-    if (!filtered.length) {
-      html = '<tr><td colspan="8" class="sf-fin-empty">No matching expenses.</td></tr>';
+    if (!tbody) return;
+    if (!rows.length) {
+      tbody.innerHTML = '<tr><td colspan="8" class="sf-fin-empty">No matching expenses.</td></tr>';
     } else {
-      filtered.forEach(function (exp) {
-        var statusClass = exp.status === 'draft' ? ' sf-exp-status-draft' : '';
-        html += '<tr>' +
-          '<td>' + exp.date + '</td>' +
-          '<td>' + exp.categoryName + '</td>' +
-          '<td>' + (exp.propertyId ? PROPERTIES.find(function(p){return p.id===exp.propertyId;}).name : '—') + '</td>' +
-          '<td>' + (exp.description || '—') + '</td>' +
-          '<td>' + exp.currency + ' ' + formatAmount(exp.amount) + '</td>' +
-          '<td>' + (exp.paidAmount || 0) + '/' + formatAmount(exp.amount) + '</td>' +
-          '<td>' + formatAmount(exp.amount - (exp.paidAmount || 0)) + '</td>' +
-          '<td><span class="sf-exp-status' + statusClass + '">' + exp.status + '</span></td>' +
+      tbody.innerHTML = rows.map(function (e) {
+        var category = e.category_slug === 'other' ? e.custom_category_name : e.category_label_en;
+        return '<tr>' +
+          '<td>' + esc(e.expense_date) + '</td>' +
+          '<td>' + esc(e.title) + '</td>' +
+          '<td>' + esc(category || '—') + '</td>' +
+          '<td>' + esc(e.property_name || '—') + '</td>' +
+          '<td>' + money(e.amount, e.currency) + '</td>' +
+          '<td>' + money(e.paid, e.currency) + '</td>' +
+          '<td>' + money(e.outstanding, e.currency) + '</td>' +
+          '<td><span class="sf-exp-status sf-exp-status-' + esc(e.status) + '">' + esc(e.status.replace(/_/g, ' ')) + '</span></td>' +
         '</tr>';
-      });
+      }).join('');
     }
-    var tbody = document.getElementById('sf-exp-tbody');
-    if (tbody) tbody.innerHTML = html;
-    if (listState) listState.textContent = filtered.length + ' local records';
+    message(rows.length + ' expense record' + (rows.length === 1 ? '' : 's') + ' loaded.');
   }
-
-  // ---------------------------------------------------------------
-  // Event listeners
-  // ---------------------------------------------------------------
-
-  if (form) {
-    form.addEventListener('submit', handleSubmit);
-    form.addEventListener('reset', function() {
-      window.setTimeout(resetForm, 0);
+  async function loadExpenses() {
+    message('Loading expenses…');
+    var args = {
+      p_from: filterFrom && filterFrom.value || null,
+      p_to: filterTo && filterTo.value || null,
+      p_property_id: filterProperty && filterProperty.value !== 'all' && filterProperty.value || null,
+      p_status: filterStatus && filterStatus.value !== 'all' && filterStatus.value || null
+    };
+    var res = await db.rpc('sf_exp_get_expenses', args);
+    if (res.error) throw res.error;
+    expenses = res.data || [];
+    renderList();
+    populatePaymentExpenses();
+  }
+  async function loadReferenceData() {
+    var results = await Promise.all([
+      db.rpc('sf_exp_get_categories'),
+      db.from('properties').select('id, property_name').eq('company_id', companyId).order('property_name').limit(1000)
+    ]);
+    if (results[0].error) throw results[0].error;
+    if (results[1].error) throw results[1].error;
+    categories = results[0].data || [];
+    properties = results[1].data || [];
+    populateCategories();
+    populateProperties();
+    updateCategoryFields();
+  }
+  async function waitForStayFlowReady() {
+    var started = Date.now();
+    while (!(window.StayFlowSupabase && window.StayFlowReady)) {
+      if (Date.now() - started > 15000) throw new Error('StayFlow initialization timed out.');
+      await new Promise(function (resolve) { window.setTimeout(resolve, 100); });
+    }
+    return Promise.resolve(window.StayFlowReady).then(function (client) {
+      return client || window.StayFlowSupabase;
     });
   }
+  async function initialize() {
+    try {
+      db = await waitForStayFlowReady();
+      var userResult = await db.auth.getUser();
+      if (userResult.error) throw userResult.error;
+      var user = userResult.data && userResult.data.user;
+      if (!user) throw new Error('Not authenticated.');
 
-  if (categorySelect) {
-    categorySelect.addEventListener('change', function(e) {
-      activeCategoryId = e.target.value;
-      updateCustomCategoryVisibility();
-      clearError();
+      var profileResult = await db.from('profiles')
+        .select('company_id, role, is_active, is_platform_admin')
+        .eq('id', user.id).maybeSingle();
+      if (profileResult.error) throw profileResult.error;
+      var profile = profileResult.data;
+      if (!profile || !profile.company_id || profile.is_active !== true ||
+          profile.is_platform_admin === true ||
+          (profile.role !== 'owner' && profile.role !== 'admin')) {
+        throw new Error('Expenses access requires an active company owner or admin.');
+      }
+      companyId = profile.company_id;
+
+      await loadReferenceData();
+      await loadExpenses();
+      var unavailable = $('sf-exp-unavailable');
+      if (unavailable) unavailable.hidden = true;
+      var subtitle = document.querySelector('.sf-exp-form-card .sf-fin-card-subtitle');
+      if (subtitle) subtitle.textContent = 'Company expenses · saved to StayFlow';
+      var submit = $('sf-exp-submit');
+      if (submit) submit.disabled = false;
+      if (paymentExpense) paymentExpense.disabled = false;
+      if (paymentAmount) paymentAmount.disabled = false;
+      if (paymentDate) paymentDate.disabled = false;
+      if (paymentMethod) paymentMethod.disabled = false;
+      if (paymentReference) paymentReference.disabled = false;
+      if (paymentNotes) paymentNotes.disabled = false;
+      var paymentButton = $('sf-exp-payment-submit');
+      if (paymentButton) paymentButton.disabled = false;
+      if (paymentForm) paymentForm.classList.remove('sf-exp-disabled-form');
+    } catch (error) {
+      console.error('Expenses Init Error:', error);
+      message(rpcError(error), true);
+      formError(rpcError(error));
+    }
+  }
+  async function handleCreate(event) {
+    event.preventDefault();
+    formError('');
+    var cat = selectedCategory();
+    if (!cat) return formError('Choose an expense category.');
+    if (!titleInput.value.trim()) return formError('Enter an expense title.');
+    if (!dateInput.value) return formError('Choose the expense date.');
+    if (!amountInput.value || Number(amountInput.value) <= 0) return formError('Enter a valid amount.');
+    if (cat.slug === 'apartment_rent' && !propertySelect.value) return formError('Apartment Rent requires a property.');
+    if (cat.slug === 'other' && !customInput.value.trim()) return formError('Enter a custom category name for Other.');
+
+    var button = $('sf-exp-submit');
+    if (button) button.disabled = true;
+    try {
+      var res = await db.rpc('sf_exp_create_expense', {
+        p_category_id: cat.id,
+        p_title: titleInput.value.trim(),
+        p_expense_date: dateInput.value,
+        p_amount: Number(amountInput.value),
+        p_currency: (currencyInput.value || 'EGP').trim().toUpperCase(),
+        p_property_id: propertySelect.value || null,
+        p_custom_category_name: customInput.value.trim() || null,
+        p_description: descriptionInput.value.trim() || null
+      });
+      if (res.error) throw res.error;
+      form.reset();
+      currencyInput.value = 'EGP';
+      dateInput.value = localToday();
+      updateCategoryFields();
+      await loadExpenses();
+      formError('');
+      message('Expense saved successfully.');
+    } catch (error) {
+      formError(rpcError(error));
+    } finally {
+      if (button) button.disabled = false;
+    }
+  }
+  async function handlePayment(event) {
+    event.preventDefault();
+    var expenseId = paymentExpense.value;
+    var amount = Number(paymentAmount.value);
+    if (!expenseId) return message('Select an expense before recording payment.', true);
+    if (!amount || amount <= 0) return message('Enter a valid payment amount.', true);
+    var button = $('sf-exp-payment-submit');
+    if (button) button.disabled = true;
+    try {
+      var res = await db.rpc('sf_exp_record_ledger_entry', {
+        p_expense_id: expenseId,
+        p_entry_type: 'payment',
+        p_amount: amount,
+        p_entry_date: paymentDate.value || localToday(),
+        p_payment_method: paymentMethod.value || null,
+        p_reference_number: paymentReference.value.trim() || null,
+        p_adjustment_direction: null,
+        p_reason: null,
+        p_notes: paymentNotes.value.trim() || null
+      });
+      if (res.error) throw res.error;
+      paymentForm.reset();
+      paymentDate.value = localToday();
+      await loadExpenses();
+      message('Payment recorded successfully.');
+    } catch (error) {
+      message(rpcError(error), true);
+    } finally {
+      if (button) button.disabled = false;
+    }
+  }
+  function localToday() {
+    var d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' +
+      String(d.getDate()).padStart(2, '0');
+  }
+
+  if (form) form.addEventListener('submit', handleCreate);
+  if (categorySelect) categorySelect.addEventListener('change', updateCategoryFields);
+  if (paymentForm) paymentForm.addEventListener('submit', handlePayment);
+  [filterStatus, filterCategory, filterFrom, filterTo, filterProperty].forEach(function (el) {
+    if (el) el.addEventListener('change', function () {
+      loadExpenses().catch(function (error) { message(rpcError(error), true); });
     });
-  }
-
-  if (propertySelect) {
-    propertySelect.addEventListener('change', clearError);
-  }
-
-  if (filterStatus) {
-    filterStatus.addEventListener('change', function(e) {
-      statusFilter = e.target.value;
-      renderList();
-    });
-  }
-
-  if (filterCategory) {
-    filterCategory.addEventListener('change', function(e) {
-      var val = e.target.value === 'all' ? '' : e.target.value;
-      propertyFilter = val;
-      renderList();
-    });
-  }
-
-  if (filterFrom) {
-    filterFrom.addEventListener('change', function(e) {
-      dateRange.from = e.target.value;
-      renderList();
-    });
-  }
-
-  if (filterTo) {
-    filterTo.addEventListener('change', function(e) {
-      dateRange.to = e.target.value;
-      renderList();
-    });
-  }
-
-  // ---------------------------------------------------------------
-  // Initialization
-  // ---------------------------------------------------------------
-
-  renderCategoryOptions();
-  renderPropertyOptions();
-  activeCategoryId = categorySelect.value;
-  updateCustomCategoryVisibility();
-  dateInput.value = new Date().toISOString().split('T')[0];
-  renderList();
+  });
+  if (dateInput) dateInput.value = localToday();
+  if (paymentDate) paymentDate.value = localToday();
+  initialize();
 })();

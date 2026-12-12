@@ -288,7 +288,7 @@
                     </span>
                     <div>
                       <h2>Create Expense</h2>
-                      <p class="sf-fin-card-subtitle">Local form preview · submission is unavailable</p>
+                      <p class="sf-fin-card-subtitle">Company expenses · saved to StayFlow</p>
                     </div>
                   </div>
                 </div>
@@ -350,25 +350,39 @@
                     </div>
                   </div>
                 </div>
-                <form class="sf-exp-form sf-exp-disabled-form" aria-disabled="true">
-                  <div class="sf-exp-disabled-note">Payment recording is unavailable until the approved ledger backend is connected. No payment data is stored locally.</div>
+                <form id="sf-exp-payment-form" class="sf-exp-form sf-exp-disabled-form">
+                  <div class="sf-exp-disabled-note">Select an open expense and record a full or partial payment. Each payment is stored as an immutable ledger entry.</div>
                   <div class="sf-exp-form-grid">
                     <div class="sf-exp-field sf-exp-field-wide">
-                      <label for="sf-exp-payment-expense">Expense</label>
-                      <select id="sf-exp-payment-expense" class="sf-fin-select" disabled>
-                        <option>No connected expenses</option>
+                      <label for="sf-exp-payment-expense">Expense <span class="sf-exp-required">*</span></label>
+                      <select id="sf-exp-payment-expense" class="sf-fin-select" disabled required><option value="">Loading expenses…</option></select>
+                    </div>
+                    <div class="sf-exp-field">
+                      <label for="sf-exp-payment-amount">Payment amount <span class="sf-exp-required">*</span></label>
+                      <input id="sf-exp-payment-amount" class="sf-fin-input" type="number" min="0.01" step="0.0001" disabled required>
+                    </div>
+                    <div class="sf-exp-field">
+                      <label for="sf-exp-payment-date">Payment date <span class="sf-exp-required">*</span></label>
+                      <input id="sf-exp-payment-date" class="sf-fin-input" type="date" disabled required>
+                    </div>
+                    <div class="sf-exp-field">
+                      <label for="sf-exp-payment-method">Payment method</label>
+                      <select id="sf-exp-payment-method" class="sf-fin-select" disabled>
+                        <option value="">Not specified</option><option value="cash">Cash</option>
+                        <option value="bank_transfer">Bank transfer</option><option value="card">Card</option>
+                        <option value="wallet">Wallet</option><option value="other">Other</option>
                       </select>
                     </div>
                     <div class="sf-exp-field">
-                      <label for="sf-exp-payment-amount">Payment amount</label>
-                      <input id="sf-exp-payment-amount" class="sf-fin-input" type="number" min="0.01" step="0.0001" disabled>
+                      <label for="sf-exp-payment-reference">Reference</label>
+                      <input id="sf-exp-payment-reference" class="sf-fin-input" type="text" maxlength="120" disabled>
                     </div>
-                    <div class="sf-exp-field">
-                      <label for="sf-exp-payment-date">Payment date</label>
-                      <input id="sf-exp-payment-date" class="sf-fin-input" type="date" disabled>
+                    <div class="sf-exp-field sf-exp-field-wide">
+                      <label for="sf-exp-payment-notes">Notes</label>
+                      <textarea id="sf-exp-payment-notes" class="sf-fin-input sf-exp-textarea" rows="2" maxlength="1000" disabled></textarea>
                     </div>
                   </div>
-                  <button type="button" class="sf-fin-btn" disabled>Record Payment</button>
+                  <button id="sf-exp-payment-submit" type="submit" class="sf-fin-btn" disabled>Record Payment</button>
                 </form>
               </article>
             </div>
@@ -381,10 +395,10 @@
                   </span>
                   <div>
                     <h2>Expenses</h2>
-                    <p class="sf-fin-card-subtitle">Outstanding balances and status · no connected records</p>
+                    <p class="sf-fin-card-subtitle">Outstanding balances and payment status</p>
                   </div>
                 </div>
-                <span class="sf-fin-scope-badge sf-fin-scope-alltime">MVP preview</span>
+                <span class="sf-fin-scope-badge sf-fin-scope-alltime">MVP</span>
               </div>
               <div class="sf-exp-filter-bar" aria-label="Expense filters">
                 <div class="sf-exp-field">
@@ -392,16 +406,18 @@
                   <select id="sf-exp-filter-status" class="sf-fin-select">
                     <option value="all">All statuses</option>
                     <option value="draft">Draft</option>
-                    <option value="approved">Approved</option>
+                    <option value="open">Open</option>
                     <option value="partially_paid">Partially paid</option>
                     <option value="paid">Paid</option>
-                    <option value="cancelled">Cancelled</option>
-                    <option value="voided">Voided</option>
                   </select>
                 </div>
                 <div class="sf-exp-field">
                   <label for="sf-exp-filter-category">Category</label>
                   <select id="sf-exp-filter-category" class="sf-fin-select"><option value="all">All categories</option></select>
+                </div>
+                <div class="sf-exp-field">
+                  <label for="sf-exp-filter-property">Property</label>
+                  <select id="sf-exp-filter-property" class="sf-fin-select"><option value="all">All properties</option></select>
                 </div>
                 <div class="sf-exp-field">
                   <label for="sf-exp-filter-from">From</label>
@@ -412,7 +428,7 @@
                   <input id="sf-exp-filter-to" class="sf-fin-input" type="date">
                 </div>
               </div>
-              <div id="sf-exp-list-state" class="sf-exp-list-state" role="status">No connected expense records. Connect the approved backend to load the list.</div>
+              <div id="sf-exp-list-state" class="sf-exp-list-state" role="status">Loading expenses…</div>
               <div class="sf-fin-table-wrap">
                 <table class="sf-fin-table sf-exp-table">
                   <thead><tr><th scope="col">Date</th><th scope="col">Title</th><th scope="col">Category</th><th scope="col">Property</th><th scope="col">Amount</th><th scope="col">Paid</th><th scope="col">Outstanding</th><th scope="col">Status</th></tr></thead>
@@ -429,7 +445,7 @@
 
   <script src="stayflow-auth.js"></script>
   <script src="stayflow-sidebar.js"></script>
-  <script src="stayflow-expenses.js?v=1" defer>
-<script src="stayflow-financial.js?v=3" defer></script>
+  <script src="stayflow-expenses.js?v=2" defer></script>
+  <script src="stayflow-financial.js?v=3" defer></script>
 </body>
 </html>
