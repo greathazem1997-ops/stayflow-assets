@@ -1,0 +1,250 @@
+/* ============================================================
+   STAYFLOW — EXPENSES MANAGEMENT
+   Extends stayflow-financial.css. Scoped to #sf-financial.
+   ============================================================ */
+
+#sf-financial .sf-exp-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 15px;
+  margin-bottom: 22px;
+}
+
+/* ------------------------------------------------------------
+   Form card
+   ------------------------------------------------------------ */
+
+#sf-financial .sf-exp-form-card .sf-fin-card-header {
+  padding: 20px 22px;
+}
+
+#sf-financial .sf-exp-form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 20px 22px 22px;
+}
+
+#sf-financial .sf-exp-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 14px;
+}
+
+#sf-financial .sf-exp-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+#sf-financial .sf-exp-field-wide {
+  grid-column: 1 / -1;
+}
+
+#sf-financial .sf-exp-field label {
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+#sf-financial .sf-exp-required {
+  color: var(--danger);
+}
+
+#sf-financial .sf-exp-textarea {
+  min-height: 76px;
+  padding: 10px 12px;
+  resize: vertical;
+  line-height: 1.5;
+}
+
+#sf-financial .sf-exp-amount {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ------------------------------------------------------------
+   Category chips
+   ------------------------------------------------------------ */
+
+#sf-financial .sf-exp-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+#sf-financial .sf-exp-chip {
+  min-height: 40px;
+  padding: 8px 16px;
+  border: 1px solid #E3E0D6;
+  border-radius: 20px;
+  background: var(--white);
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+#sf-financial .sf-exp-chip:hover {
+  border-color: var(--sage);
+  color: var(--olive-dark);
+}
+
+#sf-financial .sf-exp-chip.active {
+  background: var(--olive);
+  border-color: var(--olive);
+  color: var(--white);
+}
+
+#sf-financial .sf-exp-chip[data-category="other"].active {
+  background: var(--info);
+  border-color: var(--info);
+}
+
+/* ------------------------------------------------------------
+   Recurring block
+   ------------------------------------------------------------ */
+
+#sf-financial .sf-exp-recurring {
+  padding: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border-soft);
+  border-radius: 10px;
+}
+
+#sf-financial .sf-exp-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--olive-dark);
+}
+
+#sf-financial .sf-exp-toggle input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--olive);
+  cursor: pointer;
+}
+
+#sf-financial .sf-exp-helper {
+  margin: 2px 0 0;
+  color: var(--muted-soft);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+#sf-financial .sf-exp-recurring .sf-exp-form-grid {
+  margin-top: 14px;
+}
+
+/* ------------------------------------------------------------
+   Errors + actions
+   ------------------------------------------------------------ */
+
+#sf-financial .sf-exp-form-error {
+  padding: 12px 14px;
+  background: #FCEDEA;
+  border: 1px solid #F3D9D4;
+  border-radius: 8px;
+  color: #963D35;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+#sf-financial .sf-exp-form-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* ------------------------------------------------------------
+   Table cells
+   ------------------------------------------------------------ */
+
+#sf-financial .sf-exp-cat {
+  display: inline-block;
+  padding: 4px 9px;
+  border-radius: 6px;
+  background: #F0F1E9;
+  color: var(--olive-dark);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+#sf-financial .sf-exp-cat-custom {
+  background: #EDF3F7;
+  color: var(--info);
+}
+
+#sf-financial .sf-exp-badge {
+  display: inline-block;
+  padding: 4px 9px;
+  border-radius: 6px;
+  background: #FBF3E4;
+  color: var(--warning);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  text-transform: capitalize;
+  white-space: nowrap;
+}
+
+#sf-financial .sf-exp-muted {
+  color: var(--muted-soft);
+}
+
+#sf-financial .sf-exp-detail {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+#sf-financial .sf-exp-amount {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ------------------------------------------------------------
+   Responsive
+   ------------------------------------------------------------ */
+
+@media (max-width: 1180px) {
+  #sf-financial .sf-exp-summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 900px) {
+  #sf-financial .sf-exp-form {
+    padding: 16px;
+  }
+
+  #sf-financial .sf-exp-form-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  #sf-financial .sf-exp-summary-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  #sf-financial .sf-exp-chip {
+    padding: 7px 13px;
+    font-size: 12px;
+  }
+
+  #sf-financial .sf-exp-form-actions .sf-fin-btn {
+    width: 100%;
+  }
+}
