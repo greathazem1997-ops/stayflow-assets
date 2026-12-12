@@ -16,6 +16,7 @@
   var properties = [];
   var expenses = [];
   var ledgerEntries = [];
+  var recurringRules = [];
 
   var $ = function (id) { return document.getElementById(id); };
   var form = $('sf-exp-form');
@@ -43,6 +44,12 @@
   var filterFrom = $('sf-exp-filter-from');
   var filterTo = $('sf-exp-filter-to');
   var filterProperty = $('sf-exp-filter-property');
+  var recurringForm = $('sf-exp-recurring-form');
+  var recurringError = $('sf-exp-recurring-error');
+  var recurringState = $('sf-exp-recurring-state');
+  var recurringTbody = $('sf-exp-recurring-tbody');
+  var recurringCategory = $('sf-exp-recurring-category');
+  var recurringProperty = $('sf-exp-recurring-property');
 
   function esc(value) {
     return String(value == null ? '' : value).replace(/[&<>"']/g, function (ch) {
@@ -95,6 +102,7 @@
     if (categorySelect) categorySelect.innerHTML = opts;
     if (filterCategory) filterCategory.innerHTML =
       '<option value="all">All categories</option>' + opts;
+    if (recurringCategory) recurringCategory.innerHTML = opts;
   }
   function populateProperties() {
     var options = '<option value="">No property (company-wide)</option>' +
@@ -107,6 +115,7 @@
       properties.map(function (p) {
         return '<option value="' + esc(p.id) + '">' + esc(p.property_name) + '</option>';
       }).join('');
+    if (recurringProperty) recurringProperty.innerHTML = options;
   }
   function populatePaymentExpenses() {
     if (!paymentExpense) return;
@@ -200,6 +209,120 @@
     populateProperties();
     updateCategoryFields();
   }
+
+  function recurringMessage(text, isError) {
+    if (!recurringState) return;
+    recurringState.textContent = text;
+    recurringState.classList.toggle('is-error', !!isError);
+  }
+  function recurringFormError(text) {
+    if (!recurringError) return;
+    recurringError.textContent = text || '';
+    recurringError.hidden = !text;
+  }
+  async function loadRecurringRules() {
+    recurringMessage('Loading recurring rules…');
+    var res = await db.from('expense_recurring_rules')
+      .select('id,category_id,custom_category_name,title,amount,currency,frequency,property_id,next_due_date,end_date,is_active')
+      .eq('company_id', companyId)
+      .order('next_due_date', { ascending: true }).limit(500);
+    if (res.error) throw res.error;
+    recurringRules = res.data || [];
+    renderRecurringRules();
+  }
+  function renderRecurringRules() {
+    if (!recurringTbody) return;
+    if (!recurringRules.length) {
+      recurringTbody.innerHTML = '<tr><td colspan="9" class="sf-fin-empty">No recurring rules yet.</td></tr>';
+    } else {
+      recurringTbody.innerHTML = recurringRules.map(function (rule) {
+        var cat = categoryById(rule.category_id);
+        var prop = properties.find(function (p) { return p.id === rule.property_id; });
+        return '<tr><td>' + esc(rule.title) + '</td>' +
+          '<td>' + esc(rule.custom_category_name || (cat && cat.label_en) || '—') + '</td>' +
+          '<td>' + esc(prop ? prop.property_name : '—') + '</td>' +
+          '<td>' + money(rule.amount, rule.currency) + '</td>' +
+          '<td>' + esc(rule.frequency) + '</td>' +
+          '<td>' + esc(rule.next_due_date) + '</td>' +
+          '<td>' + esc(rule.end_date || '—') + '</td>' +
+          '<td>' + (rule.is_active ? 'Active' : 'Stopped') + '</td>' +
+          '<td><button type="button" class="sf-fin-btn sf-fin-btn-secondary sf-exp-rule-edit" data-id="' + esc(rule.id) + '">Edit</button> ' +
+          '<button type="button" class="sf-fin-btn sf-fin-btn-secondary sf-exp-rule-toggle" data-id="' + esc(rule.id) + '">' + (rule.is_active ? 'Stop' : 'Resume') + '</button></td></tr>';
+      }).join('');
+    }
+    recurringMessage(recurringRules.length + ' recurring rule(s) loaded.');
+  }
+  async function handleCreateRecurring(event) {
+    event.preventDefault();
+    recurringFormError('');
+    var cat = categoryById(recurringCategory.value);
+    var title = $('sf-exp-recurring-title').value.trim();
+    var amount = Number($('sf-exp-recurring-amount').value);
+    var start = $('sf-exp-recurring-start').value;
+    var end = $('sf-exp-recurring-end').value || null;
+    var custom = $('sf-exp-recurring-custom').value.trim();
+    if (!cat || !title || !Number.isFinite(amount) || amount <= 0 || !start) return recurringFormError('Complete the required fields with valid values.');
+    if (end && end < start) return recurringFormError('End date cannot be earlier than the first due date.');
+    if (cat.slug === 'other' && !custom) return recurringFormError('Enter a custom category name for Other.');
+    var button = $('sf-exp-recurring-submit');
+    button.disabled = true;
+    try {
+      var res = await db.rpc('sf_exp_create_recurring_rule', {
+        p_category_id: cat.id, p_title: title, p_amount: amount,
+        p_frequency: $('sf-exp-recurring-frequency').value, p_start_date: start,
+        p_currency: ($('sf-exp-recurring-currency').value || 'EGP').trim().toUpperCase(),
+        p_property_id: recurringProperty.value || null,
+        p_custom_category_name: custom || null,
+        p_description: $('sf-exp-recurring-description').value.trim() || null,
+        p_end_date: end
+      });
+      if (res.error) throw res.error;
+      recurringForm.reset();
+      $('sf-exp-recurring-currency').value = 'EGP';
+      await loadRecurringRules();
+      recurringMessage('Recurring rule created.');
+    } catch (err) { recurringFormError(rpcError(err)); }
+    finally { button.disabled = false; }
+  }
+  async function editRecurringRule(id) {
+    var rule = recurringRules.find(function (r) { return r.id === id; });
+    if (!rule) return;
+    var amountText = window.prompt('New amount:', String(rule.amount));
+    if (amountText === null) return;
+    var amount = Number(amountText);
+    if (!Number.isFinite(amount) || amount <= 0) return recurringMessage('Amount must be greater than zero.', true);
+    var frequency = window.prompt('Frequency: weekly, monthly, yearly', rule.frequency);
+    if (frequency === null) return;
+    frequency = frequency.trim().toLowerCase();
+    if (['weekly','monthly','yearly'].indexOf(frequency) < 0) return recurringMessage('Invalid frequency.', true);
+    var nextDue = window.prompt('Next due date (YYYY-MM-DD):', rule.next_due_date);
+    if (nextDue === null) return;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(nextDue)) return recurringMessage('Use YYYY-MM-DD for the next due date.', true);
+    var endDate = window.prompt('End date (YYYY-MM-DD), blank for none:', rule.end_date || '');
+    if (endDate === null) return;
+    endDate = endDate.trim() || null;
+    if (endDate && (!/^\d{4}-\d{2}-\d{2}$/.test(endDate) || endDate < nextDue)) return recurringMessage('End date must be on or after next due date.', true);
+    var res = await db.rpc('sf_exp_update_recurring_rule', {
+      p_rule_id: id, p_amount: amount, p_frequency: frequency,
+      p_next_due_date: nextDue, p_end_date: endDate, p_is_active: rule.is_active
+    });
+    if (res.error) throw res.error;
+    await loadRecurringRules();
+    recurringMessage('Rule updated. Existing generated expenses were not changed.');
+  }
+  async function toggleRecurringRule(id) {
+    var rule = recurringRules.find(function (r) { return r.id === id; });
+    if (!rule) return;
+    var res = await db.rpc('sf_exp_update_recurring_rule', {
+      p_rule_id: id, p_amount: Number(rule.amount), p_frequency: rule.frequency,
+      p_next_due_date: rule.next_due_date, p_end_date: rule.end_date,
+      p_is_active: !rule.is_active
+    });
+    if (res.error) throw res.error;
+    await loadRecurringRules();
+    recurringMessage(rule.is_active ? 'Rule stopped. Generated expenses remain unchanged.' : 'Rule resumed.');
+  }
+
   async function waitForStayFlowReady() {
     var started = Date.now();
     while (!(window.StayFlowSupabase && window.StayFlowReady)) {
@@ -232,12 +355,15 @@
 
       await loadReferenceData();
       await loadExpenses();
+      await loadRecurringRules();
       var unavailable = $('sf-exp-unavailable');
       if (unavailable) unavailable.hidden = true;
       var subtitle = document.querySelector('.sf-exp-form-card .sf-fin-card-subtitle');
       if (subtitle) subtitle.textContent = 'Company expenses · saved to StayFlow';
       var submit = $('sf-exp-submit');
       if (submit) submit.disabled = false;
+      var recurringSubmit = $('sf-exp-recurring-submit');
+      if (recurringSubmit) recurringSubmit.disabled = false;
       if (paymentExpense) paymentExpense.disabled = false;
       if (paymentAmount) paymentAmount.disabled = false;
       if (paymentDate) paymentDate.disabled = false;
@@ -347,6 +473,14 @@
   }
 
   if (form) form.addEventListener('submit', handleCreate);
+  if (recurringForm) recurringForm.addEventListener('submit', handleCreateRecurring);
+  if (recurringTbody) recurringTbody.addEventListener('click', function (event) {
+    var edit = event.target.closest('.sf-exp-rule-edit');
+    var toggle = event.target.closest('.sf-exp-rule-toggle');
+    var id = edit ? edit.getAttribute('data-id') : (toggle && toggle.getAttribute('data-id'));
+    if (!id) return;
+    (edit ? editRecurringRule(id) : toggleRecurringRule(id)).catch(function (err) { recurringMessage(rpcError(err), true); });
+  });
   if (categorySelect) categorySelect.addEventListener('change', updateCategoryFields);
   if (paymentForm) paymentForm.addEventListener('submit', handlePayment);
   if (tbody) tbody.addEventListener('click', function (event) {
