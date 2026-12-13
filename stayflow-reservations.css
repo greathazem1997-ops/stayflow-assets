@@ -215,8 +215,11 @@
   background: #FAFAF6;
 }
 
-#sf-reservations .sf-res-table td:last-child,
 #sf-reservations .sf-res-table th:last-child {
+  text-align: center;
+}
+
+#sf-reservations .sf-res-table td:last-child {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
