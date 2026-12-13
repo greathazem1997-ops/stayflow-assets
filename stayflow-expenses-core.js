@@ -20,7 +20,6 @@
 
   var $ = function (id) { return document.getElementById(id); };
   var form = $('sf-exp-form');
-  var paymentForm = $('sf-exp-payment-form');
   var categorySelect = $('sf-exp-category');
   var customWrap = $('sf-exp-custom-category-wrap');
   var customInput = $('sf-exp-custom-category');
@@ -33,12 +32,15 @@
   var errorBox = $('sf-exp-form-error');
   var listState = $('sf-exp-list-state');
   var tbody = $('sf-exp-tbody');
-  var paymentExpense = $('sf-exp-payment-expense');
-  var paymentAmount = $('sf-exp-payment-amount');
-  var paymentDate = $('sf-exp-payment-date');
-  var paymentMethod = $('sf-exp-payment-method');
-  var paymentReference = $('sf-exp-payment-reference');
-  var paymentNotes = $('sf-exp-payment-notes');
+  var payAmount = $('sf-exp-pay-amount');
+  var payDate = $('sf-exp-pay-date');
+  var payMethod = $('sf-exp-pay-method');
+  var payReference = $('sf-exp-pay-reference');
+  var payNotes = $('sf-exp-pay-notes');
+  var paySummary = $('sf-exp-pay-summary');
+  var payError = $('sf-exp-pay-error');
+  var paySubmit = $('sf-exp-pay-submit');
+  var selectedPayExpenseId = null;
   var filterStatus = $('sf-exp-filter-status');
   var filterCategory = $('sf-exp-filter-category');
   var filterFrom = $('sf-exp-filter-from');
@@ -161,16 +163,6 @@
     if (recurringProperty) recurringProperty.innerHTML = options;
     updateRecurringCategoryFields();
   }
-  function populatePaymentExpenses() {
-    if (!paymentExpense) return;
-    paymentExpense.innerHTML = '<option value="">Select an expense</option>' +
-      expenses.filter(function (e) {
-        return e.status !== 'paid' && e.status !== 'cancelled' && e.status !== 'voided';
-      }).map(function (e) {
-        return '<option value="' + esc(e.id) + '">' +
-          esc(e.title) + ' · ' + money(e.outstanding, e.currency) + ' outstanding</option>';
-      }).join('');
-  }
   function renderPaymentLedger(expense) {
     var entries = ledgerEntries.filter(function (entry) {
       return entry.expense_id === expense.id && entry.entry_type === 'payment';
@@ -206,7 +198,7 @@
     });
     if (!tbody) return;
     if (!rows.length) {
-      tbody.innerHTML = '<tr><td colspan="9" class="sf-fin-empty">No matching expenses.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="10" class="sf-fin-empty">No matching expenses.</td></tr>';
     } else {
       tbody.innerHTML = rows.map(function (e) {
         var category = e.category_slug === 'other' ? e.custom_category_name : e.category_label_en;
@@ -220,6 +212,7 @@
           '<td>' + money(e.outstanding, e.currency) + '</td>' +
           '<td><span class="sf-exp-status sf-exp-status-' + esc(e.status) + '">' + esc(e.status.replace(/_/g, ' ')) + '</span></td>' +
           '<td>' + renderPaymentLedger(e) + '</td>' +
+          '<td>' + ((Number(e.outstanding) > 0 && ['paid','cancelled','voided'].indexOf(e.status) < 0) ? '<button type="button" class="sf-fin-btn sf-exp-pay-btn" data-expense-id="' + esc(e.id) + '">Pay</button>' : '<span class="sf-exp-helper">—</span>') + '</td>' +
         '</tr>';
       }).join('');
     }
@@ -238,7 +231,6 @@
     expenses = res.data || [];
     await loadLedgerEntries();
     renderList();
-    populatePaymentExpenses();
   }
   async function loadReferenceData() {
     var results = await Promise.all([
@@ -410,15 +402,6 @@
       if (submit) submit.disabled = false;
       var recurringSubmit = $('sf-exp-recurring-submit');
       if (recurringSubmit) recurringSubmit.disabled = false;
-      if (paymentExpense) paymentExpense.disabled = false;
-      if (paymentAmount) paymentAmount.disabled = false;
-      if (paymentDate) paymentDate.disabled = false;
-      if (paymentMethod) paymentMethod.disabled = false;
-      if (paymentReference) paymentReference.disabled = false;
-      if (paymentNotes) paymentNotes.disabled = false;
-      var paymentButton = $('sf-exp-payment-submit');
-      if (paymentButton) paymentButton.disabled = false;
-      if (paymentForm) paymentForm.classList.remove('sf-exp-disabled-form');
     } catch (error) {
       console.error('Expenses Init Error:', error);
       message(rpcError(error), true);
@@ -464,36 +447,58 @@
       if (button) button.disabled = false;
     }
   }
-  async function handlePayment(event) {
-    event.preventDefault();
-    var expenseId = paymentExpense.value;
-    var amount = Number(paymentAmount.value);
-    if (!expenseId) return message('Select an expense before recording payment.', true);
-    if (!amount || amount <= 0) return message('Enter a valid payment amount.', true);
-    var button = $('sf-exp-payment-submit');
-    if (button) button.disabled = true;
+  function openExpensePayment(expenseId, trigger) {
+    var expense = expenses.find(function (item) { return item.id === expenseId; });
+    if (!expense || Number(expense.outstanding) <= 0) return;
+    selectedPayExpenseId = expense.id;
+    if (payAmount) {
+      payAmount.value = Number(expense.outstanding).toFixed(2);
+      payAmount.max = Number(expense.outstanding).toFixed(4);
+    }
+    if (payDate) payDate.value = localToday();
+    if (payMethod) payMethod.value = '';
+    if (payReference) payReference.value = '';
+    if (payNotes) payNotes.value = '';
+    if (payError) { payError.textContent = ''; payError.hidden = true; }
+    if (paySummary) paySummary.textContent = expense.title + ' · Remaining balance: ' + money(expense.outstanding, expense.currency);
+    openModal('sf-exp-modal-pay', trigger);
+  }
+  async function submitExpensePayment() {
+    var expense = expenses.find(function (item) { return item.id === selectedPayExpenseId; });
+    if (!expense) return;
+    var amount = Number(payAmount && payAmount.value);
+    var outstanding = Number(expense.outstanding);
+    if (!Number.isFinite(amount) || amount <= 0) {
+      if (payError) { payError.textContent = 'Enter a valid payment amount.'; payError.hidden = false; }
+      return;
+    }
+    if (amount > outstanding + 0.000001) {
+      if (payError) { payError.textContent = 'Payment cannot exceed the outstanding balance of ' + money(outstanding, expense.currency) + '.'; payError.hidden = false; }
+      return;
+    }
+    if (paySubmit) paySubmit.disabled = true;
     try {
       var res = await db.rpc('sf_exp_record_ledger_entry', {
-        p_expense_id: expenseId,
+        p_expense_id: expense.id,
         p_entry_type: 'payment',
         p_amount: amount,
-        p_entry_date: paymentDate.value || localToday(),
-        p_payment_method: paymentMethod.value || null,
-        p_reference_number: paymentReference.value.trim() || null,
+        p_entry_date: (payDate && payDate.value) || localToday(),
+        p_payment_method: (payMethod && payMethod.value) || null,
+        p_reference_number: (payReference && payReference.value.trim()) || null,
         p_adjustment_direction: null,
         p_reason: null,
-        p_notes: paymentNotes.value.trim() || null
+        p_notes: (payNotes && payNotes.value.trim()) || null
       });
       if (res.error) throw res.error;
-      paymentForm.reset();
-      paymentDate.value = localToday();
       await loadExpenses();
       message('Payment recorded successfully.');
-      closeModal('sf-exp-modal-payment');
+      selectedPayExpenseId = null;
+      closeModal('sf-exp-modal-pay');
     } catch (error) {
+      if (payError) { payError.textContent = rpcError(error); payError.hidden = false; }
       message(rpcError(error), true);
     } finally {
-      if (button) button.disabled = false;
+      if (paySubmit) paySubmit.disabled = false;
     }
   }
   async function handleReversePayment(entryId, amount) {
@@ -547,8 +552,13 @@
   });
   if (categorySelect) categorySelect.addEventListener('change', updateCategoryFields);
   if (recurringCategory) recurringCategory.addEventListener('change', updateRecurringCategoryFields);
-  if (paymentForm) paymentForm.addEventListener('submit', handlePayment);
+  if (paySubmit) paySubmit.addEventListener('click', submitExpensePayment);
   if (tbody) tbody.addEventListener('click', function (event) {
+    var payButton = event.target.closest('.sf-exp-pay-btn');
+    if (payButton) {
+      openExpensePayment(payButton.getAttribute('data-expense-id'), payButton);
+      return;
+    }
     var button = event.target.closest('.sf-exp-reverse-btn');
     if (button) handleReversePayment(button.getAttribute('data-entry-id'), button.getAttribute('data-amount'));
   });
@@ -558,6 +568,6 @@
     });
   });
   if (dateInput) dateInput.value = localToday();
-  if (paymentDate) paymentDate.value = localToday();
+  if (payDate) payDate.value = localToday();
   initialize();
 })();
