@@ -1,0 +1,44 @@
+<form id="sf-exp-form">
+  <div id="sf-exp-form-error" class="sf-exp-form-error" role="alert" hidden></div>
+  <div class="sf-exp-form-grid">
+    <div class="sf-exp-field sf-exp-field-wide">
+      <label for="sf-exp-title">Expense title <span class="sf-exp-required">*</span></label>
+      <input id="sf-exp-title" class="sf-fin-input" type="text" maxlength="160" autocomplete="off" required>
+    </div>
+    <div class="sf-exp-field sf-exp-field-wide">
+      <label for="sf-exp-category">Category <span class="sf-exp-required">*</span></label>
+      <select id="sf-exp-category" class="sf-fin-select" required></select>
+    </div>
+    <div id="sf-exp-custom-category-wrap" class="sf-exp-field sf-exp-field-wide" hidden>
+      <label for="sf-exp-custom-category">Custom category name <span class="sf-exp-required">*</span></label>
+      <input id="sf-exp-custom-category" class="sf-fin-input" type="text" maxlength="100" autocomplete="off">
+    </div>
+    <div class="sf-exp-field">
+      <label for="sf-exp-property">Property</label>
+      <select id="sf-exp-property" class="sf-fin-select">
+        <option value="">No property (company-wide)</option>
+      </select>
+      <span id="sf-exp-property-hint" class="sf-exp-helper">Optional for ordinary expense categories.</span>
+    </div>
+    <div class="sf-exp-field">
+      <label for="sf-exp-date">Expense date <span class="sf-exp-required">*</span></label>
+      <input id="sf-exp-date" class="sf-fin-input" type="date" required>
+    </div>
+    <div class="sf-exp-field">
+      <label for="sf-exp-amount">Amount <span class="sf-exp-required">*</span></label>
+      <input id="sf-exp-amount" class="sf-fin-input" type="number" min="0.01" step="0.0001" inputmode="decimal" required>
+    </div>
+    <div class="sf-exp-field">
+      <label for="sf-exp-currency">Currency <span class="sf-exp-required">*</span></label>
+      <input id="sf-exp-currency" class="sf-fin-input" type="text" value="EGP" maxlength="3" pattern="[A-Za-z]{3}" required>
+    </div>
+    <div class="sf-exp-field sf-exp-field-wide">
+      <label for="sf-exp-description">Description</label>
+      <textarea id="sf-exp-description" class="sf-fin-input sf-exp-textarea" rows="3" maxlength="2000"></textarea>
+    </div>
+  </div>
+  <div class="sf-exp-form-actions">
+    <button id="sf-exp-submit" type="submit" class="sf-fin-btn" disabled>Save Expense</button>
+    <button id="sf-exp-reset" type="reset" class="sf-fin-btn sf-fin-btn-secondary">Clear</button>
+  </div>
+</form>
