@@ -1,7 +1,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>StayFlow Financial Management</title>
-<link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-financial.css?v=4">
+<link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-financial.css?v=5">
 <link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-expenses.css?v=10">
 
 
@@ -75,10 +75,24 @@
 
  <!-- ============ OVERVIEW ============ -->
  <section id="sf-fin-panel-overview" class="sf-fin-panel active" role="tabpanel">
-  <div class="sf-fin-section-card sf-fin-info-panel">
-   <h2>Financial Summary</h2>
-   <p>The six portfolio indicators above are calculated by the secured financial KPI function. Revenue and expenses follow the selected accounting basis; cash flow always reflects recorded cash transactions.</p>
-   <p>Amounts are displayed separately by currency. Security deposits are excluded from revenue.</p>
+  <div class="sf-fin-overview-grid">
+   <article class="sf-fin-section-card sf-fin-overview-wide">
+    <div class="sf-fin-card-header"><div><h2>Revenue vs Expenses</h2><p class="sf-fin-card-subtitle">Monthly comparison · follows selected accounting basis</p></div><span class="sf-fin-scope-badge sf-fin-scope-period" id="sf-fin-chart-basis">Cash Basis</span></div>
+    <div class="sf-fin-chart-body"><div id="sf-fin-trend-state" class="sf-fin-state-box">Loading financial trend…</div><div id="sf-fin-trend-chart" class="sf-fin-trend-chart" aria-label="Monthly revenue and expenses chart"></div><div id="sf-fin-trend-legend" class="sf-fin-chart-legend"></div></div>
+   </article>
+   <article class="sf-fin-section-card">
+    <div class="sf-fin-card-header"><div><h2>Revenue Breakdown</h2><p class="sf-fin-card-subtitle">By revenue source</p></div></div>
+    <div class="sf-fin-chart-body"><div id="sf-fin-revenue-state" class="sf-fin-state-box">Loading revenue breakdown…</div><div id="sf-fin-revenue-breakdown" class="sf-fin-breakdown"></div></div>
+   </article>
+   <article class="sf-fin-section-card">
+    <div class="sf-fin-card-header"><div><h2>Expense Breakdown</h2><p class="sf-fin-card-subtitle">By expense category</p></div></div>
+    <div class="sf-fin-chart-body"><div id="sf-fin-expense-state" class="sf-fin-state-box">Loading expense breakdown…</div><div id="sf-fin-expense-breakdown" class="sf-fin-breakdown"></div></div>
+   </article>
+   <article class="sf-fin-section-card sf-fin-overview-wide">
+    <div class="sf-fin-card-header"><div><h2>Recent Financial Activity</h2><p class="sf-fin-card-subtitle">Latest recorded receipts and expense payments</p></div></div>
+    <div id="sf-fin-activity-state" class="sf-fin-state-box">Loading recent activity…</div>
+    <div class="sf-fin-table-wrap"><table class="sf-fin-table"><thead><tr><th>Date</th><th>Description</th><th>Type</th><th>Amount</th></tr></thead><tbody id="sf-fin-activity-body"><tr><td colspan="4" class="sf-fin-empty">Loading…</td></tr></tbody></table></div>
+   </article>
   </div>
  </section>
 
@@ -309,4 +323,4 @@
 
 <script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-sidebar.js?v=10"></script>
 <script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-expenses.js?v=11" defer=""></script>
-<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-financial.js?v=4" defer=""></script>
+<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-financial.js?v=5" defer=""></script>
