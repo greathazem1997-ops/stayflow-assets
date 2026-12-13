@@ -51,6 +51,33 @@
   var recurringCategory = $('sf-exp-recurring-category');
   var recurringProperty = $('sf-exp-recurring-property');
 
+  var activeModalId = null;
+  var lastModalTrigger = null;
+
+  function openModal(id, trigger) {
+    var modal = $(id);
+    if (!modal) return;
+    if (activeModalId) closeModal(activeModalId);
+    activeModalId = id;
+    lastModalTrigger = trigger || null;
+    modal.hidden = false;
+    document.body.style.overflow = 'hidden';
+    var firstField = modal.querySelector('input:not([disabled]), select:not([disabled]), textarea:not([disabled]), button:not([disabled])');
+    if (firstField) window.setTimeout(function () { firstField.focus(); }, 0);
+  }
+
+  function closeModal(id) {
+    var modal = $(id);
+    if (!modal) return;
+    modal.hidden = true;
+    if (activeModalId === id) {
+      activeModalId = null;
+      document.body.style.overflow = '';
+      if (lastModalTrigger && document.contains(lastModalTrigger)) lastModalTrigger.focus();
+      lastModalTrigger = null;
+    }
+  }
+
   function esc(value) {
     return String(value == null ? '' : value).replace(/[&<>"']/g, function (ch) {
       return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch];
@@ -299,6 +326,7 @@
       $('sf-exp-recurring-currency').value = 'EGP';
       await loadRecurringRules();
       recurringMessage('Recurring rule created.');
+      closeModal('sf-exp-modal-recurring');
     } catch (err) { recurringFormError(rpcError(err)); }
     finally { button.disabled = false; }
   }
@@ -429,6 +457,7 @@
       await loadExpenses();
       formError('');
       message('Expense saved successfully.');
+      closeModal('sf-exp-modal-create');
     } catch (error) {
       formError(rpcError(error));
     } finally {
@@ -460,6 +489,7 @@
       paymentDate.value = localToday();
       await loadExpenses();
       message('Payment recorded successfully.');
+      closeModal('sf-exp-modal-payment');
     } catch (error) {
       message(rpcError(error), true);
     } finally {
@@ -489,6 +519,22 @@
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' +
       String(d.getDate()).padStart(2, '0');
   }
+
+  root.addEventListener('click', function (event) {
+    var opener = event.target.closest('[data-sf-modal-open]');
+    if (opener) {
+      openModal(opener.getAttribute('data-sf-modal-open'), opener);
+      return;
+    }
+    var closer = event.target.closest('[data-sf-modal-close]');
+    if (closer) {
+      var modal = closer.closest('.sf-exp-modal');
+      if (modal) closeModal(modal.id);
+    }
+  });
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape' && activeModalId) closeModal(activeModalId);
+  });
 
   if (form) form.addEventListener('submit', handleCreate);
   if (recurringForm) recurringForm.addEventListener('submit', handleCreateRecurring);
