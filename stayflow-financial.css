@@ -725,3 +725,23 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+
+/* Six-card financial KPI layout */
+#sf-financial .sf-fin-kpi-grid-six {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+#sf-financial .sf-fin-kpi-grid-six .sf-fin-kpi-card { min-height: 132px; }
+#sf-financial .sf-fin-info-panel { padding: 24px; }
+#sf-financial .sf-fin-info-panel h2 {
+  margin: 0 0 10px; color: var(--olive-dark); font-size: 16px;
+}
+#sf-financial .sf-fin-info-panel p {
+  margin: 8px 0 0; color: var(--muted); font-size: 13px; line-height: 1.65;
+}
+@media (max-width: 1180px) {
+  #sf-financial .sf-fin-kpi-grid-six { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+  #sf-financial .sf-fin-kpi-grid-six { grid-template-columns: 1fr; }
+}
