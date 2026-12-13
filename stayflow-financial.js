@@ -37,10 +37,15 @@ res=await Promise.all([rows('reservations','check_in,total_amount,currency,reser
 res[4].forEach(function(x){catLabels[x.id]=x.label_en||x.name});
 res[0].forEach(function(x){if(['cancelled','no show'].includes(String(x.reservation_status||'').toLowerCase()))return;var v=Number(x.total_amount)||0;put(rev,month(x.check_in)+'|'+x.currency,v);put(src,'Reservations ('+x.currency+')',v)});
 res[1].forEach(function(x){if(String(x.payment_status||'').toLowerCase()==='cancelled')return;var v=Number(x.amount_due)||0;put(rev,month(x.due_date)+'|'+x.currency,v);put(src,'Long-Term Rentals ('+x.currency+')',v)});
-res[2].forEach(function(x){if(x.deleted_at||['draft','cancelled','voided'].includes(String(x.status||'').toLowerCase()))return;var v=Number(x.amount)||0;put(exp,month(x.expense_date||x.due_date)+'|'+x.currency,v);put(cats,(x.custom_category_name||catLabels[x.category_id]||'Uncategorized')+' ('+x.currency+')',v)});
+res[2].forEach(function(x){if(x.deleted_at||['draft','cancelled','voided'].includes(String(x.status||'').toLowerCase()))return;var v=Number(x.amount)||0;put(exp,month(x.expense_date)+'|'+x.currency,v);put(cats,(x.custom_category_name||catLabels[x.category_id]||'Uncategorized')+' ('+x.currency+')',v)});
+var cash=await Promise.all([rows('reservation_payment_transactions','transaction_date,transaction_type,amount,currency,notes','transaction_date',r),rows('rent_payment_transactions','rent_payment_id,payment_date,amount,receipt_number,notes','payment_date',r),rows('expense_ledger_entries','entry_date,entry_type,amount,currency,notes','entry_date',r),rows('expense_recurring_payment_entries','entry_date,entry_type,amount,currency,notes','entry_date',r),rows('rent_payments','id,currency','due_date',{start:null,end:null})]);
+var rc={};cash[4].forEach(function(x){rc[x.id]=x.currency});
+cash[0].forEach(function(x){var v=signed(x.transaction_type,x.amount,'reservation');acts.push({date:x.transaction_date,description:x.notes||'Reservation transaction',type:x.transaction_type||'Receipt',amount:v,currency:x.currency||'EGP'})});
+cash[1].forEach(function(x){acts.push({date:x.payment_date,description:x.notes||x.receipt_number||'Rental payment',type:'Rental receipt',amount:Number(x.amount)||0,currency:rc[x.rent_payment_id]||'EGP'})});
+cash[2].concat(cash[3]).forEach(function(x){var v=signed(x.entry_type,x.amount,'expense');acts.push({date:x.entry_date,description:x.notes||'Expense payment',type:'Expense '+(x.entry_type||'entry'),amount:-v,currency:x.currency})});
 }
 if(n!==overviewSeq)return;trend(rev,exp);breakdown('sf-fin-revenue-breakdown','sf-fin-revenue-state',src,'No revenue recorded in this period.');breakdown('sf-fin-expense-breakdown','sf-fin-expense-state',cats,'No expenses recorded in this period.');
-if(b==='cash')activity(acts);else{document.getElementById('sf-fin-activity-body').innerHTML='<tr><td colspan="4" class="sf-fin-empty">Recent Activity displays actual cash transactions. Switch to Cash Basis to view this list.</td></tr>';state('sf-fin-activity-state','',true)}
+activity(acts)
 document.getElementById('sf-fin-chart-basis').textContent=b==='cash'?'Cash Basis':'Accrual Basis';
 }catch(e){if(n!==overviewSeq)return;console.error('Financial Overview Error:',e);['sf-fin-trend-state','sf-fin-revenue-state','sf-fin-expense-state','sf-fin-activity-state'].forEach(function(id){state(id,'Unable to load this overview section. Check permissions and reload.',false)})}
 }
