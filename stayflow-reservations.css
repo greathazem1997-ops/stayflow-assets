@@ -680,6 +680,294 @@
 }
 
 /* ========================================
+   RESERVATION PAYMENTS + REFUNDS MODAL
+   MATCH RESERVATION MODAL DESIGN
+======================================== */
+
+#sf-reservations #sf-res-payment-modal {
+  display: none;
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  margin: 0 !important;
+  padding: 24px !important;
+  align-items: center !important;
+  justify-content: center !important;
+  background: transparent !important;
+  overflow: hidden !important;
+  z-index: 1000000 !important;
+  isolation: isolate;
+}
+
+#sf-reservations #sf-res-payment-modal .sf-res-modal-overlay {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  margin: 0 !important;
+  background: rgba(38, 46, 29, .58) !important;
+  z-index: 0 !important;
+}
+
+#sf-reservations #sf-res-payment-modal .sf-res-modal-content {
+  position: relative !important;
+  z-index: 2 !important;
+  display: block !important;
+  width: 100% !important;
+  max-width: 980px !important;
+  max-height: 88vh !important;
+  max-height: 88dvh !important;
+  margin: 0 auto !important;
+  padding: 30px !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  background: rgba(250, 248, 239, .97) !important;
+  backdrop-filter: blur(18px) saturate(115%) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(115%) !important;
+  color: #46532E !important;
+  border: 1px solid rgba(255,255,255,.72) !important;
+  border-radius: 20px !important;
+  box-shadow: 0 25px 80px rgba(25,35,18,.22), inset 0 1px 0 rgba(255,255,255,.8) !important;
+  scrollbar-width: thin;
+  scrollbar-color: #A5AE8B transparent;
+}
+
+#sf-reservations #sf-res-payment-modal .sf-res-modal-content::-webkit-scrollbar {
+  width: 7px;
+}
+#sf-reservations #sf-res-payment-modal .sf-res-modal-content::-webkit-scrollbar-thumb {
+  background: #A5AE8B;
+  border-radius: 10px;
+}
+
+#sf-reservations #sf-res-payment-modal .sf-res-modal-header {
+  display: flex !important;
+  justify-content: space-between !important;
+  align-items: center !important;
+  gap: 18px;
+  margin: 0 0 8px !important;
+  padding: 0 0 20px !important;
+  border-bottom: 1px solid rgba(89,102,58,.18) !important;
+}
+
+#sf-reservations #sf-res-payment-modal .sf-res-modal-header h2 {
+  margin: 0 0 7px !important;
+  color: #46532E !important;
+  font-size: 23px !important;
+  font-weight: 700 !important;
+  line-height: 1.3;
+}
+
+#sf-reservations #sf-res-payment-modal .sf-res-modal-header p {
+  margin: 0 !important;
+  color: #858B70 !important;
+  font-size: 12px !important;
+}
+
+#sf-reservations #sf-res-payment-close {
+  flex: 0 0 38px;
+  width: 38px !important;
+  height: 38px !important;
+  padding: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  background: rgba(89,102,58,.08) !important;
+  color: #59663A !important;
+  border: 1px solid rgba(89,102,58,.15) !important;
+  border-radius: 50% !important;
+  font-size: 22px !important;
+  line-height: 1 !important;
+  cursor: pointer;
+}
+
+#sf-reservations #sf-res-payment-modal .sf-res-form-section {
+  display: block;
+  width: 100%;
+  margin: 0 !important;
+  padding: 20px 0 !important;
+  border-bottom: 1px solid rgba(89,102,58,.13) !important;
+}
+
+#sf-reservations #sf-res-payment-modal .sf-res-form-section h3 {
+  margin: 0 0 15px !important;
+  color: #59663A !important;
+  font-size: 14px !important;
+  font-weight: 700 !important;
+}
+
+#sf-reservations #sf-res-payment-summary {
+  padding: 15px 17px !important;
+  background: rgba(165,174,139,.14) !important;
+  border: 1px solid rgba(89,102,58,.14) !important;
+  border-radius: 11px !important;
+  color: #46532E !important;
+  font-size: 13px !important;
+  font-weight: 600;
+  line-height: 1.7;
+}
+
+#sf-reservations #sf-res-payment-modal .sf-res-table-wrap {
+  width: 100%;
+  overflow-x: auto !important;
+  -webkit-overflow-scrolling: touch;
+  border: 1px solid var(--border) !important;
+  border-radius: 10px !important;
+}
+
+#sf-reservations #sf-res-payment-modal .sf-res-table {
+  width: 100%;
+  min-width: 760px;
+  border-collapse: collapse;
+  font-size: 13px;
+  text-align: left;
+}
+
+#sf-reservations #sf-res-payment-modal .sf-res-table th {
+  padding: 12px 16px;
+  background: #FAFAF7 !important;
+  color: var(--muted) !important;
+  font-size: 10px !important;
+  font-weight: 700 !important;
+  letter-spacing: .8px;
+  text-transform: uppercase;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--border) !important;
+}
+
+#sf-reservations #sf-res-payment-modal .sf-res-table td {
+  padding: 13px 16px;
+  color: var(--dark) !important;
+  font-size: 12px !important;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--border-soft) !important;
+}
+
+#sf-reservations #sf-res-payment-modal .sf-res-table tbody tr:last-child td {
+  border-bottom: 0 !important;
+}
+#sf-reservations #sf-res-payment-modal .sf-res-table tbody tr:hover {
+  background: #FAFAF6 !important;
+}
+
+#sf-reservations #sf-res-payment-modal .sf-res-form-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  column-gap: 18px !important;
+  row-gap: 15px !important;
+  width: 100% !important;
+  align-items: end;
+}
+
+#sf-reservations #sf-res-payment-modal .sf-res-form-grid > div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0 !important;
+  width: 100% !important;
+}
+
+#sf-reservations #sf-res-payment-modal label {
+  display: block !important;
+  margin: 0 0 7px !important;
+  color: #59663A !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+}
+
+#sf-reservations #sf-res-payment-modal input,
+#sf-reservations #sf-res-payment-modal select,
+#sf-reservations #sf-res-payment-modal textarea {
+  display: block;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  min-height: 44px !important;
+  margin: 0 !important;
+  padding: 10px 13px !important;
+  background: rgba(255,255,255,.75) !important;
+  color: #46532E !important;
+  border: 1px solid rgba(89,102,58,.22) !important;
+  border-radius: 9px !important;
+  font-family: Arial, sans-serif !important;
+  font-size: 13px !important;
+  line-height: 1.4 !important;
+  outline: none !important;
+  box-shadow: none !important;
+  box-sizing: border-box !important;
+}
+
+#sf-reservations #sf-res-payment-modal textarea {
+  min-height: 82px !important;
+  resize: vertical;
+}
+
+#sf-reservations #sf-res-payment-modal input:focus,
+#sf-reservations #sf-res-payment-modal select:focus,
+#sf-reservations #sf-res-payment-modal textarea:focus {
+  background: #FFFFFF !important;
+  border-color: #59663A !important;
+  box-shadow: 0 0 0 3px rgba(89,102,58,.10) !important;
+}
+
+#sf-reservations #sf-res-payment-modal #sf-res-payment-message {
+  margin: 14px 0 0 !important;
+  padding: 12px 14px !important;
+  border-radius: 8px !important;
+  font-size: 12px !important;
+  line-height: 1.5;
+}
+
+#sf-reservations #sf-res-payment-modal .sf-res-modal-actions {
+  display: flex !important;
+  justify-content: flex-end !important;
+  align-items: center !important;
+  flex-wrap: wrap;
+  gap: 10px !important;
+  margin: 0 !important;
+  padding: 18px 0 0 !important;
+}
+
+#sf-reservations #sf-res-payment-modal .sf-res-modal-actions button {
+  min-height: 43px !important;
+  padding: 0 21px !important;
+  background: #59663A !important;
+  color: #FFFFFF !important;
+  border: 1px solid #59663A !important;
+  border-radius: 9px !important;
+  font-family: Arial, sans-serif !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  cursor: pointer;
+  transition: .2s ease;
+}
+
+#sf-reservations #sf-res-payment-modal .sf-res-modal-actions button:hover {
+  background: #46532E !important;
+  border-color: #46532E !important;
+}
+
+#sf-reservations #sf-res-payment-modal button:disabled {
+  opacity: .6;
+  cursor: not-allowed;
+}
+
+@media (max-width: 600px) {
+  #sf-reservations #sf-res-payment-modal {
+    padding: 12px !important;
+  }
+  #sf-reservations #sf-res-payment-modal .sf-res-modal-content {
+    max-height: 94dvh !important;
+    padding: 20px 16px !important;
+    border-radius: 15px !important;
+  }
+  #sf-reservations #sf-res-payment-modal .sf-res-form-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+
+/* ========================================
    RESPONSIVE
 ======================================== */
 
