@@ -384,126 +384,251 @@
 
 
 /* ============================================================
-   Expenses tables — unified visual system
-   Visual-only overrides; no data or workflow changes.
+   STAYFLOW EXPENSES — DESIGN 03
+   Sage green + cream white / visual layer only
    ============================================================ */
 
 #sf-financial .sf-exp-rules-management,
 #sf-financial .sf-exp-occurrence-card,
 #sf-financial .sf-exp-list-card {
-  border-color: #E4E6DA;
-  box-shadow: 0 3px 14px rgba(54, 63, 39, 0.055);
+  overflow: hidden;
+  border: 1px solid #E5E8DC;
+  border-radius: 16px;
+  background: #FFFEFA;
+  box-shadow: 0 5px 18px rgba(49, 61, 36, 0.055);
 }
 
 #sf-financial .sf-exp-rules-management .sf-fin-card-header,
 #sf-financial .sf-exp-occurrence-card .sf-fin-card-header,
 #sf-financial .sf-exp-list-card .sf-fin-card-header {
-  padding: 18px 20px;
-  background: #FFFFFF;
-  border-bottom: 1px solid #E9EBE2;
+  padding: 21px 24px;
+  background: #FFFEFA;
+  border-bottom: 1px solid #E9EADF;
+}
+
+#sf-financial .sf-exp-rules-management .sf-fin-card-header h2,
+#sf-financial .sf-exp-occurrence-card .sf-fin-card-header h2,
+#sf-financial .sf-exp-list-card .sf-fin-card-header h2 {
+  color: #34452D;
+  font-size: 17px;
+  font-weight: 750;
+  letter-spacing: -0.2px;
+}
+
+#sf-financial .sf-exp-rules-management .sf-fin-card-subtitle,
+#sf-financial .sf-exp-occurrence-card .sf-fin-card-subtitle,
+#sf-financial .sf-exp-list-card .sf-fin-card-subtitle {
+  color: #7B8172;
+  font-size: 12px;
+  line-height: 1.55;
 }
 
 #sf-financial .sf-exp-table {
+  width: 100%;
   border-collapse: separate;
   border-spacing: 0;
+  background: #FFFEFA;
+  color: #343D30;
   font-size: 12.5px;
+  text-align: left;
+}
+
+#sf-financial .sf-fin-table-wrap:has(.sf-exp-table) {
+  overflow-x: auto;
+  padding: 0 14px 14px;
+  background: #FFFEFA;
+  scrollbar-color: #AAB69A #F3F4ED;
+  scrollbar-width: thin;
 }
 
 #sf-financial .sf-exp-table th {
-  padding: 13px 14px;
-  background: #F0F2E9;
-  color: #4F5D36;
-  border-bottom: 1px solid #DDE2D2;
+  padding: 14px 13px;
+  background: #EAF0E3;
+  color: #43543A;
+  border-top: 1px solid #DFE7D7;
+  border-bottom: 1px solid #DCE5D3;
   font-size: 10px;
-  font-weight: 750;
-  letter-spacing: 0.65px;
+  font-weight: 800;
+  letter-spacing: 0.55px;
   line-height: 1.35;
+  white-space: nowrap;
+}
+
+#sf-financial .sf-exp-table th:first-child {
+  border-radius: 10px 0 0 0;
+}
+
+#sf-financial .sf-exp-table th:last-child {
+  border-radius: 0 10px 0 0;
 }
 
 #sf-financial .sf-exp-table td {
-  padding: 13px 14px;
-  color: #34372F;
-  border-bottom: 1px solid #ECEDE7;
+  padding: 15px 13px;
+  color: #3C4437;
+  border-bottom: 1px solid #EDF0E8;
+  background: #FFFEFA;
   line-height: 1.45;
+  vertical-align: middle;
 }
 
-#sf-financial .sf-exp-table tbody tr:nth-child(even) {
-  background: #FBFCF8;
+#sf-financial .sf-exp-table tbody tr:nth-child(even) td {
+  background: #F7F8F1;
 }
 
-#sf-financial .sf-exp-table tbody tr:hover {
-  background: #F2F5EB;
+#sf-financial .sf-exp-table tbody tr:hover td {
+  background: #EFF3E9;
 }
 
 #sf-financial .sf-exp-table tbody tr:last-child td {
   border-bottom: 0;
 }
 
-#sf-financial .sf-exp-table td .sf-exp-amount,
-#sf-financial .sf-exp-table td .sf-exp-ledger-line,
-#sf-financial .sf-exp-table td .sf-exp-badge,
-#sf-financial .sf-exp-table td .sf-exp-cat {
-  white-space: nowrap;
-}
-
-#sf-financial .sf-exp-table td:last-child {
-  white-space: nowrap;
-}
-
-#sf-financial .sf-exp-table td .sf-fin-btn {
-  min-height: 34px;
-  padding: 7px 12px;
-  border-radius: 7px;
-  font-size: 11px;
-  font-weight: 650;
-  white-space: nowrap;
-}
-
-#sf-financial .sf-exp-table td .sf-fin-btn-secondary {
-  background: #F7F8F3;
-  border-color: #DDE2D4;
-  color: #46532E;
-}
-
-#sf-financial .sf-exp-table td .sf-fin-btn-secondary:hover:not(:disabled) {
-  background: #EDEFE5;
-  border-color: #BFC8AE;
-}
-
-#sf-financial .sf-exp-rules-management .sf-fin-table {
-  min-width: 1080px;
-}
-
-#sf-financial .sf-exp-occurrence-card .sf-fin-table {
-  min-width: 1260px;
-}
-
-#sf-financial .sf-exp-list-card .sf-fin-table {
-  min-width: 1260px;
-}
-
-/* Keep financial values and dates on one line; let descriptive text wrap. */
-#sf-financial .sf-exp-occurrence-card .sf-exp-table th:nth-child(1),
-#sf-financial .sf-exp-occurrence-card .sf-exp-table td:nth-child(1),
-#sf-financial .sf-exp-list-card .sf-exp-table th:nth-child(1),
-#sf-financial .sf-exp-list-card .sf-exp-table td:nth-child(1),
-#sf-financial .sf-exp-table th:nth-child(n+5),
+#sf-financial .sf-exp-table td:nth-child(1),
 #sf-financial .sf-exp-table td:nth-child(n+5) {
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
 #sf-financial .sf-exp-table td:nth-child(2) {
-  min-width: 150px;
+  min-width: 165px;
+  color: #303C2B;
+  font-weight: 650;
 }
 
-/* Compact, aligned filters instead of five full-width stacked controls. */
+#sf-financial .sf-exp-table td:nth-child(5),
+#sf-financial .sf-exp-table td:nth-child(6),
+#sf-financial .sf-exp-table td:nth-child(7) {
+  text-align: right;
+}
+
+#sf-financial .sf-exp-table td .sf-exp-amount,
+#sf-financial .sf-exp-table td .sf-exp-ledger-line {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+#sf-financial .sf-exp-cat {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: 6px 10px;
+  border: 1px solid #E0E9D6;
+  border-radius: 999px;
+  background: #EDF3E6;
+  color: #43583A;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+#sf-financial .sf-exp-cat-custom {
+  background: #F2F0E5;
+  border-color: #E9E4D2;
+  color: #746A45;
+}
+
+#sf-financial .sf-exp-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 66px;
+  padding: 6px 11px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: #EEF2E8;
+  color: #53634A;
+  font-size: 11px;
+  font-weight: 750;
+  line-height: 1.2;
+  text-transform: capitalize;
+  white-space: nowrap;
+}
+
+#sf-financial .sf-exp-status-open,
+#sf-financial .sf-exp-status-active {
+  background: #EDF3E3;
+  border-color: #E0EACF;
+  color: #4E673A;
+}
+
+#sf-financial .sf-exp-status-partially_paid {
+  background: #F8F0D9;
+  border-color: #EFE2B8;
+  color: #876B2D;
+}
+
+#sf-financial .sf-exp-status-paid {
+  background: #E5F1E8;
+  border-color: #D4E7D9;
+  color: #356B47;
+}
+
+#sf-financial .sf-exp-status-draft,
+#sf-financial .sf-exp-status-stopped {
+  background: #F0F0EB;
+  border-color: #E5E5DD;
+  color: #777B6E;
+}
+
+#sf-financial .sf-exp-table td .sf-fin-btn {
+  min-height: 36px;
+  padding: 8px 15px;
+  border: 1px solid #526A3C;
+  border-radius: 9px;
+  background: #526A3C;
+  color: #FFFFFF;
+  font-size: 11px;
+  font-weight: 750;
+  box-shadow: 0 2px 5px rgba(56, 75, 39, 0.12);
+  white-space: nowrap;
+}
+
+#sf-financial .sf-exp-table td .sf-fin-btn:hover:not(:disabled) {
+  background: #40552F;
+  border-color: #40552F;
+  transform: translateY(-1px);
+}
+
+#sf-financial .sf-exp-table td .sf-fin-btn-secondary {
+  background: #F8F8F2;
+  border-color: #DCE3D3;
+  color: #526344;
+  box-shadow: none;
+}
+
+#sf-financial .sf-exp-table td .sf-fin-btn-secondary:hover:not(:disabled) {
+  background: #EDF2E7;
+  border-color: #BFCDAF;
+}
+
+#sf-financial .sf-exp-table .sf-exp-helper {
+  color: #929889;
+  font-size: 11px;
+}
+
+#sf-financial .sf-exp-table .sf-exp-ledger-line {
+  margin: 4px 0;
+  color: #59634F;
+  font-size: 11px;
+}
+
+/* Rules, due occurrences and expenses keep their own readable widths. */
+#sf-financial .sf-exp-rules-management .sf-fin-table { min-width: 1080px; }
+#sf-financial .sf-exp-occurrence-card .sf-fin-table { min-width: 1210px; }
+#sf-financial .sf-exp-list-card .sf-fin-table { min-width: 1210px; }
+
+/* One compact filter rail, matching the third design concept. */
 #sf-financial .sf-exp-filter-bar {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 13px 16px;
-  padding: 16px 18px;
-  background: #FCFCF9;
-  border-bottom: 1px solid #ECEDE7;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+  align-items: end;
+  margin: 0 14px 14px;
+  padding: 16px;
+  border: 1px solid #E7EBDD;
+  border-radius: 12px;
+  background: #F3F5EC;
 }
 
 #sf-financial .sf-exp-filter-bar .sf-exp-field {
@@ -512,53 +637,87 @@
 }
 
 #sf-financial .sf-exp-filter-bar .sf-exp-field label {
-  color: #596541;
+  color: #536447;
   font-size: 10px;
-  font-weight: 750;
-  letter-spacing: 0.75px;
+  font-weight: 800;
+  letter-spacing: 0.65px;
   line-height: 1.25;
 }
 
 #sf-financial .sf-exp-filter-bar .sf-fin-select,
 #sf-financial .sf-exp-filter-bar .sf-fin-input {
+  width: 100%;
+  min-width: 0;
   min-height: 40px;
   padding: 9px 11px;
-  border-color: #DDE1D5;
-  border-radius: 7px;
-  background: #FFFFFF;
+  border: 1px solid #D8DFD0;
+  border-radius: 8px;
+  background: #FFFEFA;
+  color: #394532;
   font-size: 12px;
+  box-shadow: inset 0 1px 2px rgba(45, 58, 35, 0.025);
+}
+
+#sf-financial .sf-exp-filter-bar .sf-fin-select:focus,
+#sf-financial .sf-exp-filter-bar .sf-fin-input:focus {
+  outline: none;
+  border-color: #8FA27B;
+  box-shadow: 0 0 0 3px rgba(143, 162, 123, 0.16);
 }
 
 #sf-financial .sf-exp-list-state {
   padding: 12px 18px;
-  color: #646B58;
+  background: #FFFEFA;
+  color: #77806D;
   font-size: 12px;
   line-height: 1.5;
-  background: #FFFFFF;
 }
 
-@media (max-width: 900px) {
+#sf-financial .sf-exp-toolbar .sf-fin-btn-secondary {
+  border-color: #CBD5BF;
+  background: #FFFEFA;
+  color: #465B39;
+}
+
+#sf-financial .sf-exp-toolbar .sf-fin-btn-secondary:hover:not(:disabled) {
+  background: #EFF3E9;
+}
+
+@media (max-width: 1100px) {
   #sf-financial .sf-exp-filter-bar {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
-    padding: 14px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
-@media (max-width: 560px) {
+@media (max-width: 700px) {
   #sf-financial .sf-exp-filter-bar {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 11px;
+    padding: 13px;
   }
 
   #sf-financial .sf-exp-rules-management .sf-fin-card-header,
   #sf-financial .sf-exp-occurrence-card .sf-fin-card-header,
   #sf-financial .sf-exp-list-card .sf-fin-card-header {
-    padding: 15px 16px;
+    padding: 17px 16px;
   }
 
   #sf-financial .sf-exp-table th,
   #sf-financial .sf-exp-table td {
-    padding: 11px 12px;
+    padding: 12px 10px;
+  }
+}
+
+@media (max-width: 460px) {
+  #sf-financial .sf-exp-filter-bar {
+    grid-template-columns: 1fr;
+  }
+
+  #sf-financial .sf-exp-toolbar {
+    justify-content: stretch;
+  }
+
+  #sf-financial .sf-exp-toolbar .sf-fin-btn {
+    flex: 1 1 100%;
   }
 }
