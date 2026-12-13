@@ -1,4 +1,4 @@
-/* StayFlow Expenses loader: fetch Create Expense form before starting the RPC module. */
+/* StayFlow Expenses loader: fetch Create and Recurring Expense forms before starting the RPC module. */
 (function () {
   'use strict';
 
@@ -11,8 +11,7 @@
 
   var fragments = [
     { mount: '#sf-exp-form-mount, .sf-exp-form-inner', file: 'stayflow-expense-form.html', required: ['id="sf-exp-form"', 'id="sf-exp-submit"'] },
-    { mount: '#sf-exp-recurring-form-mount', file: 'stayflow-expense-recurring-form.html', required: ['id="sf-exp-recurring-form"', 'id="sf-exp-recurring-submit"'] },
-    { mount: '#sf-exp-payment-form-mount', file: 'stayflow-expense-payment-form.html', required: ['id="sf-exp-payment-form"', 'id="sf-exp-payment-submit"'] }
+    { mount: '#sf-exp-recurring-form-mount', file: 'stayflow-expense-recurring-form.html', required: ['id="sf-exp-recurring-form"', 'id="sf-exp-recurring-submit"'] }
   ];
 
   function showLoadError(message) {
@@ -60,12 +59,8 @@
     }
 
     var recurringForm = document.getElementById('sf-exp-recurring-form');
-    var paymentForm = document.getElementById('sf-exp-payment-form');
     if (root.querySelector('#sf-exp-recurring-form-mount') && !recurringForm) {
       throw new Error('Recurring Expense form was not inserted correctly.');
-    }
-    if (root.querySelector('#sf-exp-payment-form-mount') && !paymentForm) {
-      throw new Error('Record Payment form was not inserted correctly.');
     }
 
     var script = document.createElement('script');
