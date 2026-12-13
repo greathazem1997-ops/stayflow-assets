@@ -7,7 +7,7 @@
   root.dataset.expensesLoaderStarted = '1';
 
   var rawBase = 'https://raw.githubusercontent.com/greathazem1997-ops/stayflow-assets/main/';
-  var coreUrl = 'https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-expenses-core.js?v=6';
+  var coreUrl = 'https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-expenses-core.js?v=7';
 
   var fragments = [
     { mount: '#sf-exp-form-mount, .sf-exp-form-inner', file: 'stayflow-expense-form.html', required: ['id="sf-exp-form"', 'id="sf-exp-submit"'] },
