@@ -306,140 +306,32 @@
  <span>This local page is ready for review, but it will not create, load, or record financial data until the approved backend is available.</span>
  </div>
 
- <article class="sf-fin-section-card sf-exp-form-card">
- <div class="sf-fin-card-header">
- <div class="sf-fin-card-heading">
- <span class="sf-fin-card-icon" aria-hidden="true">
- <svg viewBox="0 0 24 24">
- <path d="M4 5h16v14H4z"></path>
- <path d="M8 9h8M8 13h5"></path>
- </svg>
- </span>
- <div>
- <h2>Create Expense</h2>
- <p class="sf-fin-card-subtitle">Company expenses · saved to StayFlow</p>
- </div>
- </div>
+ <div class="sf-exp-toolbar" aria-label="Expense actions">
+  <button type="button" class="sf-fin-btn" data-sf-modal-open="sf-exp-modal-create">Create Expense</button>
+  <button type="button" class="sf-fin-btn sf-fin-btn-secondary" data-sf-modal-open="sf-exp-modal-payment">Record Payment</button>
  </div>
 
- <div class="sf-exp-form-inner">
- 
- 
- <div id="sf-exp-form-error" class="sf-exp-form-error" role="alert" hidden=""></div>
-
- <div class="sf-exp-form-grid">
- <div class="sf-exp-field sf-exp-field-wide">
- <label for="sf-exp-title">Expense title <span class="sf-exp-required">*</span></label>
- <input id="sf-exp-title" class="sf-fin-input" type="text" maxlength="160" autocomplete="off">
+ <div id="sf-exp-modal-create" class="sf-exp-modal" role="dialog" aria-modal="true" aria-labelledby="sf-exp-modal-create-title" hidden>
+  <div class="sf-exp-modal-backdrop" data-sf-modal-close></div>
+  <div class="sf-exp-modal-panel">
+   <div class="sf-exp-modal-header">
+    <h2 id="sf-exp-modal-create-title">Create Expense</h2>
+    <button type="button" class="sf-exp-modal-close" aria-label="Close" data-sf-modal-close>&times;</button>
+   </div>
+   <div id="sf-exp-form-mount" class="sf-exp-modal-body"></div>
+  </div>
  </div>
 
- <div class="sf-exp-field sf-exp-field-wide">
- <label for="sf-exp-category">Category <span class="sf-exp-required">*</span></label>
- <select id="sf-exp-category" class="sf-fin-select"></select>
+ <div id="sf-exp-modal-payment" class="sf-exp-modal" role="dialog" aria-modal="true" aria-labelledby="sf-exp-modal-payment-title" hidden>
+  <div class="sf-exp-modal-backdrop" data-sf-modal-close></div>
+  <div class="sf-exp-modal-panel">
+   <div class="sf-exp-modal-header">
+    <h2 id="sf-exp-modal-payment-title">Record Payment</h2>
+    <button type="button" class="sf-exp-modal-close" aria-label="Close" data-sf-modal-close>&times;</button>
+   </div>
+   <div id="sf-exp-payment-form-mount" class="sf-exp-modal-body"></div>
+  </div>
  </div>
-
- <div id="sf-exp-custom-category-wrap" class="sf-exp-field sf-exp-field-wide" hidden="">
- <label for="sf-exp-custom-category">Custom category name <span class="sf-exp-required">*</span></label>
- <input id="sf-exp-custom-category" class="sf-fin-input" type="text" maxlength="100" autocomplete="off">
- </div>
-
- <div class="sf-exp-field">
- <label for="sf-exp-property">Property</label>
- <select id="sf-exp-property" class="sf-fin-select">
- <option value="">No property (company-wide)</option>
- </select>
- <span id="sf-exp-property-hint" class="sf-exp-helper">Optional until property data is connected.</span>
- </div>
-
- <div class="sf-exp-field">
- <label for="sf-exp-date">Expense date <span class="sf-exp-required">*</span></label>
- <input id="sf-exp-date" class="sf-fin-input" type="date">
- </div>
-
- <div class="sf-exp-field">
- <label for="sf-exp-amount">Amount <span class="sf-exp-required">*</span></label>
- <input id="sf-exp-amount" class="sf-fin-input" type="number" min="0.01" step="0.0001" inputmode="decimal">
- </div>
-
- <div class="sf-exp-field">
- <label for="sf-exp-currency">Currency <span class="sf-exp-required">*</span></label>
- <input id="sf-exp-currency" class="sf-fin-input" type="text" value="EGP" maxlength="3" pattern="[A-Za-z]{3}">
- </div>
-
- <div class="sf-exp-field sf-exp-field-wide">
- <label for="sf-exp-description">Description</label>
- <textarea id="sf-exp-description" class="sf-fin-input sf-exp-textarea" rows="3" maxlength="2000"></textarea>
- </div>
- </div>
-
- <div class="sf-exp-form-actions">
- <button id="sf-exp-submit" type="submit" class="sf-fin-btn" disabled="">Save Expense</button>
- <button id="sf-exp-reset" type="reset" class="sf-fin-btn sf-fin-btn-secondary">Clear</button>
- </div>
- 
- 
- </div>
-</article>
- <article class="sf-fin-section-card sf-exp-payment-card">
- <div class="sf-fin-card-header">
- <div class="sf-fin-card-heading">
- <span class="sf-fin-card-icon" aria-hidden="true">
- <svg viewBox="0 0 24 24">
- <rect x="3" y="6" width="18" height="13" rx="2"></rect>
- <path d="M3 10h18M7 15h4"></path>
- </svg>
- </span>
- <div>
- <h2>Record Payment</h2>
- <p class="sf-fin-card-subtitle">Full or partial payments · backend required</p>
- </div>
- </div>
- </div>
-
- 
- 
- <div class="sf-exp-disabled-note">Select an open expense and record a full or partial payment. Each payment is stored as an immutable ledger entry.</div>
- 
- <div class="sf-exp-form-grid">
- <div class="sf-exp-field sf-exp-field-wide">
- <label for="sf-exp-payment-expense">Expense <span class="sf-exp-required">*</span></label>
- <select id="sf-exp-payment-expense" class="sf-fin-select" disabled="">
- <option value="">Loading expenses…</option>
- </select>
- </div>
- <div class="sf-exp-field">
- <label for="sf-exp-payment-amount">Payment amount <span class="sf-exp-required">*</span></label>
- <input id="sf-exp-payment-amount" class="sf-fin-input" type="number" min="0.01" step="0.0001" disabled="">
- </div>
- <div class="sf-exp-field">
- <label for="sf-exp-payment-date">Payment date <span class="sf-exp-required">*</span></label>
- <input id="sf-exp-payment-date" class="sf-fin-input" type="date" disabled="">
- </div>
- <div class="sf-exp-field">
- <label for="sf-exp-payment-method">Payment method</label>
- <select id="sf-exp-payment-method" class="sf-fin-select" disabled="">
- <option value="">Not specified</option>
- <option value="cash">Cash</option>
- <option value="bank_transfer">Bank transfer</option>
- <option value="card">Card</option>
- <option value="wallet">Wallet</option>
- <option value="other">Other</option>
- </select>
- </div>
- <div class="sf-exp-field">
- <label for="sf-exp-payment-reference">Reference</label>
- <input id="sf-exp-payment-reference" class="sf-fin-input" type="text" maxlength="120" disabled="">
- </div>
- <div class="sf-exp-field sf-exp-field-wide">
- <label for="sf-exp-payment-notes">Notes</label>
- <textarea id="sf-exp-payment-notes" class="sf-fin-input sf-exp-textarea" rows="2" maxlength="1000" disabled=""></textarea>
- </div>
- </div>
- <button id="sf-exp-payment-submit" type="submit" class="sf-fin-btn" disabled="">Record Payment</button>
- 
- 
- 
- </article>
 
  <article class="sf-fin-section-card sf-exp-recurring-card sf-exp-recurring">
  <div class="sf-fin-card-header">
@@ -458,64 +350,13 @@
  </div>
  </div>
  <span class="sf-fin-scope-badge sf-fin-scope-alltime">Rules</span>
+ <button type="button" class="sf-fin-btn sf-fin-btn-secondary" data-sf-modal-open="sf-exp-modal-recurring">Create Recurring Expense</button>
  </div>
 
  
  
- <form id="sf-exp-recurring-form">
- <div id="sf-exp-recurring-error" class="sf-exp-form-error" role="alert" hidden=""></div>
- <div class="sf-exp-form-grid">
- <div class="sf-exp-field sf-exp-field-wide">
- <label for="sf-exp-recurring-title">Rule title <span class="sf-exp-required">*</span></label>
- <input id="sf-exp-recurring-title" class="sf-fin-input" type="text" maxlength="160">
- </div>
- <div class="sf-exp-field">
- <label for="sf-exp-recurring-category">Category <span class="sf-exp-required">*</span></label>
- <select id="sf-exp-recurring-category" class="sf-fin-select"></select>
- </div>
- <div class="sf-exp-field">
- <label for="sf-exp-recurring-property">Property</label>
- <select id="sf-exp-recurring-property" class="sf-fin-select">
- <option value="">No property</option>
- </select>
- </div>
- <div id="sf-exp-recurring-custom-wrap" class="sf-exp-field sf-exp-field-wide" hidden="">
- <label for="sf-exp-recurring-custom">Custom category name <span class="sf-exp-required">*</span></label>
- <input id="sf-exp-recurring-custom" class="sf-fin-input" type="text" maxlength="100">
- </div>
- <div class="sf-exp-field">
- <label for="sf-exp-recurring-amount">Amount <span class="sf-exp-required">*</span></label>
- <input id="sf-exp-recurring-amount" class="sf-fin-input" type="number" min="0.01" step="0.0001">
- </div>
- <div class="sf-exp-field">
- <label for="sf-exp-recurring-currency">Currency <span class="sf-exp-required">*</span></label>
- <input id="sf-exp-recurring-currency" class="sf-fin-input" type="text" value="EGP" maxlength="3" pattern="[A-Za-z]{3}">
- </div>
- <div class="sf-exp-field">
- <label for="sf-exp-recurring-frequency">Frequency <span class="sf-exp-required">*</span></label>
- <select id="sf-exp-recurring-frequency" class="sf-fin-select">
- <option value="monthly">Monthly</option>
- <option value="weekly">Weekly</option>
- <option value="yearly">Yearly</option>
- </select>
- </div>
- <div class="sf-exp-field">
- <label for="sf-exp-recurring-start">First due date <span class="sf-exp-required">*</span></label>
- <input id="sf-exp-recurring-start" class="sf-fin-input" type="date">
- </div>
- <div class="sf-exp-field">
- <label for="sf-exp-recurring-end">End date</label>
- <input id="sf-exp-recurring-end" class="sf-fin-input" type="date">
- </div>
- <div class="sf-exp-field sf-exp-field-wide">
- <label for="sf-exp-recurring-description">Description</label>
- <textarea id="sf-exp-recurring-description" class="sf-fin-input sf-exp-textarea" rows="2" maxlength="2000"></textarea>
- </div>
- </div>
- <div class="sf-exp-form-actions">
- <button id="sf-exp-recurring-submit" type="submit" class="sf-fin-btn" disabled="">Create Recurring Rule</button>
- </div>
- </form>
+ <div class="sf-exp-recurring-create-hint">Create a rule to schedule expenses automatically.</div>
+
  
  
 
@@ -543,6 +384,17 @@
  </table>
  </div>
  </article>
+
+ <div id="sf-exp-modal-recurring" class="sf-exp-modal" role="dialog" aria-modal="true" aria-labelledby="sf-exp-modal-recurring-title" hidden>
+  <div class="sf-exp-modal-backdrop" data-sf-modal-close></div>
+  <div class="sf-exp-modal-panel">
+   <div class="sf-exp-modal-header">
+    <h2 id="sf-exp-modal-recurring-title">Create Recurring Expense</h2>
+    <button type="button" class="sf-exp-modal-close" aria-label="Close" data-sf-modal-close>&times;</button>
+   </div>
+   <div id="sf-exp-recurring-form-mount" class="sf-exp-modal-body"></div>
+  </div>
+ </div>
 
  <article class="sf-fin-section-card sf-exp-list-card">
  <div class="sf-fin-card-header">
