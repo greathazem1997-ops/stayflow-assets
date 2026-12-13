@@ -381,3 +381,184 @@
 #sf-financial .sf-exp-rules-management .sf-exp-list-state {
   padding: 12px 22px;
 }
+
+
+/* ============================================================
+   Expenses tables — unified visual system
+   Visual-only overrides; no data or workflow changes.
+   ============================================================ */
+
+#sf-financial .sf-exp-rules-management,
+#sf-financial .sf-exp-occurrence-card,
+#sf-financial .sf-exp-list-card {
+  border-color: #E4E6DA;
+  box-shadow: 0 3px 14px rgba(54, 63, 39, 0.055);
+}
+
+#sf-financial .sf-exp-rules-management .sf-fin-card-header,
+#sf-financial .sf-exp-occurrence-card .sf-fin-card-header,
+#sf-financial .sf-exp-list-card .sf-fin-card-header {
+  padding: 18px 20px;
+  background: #FFFFFF;
+  border-bottom: 1px solid #E9EBE2;
+}
+
+#sf-financial .sf-exp-table {
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 12.5px;
+}
+
+#sf-financial .sf-exp-table th {
+  padding: 13px 14px;
+  background: #F0F2E9;
+  color: #4F5D36;
+  border-bottom: 1px solid #DDE2D2;
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 0.65px;
+  line-height: 1.35;
+}
+
+#sf-financial .sf-exp-table td {
+  padding: 13px 14px;
+  color: #34372F;
+  border-bottom: 1px solid #ECEDE7;
+  line-height: 1.45;
+}
+
+#sf-financial .sf-exp-table tbody tr:nth-child(even) {
+  background: #FBFCF8;
+}
+
+#sf-financial .sf-exp-table tbody tr:hover {
+  background: #F2F5EB;
+}
+
+#sf-financial .sf-exp-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+#sf-financial .sf-exp-table td .sf-exp-amount,
+#sf-financial .sf-exp-table td .sf-exp-ledger-line,
+#sf-financial .sf-exp-table td .sf-exp-badge,
+#sf-financial .sf-exp-table td .sf-exp-cat {
+  white-space: nowrap;
+}
+
+#sf-financial .sf-exp-table td:last-child {
+  white-space: nowrap;
+}
+
+#sf-financial .sf-exp-table td .sf-fin-btn {
+  min-height: 34px;
+  padding: 7px 12px;
+  border-radius: 7px;
+  font-size: 11px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+#sf-financial .sf-exp-table td .sf-fin-btn-secondary {
+  background: #F7F8F3;
+  border-color: #DDE2D4;
+  color: #46532E;
+}
+
+#sf-financial .sf-exp-table td .sf-fin-btn-secondary:hover:not(:disabled) {
+  background: #EDEFE5;
+  border-color: #BFC8AE;
+}
+
+#sf-financial .sf-exp-rules-management .sf-fin-table {
+  min-width: 1080px;
+}
+
+#sf-financial .sf-exp-occurrence-card .sf-fin-table {
+  min-width: 1260px;
+}
+
+#sf-financial .sf-exp-list-card .sf-fin-table {
+  min-width: 1260px;
+}
+
+/* Keep financial values and dates on one line; let descriptive text wrap. */
+#sf-financial .sf-exp-occurrence-card .sf-exp-table th:nth-child(1),
+#sf-financial .sf-exp-occurrence-card .sf-exp-table td:nth-child(1),
+#sf-financial .sf-exp-list-card .sf-exp-table th:nth-child(1),
+#sf-financial .sf-exp-list-card .sf-exp-table td:nth-child(1),
+#sf-financial .sf-exp-table th:nth-child(n+5),
+#sf-financial .sf-exp-table td:nth-child(n+5) {
+  white-space: nowrap;
+}
+
+#sf-financial .sf-exp-table td:nth-child(2) {
+  min-width: 150px;
+}
+
+/* Compact, aligned filters instead of five full-width stacked controls. */
+#sf-financial .sf-exp-filter-bar {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 13px 16px;
+  padding: 16px 18px;
+  background: #FCFCF9;
+  border-bottom: 1px solid #ECEDE7;
+}
+
+#sf-financial .sf-exp-filter-bar .sf-exp-field {
+  min-width: 0;
+  gap: 7px;
+}
+
+#sf-financial .sf-exp-filter-bar .sf-exp-field label {
+  color: #596541;
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 0.75px;
+  line-height: 1.25;
+}
+
+#sf-financial .sf-exp-filter-bar .sf-fin-select,
+#sf-financial .sf-exp-filter-bar .sf-fin-input {
+  min-height: 40px;
+  padding: 9px 11px;
+  border-color: #DDE1D5;
+  border-radius: 7px;
+  background: #FFFFFF;
+  font-size: 12px;
+}
+
+#sf-financial .sf-exp-list-state {
+  padding: 12px 18px;
+  color: #646B58;
+  font-size: 12px;
+  line-height: 1.5;
+  background: #FFFFFF;
+}
+
+@media (max-width: 900px) {
+  #sf-financial .sf-exp-filter-bar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    padding: 14px;
+  }
+}
+
+@media (max-width: 560px) {
+  #sf-financial .sf-exp-filter-bar {
+    grid-template-columns: 1fr;
+    gap: 11px;
+  }
+
+  #sf-financial .sf-exp-rules-management .sf-fin-card-header,
+  #sf-financial .sf-exp-occurrence-card .sf-fin-card-header,
+  #sf-financial .sf-exp-list-card .sf-fin-card-header {
+    padding: 15px 16px;
+  }
+
+  #sf-financial .sf-exp-table th,
+  #sf-financial .sf-exp-table td {
+    padding: 11px 12px;
+  }
+}
