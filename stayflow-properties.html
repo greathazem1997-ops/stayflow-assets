@@ -1,0 +1,311 @@
+<div id="sf-properties">
+
+
+<div class="sf-shared-layout">
+
+ <div class="sf-page-content">
+
+ <main class="sf-main">
+
+ <div class="sf-logo-bar">
+ <a href="/" class="sf-home-logo" aria-label="Go to StayFlow Home">
+ <img src="https://stayflow.do.am/logo.png" alt="STAYFLOW">
+ </a>
+ </div>
+
+ <div class="sf-top">
+ <div>
+ <h1>Properties &amp; Units</h1>
+ <div class="sf-subtitle">Manage your properties and accommodation units</div>
+ </div>
+ <button type="button" class="sf-primary" onclick="sfOpenModal()">
+ + Add Property
+ </button>
+ </div>
+
+ <div id="sf-page-notice" class="sf-notice"></div>
+
+ <section class="sf-stats">
+
+ <button type="button" class="sf-stat sf-stat-available sf-stat-available-featured" id="sf-available-card" aria-pressed="false">
+ <div class="sf-stat-label">Available Units</div>
+ <div class="sf-stat-value" id="sf-available">0</div>
+ <div class="sf-stat-hint">View available units →</div>
+ </button>
+
+ <div class="sf-stat">
+ <div class="sf-stat-label">Total Units</div>
+ <div class="sf-stat-value" id="sf-total-units">0</div>
+ </div>
+
+ <div class="sf-stat">
+ <div class="sf-stat-label">Apartments</div>
+ <div class="sf-stat-value" id="sf-apartments">0</div>
+ </div>
+
+ <div class="sf-stat">
+ <div class="sf-stat-label">Villas</div>
+ <div class="sf-stat-value" id="sf-villas">0</div>
+ </div>
+
+ <div class="sf-stat sf-stat-active">
+ <div class="sf-stat-label">Active Units</div>
+ <div class="sf-stat-value" id="sf-active">0</div>
+ </div>
+
+ <div class="sf-stat sf-stat-inactive">
+ <div class="sf-stat-label">Inactive Units</div>
+ <div class="sf-stat-value" id="sf-inactive">0</div>
+ </div>
+
+ <div class="sf-stat sf-stat-maintenance">
+ <div class="sf-stat-label">Under Maintenance</div>
+ <div class="sf-stat-value" id="sf-maintenance">0</div>
+ </div>
+
+ <div class="sf-stat sf-stat-reserved">
+ <div class="sf-stat-label">Reserved Units</div>
+ <div class="sf-stat-value" id="sf-reserved">0</div>
+ </div>
+
+ <div class="sf-stat sf-stat-occupied">
+ <div class="sf-stat-label">Occupied Units</div>
+ <div class="sf-stat-value" id="sf-occupied">0</div>
+ </div>
+
+ </section>
+
+ <section class="sf-panel">
+
+ <div class="sf-toolbar">
+ <input type="search" id="sf-search" name="property_search" placeholder="Search by name, location, group, building...">
+
+ <select id="sf-filter" name="property_type_filter">
+ <option value="">All Property Types</option>
+ <option value="Apartment">Apartments</option>
+ <option value="Villa">Villas</option>
+ </select>
+ </div>
+
+ <div class="sf-table-wrap">
+ <table>
+ <thead>
+ <tr>
+ <th>Property Name</th>
+ <th>Type</th>
+ <th>Location</th>
+ <th>Group</th>
+ <th>Building</th>
+ <th>Apartment</th>
+ <th>Status</th>
+ <th>Actions</th>
+ </tr>
+ </thead>
+
+ <tbody id="sf-property-rows">
+ <tr>
+ <td colspan="8">
+ <div class="sf-empty">Loading properties...</div>
+ </td>
+ </tr>
+ </tbody>
+ </table>
+ </div>
+
+ </section>
+
+ </main>
+
+ </div>
+</div>
+
+<!-- ADD PROPERTY MODAL -->
+<div class="sf-modal" id="sf-add-modal">
+ <div class="sf-modal-content">
+
+ <div class="sf-modal-header">
+ <h2>Add New Property</h2>
+ <button type="button" class="sf-close" onclick="sfCloseModal()">×</button>
+ </div>
+
+ <div id="sf-notice" class="sf-notice"></div>
+
+ <div class="sf-form-grid">
+
+ <div class="sf-field full">
+ <label for="sf-name">Property Name *</label>
+ <input id="sf-name" name="property_name" type="text" placeholder="Enter property name">
+ </div>
+
+ <div class="sf-field">
+ <label for="sf-type">Property Type *</label>
+ <select id="sf-type" name="property_type">
+ <option value="">Select Type</option>
+ <option value="Apartment">Apartment</option>
+ <option value="Villa">Villa</option>
+ </select>
+ </div>
+
+ <div class="sf-field">
+ <label for="sf-location">Location *</label>
+ <input id="sf-location" name="location" type="text" placeholder="Enter location">
+ </div>
+
+ <div class="sf-field">
+ <label for="sf-group">Group *</label>
+ <input id="sf-group" name="property_group" type="text" placeholder="Enter group">
+ </div>
+
+ <div class="sf-field">
+ <label for="sf-building">Building *</label>
+ <input id="sf-building" name="building" type="text" placeholder="Enter building number">
+ </div>
+
+ <div class="sf-field">
+ <label for="sf-apartment">Apartment *</label>
+ <input id="sf-apartment" name="apartment" type="text" placeholder="Enter apartment number">
+ </div>
+
+ <div class="sf-field">
+ <label for="sf-status">Operational Status *</label>
+ <select id="sf-status" name="status">
+ <option value="Active">Active</option>
+ <option value="Inactive">Inactive</option>
+ <option value="Maintenance">Maintenance</option>
+ </select>
+ </div>
+
+ </div>
+
+ <div class="sf-form-actions">
+ <button type="button" class="sf-secondary" onclick="sfCloseModal()">Cancel</button>
+ <button type="button" class="sf-primary" id="sf-save-button">Add Property</button>
+ </div>
+
+ </div>
+</div>
+
+
+<!-- CALENDAR SYNC MODAL -->
+<div class="sf-modal" id="sf-calendar-modal">
+ <div class="sf-modal-content sf-calendar-modal-content">
+
+ <div class="sf-modal-header">
+ <div>
+ <h2>Calendar Sync</h2>
+ <p id="sf-calendar-property-name">
+ Manage external calendar connections
+ </p>
+ </div>
+ <button type="button" class="sf-close" id="sf-calendar-close">×</button>
+ </div>
+
+ <div id="sf-calendar-notice" class="sf-notice"></div>
+
+ <!-- AIRBNB -->
+ <section class="sf-calendar-provider">
+ <div class="sf-calendar-provider-header">
+ <h3>Airbnb</h3>
+ <span id="sf-airbnb-status" class="sf-calendar-status">
+ Not Connected
+ </span>
+ </div>
+
+ <div class="sf-field">
+ <label for="sf-airbnb-url">iCal Import URL</label>
+ <input type="url" id="sf-airbnb-url" placeholder="Paste Airbnb calendar URL">
+ </div>
+
+ <label class="sf-calendar-toggle">
+ <input type="checkbox" id="sf-airbnb-enabled">
+ <span>Enable Import</span>
+ </label>
+
+ <div class="sf-calendar-meta">
+ <span>Last Sync</span>
+ <strong id="sf-airbnb-last-sync">Never</strong>
+ </div>
+
+ <div class="sf-calendar-meta">
+ <span>Sync Result</span>
+ <strong id="sf-airbnb-last-result">Not Synced</strong>
+ </div>
+
+ <button type="button" class="sf-primary" id="sf-airbnb-sync">
+ <span>Sync Now</span>
+ </button>
+ </section>
+
+ <!-- BOOKING.COM -->
+ <section class="sf-calendar-provider">
+ <div class="sf-calendar-provider-header">
+ <h3>Booking.com</h3>
+ <span id="sf-booking-status" class="sf-calendar-status">
+ Not Connected
+ </span>
+ </div>
+
+ <div class="sf-field">
+ <label for="sf-booking-url">iCal Import URL</label>
+ <input type="url" id="sf-booking-url" placeholder="Paste Booking.com calendar URL">
+ </div>
+
+ <label class="sf-calendar-toggle">
+ <input type="checkbox" id="sf-booking-enabled">
+ <span>Enable Import</span>
+ </label>
+
+ <div class="sf-calendar-meta">
+ <span>Last Sync</span>
+ <strong id="sf-booking-last-sync">Never</strong>
+ </div>
+
+ <div class="sf-calendar-meta">
+ <span>Sync Result</span>
+ <strong id="sf-booking-last-result">Not Synced</strong>
+ </div>
+
+ <button type="button" class="sf-primary" id="sf-booking-sync">
+ <span>Sync Now</span>
+ </button>
+ </section>
+
+ <!-- STAYFLOW EXPORT -->
+ <section class="sf-calendar-export">
+ <h3>StayFlow Calendar Export</h3>
+ <p>
+ Use these URLs to import StayFlow reservations
+ into Airbnb and Booking.com.
+ </p>
+
+ <div class="sf-field">
+ <label for="sf-airbnb-export-url">
+ Airbnb Export URL
+ </label>
+ <div class="sf-calendar-copy-row">
+ <input type="text" id="sf-airbnb-export-url" readonly="">
+ <button type="button" class="sf-secondary" id="sf-copy-airbnb-export">Copy</button>
+ </div>
+ </div>
+
+ <div class="sf-field">
+ <label for="sf-booking-export-url">
+ Booking.com Export URL
+ </label>
+ <div class="sf-calendar-copy-row">
+ <input type="text" id="sf-booking-export-url" readonly="">
+ <button type="button" class="sf-secondary" id="sf-copy-booking-export">Copy</button>
+ </div>
+ </div>
+ </section>
+
+ <div class="sf-form-actions">
+ <button type="button" class="sf-secondary" id="sf-calendar-cancel">Close</button>
+ <button type="button" class="sf-primary" id="sf-calendar-save">Save Settings</button>
+ </div>
+
+ </div>
+</div>
+
+
+</div>
