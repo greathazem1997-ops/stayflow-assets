@@ -347,3 +347,12 @@
   #sf-financial .sf-exp-toolbar { justify-content: stretch; }
   #sf-financial .sf-exp-toolbar .sf-fin-btn { flex: 1 1 100%; }
 }
+
+
+/* Generated recurring obligations and their payment workflow */
+#sf-financial .sf-exp-occurrence-card { margin-bottom: 22px; }
+#sf-financial .sf-exp-occurrence-card .sf-fin-card-header { padding: 20px 22px; }
+#sf-financial .sf-exp-occurrence-card .sf-fin-table { min-width: 1180px; }
+#sf-financial .sf-exp-occurrence-card .sf-exp-list-state { padding: 12px 22px; }
+#sf-financial .sf-exp-ledger-line { margin: 4px 0; white-space: nowrap; }
+#sf-financial .sf-exp-occurrence-card .sf-fin-btn { min-height: 32px; padding: 6px 10px; font-size: 11px; }
