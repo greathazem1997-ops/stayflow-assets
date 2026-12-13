@@ -745,3 +745,27 @@
 @media (max-width: 560px) {
   #sf-financial .sf-fin-kpi-grid-six { grid-template-columns: 1fr; }
 }
+
+/* Overview analytics */
+#sf-financial .sf-fin-overview-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start}
+#sf-financial .sf-fin-overview-wide{grid-column:1/-1}
+#sf-financial .sf-fin-chart-body{padding:20px 22px 22px;min-width:0}
+#sf-financial .sf-fin-trend-chart{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;min-height:190px;align-items:end;padding:12px 4px 0;border-bottom:1px solid var(--border)}
+#sf-financial .sf-fin-month{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:8px;min-width:0;height:180px}
+#sf-financial .sf-fin-bars{height:145px;width:100%;display:flex;align-items:flex-end;justify-content:center;gap:5px;border-bottom:1px solid var(--border-soft)}
+#sf-financial .sf-fin-bar{width:min(26px,38%);min-height:2px;border-radius:5px 5px 0 0}
+#sf-financial .sf-fin-bar.revenue{background:var(--olive)}
+#sf-financial .sf-fin-bar.expense{background:#C58B35}
+#sf-financial .sf-fin-month-label{font-size:11px;color:var(--muted);white-space:nowrap}
+#sf-financial .sf-fin-chart-legend{display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding:12px 22px 18px}
+#sf-financial .sf-fin-legend-item{font-size:11px;color:var(--muted)}
+#sf-financial .sf-fin-legend-item:before{content:'';display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px;background:var(--olive)}
+#sf-financial .sf-fin-legend-item.expense:before{background:#C58B35}
+#sf-financial .sf-fin-legend-note{font-size:10px;color:var(--muted-soft);margin-left:auto}
+#sf-financial .sf-fin-breakdown{display:flex;flex-direction:column;gap:16px}
+#sf-financial .sf-fin-breakdown-row{display:flex;flex-direction:column;gap:7px}
+#sf-financial .sf-fin-breakdown-top{display:flex;justify-content:space-between;gap:12px;font-size:12px;color:var(--dark)}
+#sf-financial .sf-fin-breakdown-top strong{font-weight:600;color:var(--olive-dark)}
+#sf-financial .sf-fin-breakdown-track{height:8px;background:#F0EFE9;border-radius:99px;overflow:hidden}
+#sf-financial .sf-fin-breakdown-bar{height:100%;background:var(--olive);border-radius:99px}
+@media(max-width:760px){#sf-financial .sf-fin-overview-grid{grid-template-columns:1fr}#sf-financial .sf-fin-overview-wide{grid-column:auto}#sf-financial .sf-fin-chart-body{padding:16px}}
