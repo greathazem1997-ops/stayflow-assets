@@ -515,7 +515,6 @@
 
       await loadReferenceData();
       await loadExpenses();
-      await loadRecurringRules();
       try {
         await loadRecurringOccurrences();
       } catch (occurrenceError) {
@@ -651,6 +650,22 @@
     var d = new Date();
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' +
       String(d.getDate()).padStart(2, '0');
+  }
+
+  var manageRulesToggle = $('sf-exp-manage-rules-toggle');
+  var rulesManagement = $('sf-exp-rules-management');
+  if (manageRulesToggle && rulesManagement) {
+    manageRulesToggle.addEventListener('click', function () {
+      var willOpen = rulesManagement.hidden;
+      rulesManagement.hidden = !willOpen;
+      manageRulesToggle.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+      manageRulesToggle.textContent = willOpen ? 'Hide Recurring Rules' : 'Manage Recurring Rules';
+      if (willOpen) {
+        loadRecurringRules().catch(function (error) {
+          recurringMessage(rpcError(error), true);
+        });
+      }
+    });
   }
 
   root.addEventListener('click', function (event) {
