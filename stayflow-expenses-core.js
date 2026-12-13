@@ -17,6 +17,8 @@
   var expenses = [];
   var ledgerEntries = [];
   var recurringRules = [];
+  var recurringOccurrences = [];
+  var recurringPaymentEntries = [];
 
   var $ = function (id) { return document.getElementById(id); };
   var form = $('sf-exp-form');
@@ -50,6 +52,17 @@
   var recurringError = $('sf-exp-recurring-error');
   var recurringState = $('sf-exp-recurring-state');
   var recurringTbody = $('sf-exp-recurring-tbody');
+  var occurrenceState = $('sf-exp-occurrence-state');
+  var occurrenceTbody = $('sf-exp-occurrence-tbody');
+  var recurringPayAmount = $('sf-exp-recurring-pay-amount');
+  var recurringPayDate = $('sf-exp-recurring-pay-date');
+  var recurringPayMethod = $('sf-exp-recurring-pay-method');
+  var recurringPayReference = $('sf-exp-recurring-pay-reference');
+  var recurringPayNotes = $('sf-exp-recurring-pay-notes');
+  var recurringPaySummary = $('sf-exp-recurring-pay-summary');
+  var recurringPayError = $('sf-exp-recurring-pay-error');
+  var recurringPaySubmit = $('sf-exp-recurring-pay-submit');
+  var selectedRecurringOccurrenceId = null;
   var recurringCategory = $('sf-exp-recurring-category');
   var recurringProperty = $('sf-exp-recurring-property');
 
@@ -256,6 +269,115 @@
     recurringError.textContent = text || '';
     recurringError.hidden = !text;
   }
+
+  function occurrenceMessage(text, isError) {
+    if (!occurrenceState) return;
+    occurrenceState.textContent = text;
+    occurrenceState.classList.toggle('is-error', !!isError);
+  }
+  async function loadRecurringOccurrences() {
+    occurrenceMessage('Loading due occurrences…');
+    var res = await db.rpc('sf_exp_get_recurring_occurrences', {
+      p_from: null,
+      p_to: null,
+      p_property_id: null,
+      p_status: null
+    });
+    if (res.error) throw res.error;
+    recurringOccurrences = res.data || [];
+    var ledgerRes = await db.from('expense_recurring_payment_entries')
+      .select('id, occurrence_id, entry_type, amount, entry_date, reference_number, reverses_entry_id')
+      .order('created_at', { ascending: true }).limit(5000);
+    if (ledgerRes.error) throw ledgerRes.error;
+    recurringPaymentEntries = ledgerRes.data || [];
+    renderRecurringOccurrences();
+  }
+  function renderRecurringOccurrences() {
+    if (!occurrenceTbody) return;
+    if (!recurringOccurrences.length) {
+      occurrenceTbody.innerHTML = '<tr><td colspan="9" class="sf-fin-empty">No generated occurrences yet. They will appear here after the recurring schedule runs.</td></tr>';
+    } else {
+      occurrenceTbody.innerHTML = recurringOccurrences.map(function (item) {
+        var cat = item.category_slug === 'other' ? item.custom_category_name : item.category_label_en;
+        var payments = recurringPaymentEntries.filter(function (entry) {
+          return entry.occurrence_id === item.id && entry.entry_type === 'payment';
+        });
+        var paymentText = payments.length ? payments.map(function (entry) {
+          var reversed = recurringPaymentEntries.some(function (candidate) {
+            return candidate.entry_type === 'reversal' && candidate.reverses_entry_id === entry.id;
+          });
+          return '<div class="sf-exp-ledger-line">' + money(entry.amount, item.currency) + ' · ' + esc(entry.entry_date) +
+            (entry.reference_number ? ' · ' + esc(entry.reference_number) : '') +
+            (reversed ? ' <strong>(reversed)</strong>' : '') + '</div>';
+        }).join('') : '<span class="sf-exp-helper">No payments</span>';
+        var canPay = Number(item.outstanding) > 0 && ['paid','cancelled','voided'].indexOf(item.status) < 0;
+        return '<tr>' +
+          '<td>' + esc(item.due_date) + '</td>' +
+          '<td>' + esc(item.title) + '</td>' +
+          '<td>' + esc(cat || '—') + '</td>' +
+          '<td>' + esc(item.property_name || '—') + '</td>' +
+          '<td>' + money(item.amount, item.currency) + '</td>' +
+          '<td>' + money(item.paid, item.currency) + '</td>' +
+          '<td>' + money(item.outstanding, item.currency) + '</td>' +
+          '<td><span class="sf-exp-status sf-exp-status-' + esc(item.status) + '">' + esc(item.status.replace(/_/g, ' ')) + '</span></td>' +
+          '<td>' + paymentText + '</td>' +
+          '<td>' + (canPay ? '<button type="button" class="sf-fin-btn sf-exp-recurring-pay-btn" data-occurrence-id="' + esc(item.id) + '">Pay</button>' : '<span class="sf-exp-helper">—</span>') + '</td>' +
+          '</tr>';
+      }).join('');
+    }
+    occurrenceMessage(recurringOccurrences.length + ' due occurrence(s) loaded.');
+  }
+  function openRecurringOccurrencePayment(occurrenceId, trigger) {
+    var item = recurringOccurrences.find(function (row) { return row.id === occurrenceId; });
+    if (!item || Number(item.outstanding) <= 0) return;
+    selectedRecurringOccurrenceId = item.id;
+    if (recurringPayAmount) {
+      recurringPayAmount.value = Number(item.outstanding).toFixed(2);
+      recurringPayAmount.max = Number(item.outstanding).toFixed(4);
+    }
+    if (recurringPayDate) recurringPayDate.value = localToday();
+    if (recurringPayMethod) recurringPayMethod.value = '';
+    if (recurringPayReference) recurringPayReference.value = '';
+    if (recurringPayNotes) recurringPayNotes.value = '';
+    if (recurringPayError) { recurringPayError.textContent = ''; recurringPayError.hidden = true; }
+    if (recurringPaySummary) recurringPaySummary.textContent =
+      item.title + ' · Due ' + item.due_date + ' · Remaining: ' + money(item.outstanding, item.currency);
+    openModal('sf-exp-modal-recurring-pay', trigger);
+  }
+  async function submitRecurringOccurrencePayment() {
+    var item = recurringOccurrences.find(function (row) { return row.id === selectedRecurringOccurrenceId; });
+    if (!item) return;
+    var amount = Number(recurringPayAmount && recurringPayAmount.value);
+    var outstanding = Number(item.outstanding);
+    if (!Number.isFinite(amount) || amount <= 0 || amount > outstanding + 0.000001) {
+      if (recurringPayError) {
+        recurringPayError.textContent = 'Enter a valid amount no greater than the outstanding balance of ' + money(outstanding, item.currency) + '.';
+        recurringPayError.hidden = false;
+      }
+      return;
+    }
+    if (recurringPaySubmit) recurringPaySubmit.disabled = true;
+    try {
+      var res = await db.rpc('sf_exp_record_recurring_payment', {
+        p_occurrence_id: item.id,
+        p_amount: amount,
+        p_entry_date: (recurringPayDate && recurringPayDate.value) || localToday(),
+        p_payment_method: (recurringPayMethod && recurringPayMethod.value) || null,
+        p_reference_number: (recurringPayReference && recurringPayReference.value.trim()) || null,
+        p_notes: (recurringPayNotes && recurringPayNotes.value.trim()) || null
+      });
+      if (res.error) throw res.error;
+      await loadRecurringOccurrences();
+      occurrenceMessage('Recurring payment recorded successfully.');
+      selectedRecurringOccurrenceId = null;
+      closeModal('sf-exp-modal-recurring-pay');
+    } catch (error) {
+      if (recurringPayError) { recurringPayError.textContent = rpcError(error); recurringPayError.hidden = false; }
+      occurrenceMessage(rpcError(error), true);
+    } finally {
+      if (recurringPaySubmit) recurringPaySubmit.disabled = false;
+    }
+  }
   async function loadRecurringRules() {
     recurringMessage('Loading recurring rules…');
     var res = await db.from('expense_recurring_rules')
@@ -386,14 +508,15 @@
       var profile = profileResult.data;
       if (!profile || !profile.company_id || profile.is_active !== true ||
           profile.is_platform_admin === true ||
-          (profile.role !== 'owner' && profile.role !== 'admin' && profile.is_super_admin !== true)) {
-        throw new Error('Expenses access requires an active company owner, admin, or company super admin.');
+          (profile.role !== 'owner' && profile.role !== 'admin')) {
+        throw new Error('Expenses access requires an active company owner or admin.');
       }
       companyId = profile.company_id;
 
       await loadReferenceData();
       await loadExpenses();
       await loadRecurringRules();
+      await loadRecurringOccurrences();
       var unavailable = $('sf-exp-unavailable');
       if (unavailable) unavailable.hidden = true;
       var subtitle = document.querySelector('.sf-exp-form-card .sf-fin-card-subtitle');
@@ -553,6 +676,11 @@
   if (categorySelect) categorySelect.addEventListener('change', updateCategoryFields);
   if (recurringCategory) recurringCategory.addEventListener('change', updateRecurringCategoryFields);
   if (paySubmit) paySubmit.addEventListener('click', submitExpensePayment);
+  if (recurringPaySubmit) recurringPaySubmit.addEventListener('click', submitRecurringOccurrencePayment);
+  if (occurrenceTbody) occurrenceTbody.addEventListener('click', function (event) {
+    var button = event.target.closest('.sf-exp-recurring-pay-btn');
+    if (button) openRecurringOccurrencePayment(button.getAttribute('data-occurrence-id'), button);
+  });
   if (tbody) tbody.addEventListener('click', function (event) {
     var payButton = event.target.closest('.sf-exp-pay-btn');
     if (payButton) {
