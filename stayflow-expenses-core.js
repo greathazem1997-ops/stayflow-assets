@@ -516,7 +516,12 @@
       await loadReferenceData();
       await loadExpenses();
       await loadRecurringRules();
-      await loadRecurringOccurrences();
+      try {
+        await loadRecurringOccurrences();
+      } catch (occurrenceError) {
+        occurrenceMessage('Recurring occurrences could not be loaded: ' + rpcError(occurrenceError), true);
+        console.error('Recurring Occurrences Load Error:', occurrenceError);
+      }
       var unavailable = $('sf-exp-unavailable');
       if (unavailable) unavailable.hidden = true;
       var subtitle = document.querySelector('.sf-exp-form-card .sf-fin-card-subtitle');
