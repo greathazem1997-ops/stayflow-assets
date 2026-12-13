@@ -2,7 +2,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>StayFlow Financial Management</title>
 <link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-financial.css?v=3">
-<link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-expenses.css?v=5">
+<link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-expenses.css?v=6">
 
 
 <div id="sf-financial">
@@ -343,82 +343,61 @@
   </div>
  </div>
 
-<article class="sf-fin-section-card sf-exp-recurring-card sf-exp-recurring">
+<div class="sf-exp-rules-toolbar">
+ <button id="sf-exp-manage-rules-toggle" type="button" class="sf-fin-btn sf-fin-btn-secondary" aria-expanded="false" aria-controls="sf-exp-rules-management">Manage Recurring Rules</button>
+</div>
+
+<section id="sf-exp-rules-management" class="sf-fin-section-card sf-exp-rules-management" hidden aria-label="Recurring rule management">
  <div class="sf-fin-card-header">
- <div class="sf-fin-card-heading">
- <span class="sf-fin-card-icon" aria-hidden="true">
- <svg viewBox="0 0 24 24">
- <path d="M20 7v5h-5"></path>
- <path d="M4 17v-5h5"></path>
- <path d="M5.5 9A7 7 0 0 1 18 6l2 6"></path>
- <path d="M4 12l2 6a7 7 0 0 0 12.5-3"></path>
- </svg>
- </span>
- <div>
- <h2>Recurring Expenses</h2>
- <p class="sf-fin-card-subtitle">Create and manage scheduled expense rules. Generated expenses remain separate ledger records.</p>
- </div>
- </div>
- <span class="sf-fin-scope-badge sf-fin-scope-alltime">Rules</span>
- <button type="button" class="sf-fin-btn sf-fin-btn-secondary" data-sf-modal-open="sf-exp-modal-recurring">Create Recurring Expense</button>
- </div>
-
- 
- 
- <div class="sf-exp-recurring-create-hint">Create a rule to schedule expenses automatically.</div>
-
- 
- 
-
- <div id="sf-exp-recurring-state" class="sf-exp-list-state" role="status">Recurring rules are loading…</div>
- <div class="sf-fin-table-wrap">
- <table class="sf-fin-table sf-exp-table">
- <thead>
- <tr>
- <th scope="col">Title</th>
- <th scope="col">Category</th>
- <th scope="col">Property</th>
- <th scope="col">Amount</th>
- <th scope="col">Frequency</th>
- <th scope="col">Next due</th>
- <th scope="col">End date</th>
- <th scope="col">Status</th>
- <th scope="col">Actions</th>
- </tr>
- </thead>
- <tbody id="sf-exp-recurring-tbody">
- <tr>
- <td colspan="9" class="sf-fin-empty">No recurring rules yet.</td>
- </tr>
- </tbody>
- </table>
- </div>
- </article>
-
- <article class="sf-fin-section-card sf-exp-occurrence-card">
-  <div class="sf-fin-card-header">
-   <div class="sf-fin-card-heading">
-    <div>
-     <h2>Due Recurring Expenses</h2>
-     <p class="sf-fin-card-subtitle">Generated obligations and their actual payment history. No payment is recorded until you confirm it.</p>
-    </div>
+  <div class="sf-fin-card-heading">
+   <div>
+    <h2>Recurring Rules</h2>
+    <p class="sf-fin-card-subtitle">Administrative setup for automatically scheduled expense obligations.</p>
    </div>
-   <span class="sf-fin-scope-badge sf-fin-scope-alltime">Occurrences</span>
   </div>
-  <div id="sf-exp-occurrence-state" class="sf-exp-list-state" role="status">Due occurrences are loading…</div>
-  <div class="sf-fin-table-wrap">
-   <table class="sf-fin-table sf-exp-table">
-    <thead><tr>
-     <th scope="col">Due date</th><th scope="col">Title</th><th scope="col">Category</th>
-     <th scope="col">Property</th><th scope="col">Amount</th><th scope="col">Paid</th>
-     <th scope="col">Outstanding</th><th scope="col">Status</th><th scope="col">Payment history</th><th scope="col">Action</th>
-    </tr></thead>
-    <tbody id="sf-exp-occurrence-tbody">
-     <tr><td colspan="10" class="sf-fin-empty">No generated occurrences yet.</td></tr>
-    </tbody>
-   </table>
+  <button type="button" class="sf-fin-btn" data-sf-modal-open="sf-exp-modal-recurring">Create Recurring Rule</button>
+ </div>
+ <div id="sf-exp-recurring-state" class="sf-exp-list-state" role="status">Recurring rules are not loaded yet.</div>
+ <div class="sf-fin-table-wrap">
+  <table class="sf-fin-table sf-exp-table">
+   <thead><tr>
+    <th scope="col">Title</th><th scope="col">Category</th><th scope="col">Property</th>
+    <th scope="col">Amount</th><th scope="col">Frequency</th><th scope="col">Next due</th>
+    <th scope="col">End date</th><th scope="col">Status</th><th scope="col">Actions</th>
+   </tr></thead>
+   <tbody id="sf-exp-recurring-tbody">
+    <tr><td colspan="9" class="sf-fin-empty">No recurring rules yet.</td></tr>
+   </tbody>
+  </table>
+ </div>
+</section>
+
+<article class="sf-fin-section-card sf-exp-occurrence-card">
+ <div class="sf-fin-card-header">
+  <div class="sf-fin-card-heading">
+   <div>
+    <h2>Recurring Expenses</h2>
+    <p class="sf-fin-card-subtitle">Due obligations, outstanding balances and actual payment history. No payment is recorded until you confirm it.</p>
+   </div>
   </div>
- </article>
+  <span class="sf-fin-scope-badge sf-fin-scope-alltime">Due items</span>
+ </div>
+ <div id="sf-exp-occurrence-state" class="sf-exp-list-state" role="status">Due occurrences are loading…</div>
+ <div class="sf-fin-table-wrap">
+  <table class="sf-fin-table sf-exp-table">
+   <thead><tr>
+    <th scope="col">Due date</th><th scope="col">Title</th><th scope="col">Category</th>
+    <th scope="col">Property</th><th scope="col">Amount</th><th scope="col">Paid</th>
+    <th scope="col">Outstanding</th><th scope="col">Status</th><th scope="col">Payment history</th><th scope="col">Action</th>
+   </tr></thead>
+   <tbody id="sf-exp-occurrence-tbody">
+    <tr><td colspan="10" class="sf-fin-empty">No generated occurrences yet.</td></tr>
+   </tbody>
+  </table>
+ </div>
+</article>
+
+
 
  <div id="sf-exp-modal-recurring-pay" class="sf-exp-modal" role="dialog" aria-modal="true" aria-labelledby="sf-exp-modal-recurring-pay-title" hidden>
   <div class="sf-exp-modal-backdrop" data-sf-modal-close></div>
@@ -533,5 +512,5 @@
  </div>
 
 <script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-sidebar.js?v=10"></script>
-<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-expenses.js?v=8" defer=""></script>
+<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-expenses.js?v=9" defer=""></script>
 <script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-financial.js?v=3" defer=""></script>
