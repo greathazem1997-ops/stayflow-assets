@@ -60,7 +60,11 @@ function syncDepositCurrency() {
     'sf-res-adults',
     'sf-res-children',
     'sf-res-total',
-    'sf-res-paid',
+    'sf-res-initial-payment-amount',
+    'sf-res-initial-payment-date',
+    'sf-res-initial-payment-method',
+    'sf-res-initial-receipt-number',
+    'sf-res-initial-payment-notes',
     'sf-res-currency',
     'sf-res-status',
     'sf-res-source',
@@ -155,7 +159,7 @@ function syncDepositCurrency() {
       } else if (
         id === 'sf-res-children' ||
         id === 'sf-res-total' ||
-        id === 'sf-res-paid'
+        id === 'sf-res-initial-payment-amount'
       ) {
         element.value = '0';
       } else {
@@ -514,6 +518,8 @@ function renderStats() {
       : ''
   ) +
 
+  '<button type="button" class="sf-res-edit-btn" data-action="payments" data-id="' +
+    escapeHTML(reservation.id) + '">Payments</button> ' +
   '<button type="button" class="sf-res-edit-btn" data-action="edit" data-id="' +
     escapeHTML(reservation.id) + '">Edit</button> ' +
 
@@ -746,6 +752,10 @@ function renderStats() {
     hideFormMessage();
 
     editingReservationId = reservation ? reservation.id : null;
+    var initialSection = document.getElementById('sf-res-initial-payment-section');
+    var existingSummary = document.getElementById('sf-res-existing-payment-summary');
+    if (initialSection) initialSection.style.display = reservation ? 'none' : 'block';
+    if (existingSummary) existingSummary.style.display = reservation ? 'block' : 'none';
 
     // Refresh the dropdown for the selected reservation.
     populateReservationProperties(
@@ -765,7 +775,10 @@ function renderStats() {
       setValue('sf-res-children', reservation.children);
 
       setValue('sf-res-total', reservation.total_amount);
-      setValue('sf-res-paid', reservation.paid_amount);
+      var paidSummary = document.getElementById('sf-res-existing-paid');
+      var statusSummary = document.getElementById('sf-res-existing-payment-status');
+      if (paidSummary) paidSummary.textContent = formatMoney(reservation.paid_amount, reservation.currency);
+      if (statusSummary) statusSummary.textContent = ' · ' + (reservation.payment_status || 'Unpaid');
 
       setValue('sf-res-currency', reservation.currency || 'EGP');
       syncDepositCurrency();
@@ -1018,7 +1031,7 @@ function closeCheckinModal() {
     var children = Number(getValue('sf-res-children') || 0);
 
     var total = Number(getValue('sf-res-total'));
-    var paid = Number(getValue('sf-res-paid') || 0);
+    var initialPayment = Number(getValue('sf-res-initial-payment-amount') || 0);
     var depositAmount = Number(getValue('sf-res-deposit-amount') || 0);
     
     if (!propertyId) {
@@ -1086,12 +1099,12 @@ function closeCheckinModal() {
       return 'Please enter a valid total amount.';
     }
 
-    if (!Number.isFinite(paid) || paid < 0) {
-      return 'Please enter a valid paid amount.';
-    }
-
-    if (paid > total) {
-      return 'Paid amount cannot be greater than total amount.';
+    if (!Number.isFinite(initialPayment) || initialPayment < 0) return 'Please enter a valid initial payment amount.';
+    if (!editingReservationId && initialPayment > total) return 'Initial payment cannot be greater than total amount.';
+    if (!editingReservationId && initialPayment > 0 && !getValue('sf-res-initial-payment-date')) return 'Please enter the actual payment date for the initial payment.';
+    if (editingReservationId) {
+      var currentReservation = reservations.find(function (item) { return String(item.id) === String(editingReservationId); });
+      if (currentReservation && total < Number(currentReservation.paid_amount || 0)) return 'Total amount cannot be lower than the amount already collected.';
     }
 if (!Number.isFinite(depositAmount) || depositAmount < 0) {
   return 'Please enter a valid security deposit amount.';
@@ -1170,7 +1183,6 @@ if (!Number.isFinite(depositAmount) || depositAmount < 0) {
 
   function buildReservationData(guestId) {
     var total = Number(getValue('sf-res-total'));
-    var paid = Number(getValue('sf-res-paid') || 0);
 
     return {
       company_id: profile.company_id,
@@ -1187,9 +1199,7 @@ if (!Number.isFinite(depositAmount) || depositAmount < 0) {
       booking_source: getValue('sf-res-source'),
 
       total_amount: total,
-      paid_amount: paid,
       currency: getValue('sf-res-currency') || 'EGP',
-      payment_status: calculatePaymentStatus(total, paid),
 
       special_requests: getValue('sf-res-special') || null,
       internal_notes: getValue('sf-res-notes') || null
@@ -1309,6 +1319,7 @@ async function saveSecurityDeposit(reservationId, reservationCurrency) {
       }
 
       var reservationData = buildReservationData(guestId);
+      var initialPaymentAmount = Number(getValue('sf-res-initial-payment-amount') || 0);
 
       showFormMessage(
         wasEditing ? 'Updating reservation...' : 'Saving reservation...',
@@ -1326,11 +1337,20 @@ async function saveSecurityDeposit(reservationId, reservationCurrency) {
           .select('id')
           .single();
       } else {
-        result = await db
-          .from('reservations')
-          .insert(reservationData)
-          .select('id')
-          .single();
+        result = await db.rpc('sf_create_reservation_with_initial_payment', {
+          p_property_id: reservationData.property_id, p_guest_id: reservationData.guest_id,
+          p_check_in: reservationData.check_in, p_check_out: reservationData.check_out,
+          p_adults: reservationData.adults, p_children: reservationData.children,
+          p_reservation_status: reservationData.reservation_status, p_booking_source: reservationData.booking_source,
+          p_external_booking_id: null, p_total_amount: reservationData.total_amount,
+          p_currency: reservationData.currency, p_special_requests: reservationData.special_requests,
+          p_internal_notes: reservationData.internal_notes, p_initial_payment_amount: initialPaymentAmount,
+          p_initial_payment_date: initialPaymentAmount > 0 ? getValue('sf-res-initial-payment-date') : null,
+          p_initial_payment_method: getValue('sf-res-initial-payment-method') || null,
+          p_initial_receipt_number: getValue('sf-res-initial-receipt-number') || null,
+          p_initial_payment_notes: getValue('sf-res-initial-payment-notes') || null
+        });
+        if (!result.error && result.data && result.data.reservation_id) result.data = { id: result.data.reservation_id };
       }
 
       if (result.error) {
@@ -1699,6 +1719,14 @@ if (checkinConfirmButton) {
   checkinConfirmButton.addEventListener('click', confirmCheckin);
 }
     
+    var pc=document.getElementById('sf-res-payment-close'), po=document.getElementById('sf-res-payment-overlay');
+    if(pc)pc.addEventListener('click',function(){paymentModal.style.display='none';});
+    if(po)po.addEventListener('click',function(){paymentModal.style.display='none';});
+    document.getElementById('sf-res-payment-save').addEventListener('click',recordLedgerPayment);
+    document.getElementById('sf-res-refund-save').addEventListener('click',recordLedgerRefund);
+    document.getElementById('sf-res-refund-cancel').addEventListener('click',function(){refundPaymentId=null;document.getElementById('sf-res-refund-section').style.display='none';});
+    var historyBody=document.getElementById('sf-res-payment-history');
+    historyBody.addEventListener('click',function(event){var button=event.target.closest('button[data-action="refund"]');if(!button)return;prepareRefund(button.getAttribute('data-id'),Number(button.getAttribute('data-amount')||0));});
     if (formGuest) {
       formGuest.addEventListener('change', toggleNewGuestFields);
     }
@@ -1731,7 +1759,9 @@ if (checkinConfirmButton) {
 
         if (!id || isSaving) return;
 
-                if (action === 'edit') {
+                if (action === 'payments') {
+          openPaymentModal(id);
+        } else if (action === 'edit') {
           editReservation(id);
 
         } else if (action === 'delete') {
@@ -1777,6 +1807,19 @@ if (checkinConfirmButton) {
      INITIALIZE
   ============================== */
 
+  var paymentReservationId = null, refundPaymentId = null;
+  var paymentModal = document.getElementById('sf-res-payment-modal');
+  function paymentNotice(message, error) { var e=document.getElementById('sf-res-payment-message'); if(!e)return; e.textContent=message; e.style.display='block'; e.style.padding='10px'; e.style.background=error?'#FCE8E6':'#E7F1E5'; }
+  async function loadPaymentHistory(reservation) {
+    var q=await db.from('reservation_payment_transactions').select('id,transaction_type,amount,currency,transaction_date,payment_method,receipt_number,notes,original_payment_id,created_at').eq('company_id',profile.company_id).eq('reservation_id',reservation.id).order('transaction_date',{ascending:false,nullsFirst:false}).order('created_at',{ascending:false});
+    if(q.error)throw q.error; var rows=q.data||[]; var body=document.getElementById('sf-res-payment-history');
+    body.innerHTML=rows.length?rows.map(function(t){var canRefund=t.transaction_type==='Payment'&&(profile.role==='owner'||profile.role==='admin'||profile.is_super_admin===true);var act=canRefund?'<button type="button" data-action="refund" data-id="'+escapeHTML(t.id)+'" data-amount="'+Number(t.amount)+'">Refund</button>':'—';return '<tr><td>'+(t.transaction_date?formatDate(t.transaction_date):'Unknown date')+'</td><td>'+escapeHTML(t.transaction_type)+'</td><td>'+formatMoney(t.amount,t.currency)+'</td><td>'+escapeHTML(t.payment_method||'—')+'</td><td>'+escapeHTML(t.receipt_number||'—')+'</td><td>'+escapeHTML(t.notes||'—')+'</td><td>'+act+'</td></tr>';}).join(''):'<tr><td colspan="7">No payment transactions recorded.</td></tr>';
+    var total=Number(reservation.total_amount||0),paid=Number(reservation.paid_amount||0); document.getElementById('sf-res-payment-summary').textContent='Total: '+formatMoney(total,reservation.currency)+' | Net collected: '+formatMoney(paid,reservation.currency)+' | Remaining: '+formatMoney(Math.max(0,total-paid),reservation.currency)+' | Status: '+(reservation.payment_status||'Unpaid');
+  }
+  async function openPaymentModal(id) { var r=reservations.find(function(x){return String(x.id)===String(id);});if(!r||!paymentModal)return;paymentReservationId=r.id;refundPaymentId=null;document.getElementById('sf-res-payment-subtitle').textContent='Reservation payment history';['sf-res-payment-amount','sf-res-payment-method','sf-res-payment-receipt','sf-res-payment-notes'].forEach(function(k){setValue(k,'');});setValue('sf-res-payment-date',new Date().toISOString().slice(0,10));document.getElementById('sf-res-payment-message').style.display='none';document.getElementById('sf-res-refund-section').style.display='none';paymentModal.style.display='flex';try{await loadPaymentHistory(r);}catch(e){paymentNotice('Could not load payment history: '+e.message,true);}}
+  async function recordLedgerPayment() { var amount=Number(getValue('sf-res-payment-amount')),date=getValue('sf-res-payment-date');if(!paymentReservationId||!Number.isFinite(amount)||amount<=0||!date){paymentNotice('Enter a valid payment amount and actual date.',true);return;}var b=document.getElementById('sf-res-payment-save');b.disabled=true;try{var q=await db.rpc('sf_record_reservation_payment',{p_reservation_id:paymentReservationId,p_amount:amount,p_transaction_date:date,p_payment_method:getValue('sf-res-payment-method')||null,p_receipt_number:getValue('sf-res-payment-receipt')||null,p_notes:getValue('sf-res-payment-notes')||null});if(q.error)throw q.error;await loadReservations();var r=reservations.find(function(x){return String(x.id)===String(paymentReservationId);});if(r)await loadPaymentHistory(r);setValue('sf-res-payment-amount','');paymentNotice('Payment recorded successfully.',false);}catch(e){paymentNotice(e.message||'Payment could not be recorded.',true);}finally{b.disabled=false;}}
+  function prepareRefund(id,amount) { refundPaymentId=id;var r=reservations.find(function(x){return String(x.id)===String(paymentReservationId);});document.getElementById('sf-res-refund-section').style.display='block';document.getElementById('sf-res-refund-original').textContent='Original payment: '+formatMoney(amount,r?r.currency:'');setValue('sf-res-refund-amount',amount);setValue('sf-res-refund-date',new Date().toISOString().slice(0,10));setValue('sf-res-refund-method','');setValue('sf-res-refund-receipt','');setValue('sf-res-refund-notes','');}
+  async function recordLedgerRefund() { var amount=Number(getValue('sf-res-refund-amount')),date=getValue('sf-res-refund-date'),method=getValue('sf-res-refund-method'),receipt=getValue('sf-res-refund-receipt').trim(),notes=getValue('sf-res-refund-notes').trim();if(!refundPaymentId||!Number.isFinite(amount)||amount<=0||!date||!method||!receipt||!notes){paymentNotice('Refund amount, date, method, receipt number and notes are required.',true);return;}var b=document.getElementById('sf-res-refund-save');b.disabled=true;try{var q=await db.rpc('sf_refund_reservation_payment',{p_original_payment_id:refundPaymentId,p_amount:amount,p_transaction_date:date,p_payment_method:method,p_receipt_number:receipt,p_notes:notes});if(q.error)throw q.error;refundPaymentId=null;document.getElementById('sf-res-refund-section').style.display='none';await loadReservations();var r=reservations.find(function(x){return String(x.id)===String(paymentReservationId);});if(r)await loadPaymentHistory(r);paymentNotice('Refund recorded successfully.',false);}catch(e){paymentNotice(e.message||'Refund could not be recorded.',true);}finally{b.disabled=false;}}
   async function initialize() {
     try {
       db = await waitForStayFlowReady(15000);
@@ -1797,7 +1840,7 @@ if (checkinConfirmButton) {
 
       var profileResult = await db
         .from('profiles')
-        .select('company_id, role, is_active')
+        .select('company_id, role, is_active, is_super_admin')
         .eq('id', session.user.id)
         .maybeSingle();
 
