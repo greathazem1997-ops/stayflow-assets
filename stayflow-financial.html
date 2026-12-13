@@ -2,7 +2,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>StayFlow Financial Management</title>
 <link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-financial.css?v=3">
-<link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-expenses.css?v=3">
+<link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-expenses.css?v=4">
 
 
 <div id="sf-financial">
@@ -308,7 +308,6 @@
 
  <div class="sf-exp-toolbar" aria-label="Expense actions">
   <button type="button" class="sf-fin-btn" data-sf-modal-open="sf-exp-modal-create">Create Expense</button>
-  <button type="button" class="sf-fin-btn sf-fin-btn-secondary" data-sf-modal-open="sf-exp-modal-payment">Record Payment</button>
  </div>
 
  <div id="sf-exp-modal-create" class="sf-exp-modal" role="dialog" aria-modal="true" aria-labelledby="sf-exp-modal-create-title" hidden>
@@ -322,18 +321,29 @@
   </div>
  </div>
 
- <div id="sf-exp-modal-payment" class="sf-exp-modal" role="dialog" aria-modal="true" aria-labelledby="sf-exp-modal-payment-title" hidden>
+ <div id="sf-exp-modal-pay" class="sf-exp-modal" role="dialog" aria-modal="true" aria-labelledby="sf-exp-modal-pay-title" hidden>
   <div class="sf-exp-modal-backdrop" data-sf-modal-close></div>
   <div class="sf-exp-modal-panel">
    <div class="sf-exp-modal-header">
-    <h2 id="sf-exp-modal-payment-title">Record Payment</h2>
+    <h2 id="sf-exp-modal-pay-title">Pay Expense</h2>
     <button type="button" class="sf-exp-modal-close" aria-label="Close" data-sf-modal-close>&times;</button>
    </div>
-   <div id="sf-exp-payment-form-mount" class="sf-exp-modal-body"></div>
+   <div class="sf-exp-modal-body">
+    <p id="sf-exp-pay-summary" class="sf-exp-helper"></p>
+    <div class="sf-exp-form-grid">
+     <div class="sf-exp-field"><label for="sf-exp-pay-amount">Payment amount *</label><input id="sf-exp-pay-amount" class="sf-fin-input" type="number" min="0.01" step="0.0001" required></div>
+     <div class="sf-exp-field"><label for="sf-exp-pay-date">Payment date *</label><input id="sf-exp-pay-date" class="sf-fin-input" type="date" required></div>
+     <div class="sf-exp-field"><label for="sf-exp-pay-method">Payment method</label><select id="sf-exp-pay-method" class="sf-fin-select"><option value="">Not specified</option><option value="cash">Cash</option><option value="bank_transfer">Bank transfer</option><option value="card">Card</option><option value="wallet">Wallet</option><option value="other">Other</option></select></div>
+     <div class="sf-exp-field"><label for="sf-exp-pay-reference">Reference</label><input id="sf-exp-pay-reference" class="sf-fin-input" type="text" maxlength="120"></div>
+     <div class="sf-exp-field sf-exp-field-wide"><label for="sf-exp-pay-notes">Notes</label><textarea id="sf-exp-pay-notes" class="sf-fin-input sf-exp-textarea" rows="2" maxlength="1000"></textarea></div>
+    </div>
+    <div id="sf-exp-pay-error" class="sf-exp-form-error" role="alert" hidden></div>
+    <div class="sf-exp-form-actions"><button id="sf-exp-pay-submit" type="button" class="sf-fin-btn">Confirm Payment</button><button type="button" class="sf-fin-btn sf-fin-btn-secondary" data-sf-modal-close>Cancel</button></div>
+   </div>
   </div>
  </div>
 
- <article class="sf-fin-section-card sf-exp-recurring-card sf-exp-recurring">
+<article class="sf-fin-section-card sf-exp-recurring-card sf-exp-recurring">
  <div class="sf-fin-card-header">
  <div class="sf-fin-card-heading">
  <span class="sf-fin-card-icon" aria-hidden="true">
@@ -458,11 +468,12 @@
  <th scope="col">Outstanding</th>
  <th scope="col">Status</th>
  <th scope="col">Payment Ledger</th>
+ <th scope="col">Action</th>
  </tr>
  </thead>
  <tbody id="sf-exp-tbody">
  <tr>
- <td colspan="8" class="sf-fin-empty">No connected expense records.</td>
+ <td colspan="10" class="sf-fin-empty">No connected expense records.</td>
  </tr>
  </tbody>
  </table>
@@ -475,5 +486,5 @@
  </div>
 
 <script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-sidebar.js?v=10"></script>
-<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-expenses.js?v=6" defer=""></script>
+<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-expenses.js?v=7" defer=""></script>
 <script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-financial.js?v=3" defer=""></script>
