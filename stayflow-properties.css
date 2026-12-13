@@ -70,11 +70,21 @@
 
 #sf-properties .sf-top {
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-start;
   align-items: center;
-  gap: 15px;
+  gap: 18px;
   margin-bottom: 28px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+}
+
+#sf-properties .sf-top > div:first-child {
+  min-width: 0;
+}
+
+#sf-properties .sf-top > .sf-primary {
+  margin-left: auto;
+  flex: 0 0 auto;
+  white-space: nowrap;
 }
 
 #sf-properties h1 {
@@ -639,3 +649,138 @@
     padding: 14px;
   }
 }
+
+
+/* ========================================
+   MODERN PROPERTY KPI CARDS — DASHBOARD STYLE
+======================================== */
+
+#sf-properties .sf-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 15px;
+  margin-bottom: 25px;
+}
+
+#sf-properties .sf-stat {
+  position: relative;
+  display: block;
+  min-width: 0;
+  min-height: 142px;
+  padding: 18px 19px;
+  text-align: left;
+  color: var(--dark);
+  background: #FFFFFF;
+  border: 1px solid #EAE7DE;
+  border-radius: 15px;
+  box-shadow: 0 4px 14px rgba(41, 43, 37, .045);
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+
+#sf-properties .sf-stat:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(41, 43, 37, .075);
+}
+
+#sf-properties .sf-stat-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px;
+  min-width: 0;
+}
+
+#sf-properties .sf-stat-label {
+  margin: 0;
+  color: #686D5D;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .2px;
+}
+
+#sf-properties .sf-stat-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: #F0F1E9;
+  color: var(--olive);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+#sf-properties .sf-stat-value {
+  margin: 13px 0 0;
+  color: #39442A;
+  font-size: 29px;
+  font-weight: 750;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+#sf-properties .sf-stat-description {
+  margin-top: 7px;
+  color: #85877B;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+#sf-properties .sf-stat-hint {
+  margin-top: 7px;
+  color: #59663A;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+#sf-properties .sf-stat-available-featured {
+  background: #46532E;
+  border-color: #46532E;
+  box-shadow: 0 5px 16px rgba(70, 83, 46, .16);
+}
+
+#sf-properties .sf-stat-available-featured .sf-stat-label,
+#sf-properties .sf-stat-available-featured .sf-stat-description {
+  color: rgba(255, 255, 255, .78);
+}
+
+#sf-properties .sf-stat-available-featured .sf-stat-icon {
+  color: #FFFFFF;
+  background: rgba(255, 255, 255, .14);
+}
+
+#sf-properties .sf-stat-available-featured .sf-stat-value,
+#sf-properties .sf-stat-available-featured .sf-stat-hint {
+  color: #FFFFFF;
+}
+
+#sf-properties .sf-stat-active .sf-stat-icon { background: #EDF2E7; color: #59663A; }
+#sf-properties .sf-stat-inactive .sf-stat-icon { background: #F0F0EF; color: #777777; }
+#sf-properties .sf-stat-maintenance .sf-stat-icon,
+#sf-properties .sf-stat-reserved .sf-stat-icon { background: #FFF2DC; color: #A87527; }
+#sf-properties .sf-stat-occupied .sf-stat-icon { background: #FCE8E6; color: #A33A32; }
+
+#sf-properties .sf-stat:focus-visible {
+  outline: 2px solid #A5AE8B;
+  outline-offset: 3px;
+}
+
+@media (max-width: 850px) {
+  #sf-properties .sf-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 600px) {
+  #sf-properties .sf-top {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+  #sf-properties .sf-top > .sf-primary {
+    margin-left: 0;
+  }
+  #sf-properties .sf-stats { grid-template-columns: 1fr; gap: 11px; }
+  #sf-properties .sf-stat { min-height: 128px; padding: 16px; }
+  #sf-properties .sf-stat-value { font-size: 26px; }
+}
+
