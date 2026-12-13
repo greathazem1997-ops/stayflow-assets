@@ -785,3 +785,111 @@
     margin-right: 10px;
   }
 }
+
+
+/* ============================================================
+   DESIGN 03 — fit expense tables to the available content width
+   Do not force 1200px tables inside a narrower financial panel.
+   ============================================================ */
+#sf-financial .sf-exp-rules-management .sf-fin-table,
+#sf-financial .sf-exp-occurrence-card .sf-fin-table,
+#sf-financial .sf-exp-list-card .sf-fin-table {
+  width: 100%;
+  min-width: 0 !important;
+  max-width: 100%;
+  table-layout: fixed;
+}
+
+#sf-financial .sf-exp-rules-management .sf-fin-table th,
+#sf-financial .sf-exp-rules-management .sf-fin-table td,
+#sf-financial .sf-exp-occurrence-card .sf-fin-table th,
+#sf-financial .sf-exp-occurrence-card .sf-fin-table td,
+#sf-financial .sf-exp-list-card .sf-fin-table th,
+#sf-financial .sf-exp-list-card .sf-fin-table td {
+  padding: 11px 7px;
+  font-size: 10.5px;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+#sf-financial .sf-exp-table th {
+  font-size: 9px;
+  letter-spacing: 0.25px;
+  line-height: 1.25;
+}
+
+#sf-financial .sf-exp-table td:nth-child(1),
+#sf-financial .sf-exp-table td:nth-child(5),
+#sf-financial .sf-exp-table td:nth-child(6),
+#sf-financial .sf-exp-table td:nth-child(7),
+#sf-financial .sf-exp-table td:nth-child(8) {
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+
+#sf-financial .sf-exp-table td:nth-child(2) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+#sf-financial .sf-exp-table td .sf-exp-amount,
+#sf-financial .sf-exp-table td .sf-exp-ledger-line {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: 10px;
+}
+
+#sf-financial .sf-exp-table td:last-child {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+#sf-financial .sf-exp-table td .sf-fin-btn {
+  min-height: 31px;
+  padding: 6px 8px;
+  font-size: 10px;
+  border-radius: 7px;
+}
+
+/* Balanced widths for the 11-column due-occurrence table. */
+#sf-financial .sf-exp-occurrence-card .sf-exp-table th:nth-child(1),
+#sf-financial .sf-exp-occurrence-card .sf-exp-table td:nth-child(1) { width: 8%; }
+#sf-financial .sf-exp-occurrence-card .sf-exp-table th:nth-child(2),
+#sf-financial .sf-exp-occurrence-card .sf-exp-table td:nth-child(2) { width: 14%; }
+#sf-financial .sf-exp-occurrence-card .sf-exp-table th:nth-child(3),
+#sf-financial .sf-exp-occurrence-card .sf-exp-table td:nth-child(3) { width: 11%; }
+#sf-financial .sf-exp-occurrence-card .sf-exp-table th:nth-child(4),
+#sf-financial .sf-exp-occurrence-card .sf-exp-table td:nth-child(4) { width: 7%; }
+#sf-financial .sf-exp-occurrence-card .sf-exp-table th:nth-child(5),
+#sf-financial .sf-exp-occurrence-card .sf-exp-table td:nth-child(5),
+#sf-financial .sf-exp-occurrence-card .sf-exp-table th:nth-child(6),
+#sf-financial .sf-exp-occurrence-card .sf-exp-table td:nth-child(6),
+#sf-financial .sf-exp-occurrence-card .sf-exp-table th:nth-child(7),
+#sf-financial .sf-exp-occurrence-card .sf-exp-table td:nth-child(7) { width: 9%; }
+#sf-financial .sf-exp-occurrence-card .sf-exp-table th:nth-child(8),
+#sf-financial .sf-exp-occurrence-card .sf-exp-table td:nth-child(8) { width: 7%; }
+#sf-financial .sf-exp-occurrence-card .sf-exp-table th:nth-child(9),
+#sf-financial .sf-exp-occurrence-card .sf-exp-table td:nth-child(9) { width: 12%; }
+#sf-financial .sf-exp-occurrence-card .sf-exp-table th:nth-child(10),
+#sf-financial .sf-exp-occurrence-card .sf-exp-table td:nth-child(10) { width: 8%; }
+
+/* Keep the action column compact in all expense tables. */
+#sf-financial .sf-exp-table th:last-child,
+#sf-financial .sf-exp-table td:last-child {
+  width: 8%;
+  text-align: center;
+}
+
+@media (max-width: 1100px) {
+  #sf-financial .sf-exp-table th,
+  #sf-financial .sf-exp-table td {
+    padding-left: 5px;
+    padding-right: 5px;
+    font-size: 9.5px;
+  }
+
+  #sf-financial .sf-exp-table td .sf-fin-btn {
+    padding: 5px 6px;
+    font-size: 9px;
+  }
+}
