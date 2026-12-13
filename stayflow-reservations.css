@@ -215,13 +215,23 @@
   background: #FAFAF6;
 }
 
+/* Keep the Actions heading centered over the full action-button group. */
 #sf-reservations .sf-res-table th:last-child {
-  text-align: center;
+  width: 330px;
+  min-width: 330px;
+  text-align: center !important;
 }
 
 #sf-reservations .sf-res-table td:last-child {
-  text-align: right;
+  width: 330px;
+  min-width: 330px;
+  text-align: left;
   font-variant-numeric: tabular-nums;
+}
+
+#sf-reservations .sf-res-table td.sf-res-actions {
+  min-width: 330px;
+  width: 330px;
 }
 
 #sf-reservations .sf-res-guest-name {
