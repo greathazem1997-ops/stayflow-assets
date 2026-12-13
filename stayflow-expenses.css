@@ -721,3 +721,67 @@
     flex: 1 1 100%;
   }
 }
+
+
+/* ============================================================
+   DESIGN 03 — prevent page-level horizontal overflow
+   Keep wide tables scrollable inside their own wrappers.
+   ============================================================ */
+#sf-financial {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+#sf-financial .sf-fin-main,
+#sf-financial .sf-fin-section-card,
+#sf-financial .sf-exp-rules-management,
+#sf-financial .sf-exp-occurrence-card,
+#sf-financial .sf-exp-list-card {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+#sf-financial .sf-fin-table-wrap,
+#sf-financial .sf-fin-table-wrap:has(.sf-exp-table) {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+}
+
+#sf-financial .sf-exp-filter-bar {
+  width: auto;
+  max-width: calc(100% - 28px);
+  min-width: 0;
+}
+
+#sf-financial .sf-exp-filter-bar > *,
+#sf-financial .sf-exp-filter-bar .sf-exp-field {
+  min-width: 0;
+  max-width: 100%;
+}
+
+#sf-financial .sf-exp-filter-bar .sf-fin-input,
+#sf-financial .sf-exp-filter-bar .sf-fin-select {
+  max-width: 100%;
+  min-width: 0;
+}
+
+@media (max-width: 700px) {
+  #sf-financial .sf-fin-main {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+
+  #sf-financial .sf-exp-filter-bar {
+    max-width: calc(100% - 20px);
+    margin-left: 10px;
+    margin-right: 10px;
+  }
+}
