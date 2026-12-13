@@ -218,7 +218,7 @@
         return '<tr>' +
           '<td>' + esc(e.expense_date) + '</td>' +
           '<td>' + esc(e.title) + '</td>' +
-          '<td>' + esc(category || '—') + '</td>' +
+          '<td><span class="sf-exp-cat">' + esc(category || '—') + '</span></td>' +
           '<td>' + esc(e.property_name || '—') + '</td>' +
           '<td>' + money(e.amount, e.currency) + '</td>' +
           '<td>' + money(e.paid, e.currency) + '</td>' +
@@ -314,7 +314,7 @@
         return '<tr>' +
           '<td>' + esc(item.due_date) + '</td>' +
           '<td>' + esc(item.title) + '</td>' +
-          '<td>' + esc(cat || '—') + '</td>' +
+          '<td><span class="sf-exp-cat">' + esc(cat || '—') + '</span></td>' +
           '<td>' + esc(item.property_name || '—') + '</td>' +
           '<td>' + money(item.amount, item.currency) + '</td>' +
           '<td>' + money(item.paid, item.currency) + '</td>' +
@@ -403,7 +403,7 @@
           '<td>' + esc(rule.frequency) + '</td>' +
           '<td>' + esc(rule.next_due_date) + '</td>' +
           '<td>' + esc(rule.end_date || '—') + '</td>' +
-          '<td>' + (rule.is_active ? 'Active' : 'Stopped') + '</td>' +
+          '<td><span class="sf-exp-status sf-exp-status-' + (rule.is_active ? 'active' : 'stopped') + '">' + (rule.is_active ? 'Active' : 'Stopped') + '</span></td>' +
           '<td><button type="button" class="sf-fin-btn sf-fin-btn-secondary sf-exp-rule-edit" data-id="' + esc(rule.id) + '">Edit</button> ' +
           '<button type="button" class="sf-fin-btn sf-fin-btn-secondary sf-exp-rule-toggle" data-id="' + esc(rule.id) + '">' + (rule.is_active ? 'Stop' : 'Resume') + '</button></td></tr>';
       }).join('');
