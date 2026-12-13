@@ -356,3 +356,28 @@
 #sf-financial .sf-exp-occurrence-card .sf-exp-list-state { padding: 12px 22px; }
 #sf-financial .sf-exp-ledger-line { margin: 4px 0; white-space: nowrap; }
 #sf-financial .sf-exp-occurrence-card .sf-fin-btn { min-height: 32px; padding: 6px 10px; font-size: 11px; }
+
+
+/* Recurring rules are an administrative panel, hidden until requested. */
+#sf-financial .sf-exp-rules-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  margin: 0 0 14px;
+}
+#sf-financial .sf-exp-rules-management[hidden] {
+  display: none !important;
+}
+#sf-financial .sf-exp-rules-management {
+  margin-bottom: 20px;
+}
+#sf-financial .sf-exp-rules-management .sf-fin-card-header {
+  padding: 18px 22px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+#sf-financial .sf-exp-rules-management .sf-fin-table {
+  min-width: 1050px;
+}
+#sf-financial .sf-exp-rules-management .sf-exp-list-state {
+  padding: 12px 22px;
+}
