@@ -295,7 +295,7 @@
   function renderRecurringOccurrences() {
     if (!occurrenceTbody) return;
     if (!recurringOccurrences.length) {
-      occurrenceTbody.innerHTML = '<tr><td colspan="9" class="sf-fin-empty">No generated occurrences yet. They will appear here after the recurring schedule runs.</td></tr>';
+      occurrenceTbody.innerHTML = '<tr><td colspan="10" class="sf-fin-empty">No generated occurrences yet. They will appear here after the recurring schedule runs.</td></tr>';
     } else {
       occurrenceTbody.innerHTML = recurringOccurrences.map(function (item) {
         var cat = item.category_slug === 'other' ? item.custom_category_name : item.category_label_en;
