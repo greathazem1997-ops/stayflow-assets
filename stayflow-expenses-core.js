@@ -659,7 +659,7 @@
       var willOpen = rulesManagement.hidden;
       rulesManagement.hidden = !willOpen;
       manageRulesToggle.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
-      manageRulesToggle.textContent = willOpen ? 'Hide Recurring Rules' : 'Manage Recurring Rules';
+      manageRulesToggle.textContent = willOpen ? 'Close Recurring Setup' : 'Create Recurring Expense';
       if (willOpen) {
         loadRecurringRules().catch(function (error) {
           recurringMessage(rpcError(error), true);
