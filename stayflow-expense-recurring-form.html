@@ -1,0 +1,55 @@
+<form id="sf-exp-recurring-form">
+  <div id="sf-exp-recurring-error" class="sf-exp-form-error" role="alert" hidden></div>
+  <div class="sf-exp-form-grid">
+    <div class="sf-exp-field sf-exp-field-wide">
+      <label for="sf-exp-recurring-title">Rule title <span class="sf-exp-required">*</span></label>
+      <input id="sf-exp-recurring-title" class="sf-fin-input" type="text" maxlength="160" required>
+    </div>
+    <div class="sf-exp-field">
+      <label for="sf-exp-recurring-category">Category <span class="sf-exp-required">*</span></label>
+      <select id="sf-exp-recurring-category" class="sf-fin-select" required></select>
+    </div>
+    <div class="sf-exp-field">
+      <label for="sf-exp-recurring-property">Property</label>
+      <select id="sf-exp-recurring-property" class="sf-fin-select">
+        <option value="">No property</option>
+      </select>
+    </div>
+    <div id="sf-exp-recurring-custom-wrap" class="sf-exp-field sf-exp-field-wide" hidden>
+      <label for="sf-exp-recurring-custom">Custom category name <span class="sf-exp-required">*</span></label>
+      <input id="sf-exp-recurring-custom" class="sf-fin-input" type="text" maxlength="100">
+    </div>
+    <div class="sf-exp-field">
+      <label for="sf-exp-recurring-amount">Amount <span class="sf-exp-required">*</span></label>
+      <input id="sf-exp-recurring-amount" class="sf-fin-input" type="number" min="0.01" step="0.0001" required>
+    </div>
+    <div class="sf-exp-field">
+      <label for="sf-exp-recurring-currency">Currency <span class="sf-exp-required">*</span></label>
+      <input id="sf-exp-recurring-currency" class="sf-fin-input" type="text" value="EGP" maxlength="3" pattern="[A-Za-z]{3}" required>
+    </div>
+    <div class="sf-exp-field">
+      <label for="sf-exp-recurring-frequency">Frequency <span class="sf-exp-required">*</span></label>
+      <select id="sf-exp-recurring-frequency" class="sf-fin-select" required>
+        <option value="monthly">Monthly</option>
+        <option value="weekly">Weekly</option>
+        <option value="yearly">Yearly</option>
+      </select>
+    </div>
+    <div class="sf-exp-field">
+      <label for="sf-exp-recurring-start">First due date <span class="sf-exp-required">*</span></label>
+      <input id="sf-exp-recurring-start" class="sf-fin-input" type="date" required>
+    </div>
+    <div class="sf-exp-field">
+      <label for="sf-exp-recurring-end">End date</label>
+      <input id="sf-exp-recurring-end" class="sf-fin-input" type="date">
+    </div>
+    <div class="sf-exp-field sf-exp-field-wide">
+      <label for="sf-exp-recurring-description">Description</label>
+      <textarea id="sf-exp-recurring-description" class="sf-fin-input sf-exp-textarea" rows="2" maxlength="2000"></textarea>
+    </div>
+  </div>
+  <div class="sf-exp-form-actions">
+    <button id="sf-exp-recurring-submit" type="submit" class="sf-fin-btn" disabled>Create Recurring Rule</button>
+    <button type="button" class="sf-fin-btn sf-fin-btn-secondary" data-sf-modal-close>Cancel</button>
+  </div>
+</form>
