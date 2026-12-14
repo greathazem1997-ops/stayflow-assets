@@ -1,0 +1,333 @@
+(function () {
+  'use strict';
+
+  var root = document.getElementById('sf-calendar-page');
+  if (!root || window.StayFlowCalendarInitialized) return;
+  window.StayFlowCalendarInitialized = true;
+
+  var db = null;
+  var companyId = null;
+  var properties = [];
+  var reservations = [];
+  var contracts = [];
+  var guests = [];
+  var view = 'month';
+  var anchorDate = new Date();
+  var filteredProperties = [];
+  var visibleDays = [];
+
+  function $(id) { return document.getElementById(id); }
+  function pad(value) { return String(value).padStart(2, '0'); }
+  function dateKey(date) {
+    return date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate());
+  }
+  function parseDate(value) {
+    var parts = String(value || '').slice(0, 10).split('-').map(Number);
+    return new Date(parts[0], parts[1] - 1, parts[2]);
+  }
+  function addDays(date, amount) {
+    var copy = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    copy.setDate(copy.getDate() + amount);
+    return copy;
+  }
+  function startOfWeek(date) {
+    var copy = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    copy.setDate(copy.getDate() - ((copy.getDay() + 6) % 7));
+    return copy;
+  }
+  function escapeHtml(value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, function (char) {
+      return ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[char];
+    });
+  }
+  function propertyLabel(property) {
+    return [property.property_name, property.property_group, property.building, property.apartment]
+      .filter(Boolean).join(' · ');
+  }
+  function guestName(id) {
+    var guest = guests.find(function (item) { return item.id === id; });
+    return guest ? guest.full_name : 'Guest details unavailable';
+  }
+  function showNotice(message, type) {
+    var box = $('sf-cal-notice');
+    if (!box) return;
+    box.textContent = message || '';
+    box.className = 'sf-cal-notice' + (message ? ' is-visible is-' + (type || 'info') : '');
+  }
+  function periodDays() {
+    if (view === 'day') return [new Date(anchorDate.getFullYear(), anchorDate.getMonth(), anchorDate.getDate())];
+    if (view === 'week') {
+      var start = startOfWeek(anchorDate);
+      return Array.from({ length: 7 }, function (_, i) { return addDays(start, i); });
+    }
+    var first = new Date(anchorDate.getFullYear(), anchorDate.getMonth(), 1);
+    var startMonth = startOfWeek(first);
+    return Array.from({ length: 35 }, function (_, i) { return addDays(startMonth, i); });
+  }
+  function rangeLabel(days) {
+    if (view === 'day') return days[0].toLocaleDateString('en-GB', { weekday:'long', day:'numeric', month:'long', year:'numeric' });
+    if (view === 'week') {
+      return days[0].toLocaleDateString('en-GB', { day:'numeric', month:'short' }) + ' – ' +
+        days[6].toLocaleDateString('en-GB', { day:'numeric', month:'short', year:'numeric' });
+    }
+    return anchorDate.toLocaleDateString('en-GB', { month:'long', year:'numeric' });
+  }
+  function buildStayItems() {
+    var items = [];
+    reservations.forEach(function (reservation) {
+      if (['Cancelled', 'No Show'].includes(reservation.reservation_status)) return;
+      items.push({
+        id: reservation.id,
+        kind: 'reservation',
+        property_id: reservation.property_id,
+        guest_id: reservation.guest_id,
+        title: guestName(reservation.guest_id),
+        start: reservation.check_in,
+        end: reservation.check_out,
+        status: reservation.reservation_status,
+        source: reservation.booking_source || 'Direct',
+        total: reservation.total_amount,
+        paid: reservation.paid_amount,
+        currency: reservation.currency || 'EGP'
+      });
+    });
+    contracts.forEach(function (contract) {
+      if (contract.contract_status !== 'Active') return;
+      items.push({
+        id: contract.id,
+        kind: 'long-term',
+        property_id: contract.property_id,
+        guest_id: contract.guest_id,
+        title: guestName(contract.guest_id),
+        start: contract.contract_start_date,
+        end: contract.contract_end_date || null,
+        status: 'Active contract',
+        source: 'Long-term rental',
+        total: contract.rent_amount,
+        paid: null,
+        currency: contract.currency || 'EGP'
+      });
+    });
+    return items;
+  }
+  function itemOverlaps(item, first, lastExclusive) {
+    var start = parseDate(item.start);
+    var end = item.end ? parseDate(item.end) : new Date(9999, 0, 1);
+    return start < lastExclusive && end > first;
+  }
+  function updateKpis(items) {
+    var today = dateKey(new Date());
+    var total = properties.length;
+    var occupiedIds = new Set(items.filter(function (item) {
+      return item.start <= today && (!item.end || item.end > today);
+    }).map(function (item) { return item.property_id; }));
+    var available = properties.filter(function (p) {
+      return p.status === 'Active' && !occupiedIds.has(p.id);
+    }).length;
+    var upcoming = items.filter(function (item) {
+      return item.kind === 'reservation' && item.start >= today && item.start <= dateKey(addDays(new Date(), view === 'day' ? 1 : view === 'week' ? 7 : 35));
+    }).length;
+    $('sf-cal-total').textContent = total;
+    $('sf-cal-occupied').textContent = occupiedIds.size;
+    $('sf-cal-available').textContent = available;
+    $('sf-cal-checkins').textContent = upcoming;
+  }
+  function matchesFilters(property, items) {
+    var search = ($('sf-cal-search').value || '').trim().toLowerCase();
+    var propertyFilter = $('sf-cal-property-filter').value;
+    var typeFilter = $('sf-cal-type-filter').value;
+    var statusFilter = $('sf-cal-status-filter').value;
+    if (propertyFilter !== 'all' && property.id !== propertyFilter) return false;
+    if (typeFilter !== 'all' && property.property_type !== typeFilter) return false;
+    if (statusFilter === 'maintenance' && property.status !== 'Maintenance') return false;
+    if (statusFilter === 'available' || statusFilter === 'occupied') {
+      var today = dateKey(new Date());
+      var isOccupied = items.some(function (item) {
+        return item.property_id === property.id && item.start <= today && (!item.end || item.end > today);
+      });
+      if (statusFilter === 'available' && (isOccupied || property.status !== 'Active')) return false;
+      if (statusFilter === 'occupied' && !isOccupied) return false;
+    }
+    if (search) {
+      var haystack = [property.property_name, property.location, property.property_group, property.building, property.apartment]
+        .join(' ').toLowerCase();
+      var stayMatch = items.some(function (item) {
+        return item.property_id === property.id && (item.title + ' ' + item.source).toLowerCase().includes(search);
+      });
+      if (!haystack.includes(search) && !stayMatch) return false;
+    }
+    return true;
+  }
+  function openDrawer(item, property) {
+    var title = item.kind === 'long-term' ? 'Long-term rental' : 'Reservation';
+    $('sf-cal-drawer-title').textContent = title;
+    var rows = [
+      ['Property', property.property_name],
+      ['Guest', item.title],
+      ['Check-in / Start', item.start],
+      ['Check-out / End', item.end || 'Open-ended contract'],
+      ['Status', item.status],
+      ['Source', item.source]
+    ];
+    if (item.total != null) rows.push([item.kind === 'long-term' ? 'Rent amount' : 'Total amount', Number(item.total).toLocaleString('en-GB') + ' ' + item.currency]);
+    if (item.paid != null) rows.push(['Paid amount', Number(item.paid).toLocaleString('en-GB') + ' ' + item.currency]);
+    $('sf-cal-drawer-content').innerHTML =
+      '<div class="sf-cal-detail-property"><strong>' + escapeHtml(property.property_name) +
+      '</strong><small>' + escapeHtml(propertyLabel(property)) + '</small></div>' +
+      '<div class="sf-cal-detail-list">' + rows.map(function (row) {
+        return '<div class="sf-cal-detail-row"><span>' + escapeHtml(row[0]) +
+          '</span><strong>' + escapeHtml(row[1] == null ? '—' : row[1]) + '</strong></div>';
+      }).join('') + '</div>';
+    $('sf-cal-drawer').classList.add('is-open');
+    $('sf-cal-drawer').setAttribute('aria-hidden', 'false');
+    $('sf-cal-drawer-backdrop').classList.add('is-open');
+  }
+  function closeDrawer() {
+    $('sf-cal-drawer').classList.remove('is-open');
+    $('sf-cal-drawer').setAttribute('aria-hidden', 'true');
+    $('sf-cal-drawer-backdrop').classList.remove('is-open');
+  }
+  function render() {
+    visibleDays = periodDays();
+    var items = buildStayItems();
+    updateKpis(items);
+    $('sf-cal-period-label').textContent = rangeLabel(visibleDays);
+    var lastExclusive = addDays(visibleDays[visibleDays.length - 1], 1);
+    filteredProperties = properties.filter(function (property) {
+      return matchesFilters(property, items);
+    });
+    var count = visibleDays.length;
+    var html = '<div class="sf-cal-grid-row is-header" style="--sf-cal-days:' + count + '">' +
+      '<div class="sf-cal-property-cell"><div class="sf-cal-property-name"><strong>PROPERTY / UNIT</strong><small>' + filteredProperties.length + ' units</small></div></div>';
+    visibleDays.forEach(function (day) {
+      var key = dateKey(day);
+      html += '<div class="sf-cal-day-cell ' + (key === dateKey(new Date()) ? 'is-today ' : '') +
+        (day.getDay() === 5 || day.getDay() === 6 ? 'is-weekend' : '') + '">' +
+        '<span>' + day.toLocaleDateString('en-GB', { weekday:'short' }) + '</span><strong>' + day.getDate() + '</strong></div>';
+    });
+    html += '</div>';
+
+    if (!filteredProperties.length) {
+      html += '<div class="sf-cal-empty">No properties match these filters.</div>';
+    } else {
+      filteredProperties.forEach(function (property) {
+        var rowItems = items.filter(function (item) {
+          return item.property_id === property.id && itemOverlaps(item, visibleDays[0], lastExclusive);
+        });
+        var rowStyle = '--sf-cal-days:' + count;
+        html += '<div class="sf-cal-grid-row is-data" style="' + rowStyle + '">' +
+          '<div class="sf-cal-property-cell" title="' + escapeHtml(propertyLabel(property)) + '">' +
+          '<div class="sf-cal-property-avatar">' + (property.property_type === 'Villa' ? 'V' : 'A') + '</div>' +
+          '<div class="sf-cal-property-name"><strong>' + escapeHtml(property.property_name) + '</strong>' +
+          '<small>' + escapeHtml([property.location, property.property_group, property.building, property.apartment].filter(Boolean).join(' · ')) +
+          (property.status === 'Maintenance' ? ' · Maintenance' : '') + '</small></div></div>';
+        visibleDays.forEach(function (day) {
+          var key = dateKey(day);
+          html += '<div class="sf-cal-day-cell ' + (key === dateKey(new Date()) ? 'is-today ' : '') +
+            (day.getDay() === 5 || day.getDay() === 6 ? 'is-weekend' : '') + '">' + (key === dateKey(new Date()) ? 'Today' : '') + '</div>';
+        });
+        rowItems.forEach(function (item) {
+          var itemStart = parseDate(item.start);
+          var itemEnd = item.end ? parseDate(item.end) : addDays(visibleDays[visibleDays.length - 1], 1);
+          var startIndex = Math.max(0, Math.floor((itemStart - visibleDays[0]) / 86400000));
+          var endIndex = Math.min(count, Math.ceil((itemEnd - visibleDays[0]) / 86400000));
+          if (endIndex <= startIndex) return;
+          var cssClass = item.kind === 'long-term' ? 'long-term' :
+            (item.status === 'Pending' ? 'pending' : 'confirmed');
+          html += '<button type="button" class="sf-cal-booking ' + cssClass + '" style="grid-column:' +
+            (startIndex + 2) + ' / span ' + (endIndex - startIndex) + ';grid-row:1" data-stay-id="' +
+            escapeHtml(item.id) + '" data-stay-kind="' + item.kind + '" title="' +
+            escapeHtml(item.title + ' · ' + item.source) + '"><span>' +
+            escapeHtml(item.kind === 'long-term' ? 'LEASE · ' : '') + escapeHtml(item.title) + '</span></button>';
+        });
+        var todayIndex = visibleDays.findIndex(function (day) { return dateKey(day) === dateKey(new Date()); });
+        if (todayIndex >= 0) {
+          html += '<div class="sf-cal-today-line" style="left:calc(235px + (100% - 235px) * ' +
+            (todayIndex / count) + ');"></div>';
+        }
+        html += '</div>';
+      });
+    }
+    $('sf-cal-timeline').innerHTML = html;
+    $('sf-cal-timeline').querySelectorAll('[data-stay-id]').forEach(function (button) {
+      button.addEventListener('click', function () {
+        var item = items.find(function (stay) { return stay.id === button.dataset.stayId && stay.kind === button.dataset.stayKind; });
+        if (!item) return;
+        var property = properties.find(function (p) { return p.id === item.property_id; });
+        if (property) openDrawer(item, property);
+      });
+    });
+  }
+  function populatePropertyFilter() {
+    var select = $('sf-cal-property-filter');
+    select.innerHTML = '<option value="all">All Properties</option>' + properties.map(function (p) {
+      return '<option value="' + escapeHtml(p.id) + '">' + escapeHtml(p.property_name) + '</option>';
+    }).join('');
+  }
+  async function loadData() {
+    showNotice('', 'info');
+    $('sf-cal-timeline').innerHTML = '<div class="sf-cal-loading">Loading properties and stays…</div>';
+    var profileResult = await db.from('profiles').select('company_id,role,is_active').eq('id', (await db.auth.getUser()).data.user.id).maybeSingle();
+    if (profileResult.error) throw profileResult.error;
+    var profile = profileResult.data;
+    if (!profile || !profile.is_active || !profile.company_id || !['owner','admin','employee'].includes(profile.role)) {
+      throw new Error('Your active company profile could not be verified.');
+    }
+    companyId = profile.company_id;
+    var results = await Promise.all([
+      db.from('properties').select('id,company_id,property_name,property_type,location,property_group,building,apartment,status').eq('company_id', companyId).order('property_name'),
+      db.from('reservations').select('id,company_id,property_id,guest_id,check_in,check_out,reservation_status,booking_source,total_amount,paid_amount,currency').eq('company_id', companyId).order('check_in'),
+      db.from('long_term_contracts').select('id,company_id,property_id,guest_id,contract_number,contract_start_date,contract_end_date,contract_status,rent_amount,currency').eq('company_id', companyId).order('contract_start_date'),
+      db.from('guests').select('id,full_name').eq('company_id', companyId)
+    ]);
+    results.forEach(function (result) { if (result.error) throw result.error; });
+    properties = results[0].data || [];
+    reservations = results[1].data || [];
+    contracts = results[2].data || [];
+    guests = results[3].data || [];
+    populatePropertyFilter();
+    render();
+  }
+  function movePeriod(direction) {
+    if (view === 'day') anchorDate = addDays(anchorDate, direction);
+    else if (view === 'week') anchorDate = addDays(anchorDate, direction * 7);
+    else anchorDate = new Date(anchorDate.getFullYear(), anchorDate.getMonth() + direction, 1);
+    render();
+  }
+  function setView(nextView) {
+    view = nextView;
+    document.querySelectorAll('#sf-calendar-page [data-view]').forEach(function (button) {
+      var active = button.dataset.view === view;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+    render();
+  }
+  async function initialize() {
+    try {
+      if (!window.StayFlowReady) throw new Error('StayFlow authentication is not available.');
+      await window.StayFlowReady;
+      db = window.StayFlowSupabase;
+      if (!db) throw new Error('StayFlow Supabase client is not available.');
+      await loadData();
+      console.log('StayFlow Calendar initialized.', { properties:properties.length, reservations:reservations.length, contracts:contracts.length });
+    } catch (error) {
+      console.error('StayFlow Calendar initialization error:', error);
+      $('sf-cal-timeline').innerHTML = '<div class="sf-cal-empty">Unable to load Calendar. Please refresh the page or contact your administrator.</div>';
+      showNotice(error.message || 'Unable to initialize Calendar.', 'error');
+    }
+  }
+
+  $('sf-cal-prev').addEventListener('click', function () { movePeriod(-1); });
+  $('sf-cal-next').addEventListener('click', function () { movePeriod(1); });
+  $('sf-cal-today').addEventListener('click', function () { anchorDate = new Date(); render(); });
+  $('sf-cal-refresh').addEventListener('click', function () { loadData().catch(function (error) { showNotice(error.message, 'error'); }); });
+  $('sf-cal-search').addEventListener('input', render);
+  ['sf-cal-property-filter','sf-cal-type-filter','sf-cal-status-filter'].forEach(function (id) { $(id).addEventListener('change', render); });
+  document.querySelectorAll('#sf-calendar-page [data-view]').forEach(function (button) { button.addEventListener('click', function () { setView(button.dataset.view); }); });
+  $('sf-cal-drawer-close').addEventListener('click', closeDrawer);
+  $('sf-cal-drawer-backdrop').addEventListener('click', closeDrawer);
+  document.addEventListener('keydown', function (event) { if (event.key === 'Escape') closeDrawer(); });
+
+  initialize();
+})();
