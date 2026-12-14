@@ -21,6 +21,7 @@
     path === '/longtermrentals' ||
     path === '/tasks' ||
     path === '/housekeeping' ||
+    path === '/maintenance' ||
     path === '/financial';
 
   if (!isLoginPage && !isProtectedPage) return;
