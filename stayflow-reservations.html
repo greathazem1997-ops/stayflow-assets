@@ -1,0 +1,1091 @@
+<p>
+ <link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-reservations.css">
+</p>
+
+<style>
+ /* ========================================
+ STAYFLOW RESERVATIONS SHARED LAYOUT
+ ======================================== */
+ 
+ #sf-dashboard {
+ --olive: #59663A;
+ --cream: #F7F4EC;
+ min-height: 100vh;
+ }
+ 
+ #sf-dashboard .sf-shared-layout {
+ display: flex;
+ min-height: 100vh;
+ }
+ 
+ #sf-dashboard .sf-page-content {
+ flex: 1;
+ min-width: 0;
+ }
+ 
+ #sf-dashboard .sf-dashboard-main {
+ flex: 1;
+ min-width: 0;
+ }
+ 
+ #sf-dashboard .sf-dashboard-topbar {
+ position: relative;
+ }
+ #sf-dashboard .sf-home-logo {
+ position: static;
+ left: auto;
+ top: auto;
+ transform: none;
+ justify-self: center;
+ display: flex;
+ align-items: center;
+ justify-content: center;
+ z-index: 5;
+ text-decoration: none !important;
+ transition: transform .25s ease, filter .25s ease;
+}
+
+#sf-dashboard .sf-home-logo img {
+ display: block;
+ width: 145px;
+ max-height: 55px;
+ object-fit: contain;
+}
+
+#sf-dashboard .sf-home-logo:hover {
+ transform: scale(1.08);
+ filter: drop-shadow(0 4px 7px rgba(89,102,58,.25));
+}
+
+#sf-dashboard .sf-topbar-spacer {
+ width: auto;
+}
+ 
+ /* Reservations content */
+ 
+ #sf-dashboard #sf-reservations {
+ width: 100%;
+ max-width: none;
+ margin: 0;
+ }
+ 
+ 
+ /* Mobile Layout */
+ @media (max-width: 900px) {
+ 
+ #sf-dashboard .sf-shared-layout {
+ display: flex !important;
+ flex-direction: column !important;
+ width: 100% !important;
+ max-width: 100% !important;
+ min-width: 0 !important;
+ }
+ 
+ #sf-dashboard .sf-page-content {
+ display: block !important;
+ flex: 1 1 auto !important;
+ width: 100% !important;
+ max-width: 100% !important;
+ min-width: 0 !important;
+ }
+ 
+ #sf-dashboard .sf-dashboard-main {
+ display: block !important;
+ width: 100% !important;
+ max-width: 100% !important;
+ min-width: 0 !important;
+ }
+ 
+ #sf-dashboard .sf-topbar-spacer {
+ display: none !important;
+ }
+ 
+ #sf-dashboard .sf-dashboard-topbar {
+ position: relative !important;
+ display: flex !important;
+ flex-direction: column !important;
+ align-items: center !important;
+ justify-content: center !important;
+ gap: 12px !important;
+ min-height: 105px !important;
+ padding: 12px 0 !important;
+ }
+ 
+ #sf-dashboard .sf-home-logo {
+ position: relative !important;
+ left: auto !important;
+ top: auto !important;
+ transform: none !important;
+ display: flex !important;
+ order: 1 !important;
+ margin: 0 auto !important;
+ }
+ 
+ #sf-dashboard .sf-home-logo img {
+ width: 115px !important;
+ max-height: 45px !important;
+ }
+ 
+ #sf-dashboard .sf-home-logo:hover {
+ transform: scale(1.05) !important;
+ }
+ 
+ #sf-dashboard .sf-topbar-user {
+ order: 2 !important;
+ margin: 0 auto !important;
+ width: fit-content !important;
+ max-width: 100% !important;
+ justify-content: center !important;
+ }
+ 
+ #sf-dashboard #sf-reservations {
+ width: 100% !important;
+ max-width: 100% !important;
+ min-width: 0 !important;
+ }
+ }
+ 
+ /* ========================================
+ RESERVATIONS - DASHBOARD CSS DEPENDENCIES
+ ======================================== */
+ 
+ #sf-dashboard {
+ font-family: Arial, sans-serif;
+ color: #292B25;
+ background: #F7F4EC;
+ width: 100%;
+ box-sizing: border-box;
+ border-radius: 14px;
+ overflow: hidden;
+ }
+ 
+ #sf-dashboard * {
+ box-sizing: border-box;
+ }
+ 
+ #sf-dashboard .sf-dashboard-main {
+ padding: 28px;
+ }
+ 
+ #sf-dashboard .sf-topbar-user {
+ background: #FFFFFF;
+ padding: 11px 16px;
+ border-radius: 10px;
+ font-size: 12px;
+ border: 1px solid #E8E5DC;
+ display: flex;
+ align-items: center;
+ gap: 9px;
+ }
+ 
+ #sf-dashboard .sf-dashboard-footer {
+ margin-top: 30px;
+ padding: 18px 0 5px;
+ border-top: 1px solid #E7E4DA;
+ text-align: center;
+ color: #929287;
+ font-size: 10px;
+ letter-spacing: .3px;
+ }
+ 
+ @media (max-width: 900px) {
+ #sf-dashboard .sf-dashboard-main {
+ padding: 20px 15px;
+ }
+ }
+ 
+ 
+ /* ========================================
+ CHECK-IN SECURITY DEPOSIT DESIGN
+ ======================================== */
+ 
+ #sf-dashboard .sf-checkin-deposit-section {
+ background: #FFFFFF;
+ border: 1px solid #E8E5DC;
+ border-radius: 12px;
+ padding: 22px;
+ }
+ 
+ #sf-dashboard .sf-checkin-deposit-section > h3 {
+ color: #59663A;
+ font-size: 17px;
+ margin: 0 0 20px;
+ padding-bottom: 13px;
+ border-bottom: 1px solid #EAE8DF;
+ }
+ 
+ #sf-dashboard .sf-checkin-deposit-overview {
+ display: grid;
+ grid-template-columns: repeat(2, minmax(0, 1fr));
+ gap: 14px;
+ padding: 16px;
+ background: #F7F4EC;
+ border: 1px solid #E9E8DC;
+ border-radius: 10px;
+ }
+ 
+ #sf-dashboard .sf-checkin-deposit-field label,
+ #sf-dashboard .sf-checkin-deposit-section label {
+ display: block;
+ color: #59663A;
+ font-size: 12px;
+ font-weight: 600;
+ margin-bottom: 7px;
+ }
+ 
+ #sf-dashboard .sf-checkin-deposit-section input,
+ #sf-dashboard .sf-checkin-deposit-section select,
+ #sf-dashboard .sf-checkin-deposit-section textarea {
+ width: 100%;
+ min-width: 0;
+ border: 1px solid #DDDCCF;
+ border-radius: 8px;
+ padding: 11px 12px;
+ background: #FFFFFF;
+ color: #292B25;
+ font-size: 13px;
+ }
+ 
+ #sf-dashboard .sf-checkin-deposit-section input:focus,
+ #sf-dashboard .sf-checkin-deposit-section select:focus,
+ #sf-dashboard .sf-checkin-deposit-section textarea:focus {
+ outline: none;
+ border-color: #59663A;
+ box-shadow: 0 0 0 3px rgba(89,102,58,.10);
+ }
+ 
+ #sf-dashboard .sf-checkin-deposit-section input[readonly] {
+ background: #EEEDE5;
+ color: #59663A;
+ font-weight: 700;
+ cursor: default;
+ }
+ 
+ #sf-dashboard .sf-checkin-deposit-block {
+ margin-top: 20px;
+ }
+ 
+ #sf-dashboard .sf-checkin-deposit-block h4 {
+ color: #292B25;
+ font-size: 13px;
+ font-weight: 700;
+ margin: 0 0 12px;
+ }
+ 
+ #sf-dashboard .sf-checkin-deposit-block .sf-res-form-grid {
+ gap: 14px;
+ }
+ 
+ #sf-dashboard .sf-checkin-deposit-notes {
+ margin-top: 20px;
+ }
+ 
+ #sf-dashboard .sf-checkin-deposit-notes textarea {
+ resize: vertical;
+ min-height: 85px;
+ }
+ 
+ @media (max-width: 600px) {
+ #sf-dashboard .sf-checkin-deposit-section {
+ padding: 16px;
+ }
+ 
+ #sf-dashboard .sf-checkin-deposit-overview {
+ grid-template-columns: 1fr;
+ }
+ }
+ 
+ 
+ /* ========================================
+ CHECK-IN MODAL - FULL DESIGN
+ ======================================== */
+ 
+ #sf-reservations #sf-checkin-modal {
+ position: fixed !important;
+ inset: 0 !important;
+ width: 100vw !important;
+ height: 100vh !important;
+ height: 100dvh !important;
+ margin: 0 !important;
+ padding: 24px !important;
+ align-items: center !important;
+ justify-content: center !important;
+ background: transparent !important;
+ overflow: hidden !important;
+ z-index: 999999 !important;
+ isolation: isolate;
+ }
+ 
+ #sf-reservations #sf-checkin-modal[style*="display: block"] {
+ display: flex !important;
+ }
+ 
+ /* Overlay */
+ #sf-reservations #sf-checkin-modal .sf-res-modal-overlay {
+ position: absolute !important;
+ inset: 0 !important;
+ width: 100% !important;
+ height: 100% !important;
+ background: rgba(38, 46, 29, .52) !important;
+ z-index: 0 !important;
+ }
+ 
+ /* Modal Content */
+ #sf-reservations #sf-checkin-modal .sf-res-modal-content {
+ position: relative !important;
+ z-index: 2 !important;
+ display: block !important;
+ width: 100% !important;
+ max-width: 760px !important;
+ max-height: 88vh !important;
+ max-height: 88dvh !important;
+ margin: 0 auto !important;
+ padding: 32px !important;
+ overflow-x: hidden !important;
+ overflow-y: auto !important;
+ background: rgba(250, 248, 239, .96) !important;
+ backdrop-filter: blur(18px) saturate(115%) !important;
+ -webkit-backdrop-filter: blur(18px) saturate(115%) !important;
+ color: #46532E !important;
+ border: 1px solid rgba(255,255,255,.72) !important;
+ border-radius: 20px !important;
+ box-shadow: 0 25px 80px rgba(25,35,18,.22) !important;
+ }
+ 
+ /* Header */
+ #sf-reservations #sf-checkin-modal .sf-res-modal-header {
+ display: flex !important;
+ justify-content: space-between !important;
+ align-items: center !important;
+ gap: 18px !important;
+ margin: 0 0 20px !important;
+ padding: 0 0 22px !important;
+ border-bottom: 1px solid rgba(89,102,58,.18) !important;
+ }
+ 
+ #sf-reservations #sf-checkin-modal .sf-res-modal-header h2 {
+ margin: 0 0 7px !important;
+ color: #46532E !important;
+ font-size: 23px !important;
+ }
+ 
+ #sf-reservations #sf-checkin-modal .sf-res-modal-header p {
+ margin: 0 !important;
+ color: #858B70 !important;
+ font-size: 12px !important;
+ }
+ 
+ /* Close Button */
+ #sf-reservations #sf-checkin-close-btn {
+ flex: 0 0 38px !important;
+ width: 38px !important;
+ height: 38px !important;
+ padding: 0 !important;
+ display: inline-flex !important;
+ align-items: center !important;
+ justify-content: center !important;
+ background: rgba(89,102,58,.08) !important;
+ color: #59663A !important;
+ border: 1px solid rgba(89,102,58,.15) !important;
+ border-radius: 50% !important;
+ font-size: 22px !important;
+ cursor: pointer !important;
+ }
+ 
+ /* Deposit Section */
+ #sf-reservations #sf-checkin-modal .sf-checkin-deposit-section {
+ width: 100% !important;
+ margin: 0 !important;
+ padding: 22px !important;
+ background: #FFFFFF !important;
+ border: 1px solid #E8E5DC !important;
+ border-radius: 12px !important;
+ }
+ 
+ #sf-reservations #sf-checkin-modal .sf-checkin-deposit-overview {
+ grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+ }
+ 
+ #sf-reservations #sf-checkin-modal .sf-res-form-grid {
+ display: grid !important;
+ grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+ gap: 16px !important;
+ width: 100% !important;
+ }
+ 
+ #sf-reservations #sf-checkin-modal .sf-res-form-grid > div {
+ display: flex !important;
+ flex-direction: column !important;
+ min-width: 0 !important;
+ width: 100% !important;
+ }
+ 
+ /* Labels and Fields */
+ #sf-reservations #sf-checkin-modal label {
+ display: block !important;
+ width: 100% !important;
+ margin: 0 0 8px !important;
+ color: #59663A !important;
+ font-size: 12px !important;
+ font-weight: 700 !important;
+ }
+ 
+ #sf-reservations #sf-checkin-modal input,
+ #sf-reservations #sf-checkin-modal select,
+ #sf-reservations #sf-checkin-modal textarea {
+ width: 100% !important;
+ max-width: 100% !important;
+ min-width: 0 !important;
+ min-height: 45px !important;
+ margin: 0 !important;
+ padding: 11px 13px !important;
+ background: #FFFFFF !important;
+ color: #46532E !important;
+ border: 1px solid #DDDCCF !important;
+ border-radius: 9px !important;
+ font-family: Arial, sans-serif !important;
+ font-size: 13px !important;
+ box-shadow: none !important;
+ }
+ 
+ #sf-reservations #sf-checkin-modal input[readonly] {
+ background: #EEEDE5 !important;
+ font-weight: 700 !important;
+ }
+ 
+ #sf-reservations #sf-checkin-modal .sf-checkin-deposit-notes {
+ margin-top: 20px !important;
+ }
+ 
+ /* Message */
+ #sf-reservations #sf-checkin-message {
+ margin-top: 16px !important;
+ }
+ 
+ /* Action Buttons */
+ #sf-reservations #sf-checkin-modal .sf-res-modal-actions {
+ display: flex !important;
+ justify-content: flex-end !important;
+ align-items: center !important;
+ gap: 12px !important;
+ margin: 0 !important;
+ padding: 22px 0 0 !important;
+ }
+ 
+ #sf-reservations #sf-checkin-modal .sf-res-modal-actions button {
+ min-height: 44px !important;
+ padding: 0 23px !important;
+ border-radius: 9px !important;
+ font-size: 13px !important;
+ font-weight: 700 !important;
+ cursor: pointer !important;
+ }
+ 
+ #sf-reservations #sf-checkin-cancel-btn {
+ background: #FFFFFF !important;
+ color: #59663A !important;
+ border: 1px solid #A5AE8B !important;
+ }
+ 
+ #sf-reservations #sf-checkin-confirm-btn {
+ background: #59663A !important;
+ color: #FFFFFF !important;
+ border: 1px solid #59663A !important;
+ }
+ 
+ /* Mobile */
+ @media (max-width: 600px) {
+ #sf-reservations #sf-checkin-modal {
+ padding: 12px !important;
+ }
+ 
+ #sf-reservations #sf-checkin-modal .sf-res-modal-content {
+ max-width: 100% !important;
+ max-height: 93dvh !important;
+ padding: 20px !important;
+ border-radius: 15px !important;
+ }
+ 
+ #sf-reservations #sf-checkin-modal .sf-res-form-grid,
+ #sf-reservations #sf-checkin-modal .sf-checkin-deposit-overview {
+ grid-template-columns: 1fr !important;
+ }
+ 
+ #sf-reservations #sf-checkin-modal .sf-res-modal-actions {
+ flex-direction: column-reverse !important;
+ align-items: stretch !important;
+ }
+ 
+ #sf-reservations #sf-checkin-modal .sf-res-modal-actions button {
+ width: 100% !important;
+ }
+ }
+ 
+</style>
+
+<div id="sf-dashboard">
+
+ <div class="sf-shared-layout">
+
+ <div class="sf-page-content">
+
+ <!-- Main Content -->
+ <main class="sf-dashboard-main">
+
+ <!-- Topbar -->
+ <header class="sf-dashboard-topbar">
+
+ <div class="sf-topbar-spacer"></div>
+
+ <a href="/" class="sf-home-logo" aria-label="Go to StayFlow Home">
+ <img src="https://stayflow.do.am/logo.png" alt="STAYFLOW">
+ </a>
+
+ <div class="sf-topbar-user">
+ Employee Workspace
+ </div>
+
+ </header>
+
+ <!-- Reservations Module -->
+ <div id="sf-reservations">
+
+ <!-- Header -->
+ <div class="sf-res-header">
+ <div class="sf-res-title">
+ <h1>Reservations</h1>
+ <p>Manage and track all your property reservations</p>
+ </div>
+
+ <button type="button" class="sf-res-primary-btn" id="sf-res-new-btn">
+ + New Reservation
+ </button>
+ </div>
+
+ <!-- Notice -->
+ <div class="sf-res-notice" id="sf-res-notice"></div>
+
+ <!-- New Reservation Modal -->
+ <div id="sf-res-modal" class="sf-res-modal" style="display:none;">
+
+ <!-- Background Overlay -->
+ <div class="sf-res-modal-overlay" id="sf-res-modal-overlay"></div>
+
+ <!-- Modal Content -->
+ <div class="sf-res-modal-content">
+
+ <!-- Modal Header -->
+ <div class="sf-res-modal-header">
+ <div>
+
+
+ <h2>New Reservation</h2>
+ <p>Create a new guest reservation</p>
+ </div>
+
+ <button type="button" id="sf-res-close-btn" aria-label="Close">×</button>
+ </div>
+
+
+
+ <div class="sf-res-form-section">
+ <h3>Property &amp; Guest</h3>
+
+ <div class="sf-res-form-grid">
+
+ <div>
+ <label for="sf-res-form-property">Property *</label>
+ <select id="sf-res-form-property" name="property_id">
+ <option value="">Select Property</option>
+ </select>
+ </div>
+
+ <div>
+ <label for="sf-res-form-guest">Guest *</label>
+ <select id="sf-res-form-guest" name="guest_id">
+ <option value="">Select Existing Guest</option>
+ <option value="new">+ Add New Guest</option>
+ </select>
+ </div>
+
+ </div>
+
+
+
+ <!-- New Guest Fields -->
+ <div id="sf-res-new-guest-fields" style="display:none;">
+
+ <div class="sf-res-form-grid">
+
+ <div>
+ <label for="sf-res-guest-name">Full Name *</label>
+ <input type="text" id="sf-res-guest-name" name="guest_name" autocomplete="name">
+ </div>
+
+ <div>
+ <label for="sf-res-guest-phone">Phone Number *</label>
+ <input type="tel" id="sf-res-guest-phone" name="guest_phone" autocomplete="tel">
+ </div>
+
+ <div>
+ <label for="sf-res-guest-email">Email</label>
+ <input type="email" id="sf-res-guest-email" name="guest_email" autocomplete="email">
+ </div>
+
+ <div>
+ <label for="sf-res-guest-nationality">Nationality</label>
+ <input type="text" id="sf-res-guest-nationality" name="guest_nationality">
+ </div>
+
+ </div>
+ </div>
+ </div>
+
+ <!-- Stay Details -->
+ <div class="sf-res-form-section">
+ <h3>Stay Details</h3>
+
+ <div class="sf-res-form-grid">
+
+ <div>
+ <label for="sf-res-checkin">Check-in *</label>
+ <input type="date" id="sf-res-checkin" name="check_in">
+ </div>
+
+ <div>
+ <label for="sf-res-checkout">Check-out *</label>
+ <input type="date" id="sf-res-checkout" name="check_out">
+ </div>
+
+ <div>
+ <label for="sf-res-adults">Adults *</label>
+ <input type="number" id="sf-res-adults" name="adults" min="1" value="1">
+ </div>
+
+ <div>
+ <label for="sf-res-children">Children</label>
+ <input type="number" id="sf-res-children" name="children" min="0" value="0">
+ </div>
+
+ </div>
+ </div>
+
+ <!-- Booking Information -->
+ <div class="sf-res-form-section">
+ <h3>Booking Information</h3>
+
+ <div>
+ <label for="sf-res-source">Booking Source *</label>
+ <select id="sf-res-source" name="booking_source">
+ <option value="Direct">Direct</option>
+ <option value="Airbnb">Airbnb</option>
+ <option value="Booking.com">Booking.com</option>
+ <option value="Phone">Phone</option>
+ <option value="WhatsApp">WhatsApp</option>
+ <option value="Other">Other</option>
+ </select>
+ </div>
+
+ <div class="sf-res-form-grid">
+
+ <div>
+ <label for="sf-res-total">Total Amount *</label>
+ <input type="number" id="sf-res-total" name="total_amount" min="0" step="0.01" value="0">
+ </div>
+
+ <div id="sf-res-initial-payment-section" style="grid-column:1/-1;">
+ <h3>Initial Payment</h3>
+ <div class="sf-res-form-grid">
+ <div><label for="sf-res-initial-payment-amount">Initial Payment Amount</label><input type="number" id="sf-res-initial-payment-amount" min="0" step="0.01" value="0"></div>
+ <div><label for="sf-res-initial-payment-date">Payment Date</label><input type="date" id="sf-res-initial-payment-date"></div>
+ <div><label for="sf-res-initial-payment-method">Payment Method</label><select id="sf-res-initial-payment-method"><option value="">Select Method</option><option value="Cash">Cash</option><option value="Bank Transfer">Bank Transfer</option><option value="Card">Card</option><option value="Other">Other</option></select></div>
+ <div><label for="sf-res-initial-receipt-number">Receipt Number</label><input type="text" id="sf-res-initial-receipt-number"></div>
+ <div style="grid-column:1/-1"><label for="sf-res-initial-payment-notes">Payment Notes</label><textarea id="sf-res-initial-payment-notes" rows="2"></textarea></div>
+ </div></div>
+ <div id="sf-res-existing-payment-summary" style="display:none;grid-column:1/-1"><strong>Collected:</strong> <span id="sf-res-existing-paid"></span> <span id="sf-res-existing-payment-status"></span><p>Use Record Payment to register additional payments.</p></div>
+
+ <div>
+ <label for="sf-res-currency">Currency</label>
+ <select id="sf-res-currency" name="currency">
+ <option value="EGP">EGP</option>
+ <option value="USD">USD</option>
+ <option value="EUR">EUR</option>
+ <option value="GBP">GBP</option>
+ <option value="SAR">SAR</option>
+ <option value="AED">AED</option>
+ </select>
+ </div>
+
+ <div>
+ <label for="sf-res-status">Reservation Status</label>
+ <select id="sf-res-status" name="reservation_status">
+ <option value="Pending">Pending</option>
+ <option value="Confirmed">Confirmed</option>
+ </select>
+ </div>
+
+ </div>
+ </div>
+
+
+ <!-- Security Deposit -->
+ <div class="sf-res-form-section">
+ <h3>Security Deposit</h3>
+
+ <div class="sf-res-form-grid">
+
+ <div>
+ <label for="sf-res-deposit-amount">Required Deposit</label>
+ <input type="number" id="sf-res-deposit-amount" name="deposit_amount" min="0" step="0.01" value="0">
+ </div>
+
+ <div>
+ <label for="sf-res-deposit-currency">Deposit Currency</label>
+ <select id="sf-res-deposit-currency" name="deposit_currency" disabled="">
+ <option value="EGP">EGP</option>
+ <option value="USD">USD</option>
+ <option value="EUR">EUR</option>
+ <option value="GBP">GBP</option>
+ <option value="SAR">SAR</option>
+ <option value="AED">AED</option>
+ </select>
+ </div>
+
+ </div>
+
+ <div style="margin-top:12px;">
+ <label for="sf-res-deposit-notes">Deposit Notes</label>
+ <textarea id="sf-res-deposit-notes" name="deposit_notes" rows="2" placeholder="Optional security deposit notes..."></textarea>
+ </div>
+ </div>
+
+
+ <!-- Additional Information -->
+ <div class="sf-res-form-section">
+ <h3>Additional Information</h3>
+
+ <label for="sf-res-special">Special Requests</label>
+ <textarea id="sf-res-special" name="special_requests" rows="3"></textarea>
+
+ <label for="sf-res-notes">Internal Notes</label>
+ <textarea id="sf-res-notes" name="notes" rows="3"></textarea>
+ </div>
+
+ <!-- Form Message -->
+ <div id="sf-res-form-message" style="display:none;"></div>
+
+ <!-- Actions -->
+ <div class="sf-res-modal-actions">
+ <button type="button" id="sf-res-cancel-btn">Cancel</button>
+ <button type="submit" id="sf-res-save-btn">Create Reservation</button>
+ </div>
+
+
+
+
+
+ </div>
+ </div>
+
+ <!-- Check-in Modal -->
+ <div id="sf-checkin-modal" class="sf-res-modal" style="display:none;">
+
+ <div class="sf-res-modal-overlay" id="sf-checkin-modal-overlay"></div>
+
+ <div class="sf-res-modal-content">
+
+ <div class="sf-res-modal-header">
+ <div>
+ <h2>Guest Check-in</h2>
+ <p>Confirm guest arrival and security deposit details</p>
+ </div>
+
+ <button type="button" id="sf-checkin-close-btn" aria-label="Close">×</button>
+ </div>
+
+
+ <div class="sf-res-form-section sf-checkin-deposit-section">
+
+ <h3>Security Deposit</h3>
+
+ <!-- Deposit Overview -->
+ <div class="sf-checkin-deposit-overview">
+
+ <div class="sf-checkin-deposit-field">
+ <label for="sf-checkin-required-deposit">Required Deposit</label>
+ <input type="number" id="sf-checkin-required-deposit" readonly="">
+ </div>
+
+ <div class="sf-checkin-deposit-field">
+ <label for="sf-checkin-currency">Currency</label>
+ <input type="text" id="sf-checkin-currency" readonly="">
+ </div>
+
+ </div>
+
+ <!-- Collection Details -->
+ <div class="sf-checkin-deposit-block">
+
+ <h4>Collection Details</h4>
+
+ <div class="sf-res-form-grid">
+
+ <div>
+ <label for="sf-checkin-decision">Deposit Decision *</label>
+ <select id="sf-checkin-decision">
+ <option value="">Select Decision</option>
+ <option value="Collected">Collected</option>
+ <option value="Partially Collected">Partially Collected</option>
+ <option value="Not Collected">Not Collected</option>
+ <option value="Not Required">Not Required</option>
+ </select>
+ </div>
+
+ <div>
+ <label for="sf-checkin-collected-amount">Collected Amount</label>
+ <input type="number" id="sf-checkin-collected-amount" min="0" step="0.01" value="0">
+ </div>
+
+ </div>
+
+ </div>
+
+ <!-- Payment Details -->
+ <div class="sf-checkin-deposit-block">
+
+ <h4>Payment Details</h4>
+
+ <div class="sf-res-form-grid">
+
+ <div>
+ <label for="sf-checkin-payment-method">Payment Method</label>
+ <select id="sf-checkin-payment-method">
+ <option value="">Select Payment Method</option>
+ <option value="Cash">Cash</option>
+ <option value="Bank Transfer">Bank Transfer</option>
+ <option value="Card">Card</option>
+ <option value="Other">Other</option>
+ </select>
+ </div>
+
+ <div>
+ <label for="sf-checkin-receipt-number">Receipt Number</label>
+ <input type="text" id="sf-checkin-receipt-number">
+ </div>
+
+ </div>
+
+ </div>
+
+ <!-- Notes -->
+ <div class="sf-checkin-deposit-notes">
+ <label for="sf-checkin-notes">Notes</label>
+ <textarea id="sf-checkin-notes" rows="3" placeholder="Optional notes..."></textarea>
+ </div>
+
+ </div>
+
+ <div id="sf-checkin-message" style="display:none;"></div>
+
+ <div class="sf-res-modal-actions">
+ <button type="button" id="sf-checkin-cancel-btn">Cancel</button>
+ <button type="button" id="sf-checkin-confirm-btn">
+ Confirm Check-in
+ </button>
+ </div>
+
+ </div>
+ </div>
+
+ <!-- Reservation Payment Ledger -->
+ <div id="sf-res-payment-modal" class="sf-res-modal" style="display:none;">
+ <div class="sf-res-modal-overlay" id="sf-res-payment-overlay"></div>
+ <div class="sf-res-modal-content">
+ <div class="sf-res-modal-header"><div><h2>Reservation Payments</h2><p id="sf-res-payment-subtitle"></p></div><button type="button" id="sf-res-payment-close">×</button></div>
+ <div id="sf-res-payment-summary" class="sf-res-form-section"></div>
+ <div class="sf-res-form-section"><h3>Payment History</h3><div class="sf-res-table-wrap"><table class="sf-res-table"><thead><tr><th>Date</th><th>Type</th><th>Amount</th><th>Method</th><th>Receipt</th><th>Notes</th><th>Action</th></tr></thead><tbody id="sf-res-payment-history"></tbody></table></div></div>
+ <div class="sf-res-form-section"><h3>Record Payment</h3><div class="sf-res-form-grid">
+ <div><label for="sf-res-payment-amount">Amount *</label><input id="sf-res-payment-amount" type="number" min="0.01" step="0.01"></div>
+ <div><label for="sf-res-payment-date">Payment Date *</label><input id="sf-res-payment-date" type="date"></div>
+ <div><label for="sf-res-payment-method">Method</label><select id="sf-res-payment-method"><option value="">Select</option><option>Cash</option><option>Bank Transfer</option><option>Card</option><option>Other</option></select></div>
+ <div><label for="sf-res-payment-receipt">Receipt Number</label><input id="sf-res-payment-receipt" type="text"></div>
+ <div style="grid-column:1/-1"><label for="sf-res-payment-notes">Notes</label><textarea id="sf-res-payment-notes" rows="2"></textarea></div>
+ </div><div id="sf-res-payment-message" style="display:none"></div><div class="sf-res-modal-actions"><button type="button" id="sf-res-payment-save">Record Payment</button></div></div>
+ <div id="sf-res-refund-section" class="sf-res-form-section" style="display:none"><h3>Refund Selected Payment</h3><p id="sf-res-refund-original"></p><div class="sf-res-form-grid">
+ <div><label for="sf-res-refund-amount">Amount *</label><input id="sf-res-refund-amount" type="number" min="0.01" step="0.01"></div>
+ <div><label for="sf-res-refund-date">Refund Date *</label><input id="sf-res-refund-date" type="date"></div>
+ <div><label for="sf-res-refund-method">Method *</label><select id="sf-res-refund-method"><option value="">Select</option><option>Cash</option><option>Bank Transfer</option><option>Card</option><option>Other</option></select></div>
+ <div><label for="sf-res-refund-receipt">Receipt Number *</label><input id="sf-res-refund-receipt" type="text"></div>
+ <div style="grid-column:1/-1"><label for="sf-res-refund-notes">Notes *</label><textarea id="sf-res-refund-notes" rows="2"></textarea></div>
+ </div><div class="sf-res-modal-actions"><button type="button" id="sf-res-refund-save">Record Refund</button><button type="button" id="sf-res-refund-cancel">Cancel</button></div></div>
+ </div></div>
+
+ <!-- Upcoming Reservations Highlights -->
+ <div class="sf-res-upcoming-grid">
+
+ <!-- Upcoming Reservations -->
+ <div class="sf-res-upcoming-card sf-res-upcoming-checkin" role="button" tabindex="0" aria-expanded="false">
+
+ <div class="sf-res-upcoming-icon">
+ <span>↗</span>
+ </div>
+
+ <div class="sf-res-upcoming-content">
+ <div class="sf-res-upcoming-label">
+ UPCOMING RESERVATIONS
+ </div>
+
+ <div class="sf-res-upcoming-value" id="sf-res-upcoming-reservations">
+ —
+ </div>
+
+ <div class="sf-res-upcoming-note">
+ Expected check-ins within 7 days
+ </div>
+
+ <div id="sf-res-upcoming-reservations-list" class="sf-res-upcoming-list">
+ </div>
+ </div>
+
+ <div class="sf-res-upcoming-tag">
+ NEXT 7 DAYS
+ </div>
+
+ </div>
+
+ <!-- Upcoming Check-outs -->
+ <div class="sf-res-upcoming-card sf-res-upcoming-checkout" role="button" tabindex="0" aria-expanded="false">
+
+ <div class="sf-res-upcoming-icon">
+ <span>↙</span>
+ </div>
+
+ <div class="sf-res-upcoming-content">
+ <div class="sf-res-upcoming-label">
+ UPCOMING CHECK-OUT
+ </div>
+
+ <div class="sf-res-upcoming-value" id="sf-res-upcoming-checkout">
+ —
+ </div>
+
+ <div class="sf-res-upcoming-note">
+ Expected check-outs within 7 days
+ </div>
+
+ <div id="sf-res-upcoming-checkout-list" class="sf-res-upcoming-list">
+ </div>
+ </div>
+
+ <div class="sf-res-upcoming-tag">
+ NEXT 7 DAYS
+ </div>
+
+ </div>
+
+</div>
+ <!-- Statistics -->
+ <div class="sf-res-stats">
+
+ <div class="sf-res-stat-card">
+ <div class="sf-res-stat-label">TOTAL RESERVATIONS</div>
+ <div class="sf-res-stat-value" id="sf-res-stat-total">—</div>
+ <div class="sf-res-stat-note">All recorded reservations</div>
+ </div>
+
+ <div class="sf-res-stat-card">
+ <div class="sf-res-stat-label">CONFIRMED</div>
+ <div class="sf-res-stat-value" id="sf-res-stat-confirmed">—</div>
+ <div class="sf-res-stat-note">Confirmed reservations</div>
+ </div>
+
+ <div class="sf-res-stat-card">
+ <div class="sf-res-stat-label">CHECKED IN</div>
+ <div class="sf-res-stat-value" id="sf-res-stat-checkedin">—</div>
+ <div class="sf-res-stat-note">Currently staying guests</div>
+ </div>
+
+ <div class="sf-res-stat-card">
+ <div class="sf-res-stat-label">PENDING</div>
+ <div class="sf-res-stat-value" id="sf-res-stat-pending">—</div>
+ <div class="sf-res-stat-note">Awaiting confirmation</div>
+ </div>
+
+ </div>
+
+ <!-- Reservations Table -->
+ <div class="sf-res-panel">
+
+ <div class="sf-res-toolbar">
+ <h2>All Reservations</h2>
+
+ <div class="sf-res-filters">
+
+ <input type="search" id="sf-res-search" class="sf-res-input sf-res-search" placeholder="Search guest, property...">
+
+ <select id="sf-res-property-filter" class="sf-res-select">
+ <option value="all">All Properties</option>
+ </select>
+
+ <select id="sf-res-status-filter" class="sf-res-select">
+ <option value="all">All Statuses</option>
+ <option value="Pending">Pending</option>
+ <option value="Confirmed">Confirmed</option>
+ <option value="Checked In">Checked In</option>
+ <option value="Checked Out">Checked Out</option>
+ <option value="Cancelled">Cancelled</option>
+ <option value="No Show">No Show</option>
+ </select>
+
+ </div>
+ </div>
+
+ <div class="sf-res-table-wrap">
+ <table class="sf-res-table">
+
+ <thead>
+ <tr>
+ <th>GUEST</th>
+ <th>PROPERTY</th>
+ <th>CHECK-IN</th>
+ <th>CHECK-OUT</th>
+ <th>SOURCE</th>
+ <th>TOTAL AMOUNT</th>
+ <th>STATUS</th>
+ <th>PAYMENT</th>
+ <th>ACTIONS</th>
+ </tr>
+ </thead>
+
+ <tbody id="sf-res-tbody">
+ <tr>
+ <td colspan="9" class="sf-res-empty">
+ Loading reservations...
+ </td>
+ </tr>
+ </tbody>
+
+ </table>
+ </div>
+
+ <div class="sf-res-pagination">
+ <span>Reservations are loaded from your company account.</span>
+ <span>StayFlow</span>
+ </div>
+
+ </div>
+
+ </div>
+ </main>
+
+ <footer class="sf-dashboard-footer">
+ STAYFLOW CRM © 2026 | PROPERTY MANAGEMENT MADE SIMPLE
+ </footer>
+
+ </div>
+ </div>
+
+
+ <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+ <script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-reservations.js"></script>
+</div>
