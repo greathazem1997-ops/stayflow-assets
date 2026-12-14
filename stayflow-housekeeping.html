@@ -1,0 +1,440 @@
+<link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-dashboard.css">
+<link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-sidebar.css?v=2">
+<link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-housekeeping.css">
+
+
+<style>
+/* MOBILE TOPBAR LAYOUT */
+@media (max-width: 900px) {
+
+ #sf-dashboard .sf-shared-layout {
+ display: flex !important;
+ flex-direction: column !important;
+ width: 100% !important;
+ max-width: 100% !important;
+ min-width: 0 !important;
+ }
+
+ #sf-dashboard .sf-page-content {
+ display: block !important;
+ flex: 1 1 auto !important;
+ width: 100% !important;
+ max-width: 100% !important;
+ min-width: 0 !important;
+ }
+
+ #sf-dashboard .sf-dashboard-main {
+ display: block !important;
+ width: 100% !important;
+ max-width: 100% !important;
+ min-width: 0 !important;
+ }
+
+ #sf-dashboard .sf-topbar-spacer {
+ display: none !important;
+ }
+
+ #sf-dashboard .sf-dashboard-topbar {
+ position: relative !important;
+ display: flex !important;
+ flex-direction: column !important;
+ align-items: center !important;
+ justify-content: center !important;
+ gap: 12px !important;
+ min-height: 105px !important;
+ padding: 12px 0 !important;
+ }
+
+ #sf-dashboard .sf-home-logo {
+ position: relative !important;
+ left: auto !important;
+ top: auto !important;
+ transform: none !important;
+ display: flex !important;
+ order: 1 !important;
+ margin: 0 auto !important;
+ }
+
+ #sf-dashboard .sf-home-logo img {
+ width: 115px !important;
+ max-height: 45px !important;
+ }
+
+ #sf-dashboard .sf-home-logo:hover {
+ transform: scale(1.05) !important;
+ }
+
+ #sf-dashboard .sf-topbar-user {
+ position: relative !important;
+ order: 2 !important;
+ margin: 0 auto !important;
+ width: fit-content !important;
+ max-width: 100% !important;
+ justify-content: center !important;
+ }
+}
+</style>
+
+
+<div id="sf-dashboard">
+
+ <div class="sf-shared-layout">
+
+ <div class="sf-page-content">
+
+
+
+
+ <!-- Main Content -->
+ <main class="sf-dashboard-main">
+
+ <!-- Topbar -->
+ <header class="sf-dashboard-topbar">
+
+ <div class="sf-topbar-spacer"></div>
+
+ <a href="/" class="sf-home-logo" aria-label="Go to StayFlow Home">
+ <img src="https://stayflow.do.am/logo.png" alt="STAYFLOW">
+ </a>
+
+ <div class="sf-topbar-user">
+ Employee Workspace
+ </div>
+
+ </header>
+
+ <!-- Housekeeping Module -->
+ <div id="sf-housekeeping">
+
+ <!-- Page Header -->
+ <div class="sf-hk-header">
+
+ <div class="sf-hk-title">
+ <h1>Housekeeping</h1>
+ <p>Manage cleaning operations and track unit readiness</p>
+ </div>
+
+ <button type="button" class="sf-hk-primary-btn" id="sf-hk-new-btn">
+ + New Cleaning Task
+ </button>
+
+ </div>
+
+ <!-- Notice -->
+ <div class="sf-hk-notice" id="sf-hk-notice"></div>
+
+ <!-- Overview Statistics -->
+ <div class="sf-hk-stats">
+
+ <div class="sf-hk-stat-card">
+ <div class="sf-hk-stat-icon sf-hk-icon-total">▤</div>
+ <div class="sf-hk-stat-label">TOTAL TASKS</div>
+ <div class="sf-hk-stat-value" id="sf-hk-stat-total">—</div>
+ <div class="sf-hk-stat-note">All housekeeping tasks</div>
+ </div>
+
+ <div class="sf-hk-stat-card">
+ <div class="sf-hk-stat-icon sf-hk-icon-pending">◷</div>
+ <div class="sf-hk-stat-label">PENDING</div>
+ <div class="sf-hk-stat-value" id="sf-hk-stat-pending">—</div>
+ <div class="sf-hk-stat-note">Waiting to be started</div>
+ </div>
+
+ <div class="sf-hk-stat-card">
+ <div class="sf-hk-stat-icon sf-hk-icon-progress">⟳</div>
+ <div class="sf-hk-stat-label">IN PROGRESS</div>
+ <div class="sf-hk-stat-value" id="sf-hk-stat-progress">—</div>
+ <div class="sf-hk-stat-note">Currently being cleaned</div>
+ </div>
+
+ <div class="sf-hk-stat-card">
+ <div class="sf-hk-stat-icon sf-hk-icon-completed">✓</div>
+ <div class="sf-hk-stat-label">COMPLETED</div>
+ <div class="sf-hk-stat-value" id="sf-hk-stat-completed">—</div>
+ <div class="sf-hk-stat-note">Successfully cleaned</div>
+ </div>
+
+ </div>
+
+ <!-- Unit Cleaning Overview -->
+ <div class="sf-hk-overview-panel">
+
+ <div class="sf-hk-section-heading">
+ <div>
+ <h2>Unit Cleaning Overview</h2>
+ <p>Current cleaning condition of your properties</p>
+ </div>
+ </div>
+
+ <div class="sf-hk-cleaning-grid">
+
+ <div class="sf-hk-cleaning-card sf-hk-dirty-card">
+ <div class="sf-hk-cleaning-indicator"></div>
+ <div class="sf-hk-cleaning-label">DIRTY</div>
+ <div class="sf-hk-cleaning-value" id="sf-hk-units-dirty">—</div>
+ <div class="sf-hk-cleaning-note">Cleaning required</div>
+ </div>
+
+ <div class="sf-hk-cleaning-card sf-hk-cleaning-card-active">
+ <div class="sf-hk-cleaning-indicator"></div>
+ <div class="sf-hk-cleaning-label">CLEANING</div>
+ <div class="sf-hk-cleaning-value" id="sf-hk-units-cleaning">—</div>
+ <div class="sf-hk-cleaning-note">Currently being cleaned</div>
+ </div>
+
+ <div class="sf-hk-cleaning-card sf-hk-clean-card">
+ <div class="sf-hk-cleaning-indicator"></div>
+ <div class="sf-hk-cleaning-label">CLEAN</div>
+ <div class="sf-hk-cleaning-value" id="sf-hk-units-clean">—</div>
+ <div class="sf-hk-cleaning-note">Ready for occupancy</div>
+ </div>
+
+ <div class="sf-hk-cleaning-card sf-hk-inspected-card">
+ <div class="sf-hk-cleaning-indicator"></div>
+ <div class="sf-hk-cleaning-label">INSPECTED</div>
+ <div class="sf-hk-cleaning-value" id="sf-hk-units-inspected">—</div>
+ <div class="sf-hk-cleaning-note">Cleaning verified</div>
+ </div>
+
+ </div>
+
+ </div>
+
+
+ <!-- Units Needing Cleaning -->
+ <div class="sf-hk-panel sf-hk-dirty-units-panel">
+
+ <div class="sf-hk-toolbar-heading">
+ <h2>Units Needing Cleaning</h2>
+ <p>Units currently marked as Dirty and requiring cleaning</p>
+ </div>
+
+ <div class="sf-hk-table-wrap">
+ <table class="sf-hk-table">
+ <thead>
+ <tr>
+ <th>PROPERTY / UNIT</th>
+ <th>BUILDING</th>
+ <th>UNIT NUMBER</th>
+ <th>CLEANING STATUS</th>
+ </tr>
+ </thead>
+
+ <tbody id="sf-hk-dirty-units-tbody">
+ <tr>
+ <td colspan="4" class="sf-hk-empty">
+ Loading units...
+ </td>
+ </tr>
+ </tbody>
+ </table>
+ </div>
+
+ </div>
+
+ <!-- Tasks Panel -->
+ <div class="sf-hk-panel">
+
+ <div class="sf-hk-toolbar">
+
+ <div class="sf-hk-toolbar-heading">
+ <h2>Cleaning Tasks</h2>
+ <p>View and manage housekeeping assignments</p>
+ </div>
+
+ <div class="sf-hk-filters">
+
+ <input type="search" id="sf-hk-search" class="sf-hk-input sf-hk-search" placeholder="Search unit or task...">
+
+ <select id="sf-hk-status-filter" class="sf-hk-select">
+ <option value="all">All Task Statuses</option>
+ <option value="Pending">Pending</option>
+ <option value="In Progress">In Progress</option>
+ <option value="Completed">Completed</option>
+ <option value="Cancelled">Cancelled</option>
+ </select>
+
+ <select id="sf-hk-cleaning-filter" class="sf-hk-select">
+ <option value="all">All Cleaning States</option>
+ <option value="Dirty">Dirty</option>
+ <option value="Cleaning">Cleaning</option>
+ <option value="Clean">Clean</option>
+ <option value="Inspected">Inspected</option>
+ </select>
+
+ <select id="sf-hk-property-filter" class="sf-hk-select">
+ <option value="all">All Units</option>
+ </select>
+
+ <select id="sf-hk-employee-filter" class="sf-hk-select">
+ <option value="all">All Employees</option>
+ </select>
+
+ </div>
+
+ </div>
+
+ <!-- Tasks Table -->
+ <div class="sf-hk-table-wrap">
+
+ <table class="sf-hk-table">
+
+ <thead>
+ <tr>
+ <th>UNIT</th>
+ <th>TASK</th>
+ <th>ASSIGNED TO</th>
+ <th>PRIORITY</th>
+ <th>TASK STATUS</th>
+ <th>CLEANING STATUS</th>
+ <th>STARTED AT</th>
+ <th>COMPLETED AT</th>
+ <th>ACTIONS</th>
+ </tr>
+ </thead>
+
+ <tbody id="sf-hk-tbody">
+
+ <tr>
+ <td colspan="9" class="sf-hk-empty">
+ Loading housekeeping tasks...
+ </td>
+ </tr>
+
+ </tbody>
+
+ </table>
+
+ </div>
+
+ <div class="sf-hk-pagination">
+ <span>Tasks are loaded from your company account.</span>
+ <span>StayFlow</span>
+ </div>
+
+ </div>
+
+ <!-- New / Edit Task Modal -->
+ <div id="sf-hk-modal" class="sf-hk-modal" style="display:none;">
+
+ <div class="sf-hk-modal-overlay" id="sf-hk-modal-overlay"></div>
+
+ <div class="sf-hk-modal-content">
+
+ <!-- Modal Header -->
+ <div class="sf-hk-modal-header">
+
+ <div>
+ <h2 id="sf-hk-modal-title">New Cleaning Task</h2>
+ <p id="sf-hk-modal-description">
+ Create a housekeeping task for a property unit
+ </p>
+ </div>
+
+ <button type="button" id="sf-hk-close-btn" aria-label="Close">
+ ×
+ </button>
+
+ </div>
+
+ <!-- Task Information -->
+ <div class="sf-hk-form-section">
+
+ <h3>Task Information</h3>
+
+ <div class="sf-hk-form-grid">
+
+ <div>
+ <label for="sf-hk-form-property">Property / Unit *</label>
+ <select id="sf-hk-form-property" name="property_id">
+ <option value="">Select Property</option>
+ </select>
+ </div>
+
+ <div>
+ <label for="sf-hk-form-priority">Priority *</label>
+ <select id="sf-hk-form-priority" name="priority">
+ <option value="Low">Low</option>
+ <option value="Medium" selected="">Medium</option>
+ <option value="High">High</option>
+ <option value="Urgent">Urgent</option>
+ </select>
+ </div>
+
+ <div class="sf-hk-full-width">
+ <label for="sf-hk-form-title">Task Title *</label>
+ <input type="text" id="sf-hk-form-title" name="title" placeholder="e.g. Full unit cleaning">
+ </div>
+
+ <div class="sf-hk-full-width">
+ <label for="sf-hk-form-description">Description</label>
+ <textarea id="sf-hk-form-description" name="description" rows="4" placeholder="Describe the cleaning requirements..."></textarea>
+ </div>
+
+ <div>
+ <label for="sf-hk-form-due-date">Due Date</label>
+ <input type="date" id="sf-hk-form-due-date" name="due_date">
+ </div>
+
+ </div>
+
+ <div class="sf-hk-assignment-note">
+ <span>ⓘ</span>
+ Housekeeping assignments are automatically distributed
+ among active employees in the House Keeping department.
+ </div>
+
+ </div>
+
+ <!-- Optional Task Notes -->
+ <div class="sf-hk-form-section">
+
+ <h3>Additional Notes</h3>
+
+ <div class="sf-hk-form-grid">
+
+ <div class="sf-hk-full-width">
+ <label for="sf-hk-form-notes">Internal Notes</label>
+ <textarea id="sf-hk-form-notes" name="notes" rows="3" placeholder="Add any additional instructions..."></textarea>
+ </div>
+
+ </div>
+
+ </div>
+
+ <!-- Form Message -->
+ <div id="sf-hk-form-message" class="sf-hk-form-message" style="display:none;"></div>
+
+ <!-- Modal Actions -->
+ <div class="sf-hk-modal-actions">
+
+ <button type="button" id="sf-hk-cancel-btn" class="sf-hk-cancel-btn">
+ Cancel
+ </button>
+
+ <button type="button" id="sf-hk-save-btn" class="sf-hk-save-btn">
+ Create Task
+ </button>
+
+ </div>
+
+ </div>
+
+ </div>
+
+ </div>
+
+ <!-- Footer -->
+ <footer class="sf-dashboard-footer">
+ STAYFLOW CRM © 2026 | PROPERTY MANAGEMENT MADE SIMPLE
+ </footer>
+
+ </main>
+
+ </div>
+
+ </div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
