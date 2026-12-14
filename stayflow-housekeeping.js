@@ -449,7 +449,7 @@
     var hkResult = await db
       .from('housekeeping_tasks')
       .select(
-        'task_id, reservation_id, trigger_source, started_at, ended_at, inspection_required, inspection_status, actual_cost, closure_notes, financially_closed_at'
+        'task_id, reservation_id, trigger_source, started_at, ended_at, inspection_required, inspection_status'
       )
       .in('task_id', taskIds);
 
@@ -706,14 +706,6 @@ function renderTasks() {
         '<button type="button" class="sf-hk-action-btn" data-action="complete" data-id="' +
         escapeHTML(task.id) +
         '">Complete</button>'
-      );
-    }
-
-    if (task.status === 'Completed' && isManager) {
-      actions.push(
-        '<button type="button" class="sf-hk-action-btn" data-action="financial-close" data-id="' +
-        escapeHTML(task.id) +
-        '">' + (hk.financially_closed_at ? 'Update Expense' : 'Close & Post Expense') + '</button>'
       );
     }
 
@@ -1155,59 +1147,6 @@ function renderTasks() {
   }
 
   /* ========================================
-     FINANCIAL CLOSE / EXPENSE INTEGRATION
-  ======================================== */
-
-  async function closeHousekeepingFinancially(taskId) {
-    if (!isManager) {
-      showNotice('Only company managers can post housekeeping expenses.', 'error');
-      return;
-    }
-
-    var task = tasks.find(function (item) { return item.id === taskId; });
-    var hk = getHousekeeping(taskId);
-    if (!task || !hk || task.status !== 'Completed') {
-      showNotice('Only completed housekeeping tasks can be financially closed.', 'error');
-      return;
-    }
-
-    var currentCost = hk.actual_cost == null ? '' : String(hk.actual_cost);
-    var costInput = window.prompt('Enter actual housekeeping cost (EGP):', currentCost);
-    if (costInput === null) return;
-
-    var cost = Number(costInput);
-    if (!Number.isFinite(cost) || cost <= 0) {
-      showNotice('Enter an actual cost greater than zero.', 'error');
-      return;
-    }
-
-    var notesInput = window.prompt('Closure notes (optional):', hk.closure_notes || '');
-    if (notesInput === null) return;
-
-    try {
-      var result = await db.rpc('sf_housekeeping_close_task', {
-        p_task_id: taskId,
-        p_actual_cost: cost,
-        p_closure_notes: notesInput.trim() || null
-      });
-      if (result.error) throw result.error;
-
-      await loadTasks();
-      renderStatistics();
-      renderTasks();
-      showNotice(
-        hk.financially_closed_at
-          ? 'Housekeeping expense updated successfully.'
-          : 'Housekeeping expense created. It remains unpaid until paid from Financial Management.',
-        'success'
-      );
-    } catch (error) {
-      console.error('StayFlow Housekeeping Financial Error:', error);
-      showNotice(error.message || 'Unable to post housekeeping expense.', 'error');
-    }
-  }
-
-  /* ========================================
      UPLOAD HOUSEKEEPING PHOTO
   ======================================== */
 
@@ -1437,10 +1376,6 @@ function renderTasks() {
 
         if (action === 'complete') {
           updateTaskStatus(taskId, 'Completed');
-        }
-
-        if (action === 'financial-close') {
-          closeHousekeepingFinancially(taskId);
         }
 
         if (action === 'photos') {
