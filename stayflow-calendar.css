@@ -112,3 +112,61 @@
   .sf-cal-legend { padding:10px 12px; gap:9px; }.sf-cal-legend-note { width:100%; margin-left:0; }
   .sf-cal-timeline-shell { max-height:calc(100vh - 430px); }
 }
+
+
+/* Calendar page layout alignment with the shared Dashboard */
+#sf-calendar-page {
+  width: 100%;
+  min-width: 0;
+}
+#sf-calendar-page .sf-shared-layout {
+  width: 100%;
+  min-width: 0;
+  align-items: stretch;
+}
+#sf-calendar-page .sf-shared-sidebar {
+  box-sizing: border-box;
+  width: 227px;
+  min-width: 227px;
+}
+#sf-calendar-page .sf-page-content {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: calc(100% - 227px);
+  box-sizing: border-box;
+  padding: 22px 28px 32px;
+  background: var(--sf-cal-cream);
+}
+#sf-calendar-page .sf-cal-main {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+#sf-calendar-page .sf-dashboard-topbar {
+  min-height: 64px;
+  margin: 0 0 24px;
+}
+#sf-calendar-page .sf-cal-page-head {
+  margin-top: 0;
+}
+#sf-calendar-page .sf-cal-workspace,
+#sf-calendar-page .sf-cal-kpi {
+  background: #fff;
+}
+@media (max-width: 900px) {
+  #sf-calendar-page .sf-shared-layout {
+    display: block;
+  }
+  #sf-calendar-page .sf-shared-sidebar {
+    width: 270px;
+    min-width: 270px;
+  }
+  #sf-calendar-page .sf-page-content {
+    width: 100%;
+    padding: 16px;
+  }
+  #sf-calendar-page .sf-dashboard-topbar {
+    min-height: 54px;
+    margin-bottom: 18px;
+  }
+}
