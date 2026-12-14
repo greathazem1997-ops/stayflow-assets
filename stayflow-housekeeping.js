@@ -713,7 +713,7 @@ function renderTasks() {
       actions.push(
         '<button type="button" class="sf-hk-action-btn" data-action="financial-close" data-id="' +
         escapeHTML(task.id) +
-        '">' + (hk.financially_closed_at ? 'Update Expense' : 'Close & Post Expense') + '</button>'
+        '">' + (hk.financially_closed_at ? 'Update Expense' : 'Close Financially') + '</button>'
       );
     }
 
@@ -1178,8 +1178,8 @@ function renderTasks() {
     if (costInput === null) return;
 
     var cost = Number(costInput);
-    if (!Number.isFinite(cost) || cost <= 0) {
-      showNotice('Enter an actual cost greater than zero.', 'error');
+    if (!Number.isFinite(cost) || cost < 0) {
+      showNotice('Enter a valid actual cost of zero or more.', 'error');
       return;
     }
 
@@ -1199,9 +1199,11 @@ function renderTasks() {
       renderCleaningOverview();
       renderTasks();
       showNotice(
-        hk.financially_closed_at
-          ? 'Housekeeping expense updated successfully.'
-          : 'Housekeeping expense created. It remains unpaid until paid from Financial Management.',
+        cost === 0
+          ? 'Housekeeping task financially closed at EGP 0. No expense was created.'
+          : (hk.financially_closed_at
+              ? 'Housekeeping expense updated successfully.'
+              : 'Housekeeping expense created. It remains unpaid until paid from Financial Management.'),
         'success'
       );
     } catch (error) {
