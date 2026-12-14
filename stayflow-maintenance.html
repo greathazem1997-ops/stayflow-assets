@@ -1,0 +1,79 @@
+<link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-dashboard.css">
+<link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-sidebar.css?v=13">
+<link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-maintenance.css">
+
+<div id="sf-dashboard">
+  <div class="sf-shared-layout">
+    <div class="sf-page-content">
+      <main class="sf-dashboard-main">
+        <header class="sf-dashboard-topbar">
+          <div class="sf-topbar-spacer"></div>
+          <a href="/" class="sf-home-logo" aria-label="StayFlow Home"><img src="https://stayflow.do.am/logo.png" alt="STAYFLOW"></a>
+          <div class="sf-topbar-user">Employee Workspace</div>
+        </header>
+
+        <section id="sf-maintenance">
+          <div class="sf-mn-header">
+            <div><h1>Maintenance</h1><p>Track repair requests, assignments, progress and maintenance costs.</p></div>
+            <button type="button" class="sf-mn-primary" id="sf-mn-create">+ New Request</button>
+          </div>
+          <div class="sf-mn-notice" id="sf-mn-notice" role="status"></div>
+
+          <div class="sf-mn-kpis">
+            <article class="sf-mn-kpi"><span>OPEN REQUESTS</span><strong id="sf-mn-open">—</strong><small>New, assigned or in progress</small></article>
+            <article class="sf-mn-kpi"><span>IN PROGRESS</span><strong id="sf-mn-progress">—</strong><small>Work currently underway</small></article>
+            <article class="sf-mn-kpi"><span>COMPLETED</span><strong id="sf-mn-completed">—</strong><small>Awaiting closure</small></article>
+            <article class="sf-mn-kpi sf-mn-kpi-featured"><span>MAINTENANCE COST</span><strong id="sf-mn-cost">—</strong><small>Closed maintenance requests</small></article>
+          </div>
+
+          <div class="sf-mn-panel">
+            <div class="sf-mn-toolbar">
+              <div><h2>Maintenance Requests</h2><p>Manage repair and maintenance work independently from housekeeping and general tasks.</p></div>
+              <div class="sf-mn-filters">
+                <input id="sf-mn-search" type="search" placeholder="Search unit or issue">
+                <select id="sf-mn-status"><option value="all">All statuses</option><option value="new">New</option><option value="assigned">Assigned</option><option value="in_progress">In Progress</option><option value="waiting_for_parts">Waiting for Parts</option><option value="completed">Completed</option><option value="closed">Closed</option><option value="cancelled">Cancelled</option></select>
+                <select id="sf-mn-priority"><option value="all">All priorities</option><option value="urgent">Urgent</option><option value="high">High</option><option value="normal">Normal</option><option value="low">Low</option></select>
+                <select id="sf-mn-property"><option value="all">All properties</option></select>
+              </div>
+            </div>
+            <div class="sf-mn-table-wrap">
+              <table class="sf-mn-table">
+                <thead><tr><th>PROPERTY / UNIT</th><th>ISSUE</th><th>PRIORITY</th><th>ASSIGNED TO</th><th>REQUESTED</th><th>STATUS</th><th>ACTUAL COST</th><th>ACTION</th></tr></thead>
+                <tbody id="sf-mn-tbody"><tr><td colspan="8" class="sf-mn-empty">Loading maintenance requests…</td></tr></tbody>
+              </table>
+            </div>
+            <div class="sf-mn-foot">Maintenance records are isolated by company account.</div>
+          </div>
+
+          <div class="sf-mn-modal" id="sf-mn-modal" aria-hidden="true">
+            <div class="sf-mn-overlay" data-mn-close></div>
+            <div class="sf-mn-dialog">
+              <div class="sf-mn-dialog-head"><div><h2 id="sf-mn-modal-title">New Maintenance Request</h2><p>Record the issue and assign the work.</p></div><button type="button" class="sf-mn-x" data-mn-close aria-label="Close">×</button></div>
+              <div class="sf-mn-form-grid">
+                <label>Property / Unit *<select id="sf-mn-form-property"><option value="">Select property</option></select></label>
+                <label>Issue type *<select id="sf-mn-form-type"><option value="plumbing">Plumbing</option><option value="electrical">Electrical</option><option value="HVAC">HVAC</option><option value="appliance">Appliance</option><option value="furniture">Furniture</option><option value="structural">Structural</option><option value="other">Other</option></select></label>
+                <label>Priority<select id="sf-mn-form-priority"><option value="normal">Normal</option><option value="low">Low</option><option value="high">High</option><option value="urgent">Urgent</option></select></label>
+                <label>Assign to<select id="sf-mn-form-assignee"><option value="">Unassigned</option></select></label>
+                <label class="sf-mn-full">Request title *<input id="sf-mn-form-title" maxlength="160" placeholder="e.g. AC not cooling"></label>
+                <label class="sf-mn-full">Description / location<textarea id="sf-mn-form-description" rows="4" placeholder="Describe the problem and its exact location…"></textarea></label>
+                <label>Estimated cost<input id="sf-mn-form-estimate" type="number" min="0" step="0.01" placeholder="0.00"></label>
+              </div>
+              <div class="sf-mn-form-message" id="sf-mn-form-message"></div>
+              <div class="sf-mn-dialog-actions"><button type="button" class="sf-mn-secondary" data-mn-close>Cancel</button><button type="button" class="sf-mn-primary" id="sf-mn-save">Create Request</button></div>
+            </div>
+          </div>
+
+          <div class="sf-mn-modal" id="sf-mn-detail-modal" aria-hidden="true">
+            <div class="sf-mn-overlay" data-mn-detail-close></div>
+            <div class="sf-mn-dialog sf-mn-detail-dialog">
+              <div class="sf-mn-dialog-head"><div><h2 id="sf-mn-detail-title">Maintenance Request</h2><p id="sf-mn-detail-subtitle"></p></div><button type="button" class="sf-mn-x" data-mn-detail-close aria-label="Close">×</button></div>
+              <div id="sf-mn-detail-body"></div>
+            </div>
+          </div>
+        </section>
+        <footer class="sf-dashboard-footer">STAYFLOW CRM © 2026 | PROPERTY MANAGEMENT MADE SIMPLE</footer>
+      </main>
+    </div>
+  </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
