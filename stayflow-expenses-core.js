@@ -489,7 +489,7 @@
       var contractDate = window.prompt('Contract start date (YYYY-MM-DD):', rule.contract_start_date || '');
       if (contractDate === null) return;
       contractDate = contractDate.trim();
-      if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(contractDate)) return recurringMessage('Enter a valid contract start date (YYYY-MM-DD).', true);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(contractDate)) return recurringMessage('Enter a valid contract start date (YYYY-MM-DD).', true);
       var enabledAnswer = window.prompt('Enable annual increase? Enter yes or no:', rule.annual_increase_enabled ? 'yes' : 'no');
       if (enabledAnswer === null) return;
       var enabled = enabledAnswer.trim().toLowerCase() === 'yes';
