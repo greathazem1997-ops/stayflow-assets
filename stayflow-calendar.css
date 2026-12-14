@@ -126,13 +126,13 @@
 }
 #sf-calendar-page .sf-shared-sidebar {
   box-sizing: border-box;
-  width: 227px;
-  min-width: 227px;
+  width: 245px;
+  min-width: 245px;
 }
 #sf-calendar-page .sf-page-content {
   flex: 1 1 auto;
   min-width: 0;
-  width: calc(100% - 227px);
+  width: calc(100% - 245px);
   box-sizing: border-box;
   padding: 22px 28px 32px;
   background: var(--sf-cal-cream);
@@ -169,45 +169,4 @@
     min-height: 54px;
     margin-bottom: 18px;
   }
-}
-
-
-/* Keep Calendar sidebar rhythm identical to the shared Dashboard */
-#sf-calendar-page .sf-shared-sidebar {
-  box-sizing: border-box;
-}
-#sf-calendar-page .sf-shared-brand {
-  box-sizing: border-box;
-  padding: 0 12px 30px;
-}
-#sf-calendar-page .sf-notification-center {
-  box-sizing: border-box;
-  margin: 0 0 18px;
-}
-#sf-calendar-page .sf-shared-nav-label {
-  box-sizing: border-box;
-  margin: 8px 0 10px;
-  line-height: normal;
-}
-#sf-calendar-page .sf-shared-nav {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-#sf-calendar-page .sf-shared-nav-link {
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  min-height: 43px;
-  height: 43px;
-  margin: 0;
-  padding: 11px 12px;
-  line-height: normal;
-  flex: 0 0 43px;
-}
-#sf-calendar-page .sf-shared-nav-icon {
-  flex: 0 0 20px;
-}
-#sf-calendar-page .sf-shared-nav-spaced {
-  margin-top: 28px;
 }
