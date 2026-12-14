@@ -79,6 +79,7 @@
  <button type="button" class="sf-fin-tab" data-tab="performance" role="tab" aria-selected="false" aria-controls="sf-fin-panel-performance" data-i18n="financial.propertyPerformance">Property Performance</button>
  <button type="button" class="sf-fin-tab" data-tab="payments" role="tab" aria-selected="false" aria-controls="sf-fin-panel-payments" data-i18n="financial.rentalPayments">Rental Payments</button>
  <button id="sf-fin-tab-expenses" type="button" class="sf-fin-tab" data-tab="expenses" role="tab" aria-selected="false" aria-controls="sf-fin-panel-expenses" data-i18n="financial.expenses">Expenses</button>
+ <button id="sf-fin-tab-company-leases" type="button" class="sf-fin-tab" data-tab="company-leases" role="tab" aria-selected="false" aria-controls="sf-fin-panel-company-leases">Company Leases</button>
  </div>
 
  <!-- ============ OVERVIEW ============ -->
@@ -239,6 +240,29 @@
  </div>
  </article>
  </section>
+ <section id="sf-fin-panel-company-leases" class="sf-fin-panel" role="tabpanel" aria-labelledby="sf-fin-tab-company-leases" hidden>
+  <div class="sf-cl-intro"><div><h2>Company Leases</h2><p>Company lease contracts, payment schedule and supporting records.</p></div><button type="button" id="sf-cl-refresh" class="sf-fin-btn sf-fin-btn-secondary">Refresh</button></div>
+  <div class="sf-cl-kpis" aria-live="polite">
+   <article class="sf-cl-kpi"><span>Active Contracts</span><strong id="sf-cl-kpi-active">—</strong></article>
+   <article class="sf-cl-kpi"><span>Upcoming Payments · 30 days</span><strong id="sf-cl-kpi-upcoming">—</strong></article>
+   <article class="sf-cl-kpi"><span>Overdue Installments</span><strong id="sf-cl-kpi-overdue">—</strong></article>
+   <article class="sf-cl-kpi"><span>Total Outstanding</span><strong id="sf-cl-kpi-outstanding">—</strong></article>
+  </div>
+  <div id="sf-cl-state" class="sf-fin-state-box" role="status">Open Company Leases to load records.</div>
+  <article class="sf-fin-section-card sf-cl-list-card"><div class="sf-fin-card-header"><div><h2>Lease Contracts</h2><p class="sf-fin-card-subtitle">Select a contract to inspect its schedule and records.</p></div></div>
+   <div class="sf-fin-table-wrap"><table class="sf-fin-table sf-cl-table"><thead><tr><th>Contract</th><th>Property</th><th>Landlord</th><th>Lease Period</th><th>Rent</th><th>Status</th></tr></thead><tbody id="sf-cl-contract-rows"><tr><td colspan="6" class="sf-fin-empty">Loading…</td></tr></tbody></table></div>
+  </article>
+  <section id="sf-cl-detail" class="sf-fin-section-card sf-cl-detail" hidden>
+   <div class="sf-fin-card-header"><div><h2 id="sf-cl-detail-title">Contract details</h2><p id="sf-cl-detail-subtitle" class="sf-fin-card-subtitle"></p></div><button type="button" id="sf-cl-detail-close" class="sf-fin-btn sf-fin-btn-secondary">Close</button></div>
+   <div class="sf-cl-detail-grid">
+    <div><span>Landlord Phone</span><strong id="sf-cl-phone">—</strong></div><div><span>Landlord Email</span><strong id="sf-cl-email">—</strong></div><div><span>Payment Frequency</span><strong id="sf-cl-frequency">—</strong></div><div><span>Security Deposit</span><strong id="sf-cl-deposit">—</strong></div>
+    <div class="sf-cl-detail-notes"><span>Notes</span><p id="sf-cl-notes">—</p></div>
+   </div>
+   <div class="sf-cl-subsection"><h3>Installments</h3><div class="sf-fin-table-wrap"><table class="sf-fin-table"><thead><tr><th>#</th><th>Period</th><th>Due Date</th><th>Amount Due</th><th>Paid</th><th>Outstanding</th><th>Status</th></tr></thead><tbody id="sf-cl-installment-rows"></tbody></table></div></div>
+   <div class="sf-cl-subsection"><h3>Payment History</h3><div class="sf-fin-table-wrap"><table class="sf-fin-table"><thead><tr><th>Date</th><th>Amount</th><th>Method</th><th>Reference</th><th>Paid By</th></tr></thead><tbody id="sf-cl-payment-rows"></tbody></table></div></div>
+   <div class="sf-cl-subsection"><h3>Documents</h3><div id="sf-cl-documents" class="sf-cl-record-list">No documents.</div></div>
+   <div class="sf-cl-subsection"><h3>Annual Increase History</h3><div class="sf-fin-table-wrap"><table class="sf-fin-table"><thead><tr><th>#</th><th>Effective Date</th><th>Increase</th><th>Previous Rent</th><th>New Rent</th></tr></thead><tbody id="sf-cl-increase-rows"></tbody></table></div></div>
+  </section>
  </main>
  </div>
  </div>
@@ -246,4 +270,5 @@
 
 <script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-sidebar.js?v=16"></script>
 <script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-expenses.js?v=12" defer=""></script>
-<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-financial.js?v=7" defer=""></script>
+<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-company-leases.js?v=1" defer=""></script>
+<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-financial.js?v=8" defer=""></script>
