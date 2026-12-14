@@ -234,8 +234,7 @@
           if (endIndex <= startIndex) return;
           var cssClass = item.kind === 'long-term' ? 'long-term' :
             (item.status === 'Pending' ? 'pending' : 'confirmed');
-          var dayWidth = 100 / count;
-          html += '<button type="button" class="sf-cal-booking ' + cssClass + '" style="left:calc(235px + (100% - 235px) * ' + (startIndex / count) + ');width:calc((100% - 235px) * ' + ((endIndex - startIndex) / count) + ' - 6px)" data-stay-id="'
+          html += '<button type="button" class="sf-cal-booking ' + cssClass + '" style="left:calc(235px + (100% - 235px) * ' + (startIndex / count) + ');width:calc((100% - 235px) * ' + ((endIndex - startIndex) / count) + ' - 6px)" data-stay-id="' +
             escapeHtml(item.id) + '" data-stay-kind="' + item.kind + '" title="' +
             escapeHtml(item.title + ' · ' + item.source) + '"><span>' +
             escapeHtml(item.kind === 'long-term' ? 'LEASE · ' : '') + escapeHtml(item.title) + '</span></button>';
