@@ -197,6 +197,7 @@
       return matchesFilters(property, items);
     });
     var count = visibleDays.length;
+    var timelineWidth = Math.max(900, 235 + 42 * count, $('sf-cal-timeline-shell').clientWidth) - 235;
     var html = '<div class="sf-cal-grid-row is-header" style="--sf-cal-days:' + count + '">' +
       '<div class="sf-cal-property-cell"><div class="sf-cal-property-name"><strong>PROPERTY / UNIT</strong><small>' + filteredProperties.length + ' units</small></div></div>';
     visibleDays.forEach(function (day) {
@@ -234,15 +235,16 @@
           if (endIndex <= startIndex) return;
           var cssClass = item.kind === 'long-term' ? 'long-term' :
             (item.status === 'Pending' ? 'pending' : 'confirmed');
-          html += '<button type="button" class="sf-cal-booking ' + cssClass + '" style="left:calc(235px + (100% - 235px) * ' + (startIndex / count) + ');width:calc((100% - 235px) * ' + ((endIndex - startIndex) / count) + ' - 6px)" data-stay-id="' +
+          var bookingLeft = 235 + timelineWidth * (startIndex / count);
+          var bookingWidth = timelineWidth * ((endIndex - startIndex) / count) - 6;
+          html += '<button type="button" class="sf-cal-booking ' + cssClass + '" style="left:' + bookingLeft + 'px;width:' + bookingWidth + 'px" data-stay-id="' +
             escapeHtml(item.id) + '" data-stay-kind="' + item.kind + '" title="' +
             escapeHtml(item.title + ' · ' + item.source) + '"><span>' +
             escapeHtml(item.kind === 'long-term' ? 'LEASE · ' : '') + escapeHtml(item.title) + '</span></button>';
         });
         var todayIndex = visibleDays.findIndex(function (day) { return dateKey(day) === dateKey(new Date()); });
         if (todayIndex >= 0) {
-          html += '<div class="sf-cal-today-line" style="left:calc(235px + (100% - 235px) * ' +
-            (todayIndex / count) + ');"></div>';
+          html += '<div class="sf-cal-today-line" style="left:' + (235 + timelineWidth * (todayIndex / count)) + 'px"></div>';
         }
         html += '</div>';
       });
