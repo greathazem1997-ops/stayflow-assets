@@ -502,3 +502,14 @@
         font-size: 11px;
     }
 }
+
+
+/* StayFlow language switch */
+.sf-language-switch{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:32px;padding:5px 10px;border:1px solid #D9DDCF;border-radius:7px;background:#F7F4EC;color:#59663A;font:600 12px Inter,Arial,sans-serif;cursor:pointer;white-space:nowrap}
+.sf-language-switch:hover{background:#EEF0E7}
+.sf-language-switch .is-current{color:#39442A;font-weight:800}
+.sf-language-divider{color:#A5AA98;font-weight:400}
+.sf-dashboard-topbar .sf-topbar-spacer{display:flex;align-items:center;justify-content:flex-start}
+.sf-shared-brand .sf-language-switch{margin-top:12px}
+html[dir=rtl] .sf-dashboard-topbar .sf-topbar-spacer{justify-content:flex-end}
+@media(max-width:600px){.sf-language-switch{min-height:29px;padding:4px 8px;font-size:11px}}
