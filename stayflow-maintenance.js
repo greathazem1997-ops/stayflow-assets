@@ -31,6 +31,10 @@
     var r=await db.from('profiles').select('id,full_name,department,role,is_active').eq('company_id',companyId).eq('is_active',true).order('full_name',{ascending:true});if(r.error)throw r.error;employees=r.data||[];
     $('sf-mn-form-assignee').innerHTML='<option value="">Unassigned</option>'+employees.map(function(e){return '<option value="'+esc(e.id)+'">'+esc(e.full_name||'Employee')+'</option>';}).join('');
   }
+  async function logActivity(type,details){
+    var r=await db.from('maintenance_request_activity').insert({company_id:companyId,maintenance_request_id:activeRequest?activeRequest.id:null,actor_id:userId,activity_type:type,details:details||{}});
+    if(r.error){console.error('Maintenance activity log failed:',r.error);return false;}return true;
+  }
   async function loadRequests(){
     clearNotice();var r=await db.from('maintenance_requests').select('id,company_id,property_id,title,issue_type,description,priority,status,assigned_to,created_by,estimated_cost,actual_cost,currency,requested_at,assigned_at,started_at,completed_at,closed_at,closure_notes,created_at,updated_at').eq('company_id',companyId).order('requested_at',{ascending:false});if(r.error)throw r.error;requests=r.data||[];render();
   }
@@ -51,8 +55,9 @@
     try{
       var payload={company_id:companyId,property_id:propertyId,title:title,issue_type:$('sf-mn-form-type').value,priority:$('sf-mn-form-priority').value,status:'new',assigned_to:$('sf-mn-form-assignee').value||null,created_by:userId,description:$('sf-mn-form-description').value.trim()||null,estimated_cost:$('sf-mn-form-estimate').value?Number($('sf-mn-form-estimate').value):null,requested_at:new Date().toISOString()};
       var r=await db.from('maintenance_requests').insert(payload).select('id').single();if(r.error)throw r.error;
+      activeRequest={id:r.data.id};var logged=await logActivity('request_created',{title:title,property_id:propertyId,issue_type:payload.issue_type,priority:payload.priority});
       closeCreate();$('sf-mn-form-title').value='';$('sf-mn-form-description').value='';$('sf-mn-form-estimate').value='';$('sf-mn-form-assignee').value='';
-      await loadRequests();notice('Maintenance request created.','success');
+      await loadRequests();notice(logged?'Maintenance request created.':'Request created, but activity history could not be updated.','success');
     }catch(e){formError(e.message||'Could not create request.');}finally{btn.disabled=false;btn.textContent='Create Request';}
   }
   function formError(msg){var b=$('sf-mn-form-message');b.textContent=msg;b.style.display='block';}
@@ -61,7 +66,8 @@
     activeRequest=requests.find(function(x){return x.id===id;});if(!activeRequest)return;
     var x=activeRequest,p=properties.find(function(y){return y.id===x.property_id;});
     $('sf-mn-detail-title').textContent=x.title;$('sf-mn-detail-subtitle').textContent=unit(p)+' · '+x.issue_type;
-    var controls=isManager?'<div class="sf-mn-detail-section"><h3>Work management</h3><div class="sf-mn-detail-controls"><label>Status<select id="sf-mn-detail-status">'+['new','assigned','in_progress','waiting_for_parts','completed','closed','cancelled'].map(function(s){return '<option value="'+s+'" '+(x.status===s?'selected':'')+'>'+statusLabel(s)+'</option>';}).join('')+'</select></label><label>Assigned technician<select id="sf-mn-detail-assignee"><option value="">Unassigned</option>'+employees.map(function(e){return '<option value="'+esc(e.id)+'" '+(x.assigned_to===e.id?'selected':'')+'>'+esc(e.full_name||'Employee')+'</option>';}).join('')+'</select></label><button class="sf-mn-primary" id="sf-mn-update-work">Save Work Status</button></div></div>':'';
+    var statusOptions=['new','assigned','in_progress','waiting_for_parts','completed','cancelled'];if(x.status==='closed')statusOptions.unshift('closed');
+    var controls=isManager?'<div class="sf-mn-detail-section"><h3>Work management</h3><div class="sf-mn-detail-controls"><label>Status<select id="sf-mn-detail-status">'+statusOptions.map(function(s){return '<option value="'+s+'" '+(x.status===s?'selected':'')+' '+(s==='closed'?'disabled':'')+'>'+statusLabel(s)+'</option>';}).join('')+'</select></label><label>Assigned technician<select id="sf-mn-detail-assignee" '+(x.status==='closed'?'disabled':'')+'><option value="">Unassigned</option>'+employees.map(function(e){return '<option value="'+esc(e.id)+'" '+(x.assigned_to===e.id?'selected':'')+'>'+esc(e.full_name||'Employee')+'</option>';}).join('')+'</select></label><button class="sf-mn-primary" id="sf-mn-update-work" '+(x.status==='closed'?'disabled':'')+'>Save Work Status</button></div></div>':'';
     var costControls=isManager?'<div class="sf-mn-detail-section"><h3>Close request and post expense</h3><p style="font-size:11px;color:#858579">The maintenance expense is created only when the request is closed. It remains unpaid until separately paid from Financial Management.</p><div class="sf-mn-detail-controls"><label>Actual cost (EGP)<input id="sf-mn-actual-cost" type="number" min="0.01" step="0.01" value="'+esc(x.actual_cost||'')+'"></label><label>Closure notes<input id="sf-mn-closure-notes" value="'+esc(x.closure_notes||'')+'"></label><button class="sf-mn-primary" id="sf-mn-close-request" '+(!['completed','closed'].includes(x.status)?'disabled':'')+'>Close & Create / Update Expense</button></div></div>':'';
     var photoStages=['before','during','after'].map(function(s){return '<div class="sf-mn-detail-section"><h3>'+s.charAt(0).toUpperCase()+s.slice(1)+' photos</h3><div class="sf-mn-photo-upload"><input type="file" accept="image/jpeg,image/png,image/webp" multiple data-photo-stage="'+s+'" '+(isManager||x.assigned_to===userId?'':'disabled')+'><small>Multiple JPG, PNG or WEBP files · max 10 MB each</small></div><div class="sf-mn-gallery" id="sf-mn-gallery-'+s+'">Loading photos…</div></div>';}).join('');
     $('sf-mn-detail-body').innerHTML='<div class="sf-mn-detail-section"><div class="sf-mn-detail-meta"><div><span>STATUS</span><b>'+esc(statusLabel(x.status))+'</b></div><div><span>PRIORITY</span><b>'+esc(x.priority)+'</b></div><div><span>ASSIGNED TO</span><b>'+esc(person(x.assigned_to))+'</b></div><div><span>REQUESTED</span><b>'+dateTime(x.requested_at)+'</b></div><div><span>ESTIMATED COST</span><b>'+money(x.estimated_cost)+'</b></div><div><span>ACTUAL COST</span><b>'+money(x.actual_cost)+'</b></div></div><p style="font-size:12px;margin:14px 0 0">'+esc(x.description||'No description provided.')+'</p></div>'+controls+costControls+photoStages+'<div class="sf-mn-detail-section"><h3>Activity history</h3><div id="sf-mn-activity-list">Loading history…</div></div>';
@@ -75,9 +81,11 @@
     var btn=$('sf-mn-update-work');btn.disabled=true;
     try{
       var newStatus=$('sf-mn-detail-status').value,newAssignee=$('sf-mn-detail-assignee').value||null,now=new Date().toISOString(),patch={status:newStatus,assigned_to:newAssignee,updated_at:now};
+      if(newStatus==='closed')throw new Error('Use Close & Create / Update Expense to close a request.');
       if(newAssignee&&!activeRequest.assigned_at)patch.assigned_at=now;if(newStatus==='in_progress'&&!activeRequest.started_at)patch.started_at=now;if(newStatus==='completed'&&!activeRequest.completed_at)patch.completed_at=now;
       var r=await db.from('maintenance_requests').update(patch).eq('id',activeRequest.id).eq('company_id',companyId);if(r.error)throw r.error;
-      await loadRequests();activeRequest=requests.find(function(x){return x.id===activeRequest.id;});await openDetail(activeRequest.id);notice('Maintenance request updated.','success');
+      var logged=await logActivity('work_updated',{old_status:activeRequest.status,new_status:newStatus,old_assigned_to:activeRequest.assigned_to,new_assigned_to:newAssignee});
+      await loadRequests();activeRequest=requests.find(function(x){return x.id===activeRequest.id;});await openDetail(activeRequest.id);notice(logged?'Maintenance request updated.':'Request updated, but activity history could not be updated.','success');
     }catch(e){notice(e.message||'Could not update request.','error');}finally{btn.disabled=false;}
   }
   async function closeRequest(){
@@ -110,15 +118,18 @@
         var up=await db.storage.from('maintenance-photos').upload(path,file,{contentType:file.type,upsert:false});if(up.error)throw up.error;
         var meta=await db.from('maintenance_request_photos').insert({company_id:companyId,maintenance_request_id:activeRequest.id,storage_path:path,photo_stage:input.dataset.photoStage,uploaded_by:userId,caption:file.name});if(meta.error){await db.storage.from('maintenance-photos').remove([path]);throw meta.error;}
       }
-      await loadPhotos(input.dataset.photoStage);notice(files.length+' photo(s) uploaded.','success');
+      var logged=await logActivity('photos_uploaded',{stage:input.dataset.photoStage,count:files.length,filenames:files.map(function(f){return f.name;})});
+      await loadPhotos(input.dataset.photoStage);notice(logged?files.length+' photo(s) uploaded.':files.length+' photo(s) uploaded, but activity history could not be updated.','success');
     }catch(e){notice(e.message||'Photo upload failed.','error');}finally{input.disabled=false;input.value='';}
   }
   function cryptoRandom(){return Math.random().toString(36).slice(2,10);}
   async function deletePhoto(id){
     if(!isManager||!confirm('Delete this maintenance photo?'))return;
     try{var r=await db.from('maintenance_request_photos').select('id,storage_path,photo_stage').eq('id',id).eq('company_id',companyId).single();if(r.error)throw r.error;
-      var del=await db.storage.from('maintenance-photos').remove([r.data.storage_path]);if(del.error)throw del.error;
-      var row=await db.from('maintenance_request_photos').delete().eq('id',id).eq('company_id',companyId);if(row.error)throw row.error;await loadPhotos(r.data.photo_stage);notice('Photo deleted.','success');
+      var row=await db.from('maintenance_request_photos').delete().eq('id',id).eq('company_id',companyId);if(row.error)throw row.error;
+      var del=await db.storage.from('maintenance-photos').remove([r.data.storage_path]);
+      if(del.error){console.error('Private photo orphan cleanup required:',del.error);await logActivity('photo_removed_metadata_only',{photo_id:id,storage_path:r.data.storage_path,reason:del.error.message});await loadPhotos(r.data.photo_stage);notice('Photo record removed, but the private file could not be deleted and needs cleanup.','error');return;}
+      var logged=await logActivity('photo_deleted',{photo_id:id,stage:r.data.photo_stage});await loadPhotos(r.data.photo_stage);notice(logged?'Photo deleted.':'Photo deleted, but activity history could not be updated.','success');
     }catch(e){notice(e.message||'Could not delete photo.','error');}
   }
   async function loadActivity(){
