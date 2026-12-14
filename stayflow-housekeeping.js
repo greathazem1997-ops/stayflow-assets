@@ -713,7 +713,7 @@ function renderTasks() {
       actions.push(
         '<button type="button" class="sf-hk-action-btn" data-action="financial-close" data-id="' +
         escapeHTML(task.id) +
-        '">' + (hk.financially_closed_at ? 'Update Expense' : 'Close Financially') + '</button>'
+        '">' + (hk.financially_closed_at ? 'Update Financial Close' : 'Close Financially') + '</button>'
       );
     }
 
