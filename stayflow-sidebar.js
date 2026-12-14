@@ -41,7 +41,7 @@
             label: 'OPERATIONS',
             items: [
                 { name: 'Housekeeping', url: '/housekeeping', icon: '⌂' },
-                { name: 'Maintenance', url: '#', icon: '⚙', soon: true },
+                { name: 'Maintenance', url: '/maintenance', icon: '⚙' },
                 { name: 'Tasks', url: '/tasks', icon: '☑' },
                 { name: 'Reports', url: '#', icon: '▤', soon: true }
             ]
