@@ -2,7 +2,7 @@
 (function(){
 'use strict';
 var root=document.getElementById('sf-financial');if(!root||root.dataset.companyLeasesInit==='1')return;root.dataset.companyLeasesInit='1';
-var db,companyId,contracts=[],propertyNames={},loaded=false;
+var db,companyId,contracts=[],propertyNames={},installments=[],loaded=false;
 function byId(id){return document.getElementById(id)}
 function node(tag,cls,text){var n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=String(text);return n}
 function date(v){return v?new Date(v+'T00:00:00').toLocaleDateString('en-GB'):'—'}
@@ -23,6 +23,20 @@ function renderKpis(ins){
  byId('sf-cl-kpi-upcoming').textContent=upcoming.length+' · '+totals(upcoming);
  byId('sf-cl-kpi-overdue').textContent=overdue.length+' · '+totals(overdue);
  byId('sf-cl-kpi-outstanding').textContent=totals(outstanding);
+}
+function cairoToday(){var parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());var m={};parts.forEach(function(p){m[p.type]=p.value});return m.year+'-'+m.month+'-'+m.day}
+function plusDays(iso,days){var p=iso.split('-').map(Number),d=new Date(Date.UTC(p[0],p[1]-1,p[2]+days));return d.toISOString().slice(0,10)}
+function renderUpcoming(){
+ var body=byId('sf-cl-upcoming-rows'),stateBox=byId('sf-cl-upcoming-state'),range=Number(byId('sf-cl-upcoming-range').value)||7,today=cairoToday(),end=plusDays(today,range);
+ var rows=installments.filter(function(x){return ['unpaid','partially_paid'].includes(String(x.status||'').toLowerCase())&&Number(x.amount_due)>Number(x.amount_paid||0)&&x.due_date>=today&&x.due_date<=end}).sort(function(a,b){return a.due_date.localeCompare(b.due_date)});
+ body.textContent='';
+ if(!rows.length){emptyRow(body,9,'No unpaid or partially paid installments due within the selected period.');stateBox.textContent='No upcoming payments in this period.';stateBox.hidden=false;return}
+ stateBox.hidden=true;
+ rows.forEach(function(x){var c=contracts.find(function(v){return v.id===x.contract_id})||{},tr=node('tr');
+ cell(tr,c.contract_number||(c.id&&c.id.slice(0,8))||'—',true);
+ cell(tr,propertyNames[c.property_id]||'—');cell(tr,c.landlord_name||'—');cell(tr,x.installment_number||'—');cell(tr,date(x.due_date));cell(tr,money(x.amount_due,x.currency));cell(tr,money(x.amount_paid,x.currency));cell(tr,money(Math.max(0,Number(x.amount_due)-Number(x.amount_paid)),x.currency));
+ var td=node('td');td.appendChild(status(x.status));tr.appendChild(td);body.appendChild(tr)
+ })
 }
 function renderContracts(){
  var body=byId('sf-cl-contract-rows');body.textContent='';
@@ -61,10 +75,10 @@ async function load(){
   var r=await Promise.all([
    db.from('company_lease_contracts').select('id,property_id,contract_number,landlord_name,landlord_phone,landlord_email,start_date,end_date,rent_amount,currency,payment_frequency,security_deposit,status,notes').eq('company_id',companyId).order('start_date',{ascending:false}),
    db.from('properties').select('id,property_name').eq('company_id',companyId),
-   db.from('company_lease_installments').select('id,contract_id,due_date,amount_due,amount_paid,currency,status').eq('company_id',companyId)
+   db.from('company_lease_installments').select('id,contract_id,installment_number,due_date,amount_due,amount_paid,currency,status').eq('company_id',companyId)
   ]);r.forEach(function(x){if(x.error)throw x.error});
-  contracts=r[0].data||[];propertyNames={};(r[1].data||[]).forEach(function(x){propertyNames[x.id]=x.property_name});
-  renderContracts();renderKpis(r[2].data||[]);loaded=true;state(contracts.length?'':'No Company Lease contracts found for this company.',false);
+  contracts=r[0].data||[];installments=r[2].data||[];propertyNames={};(r[1].data||[]).forEach(function(x){propertyNames[x.id]=x.property_name});
+  renderContracts();renderKpis(installments);renderUpcoming();loaded=true;state(contracts.length?'':'No Company Lease contracts found for this company.',false);
  }catch(e){console.error('Company Lease load error:',e);state('Unable to load Company Lease records. Check company access and table permissions, then refresh.',true)}
 }
 async function init(){
@@ -72,7 +86,7 @@ async function init(){
  db=await Promise.resolve(window.StayFlowReady)||window.StayFlowSupabase;var u=await db.auth.getUser();if(u.error)throw u.error;if(!u.data||!u.data.user)throw Error('Not authenticated.');
  var p=await db.from('profiles').select('company_id,role,is_active,is_super_admin,is_platform_admin').eq('id',u.data.user.id).maybeSingle();if(p.error)throw p.error;var x=p.data;
  if(!x||!x.company_id||x.is_active!==true||x.is_platform_admin===true||(x.role!=='owner'&&x.role!=='admin'&&x.is_super_admin!==true))throw Error('Insufficient permissions to access Company Leases.');
- companyId=x.company_id;byId('sf-fin-tab-company-leases').addEventListener('click',function(){if(!loaded)load()});byId('sf-cl-refresh').addEventListener('click',load);byId('sf-cl-detail-close').addEventListener('click',function(){byId('sf-cl-detail').hidden=true})
+ companyId=x.company_id;byId('sf-fin-tab-company-leases').addEventListener('click',function(){if(!loaded)load()});byId('sf-cl-refresh').addEventListener('click',load);byId('sf-cl-upcoming-range').addEventListener('change',renderUpcoming);byId('sf-cl-detail-close').addEventListener('click',function(){byId('sf-cl-detail').hidden=true})
  }catch(e){console.error('Company Lease init error:',e);state(e.message||'Unable to initialize Company Leases.',true)}
 }
 init();
