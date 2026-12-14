@@ -25,6 +25,14 @@
 
  <div id="sf-page-notice" class="sf-notice"></div>
 
+ <section id="sf-classification-alert" class="sf-classification-alert" hidden>
+  <div>
+   <strong>Property classification required</strong>
+   <p><span id="sf-unclassified-count">0</span> units still need an operating model. Review each unit and classify it as Company Owned or Leased.</p>
+  </div>
+  <button type="button" class="sf-secondary" id="sf-show-unclassified">Review Unclassified Units</button>
+ </section>
+
  <section class="sf-stats">
 
  <button type="button" class="sf-stat sf-stat-available sf-stat-available-featured" id="sf-available-card" aria-pressed="false">
@@ -97,6 +105,13 @@
  <option value="Apartment">Apartments</option>
  <option value="Villa">Villas</option>
  </select>
+
+ <select id="sf-operating-model-filter" name="operating_model_filter">
+  <option value="">All Operating Models</option>
+  <option value="Unclassified">Unclassified</option>
+  <option value="Company Owned">Company Owned</option>
+  <option value="Leased">Leased</option>
+ </select>
  </div>
 
  <div class="sf-table-wrap">
@@ -105,6 +120,7 @@
  <tr>
  <th>Property Name</th>
  <th>Type</th>
+ <th>Operating Model</th>
  <th>Location</th>
  <th>Group</th>
  <th>Building</th>
@@ -116,7 +132,7 @@
 
  <tbody id="sf-property-rows">
  <tr>
- <td colspan="8">
+ <td colspan="9">
  <div class="sf-empty">Loading properties...</div>
  </td>
  </tr>
@@ -185,6 +201,16 @@
  <option value="Inactive">Inactive</option>
  <option value="Maintenance">Maintenance</option>
  </select>
+ </div>
+
+ <div class="sf-field full">
+  <label for="sf-operating-model">Operating Model *</label>
+  <select id="sf-operating-model" name="operating_model">
+   <option value="Unclassified">Unclassified — review required</option>
+   <option value="Company Owned">Company Owned</option>
+   <option value="Leased">Leased</option>
+  </select>
+  <p class="sf-field-hint">Leased units will need an active Company Lease contract before new bookings can be enabled. Contract linking is a separate next step.</p>
  </div>
 
  </div>
