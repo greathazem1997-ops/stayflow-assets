@@ -811,3 +811,21 @@
 #sf-financial .sf-cl-upcoming-table{min-width:1080px}
 #sf-financial .sf-cl-upcoming-table td:last-child,#sf-financial .sf-cl-upcoming-table th:last-child{text-align:left}
 @media(max-width:560px){#sf-financial .sf-cl-upcoming-header{align-items:flex-start;flex-direction:column}#sf-financial .sf-cl-upcoming-filter{width:100%;min-width:0}#sf-financial .sf-cl-upcoming-filter .sf-fin-select{flex:1}}
+
+/* Company Lease draft form */
+#sf-financial .sf-cl-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#sf-financial .sf-cl-create-panel{margin:0 0 20px;padding:22px;background:var(--white);border:1px solid var(--border);border-radius:12px;box-shadow:0 3px 12px rgba(41,43,37,.04)}
+#sf-financial .sf-cl-create-panel .sf-fin-card-header{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:20px}
+#sf-financial .sf-cl-create-panel h2{margin:0 0 5px;font-size:18px}
+#sf-financial .sf-cl-form-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+#sf-financial .sf-cl-field{display:flex;flex-direction:column;gap:7px;min-width:0;color:var(--muted);font-size:12px;font-weight:600}
+#sf-financial .sf-cl-field .sf-fin-input,#sf-financial .sf-cl-field .sf-fin-select{color:var(--dark);font-weight:400}
+#sf-financial .sf-cl-field [disabled]{opacity:.55;cursor:not-allowed}
+#sf-financial .sf-cl-notes-field{margin-top:16px}
+#sf-financial .sf-cl-form-actions{display:flex;justify-content:flex-end;margin-top:18px}
+#sf-financial .sf-cl-form-message{display:none;margin-top:14px;padding:10px 12px;border-radius:7px;font-size:12px}
+#sf-financial .sf-cl-form-message.error,#sf-financial .sf-cl-form-message.success{display:block}
+#sf-financial .sf-cl-form-message.error{background:#FCEDEA;color:#963D35}
+#sf-financial .sf-cl-form-message.success{background:#EDF4E9;color:#3D6338}
+@media(max-width:800px){#sf-financial .sf-cl-form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){#sf-financial .sf-cl-form-grid{grid-template-columns:1fr}#sf-financial .sf-cl-create-panel{padding:15px}#sf-financial .sf-cl-create-panel .sf-fin-card-header{flex-direction:column}}
