@@ -1092,14 +1092,14 @@ async function initializeLayout(layout) {
         };
         function translateSidebar() {
             sidebar.querySelectorAll('.sf-shared-nav-label').forEach(function (node) {
-                const key = labels[node.textContent.trim()];
-                if (key) node.textContent = i18n.t(key);
+                if (!node.dataset.i18nKey) node.dataset.i18nKey = labels[node.textContent.trim()] || '';
+                if (node.dataset.i18nKey) node.textContent = i18n.t(node.dataset.i18nKey);
             });
             sidebar.querySelectorAll('.sf-shared-nav-link').forEach(function (node) {
                 const textNode = node.querySelector('span:not(.sf-shared-nav-icon):not(.sf-shared-soon)');
                 if (!textNode) return;
-                const key = labels[textNode.textContent.trim()];
-                if (key) textNode.textContent = i18n.t(key);
+                if (!textNode.dataset.i18nKey) textNode.dataset.i18nKey = labels[textNode.textContent.trim()] || '';
+                if (textNode.dataset.i18nKey) textNode.textContent = i18n.t(textNode.dataset.i18nKey);
             });
         }
         translateSidebar();
