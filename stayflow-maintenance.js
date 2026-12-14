@@ -1,0 +1,137 @@
+(function () {
+  'use strict';
+  var root=document.getElementById('sf-maintenance');
+  if(!root||root.dataset.initialized==='1')return;
+  root.dataset.initialized='1';
+  var db,session,profile,companyId,userId,isManager=false,properties=[],employees=[],requests=[],activeRequest=null;
+  var $=function(id){return document.getElementById(id);};
+  var esc=function(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});};
+  var money=function(v){return new Intl.NumberFormat('en-US',{style:'currency',currency:'EGP',maximumFractionDigits:2}).format(Number(v||0));};
+  var date=function(v){if(!v)return '—';var d=new Date(v);return isNaN(d)?'—':d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});};
+  var dateTime=function(v){if(!v)return '—';var d=new Date(v);return isNaN(d)?'—':d.toLocaleString('en-GB',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});};
+  function notice(msg,type){var n=$('sf-mn-notice');n.textContent=msg;n.className='sf-mn-notice '+(type||'success');}
+  function clearNotice(){var n=$('sf-mn-notice');n.textContent='';n.className='sf-mn-notice';}
+  function unit(p){return p?[p.property_name||'Property',p.building?'Building '+p.building:'',p.apartment?'Unit '+p.apartment:''].filter(Boolean).join(' · '):'Unknown property';}
+  function person(id){var e=employees.find(function(x){return x.id===id;});return e?e.full_name||'Employee':'Unassigned';}
+  function waitReady(){return new Promise(function(resolve,reject){var start=Date.now(),t=setInterval(function(){if(window.StayFlowReady){clearInterval(t);Promise.resolve(window.StayFlowReady).then(function(c){if(!c)throw new Error('StayFlow Supabase client unavailable');resolve(c);}).catch(reject);}else if(Date.now()-start>15000){clearInterval(t);reject(new Error('StayFlow authentication did not finish loading.'));}},100);});}
+  async function initialize(){
+    db=await waitReady();var sr=await db.auth.getSession();if(sr.error)throw sr.error;session=sr.data.session;if(!session){location.replace('/login');return;}userId=session.user.id;
+    var pr=await db.from('profiles').select('id,company_id,role,is_active,is_super_admin,is_platform_admin,full_name,department').eq('id',userId).maybeSingle();if(pr.error)throw pr.error;profile=pr.data;
+    if(!profile||!profile.is_active||!profile.company_id||!['owner','admin','employee'].includes(profile.role)){location.replace('/login');return;}
+    companyId=profile.company_id;isManager=['owner','admin'].includes(profile.role)||profile.is_super_admin===true||profile.is_platform_admin===true;
+    if(!isManager)$('sf-mn-create').style.display='none';
+    await Promise.all([loadProperties(),loadEmployees()]);bind();await loadRequests();
+  }
+  async function loadProperties(){
+    var r=await db.from('properties').select('id,company_id,property_name,property_type,building,apartment,status').eq('company_id',companyId).order('property_name',{ascending:true});if(r.error)throw r.error;properties=r.data||[];
+    var opts='<option value="">Select property</option>'+properties.map(function(p){return '<option value="'+esc(p.id)+'">'+esc(unit(p))+'</option>';}).join('');
+    $('sf-mn-form-property').innerHTML=opts;$('sf-mn-property').innerHTML='<option value="all">All properties</option>'+properties.map(function(p){return '<option value="'+esc(p.id)+'">'+esc(unit(p))+'</option>';}).join('');
+  }
+  async function loadEmployees(){
+    var r=await db.from('profiles').select('id,full_name,department,role,is_active').eq('company_id',companyId).eq('is_active',true).order('full_name',{ascending:true});if(r.error)throw r.error;employees=r.data||[];
+    $('sf-mn-form-assignee').innerHTML='<option value="">Unassigned</option>'+employees.map(function(e){return '<option value="'+esc(e.id)+'">'+esc(e.full_name||'Employee')+'</option>';}).join('');
+  }
+  async function loadRequests(){
+    clearNotice();var r=await db.from('maintenance_requests').select('id,company_id,property_id,title,issue_type,description,priority,status,assigned_to,created_by,estimated_cost,actual_cost,currency,requested_at,assigned_at,started_at,completed_at,closed_at,closure_notes,created_at,updated_at').eq('company_id',companyId).order('requested_at',{ascending:false});if(r.error)throw r.error;requests=r.data||[];render();
+  }
+  function render(){
+    var open=requests.filter(function(x){return ['new','assigned','in_progress','waiting_for_parts'].includes(x.status);}).length;
+    $('sf-mn-open').textContent=open;$('sf-mn-progress').textContent=requests.filter(function(x){return x.status==='in_progress';}).length;$('sf-mn-completed').textContent=requests.filter(function(x){return x.status==='completed';}).length;
+    $('sf-mn-cost').textContent=money(requests.filter(function(x){return x.status==='closed';}).reduce(function(s,x){return s+Number(x.actual_cost||0);},0));
+    var q=$('sf-mn-search').value.toLowerCase(),st=$('sf-mn-status').value,pri=$('sf-mn-priority').value,pid=$('sf-mn-property').value;
+    var rows=requests.filter(function(x){var p=properties.find(function(y){return y.id===x.property_id;});return (!q||(x.title+' '+x.issue_type+' '+unit(p)).toLowerCase().includes(q))&&(st==='all'||x.status===st)&&(pri==='all'||x.priority===pri)&&(pid==='all'||x.property_id===pid);});
+    $('sf-mn-tbody').innerHTML=rows.length?rows.map(function(x){var p=properties.find(function(y){return y.id===x.property_id;});return '<tr><td><span class="sf-mn-unit">'+esc(unit(p))+'</span></td><td><span class="sf-mn-issue">'+esc(x.title)+'</span><small class="sf-mn-muted">'+esc(x.issue_type)+'</small></td><td><span class="sf-mn-pill sf-mn-priority-'+esc(x.priority)+'">'+esc(x.priority)+'</span></td><td>'+esc(person(x.assigned_to))+'</td><td>'+date(x.requested_at)+'</td><td><span class="sf-mn-pill sf-mn-status-'+esc(x.status)+'">'+esc(x.status.replace(/_/g,' '))+'</span></td><td>'+money(x.actual_cost)+'</td><td><button class="sf-mn-action" data-open="'+esc(x.id)+'">View / Manage</button></td></tr>';}).join(''):'<tr><td colspan="8" class="sf-mn-empty">No maintenance requests found.</td></tr>';
+  }
+  function openCreate(){if(!isManager)return;$('sf-mn-form-message').style.display='none';$('sf-mn-modal').classList.add('open');$('sf-mn-modal').setAttribute('aria-hidden','false');}
+  function closeCreate(){$('sf-mn-modal').classList.remove('open');$('sf-mn-modal').setAttribute('aria-hidden','true');}
+  async function saveRequest(){
+    var btn=$('sf-mn-save'),title=$('sf-mn-form-title').value.trim(),propertyId=$('sf-mn-form-property').value;
+    if(!title||!propertyId){formError('Property and request title are required.');return;}
+    btn.disabled=true;btn.textContent='Saving…';
+    try{
+      var payload={company_id:companyId,property_id:propertyId,title:title,issue_type:$('sf-mn-form-type').value,priority:$('sf-mn-form-priority').value,status:'new',assigned_to:$('sf-mn-form-assignee').value||null,created_by:userId,description:$('sf-mn-form-description').value.trim()||null,estimated_cost:$('sf-mn-form-estimate').value?Number($('sf-mn-form-estimate').value):null,requested_at:new Date().toISOString()};
+      var r=await db.from('maintenance_requests').insert(payload).select('id').single();if(r.error)throw r.error;
+      closeCreate();$('sf-mn-form-title').value='';$('sf-mn-form-description').value='';$('sf-mn-form-estimate').value='';$('sf-mn-form-assignee').value='';
+      await loadRequests();notice('Maintenance request created.','success');
+    }catch(e){formError(e.message||'Could not create request.');}finally{btn.disabled=false;btn.textContent='Create Request';}
+  }
+  function formError(msg){var b=$('sf-mn-form-message');b.textContent=msg;b.style.display='block';}
+  function statusLabel(s){return s.replace(/_/g,' ');}
+  async function openDetail(id){
+    activeRequest=requests.find(function(x){return x.id===id;});if(!activeRequest)return;
+    var x=activeRequest,p=properties.find(function(y){return y.id===x.property_id;});
+    $('sf-mn-detail-title').textContent=x.title;$('sf-mn-detail-subtitle').textContent=unit(p)+' · '+x.issue_type;
+    var controls=isManager?'<div class="sf-mn-detail-section"><h3>Work management</h3><div class="sf-mn-detail-controls"><label>Status<select id="sf-mn-detail-status">'+['new','assigned','in_progress','waiting_for_parts','completed','closed','cancelled'].map(function(s){return '<option value="'+s+'" '+(x.status===s?'selected':'')+'>'+statusLabel(s)+'</option>';}).join('')+'</select></label><label>Assigned technician<select id="sf-mn-detail-assignee"><option value="">Unassigned</option>'+employees.map(function(e){return '<option value="'+esc(e.id)+'" '+(x.assigned_to===e.id?'selected':'')+'>'+esc(e.full_name||'Employee')+'</option>';}).join('')+'</select></label><button class="sf-mn-primary" id="sf-mn-update-work">Save Work Status</button></div></div>':'';
+    var costControls=isManager?'<div class="sf-mn-detail-section"><h3>Close request and post expense</h3><p style="font-size:11px;color:#858579">The maintenance expense is created only when the request is closed. It remains unpaid until separately paid from Financial Management.</p><div class="sf-mn-detail-controls"><label>Actual cost (EGP)<input id="sf-mn-actual-cost" type="number" min="0.01" step="0.01" value="'+esc(x.actual_cost||'')+'"></label><label>Closure notes<input id="sf-mn-closure-notes" value="'+esc(x.closure_notes||'')+'"></label><button class="sf-mn-primary" id="sf-mn-close-request" '+(!['completed','closed'].includes(x.status)?'disabled':'')+'>Close & Create / Update Expense</button></div></div>':'';
+    var photoStages=['before','during','after'].map(function(s){return '<div class="sf-mn-detail-section"><h3>'+s.charAt(0).toUpperCase()+s.slice(1)+' photos</h3><div class="sf-mn-photo-upload"><input type="file" accept="image/jpeg,image/png,image/webp" multiple data-photo-stage="'+s+'" '+(isManager||x.assigned_to===userId?'':'disabled')+'><small>Multiple JPG, PNG or WEBP files · max 10 MB each</small></div><div class="sf-mn-gallery" id="sf-mn-gallery-'+s+'">Loading photos…</div></div>';}).join('');
+    $('sf-mn-detail-body').innerHTML='<div class="sf-mn-detail-section"><div class="sf-mn-detail-meta"><div><span>STATUS</span><b>'+esc(statusLabel(x.status))+'</b></div><div><span>PRIORITY</span><b>'+esc(x.priority)+'</b></div><div><span>ASSIGNED TO</span><b>'+esc(person(x.assigned_to))+'</b></div><div><span>REQUESTED</span><b>'+dateTime(x.requested_at)+'</b></div><div><span>ESTIMATED COST</span><b>'+money(x.estimated_cost)+'</b></div><div><span>ACTUAL COST</span><b>'+money(x.actual_cost)+'</b></div></div><p style="font-size:12px;margin:14px 0 0">'+esc(x.description||'No description provided.')+'</p></div>'+controls+costControls+photoStages+'<div class="sf-mn-detail-section"><h3>Activity history</h3><div id="sf-mn-activity-list">Loading history…</div></div>';
+    $('sf-mn-detail-modal').classList.add('open');$('sf-mn-detail-modal').setAttribute('aria-hidden','false');
+    await Promise.all(['before','during','after'].map(loadPhotos));await loadActivity();
+    var update=$('sf-mn-update-work');if(update)update.addEventListener('click',updateWork);
+    var close=$('sf-mn-close-request');if(close)close.addEventListener('click',closeRequest);
+    Array.prototype.forEach.call($('sf-mn-detail-body').querySelectorAll('[data-photo-stage]'),function(input){input.addEventListener('change',function(){uploadPhotos(input);});});
+  }
+  async function updateWork(){
+    var btn=$('sf-mn-update-work');btn.disabled=true;
+    try{
+      var newStatus=$('sf-mn-detail-status').value,newAssignee=$('sf-mn-detail-assignee').value||null,now=new Date().toISOString(),patch={status:newStatus,assigned_to:newAssignee,updated_at:now};
+      if(newAssignee&&!activeRequest.assigned_at)patch.assigned_at=now;if(newStatus==='in_progress'&&!activeRequest.started_at)patch.started_at=now;if(newStatus==='completed'&&!activeRequest.completed_at)patch.completed_at=now;
+      var r=await db.from('maintenance_requests').update(patch).eq('id',activeRequest.id).eq('company_id',companyId);if(r.error)throw r.error;
+      await loadRequests();activeRequest=requests.find(function(x){return x.id===activeRequest.id;});await openDetail(activeRequest.id);notice('Maintenance request updated.','success');
+    }catch(e){notice(e.message||'Could not update request.','error');}finally{btn.disabled=false;}
+  }
+  async function closeRequest(){
+    var btn=$('sf-mn-close-request'),cost=Number($('sf-mn-actual-cost').value),notes=$('sf-mn-closure-notes').value.trim();
+    if(!Number.isFinite(cost)||cost<=0){notice('Enter an actual cost greater than zero.','error');return;}
+    btn.disabled=true;btn.textContent='Processing…';
+    try{
+      var r=await db.rpc('sf_maintenance_close_request',{p_request_id:activeRequest.id,p_actual_cost:cost,p_closure_notes:notes||null});if(r.error)throw r.error;
+      await loadRequests();activeRequest=requests.find(function(x){return x.id===activeRequest.id;});await openDetail(activeRequest.id);notice('Request closed and its Maintenance expense was created or updated.','success');
+    }catch(e){notice(e.message||'Could not close maintenance request.','error');}finally{btn.disabled=false;btn.textContent='Close & Create / Update Expense';}
+  }
+  async function loadPhotos(stage){
+    var box=$('sf-mn-gallery-'+stage);if(!box)return;
+    try{
+      var r=await db.from('maintenance_request_photos').select('id,storage_path,photo_stage,caption,uploaded_by,created_at').eq('maintenance_request_id',activeRequest.id).eq('company_id',companyId).eq('photo_stage',stage).order('created_at',{ascending:true});if(r.error)throw r.error;
+      if(!r.data||!r.data.length){box.innerHTML='<small style="color:#929287">No photos uploaded.</small>';return;}
+      var urls=await Promise.all(r.data.map(async function(photo){var s=await db.storage.from('maintenance-photos').createSignedUrl(photo.storage_path,3600);return {photo:photo,url:s.data&&s.data.signedUrl};}));
+      box.innerHTML=urls.map(function(v){return '<div class="sf-mn-photo"><img src="'+esc(v.url||'')+'" alt="Maintenance '+stage+' photo" data-photo-open="'+esc(v.url||'')+'"><small>'+dateTime(v.photo.created_at)+'</small>'+(isManager?'<button type="button" data-photo-delete="'+esc(v.photo.id)+'" aria-label="Delete photo">×</button>':'')+'</div>';}).join('');
+      Array.prototype.forEach.call(box.querySelectorAll('[data-photo-open]'),function(img){img.addEventListener('click',function(){window.open(img.getAttribute('data-photo-open'),'_blank','noopener');});});
+      Array.prototype.forEach.call(box.querySelectorAll('[data-photo-delete]'),function(btn){btn.addEventListener('click',function(){deletePhoto(btn.getAttribute('data-photo-delete'));});});
+    }catch(e){box.textContent='Could not load photos: '+e.message;}
+  }
+  async function uploadPhotos(input){
+    var files=Array.prototype.slice.call(input.files||[]);if(!files.length)return;input.disabled=true;
+    try{
+      for(var i=0;i<files.length;i++){
+        var file=files[i];if(!['image/jpeg','image/png','image/webp'].includes(file.type))throw new Error('Only JPG, PNG and WEBP images are allowed.');
+        if(file.size>10485760)throw new Error(file.name+' exceeds the 10 MB limit.');
+        var ext=file.name.split('.').pop().toLowerCase().replace(/[^a-z0-9]/g,'')||'jpg',path=companyId+'/'+activeRequest.id+'/'+input.dataset.photoStage+'/'+Date.now()+'_'+i+'_'+cryptoRandom()+'.'+ext;
+        var up=await db.storage.from('maintenance-photos').upload(path,file,{contentType:file.type,upsert:false});if(up.error)throw up.error;
+        var meta=await db.from('maintenance_request_photos').insert({company_id:companyId,maintenance_request_id:activeRequest.id,storage_path:path,photo_stage:input.dataset.photoStage,uploaded_by:userId,caption:file.name});if(meta.error){await db.storage.from('maintenance-photos').remove([path]);throw meta.error;}
+      }
+      await loadPhotos(input.dataset.photoStage);notice(files.length+' photo(s) uploaded.','success');
+    }catch(e){notice(e.message||'Photo upload failed.','error');}finally{input.disabled=false;input.value='';}
+  }
+  function cryptoRandom(){return Math.random().toString(36).slice(2,10);}
+  async function deletePhoto(id){
+    if(!isManager||!confirm('Delete this maintenance photo?'))return;
+    try{var r=await db.from('maintenance_request_photos').select('id,storage_path,photo_stage').eq('id',id).eq('company_id',companyId).single();if(r.error)throw r.error;
+      var del=await db.storage.from('maintenance-photos').remove([r.data.storage_path]);if(del.error)throw del.error;
+      var row=await db.from('maintenance_request_photos').delete().eq('id',id).eq('company_id',companyId);if(row.error)throw row.error;await loadPhotos(r.data.photo_stage);notice('Photo deleted.','success');
+    }catch(e){notice(e.message||'Could not delete photo.','error');}
+  }
+  async function loadActivity(){
+    var box=$('sf-mn-activity-list');try{var r=await db.from('maintenance_request_activity').select('id,activity_type,details,actor_id,created_at').eq('maintenance_request_id',activeRequest.id).eq('company_id',companyId).order('created_at',{ascending:false});if(r.error)throw r.error;
+      box.innerHTML=r.data&&r.data.length?r.data.map(function(a){return '<div class="sf-mn-activity">'+esc(a.activity_type.replace(/_/g,' '))+'<time>'+dateTime(a.created_at)+'</time></div>';}).join(''):'<small style="color:#929287">No activity entries recorded yet.</small>';
+    }catch(e){box.textContent='Could not load activity history: '+e.message;}
+  }
+  function bind(){
+    $('sf-mn-create').addEventListener('click',openCreate);$('sf-mn-save').addEventListener('click',saveRequest);
+    Array.prototype.forEach.call(document.querySelectorAll('[data-mn-close]'),function(b){b.addEventListener('click',closeCreate);});
+    Array.prototype.forEach.call(document.querySelectorAll('[data-mn-detail-close]'),function(b){b.addEventListener('click',function(){$('sf-mn-detail-modal').classList.remove('open');$('sf-mn-detail-modal').setAttribute('aria-hidden','true');});});
+    ['sf-mn-search','sf-mn-status','sf-mn-priority','sf-mn-property'].forEach(function(id){$(id).addEventListener(id==='sf-mn-search'?'input':'change',render);});
+    $('sf-mn-tbody').addEventListener('click',function(e){var b=e.target.closest('[data-open]');if(b)openDetail(b.getAttribute('data-open'));});
+  }
+  initialize().catch(function(e){console.error('StayFlow Maintenance error:',e);notice(e.message||'Unable to initialize Maintenance.','error');});
+})();
