@@ -855,3 +855,14 @@
   min-width:0;
   max-width:100%;
 }
+
+/* Property Performance report */
+#sf-financial .sf-pp-card{min-width:0}
+#sf-financial .sf-pp-filters{display:grid;grid-template-columns:repeat(4,minmax(150px,1fr));gap:14px;margin:18px 0 16px}
+#sf-financial .sf-pp-field{display:flex;flex-direction:column;gap:7px;color:var(--muted);font-size:12px;font-weight:600;min-width:0}
+#sf-financial .sf-pp-field .sf-fin-select,#sf-financial .sf-pp-field .sf-fin-input{width:100%;min-width:0;color:var(--dark);font-weight:400}
+#sf-financial .sf-pp-table-wrap{overflow-x:auto;max-width:100%}
+#sf-financial .sf-pp-table{min-width:1250px}
+#sf-financial .sf-pp-table td:nth-child(n+4){font-variant-numeric:tabular-nums;white-space:nowrap}
+@media(max-width:800px){#sf-financial .sf-pp-filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){#sf-financial .sf-pp-filters{grid-template-columns:1fr}}
