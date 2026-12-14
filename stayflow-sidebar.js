@@ -848,6 +848,7 @@ async function initializeLayout(layout) {
         ======================================== */
 
         initializeWorkspaceUserName(layout);
+        initializeLanguageSwitch(layout, sidebar);
 
         /* ========================================
            CREATE MOBILE HEADER
@@ -1056,18 +1057,87 @@ async function initializeLayout(layout) {
         }
     }
 
+
+    function initializeLanguageSwitch(layout, sidebar) {
+        const i18n = window.StayFlowI18n;
+        if (!i18n) return;
+        const slot = layout.querySelector('.sf-dashboard-topbar .sf-topbar-spacer');
+        const host = slot || sidebar.querySelector('.sf-shared-brand');
+        if (!host || host.querySelector('.sf-language-switch')) return;
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'sf-language-switch';
+        button.setAttribute('aria-label', 'Switch language');
+        button.innerHTML = '<span data-language-en>EN</span><span class="sf-language-divider">|</span><span data-language-ar>عربي</span>';
+        function refresh() {
+            const language = i18n.getLanguage();
+            button.querySelector('[data-language-en]').classList.toggle('is-current', language === 'en');
+            button.querySelector('[data-language-ar]').classList.toggle('is-current', language === 'ar');
+            button.setAttribute('aria-label', language === 'en' ? 'Switch to Arabic' : 'التبديل إلى الإنجليزية');
+        }
+        button.addEventListener('click', function () {
+            i18n.setLanguage(i18n.getLanguage() === 'en' ? 'ar' : 'en');
+            refresh();
+        });
+        host.appendChild(button);
+        refresh();
+        const labels = {
+            'WORKSPACE':'nav.workspace','FINANCIALS':'nav.financials','OPERATIONS':'nav.operations',
+            'SETTINGS':'nav.settings','Dashboard':'nav.dashboard','Properties & Units':'nav.properties',
+            'Calendar':'nav.calendar','Reservations':'nav.reservations','Guests':'nav.guests',
+            'Long-Term Rentals':'nav.longTermRentals','Leads & Follow-up':'nav.leads',
+            'Financial Management':'nav.financialManagement','Housekeeping':'nav.housekeeping',
+            'Maintenance':'nav.maintenance','Tasks':'nav.tasks','Reports':'nav.reports',
+            'Employees':'nav.employees','Plugins':'nav.plugins'
+        };
+        function translateSidebar() {
+            sidebar.querySelectorAll('.sf-shared-nav-label').forEach(function (node) {
+                const key = labels[node.textContent.trim()];
+                if (key) node.textContent = i18n.t(key);
+            });
+            sidebar.querySelectorAll('.sf-shared-nav-link').forEach(function (node) {
+                const textNode = node.querySelector('span:not(.sf-shared-nav-icon):not(.sf-shared-soon)');
+                if (!textNode) return;
+                const key = labels[textNode.textContent.trim()];
+                if (key) textNode.textContent = i18n.t(key);
+            });
+        }
+        translateSidebar();
+        window.addEventListener('stayflow:languagechange', translateSidebar);
+    }
+
+    function loadInternationalization() {
+        if (window.StayFlowI18n) return Promise.resolve();
+        if (!document.querySelector('link[data-stayflow-i18n-css]')) {
+            const link = document.createElement('link');
+            link.rel = 'stylesheet';
+            link.href = 'https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-i18n.css?v=1';
+            link.setAttribute('data-stayflow-i18n-css', '1');
+            document.head.appendChild(link);
+        }
+        return new Promise(function (resolve, reject) {
+            const script = document.createElement('script');
+            script.src = 'https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-i18n.js?v=1';
+            script.onload = resolve;
+            script.onerror = function () { reject(new Error('Unable to load StayFlow language engine.')); };
+            document.head.appendChild(script);
+        });
+    }
+
     /* ========================================
        START
     ======================================== */
 
+    function startStayFlowSidebar() {
+        loadInternationalization()
+            .catch(error => console.error('StayFlow language engine error:', error))
+            .finally(initializeSidebar);
+    }
+
     if (document.readyState === 'loading') {
-        document.addEventListener(
-            'DOMContentLoaded',
-            initializeSidebar,
-            { once: true }
-        );
+        document.addEventListener('DOMContentLoaded', startStayFlowSidebar, { once: true });
     } else {
-        initializeSidebar();
+        startStayFlowSidebar();
     }
 
 })();
