@@ -1,0 +1,568 @@
+<!-- ========================================
+ STAYFLOW - TASKS PAGE
+======================================== -->
+
+<link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-dashboard.css">
+<link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-tasks.css">
+<link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-sidebar.css?v=2">
+
+<style>
+
+/* MOBILE TOPBAR LAYOUT */
+@media (max-width: 900px) {
+
+ #sf-dashboard .sf-shared-layout {
+ display: flex !important;
+ flex-direction: column !important;
+ width: 100% !important;
+ max-width: 100% !important;
+ min-width: 0 !important;
+ }
+
+ #sf-dashboard .sf-page-content {
+ display: block !important;
+ flex: 1 1 auto !important;
+ width: 100% !important;
+ max-width: 100% !important;
+ min-width: 0 !important;
+ }
+
+ #sf-dashboard .sf-dashboard-main {
+ display: block !important;
+ width: 100% !important;
+ max-width: 100% !important;
+ min-width: 0 !important;
+ }
+
+ #sf-dashboard .sf-topbar-spacer {
+ display: none !important;
+ }
+
+ #sf-dashboard .sf-dashboard-topbar {
+ position: relative !important;
+ display: flex !important;
+ flex-direction: column !important;
+ align-items: center !important;
+ justify-content: center !important;
+ gap: 12px !important;
+ min-height: 105px !important;
+ padding: 12px 0 !important;
+ }
+
+ #sf-dashboard .sf-home-logo {
+ position: relative !important;
+ left: auto !important;
+ top: auto !important;
+ transform: none !important;
+ display: flex !important;
+ order: 1 !important;
+ margin: 0 auto !important;
+ }
+
+ #sf-dashboard .sf-home-logo img {
+ width: 115px !important;
+ max-height: 45px !important;
+ }
+
+ #sf-dashboard .sf-home-logo:hover {
+ transform: scale(1.05) !important;
+ }
+
+ #sf-dashboard .sf-topbar-user {
+ position: relative !important;
+ order: 2 !important;
+ margin: 0 auto !important;
+ width: fit-content !important;
+ max-width: 100% !important;
+ justify-content: center !important;
+ }
+}
+/* ========================================
+ TASKS - SHARED LAYOUT
+======================================== */
+
+#sf-dashboard {
+ --olive: #59663A;
+ --cream: #F7F4EC;
+ min-height: 100vh;
+}
+
+#sf-dashboard .sf-shared-layout {
+ display: flex;
+ min-height: 100vh;
+}
+
+#sf-dashboard .sf-page-content {
+ flex: 1;
+ min-width: 0;
+}
+
+#sf-dashboard .sf-dashboard-main {
+ flex: 1;
+ min-width: 0;
+}
+
+#sf-dashboard .sf-dashboard-topbar {
+ position: relative;
+}
+
+#sf-dashboard .sf-home-logo {
+ position: absolute;
+ left: 50%;
+ top: 50%;
+ transform: translate(-50%, -50%);
+ display: flex;
+ align-items: center;
+ justify-content: center;
+ z-index: 5;
+ text-decoration: none !important;
+ transition: transform .25s ease, filter .25s ease;
+}
+
+#sf-dashboard .sf-home-logo img {
+ display: block;
+ width: 145px;
+ max-height: 55px;
+ object-fit: contain;
+}
+
+#sf-dashboard .sf-home-logo:hover {
+ transform: translate(-50%, -50%) scale(1.08);
+ filter: drop-shadow(0 4px 7px rgba(89,102,58,.25));
+}
+
+#sf-dashboard .sf-topbar-spacer {
+ width: 150px;
+}
+
+#sf-dashboard #sf-tasks {
+ width: 100%;
+ max-width: none;
+ margin: 0;
+}
+
+@media(max-width: 900px) {
+ #sf-dashboard .sf-shared-layout {
+ display: block;
+ }
+
+ #sf-dashboard .sf-page-content {
+ width: 100%;
+ }
+
+ #sf-dashboard .sf-dashboard-main {
+ width: 100%;
+ }
+
+ #sf-dashboard .sf-topbar-spacer {
+ display: none;
+ }
+
+ #sf-dashboard .sf-home-logo img {
+ width: 115px;
+ max-height: 45px;
+ }
+}
+</style>
+
+<div id="sf-dashboard">
+
+ <div class="sf-shared-layout">
+
+ <div class="sf-page-content">
+
+ <!-- MAIN CONTENT -->
+ <main class="sf-dashboard-main">
+
+ <!-- TOPBAR -->
+ <header class="sf-dashboard-topbar">
+
+ <div class="sf-topbar-spacer"></div>
+
+ <a href="/" class="sf-home-logo" aria-label="Go to StayFlow Home">
+ <img src="https://stayflow.do.am/logo.png" alt="STAYFLOW">
+ </a>
+
+ <div class="sf-topbar-user">
+ Employee Workspace
+ </div>
+
+ </header>
+
+ <!-- TASKS MODULE -->
+ <section id="sf-tasks">
+
+ <!-- PAGE HEADER -->
+ <div class="sf-tasks-header">
+
+ <div class="sf-tasks-title">
+ <h1>Tasks</h1>
+ <p>Manage your team's tasks, assignments and progress.</p>
+ </div>
+
+ <button type="button" class="sf-tasks-primary-btn" id="sf-task-new-btn">
+ + Create Task
+ </button>
+
+ </div>
+
+ <!-- NOTICE -->
+ <div class="sf-tasks-notice" id="sf-tasks-notice" role="status" style="display:none;"></div>
+
+ <!-- STATISTICS -->
+ <div class="sf-tasks-stats">
+
+ <div class="sf-tasks-stat-card">
+ <div class="sf-tasks-stat-label">Open</div>
+ <div class="sf-tasks-stat-value" id="sf-task-stat-open">0</div>
+ <div class="sf-tasks-stat-note">Waiting to start</div>
+ </div>
+
+ <div class="sf-tasks-stat-card">
+ <div class="sf-tasks-stat-label">Total Tasks</div>
+ <div class="sf-tasks-stat-value" id="sf-task-stat-total">0</div>
+ <div class="sf-tasks-stat-note">All visible tasks</div>
+ </div>
+
+ <div class="sf-tasks-stat-card">
+ <div class="sf-tasks-stat-label">In Progress</div>
+ <div class="sf-tasks-stat-value" id="sf-task-stat-progress">0</div>
+ <div class="sf-tasks-stat-note">Currently being handled</div>
+ </div>
+
+ <div class="sf-tasks-stat-card">
+ <div class="sf-tasks-stat-label">Completed</div>
+ <div class="sf-tasks-stat-value" id="sf-task-stat-completed">0</div>
+ <div class="sf-tasks-stat-note">Successfully completed</div>
+ </div>
+
+ <div class="sf-tasks-stat-card sf-tasks-stat-overdue">
+ <div class="sf-tasks-stat-label">Overdue</div>
+ <div class="sf-tasks-stat-value" id="sf-task-stat-overdue">0</div>
+ <div class="sf-tasks-stat-note">Past due date</div>
+ </div>
+
+ </div>
+
+ <!-- TASKS PANEL -->
+ <div class="sf-tasks-panel">
+
+ <div class="sf-tasks-toolbar">
+
+ <h2>All Tasks</h2>
+
+ <div class="sf-tasks-filters">
+
+ <input type="search" class="sf-tasks-input sf-tasks-search" id="sf-task-search" placeholder="Search tasks...">
+
+ <select class="sf-tasks-select" id="sf-task-status-filter">
+ <option value="all">All Statuses</option>
+ <option value="Pending">Pending</option>
+ <option value="In Progress">In Progress</option>
+ <option value="Completed">Completed</option>
+ <option value="Cancelled">Cancelled</option>
+ </select>
+
+ <select class="sf-tasks-select" id="sf-task-priority-filter">
+ <option value="all">All Priorities</option>
+ <option value="Low">Low</option>
+ <option value="Medium">Medium</option>
+ <option value="High">High</option>
+ <option value="Urgent">Urgent</option>
+ </select>
+
+ <select class="sf-tasks-select" id="sf-task-assignee-filter">
+ <option value="all">All Employees</option>
+ </select>
+
+ <select class="sf-tasks-select" id="sf-task-property-filter">
+ <option value="all">All Properties</option>
+ </select>
+
+ <select class="sf-tasks-select" id="sf-task-company-filter" style="display:none;">
+ <option value="all">All Companies</option>
+ </select>
+
+ </div>
+ </div>
+
+ <!-- TABLE -->
+ <div class="sf-tasks-table-wrap">
+
+ <table class="sf-tasks-table">
+
+ <thead>
+ <tr>
+ <th>TASK</th>
+ <th>ASSIGNED TO</th>
+ <th>PROPERTY</th>
+ <th>PRIORITY</th>
+ <th>DUE DATE</th>
+ <th>STATUS</th>
+ <th>COMMENTS</th>
+ <th>ACTIONS</th>
+ </tr>
+ </thead>
+
+ <tbody id="sf-tasks-tbody">
+ <tr>
+ <td colspan="8" class="sf-tasks-empty">
+ Loading tasks...
+ </td>
+ </tr>
+ </tbody>
+
+ </table>
+
+ </div>
+
+ <!-- PAGINATION -->
+ <div class="sf-tasks-pagination">
+
+ <span id="sf-tasks-pagination-info">
+ Showing 0 tasks
+ </span>
+
+ <div class="sf-tasks-pagination-actions">
+
+ <button type="button" id="sf-task-prev-page" disabled="">
+ Previous
+ </button>
+
+ <span id="sf-tasks-page-number">1</span>
+
+ <button type="button" id="sf-task-next-page" disabled="">
+ Next
+ </button>
+
+ </div>
+ </div>
+
+ </div>
+
+ <!-- CREATE / EDIT TASK MODAL -->
+ <div id="sf-task-modal" class="sf-task-modal" style="display:none;">
+
+ <div class="sf-task-modal-overlay" id="sf-task-modal-overlay"></div>
+
+ <div class="sf-task-modal-content">
+
+ <div class="sf-task-modal-header">
+
+ <div>
+ <h2 id="sf-task-modal-title">Create New Task</h2>
+ <p id="sf-task-modal-description">
+ Assign a task and define its requirements.
+ </p>
+ </div>
+
+ <button type="button" id="sf-task-close-btn" aria-label="Close">×</button>
+
+ </div>
+
+ <div id="sf-task-form">
+
+ <section class="sf-task-form-section">
+
+ <h3>Task Information</h3>
+
+ <div class="sf-task-form-grid">
+
+ <div class="sf-task-field sf-task-full-width">
+ <label for="sf-task-title">Task Title *</label>
+ <input type="text" id="sf-task-title" placeholder="Enter task title">
+ </div>
+
+ <div class="sf-task-field sf-task-full-width">
+ <label for="sf-task-description">Description</label>
+ <textarea id="sf-task-description" rows="4" placeholder="Describe the task and its requirements..."></textarea>
+ </div>
+
+ <div class="sf-task-field">
+ <label for="sf-task-priority">Priority *</label>
+ <select id="sf-task-priority">
+ <option value="Low">Low</option>
+ <option value="Medium" selected="">Medium</option>
+ <option value="High">High</option>
+ <option value="Urgent">Urgent</option>
+ </select>
+ </div>
+
+ <div class="sf-task-field">
+ <label for="sf-task-status">Status</label>
+ <select id="sf-task-status">
+ <option value="Pending" selected="">Pending</option>
+ <option value="In Progress">In Progress</option>
+ <option value="Completed">Completed</option>
+ <option value="Cancelled">Cancelled</option>
+ </select>
+ </div>
+
+ </div>
+ </section>
+
+ <section class="sf-task-form-section">
+
+ <h3>Assignment</h3>
+
+ <div class="sf-task-form-grid">
+
+ <div class="sf-task-field sf-task-company-field" id="sf-task-company-field" style="display:none;">
+ <label for="sf-task-company">Company *</label>
+ <select id="sf-task-company">
+ <option value="">Select Company</option>
+ </select>
+ </div>
+
+ <div class="sf-task-field">
+ <label for="sf-task-assignee">Assign To *</label>
+ <select id="sf-task-assignee">
+ <option value="">Select Employee</option>
+ </select>
+ </div>
+
+ <div class="sf-task-field">
+ <label for="sf-task-property">Property</label>
+ <select id="sf-task-property">
+ <option value="">No Property</option>
+ </select>
+ </div>
+
+ <div class="sf-task-field">
+ <label for="sf-task-due-date">Due Date</label>
+ <input type="date" id="sf-task-due-date">
+ </div>
+
+ </div>
+ </section>
+
+ <section class="sf-task-form-section">
+
+ <h3>Additional Information</h3>
+
+ <div class="sf-task-form-grid">
+
+ <div class="sf-task-field sf-task-full-width">
+ <label for="sf-task-notes">Internal Notes</label>
+ <textarea id="sf-task-notes" rows="3" placeholder="Add internal notes..."></textarea>
+ </div>
+
+ </div>
+ </section>
+
+ <div id="sf-task-form-message" class="sf-task-form-message" style="display:none;"></div>
+
+ <div class="sf-task-modal-actions">
+
+ <button type="button" id="sf-task-cancel-btn" class="sf-task-cancel-btn">
+ Cancel
+ </button>
+
+ <button type="button" id="sf-task-save-btn" class="sf-task-save-btn">
+ Create Task
+ </button>
+
+ </div>
+
+ </div>
+ </div>
+ </div>
+
+ <!-- TASK DETAILS / COMMENTS MODAL -->
+ <div id="sf-task-details-modal" class="sf-task-modal sf-task-details-modal" style="display:none;">
+
+ <div class="sf-task-modal-overlay" id="sf-task-details-overlay"></div>
+
+ <div class="sf-task-modal-content">
+
+ <div class="sf-task-modal-header">
+
+ <div>
+ <h2>Task Details</h2>
+ <p>Review task information and team discussion.</p>
+ </div>
+
+ <button type="button" id="sf-task-details-close-btn" aria-label="Close">×</button>
+
+ </div>
+
+ <div id="sf-task-details-content" class="sf-task-details-content">
+ <div class="sf-task-details-loading">
+ Loading task details...
+ </div>
+ </div>
+
+ <section class="sf-task-comments-section">
+
+ <div class="sf-task-comments-heading">
+ <h3>Comments</h3>
+ <span id="sf-task-comments-count">0</span>
+ </div>
+
+ <div id="sf-task-comments-list" class="sf-task-comments-list">
+ <div class="sf-task-comments-empty">
+ No comments yet.
+ </div>
+ </div>
+
+ <label for="sf-task-comment-input">Add a Comment</label>
+
+ <textarea id="sf-task-comment-input" rows="3" placeholder="Write your comment..."></textarea>
+
+ <div id="sf-task-comment-message" class="sf-task-form-message" style="display:none;"></div>
+
+ <div class="sf-task-comment-actions">
+ <button type="button" id="sf-task-comment-submit">
+ Add Comment
+ </button>
+ </div>
+
+ </section>
+
+ </div>
+ </div>
+
+ <!-- DELETE CONFIRMATION MODAL -->
+ <div id="sf-task-delete-modal" class="sf-task-modal sf-task-delete-modal" style="display:none;">
+
+ <div class="sf-task-modal-overlay" id="sf-task-delete-overlay"></div>
+
+ <div class="sf-task-delete-content">
+
+ <h2>Delete Task?</h2>
+
+ <p>
+ Are you sure you want to permanently delete this task?
+ This action cannot be undone.
+ </p>
+
+ <div class="sf-task-delete-actions">
+
+ <button type="button" id="sf-task-delete-cancel">
+ Cancel
+ </button>
+
+ <button type="button" id="sf-task-delete-confirm">
+ Delete Task
+ </button>
+
+ </div>
+
+ </div>
+ </div>
+
+ </section>
+ <!-- END TASKS MODULE -->
+
+ <footer class="sf-dashboard-footer">
+ STAYFLOW CRM © 2026 | PROPERTY MANAGEMENT MADE SIMPLE
+ </footer>
+
+ </main>
+
+ </div>
+ </div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
