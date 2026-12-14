@@ -509,7 +509,8 @@
 .sf-language-switch:hover{background:#EEF0E7}
 .sf-language-switch .is-current{color:#39442A;font-weight:800}
 .sf-language-divider{color:#A5AA98;font-weight:400}
-.sf-dashboard-topbar .sf-topbar-spacer{display:flex;align-items:center;justify-content:flex-start}
+.sf-dashboard-topbar{position:relative}
+.sf-dashboard-topbar .sf-language-switch-fixed{position:absolute;top:50%;left:0;transform:translateY(-50%);z-index:5}
+html[dir=rtl] .sf-dashboard-topbar .sf-language-switch-fixed{left:auto;right:0}
 .sf-shared-brand .sf-language-switch{margin-top:12px}
-html[dir=rtl] .sf-dashboard-topbar .sf-topbar-spacer{justify-content:flex-end}
 @media(max-width:600px){.sf-language-switch{min-height:29px;padding:4px 8px;font-size:11px}}
