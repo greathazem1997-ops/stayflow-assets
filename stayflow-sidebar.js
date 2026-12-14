@@ -1130,7 +1130,7 @@ async function initializeLayout(layout) {
         }
         return new Promise(function (resolve, reject) {
             const script = document.createElement('script');
-            script.src = 'https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-i18n.js?v=2';
+            script.src = 'https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-i18n.js?v=3';
             script.onload = resolve;
             script.onerror = function () { reject(new Error('Unable to load StayFlow language engine.')); };
             document.head.appendChild(script);
