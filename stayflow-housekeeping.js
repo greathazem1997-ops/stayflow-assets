@@ -403,6 +403,23 @@
 
     employees = result.data || [];
 
+    var assignmentSelect = $('sf-hk-form-assigned-to');
+    if (assignmentSelect) {
+      var eligibleSpecialists = employees.filter(function (employee) {
+        return employee.department === 'House Keeping' && employee.is_active === true;
+      });
+
+      assignmentSelect.innerHTML =
+        '<option value="auto">Automatic (Recommended)</option>' +
+        eligibleSpecialists.map(function (employee) {
+          return '<option value="' +
+            escapeHTML(employee.id) +
+            '">' +
+            escapeHTML(employee.full_name || employee.job_title || 'Employee') +
+            '</option>';
+        }).join('');
+    }
+
     var filter = $('sf-hk-employee-filter');
 
     if (!filter) return;
@@ -951,7 +968,30 @@ function renderTasks() {
 
     try {
 
-      var assignedTo = await chooseHousekeepingEmployee();
+      var assignmentChoice = $('sf-hk-form-assigned-to')
+        ? $('sf-hk-form-assigned-to').value
+        : 'auto';
+
+      var assignedTo = null;
+
+      if (assignmentChoice === 'auto' || !assignmentChoice) {
+        assignedTo = await chooseHousekeepingEmployee();
+      } else {
+        var selectedEmployee = employees.find(function (employee) {
+          return (
+            employee.id === assignmentChoice &&
+            employee.company_id === companyId &&
+            employee.is_active === true &&
+            employee.department === 'House Keeping'
+          );
+        });
+
+        if (!selectedEmployee) {
+          throw new Error('The selected employee is not an active House Keeping specialist in this company. Refresh the page and try again.');
+        }
+
+        assignedTo = selectedEmployee.id;
+      }
 
       var insertResult = await db
         .from('tasks')
@@ -1019,6 +1059,7 @@ function renderTasks() {
       closeModal();
 
       $('sf-hk-form-property').value = '';
+      if ($('sf-hk-form-assigned-to')) $('sf-hk-form-assigned-to').value = 'auto';
       $('sf-hk-form-title').value = '';
       $('sf-hk-form-description').value = '';
       $('sf-hk-form-priority').value = 'Medium';
