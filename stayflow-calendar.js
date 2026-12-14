@@ -62,7 +62,7 @@
     }
     var first = new Date(anchorDate.getFullYear(), anchorDate.getMonth(), 1);
     var startMonth = startOfWeek(first);
-    return Array.from({ length: 35 }, function (_, i) { return addDays(startMonth, i); });
+    return Array.from({ length: 42 }, function (_, i) { return addDays(startMonth, i); });
   }
   function rangeLabel(days) {
     if (view === 'day') return days[0].toLocaleDateString('en-GB', { weekday:'long', day:'numeric', month:'long', year:'numeric' });
@@ -234,8 +234,8 @@
           if (endIndex <= startIndex) return;
           var cssClass = item.kind === 'long-term' ? 'long-term' :
             (item.status === 'Pending' ? 'pending' : 'confirmed');
-          html += '<button type="button" class="sf-cal-booking ' + cssClass + '" style="grid-column:' +
-            (startIndex + 2) + ' / span ' + (endIndex - startIndex) + ';grid-row:1" data-stay-id="' +
+          var dayWidth = 100 / count;
+          html += '<button type="button" class="sf-cal-booking ' + cssClass + '" style="left:calc(235px + (100% - 235px) * ' + (startIndex / count) + ');width:calc((100% - 235px) * ' + ((endIndex - startIndex) / count) + ' - 6px)" data-stay-id="'
             escapeHtml(item.id) + '" data-stay-kind="' + item.kind + '" title="' +
             escapeHtml(item.title + ' · ' + item.source) + '"><span>' +
             escapeHtml(item.kind === 'long-term' ? 'LEASE · ' : '') + escapeHtml(item.title) + '</span></button>';
@@ -267,7 +267,10 @@
   async function loadData() {
     showNotice('', 'info');
     $('sf-cal-timeline').innerHTML = '<div class="sf-cal-loading">Loading properties and stays…</div>';
-    var profileResult = await db.from('profiles').select('company_id,role,is_active').eq('id', (await db.auth.getUser()).data.user.id).maybeSingle();
+    var userResult = await db.auth.getUser();
+    if (userResult.error) throw userResult.error;
+    if (!userResult.data || !userResult.data.user) throw new Error('No authenticated user was found.');
+    var profileResult = await db.from('profiles').select('company_id,role,is_active').eq('id', userResult.data.user.id).maybeSingle();
     if (profileResult.error) throw profileResult.error;
     var profile = profileResult.data;
     if (!profile || !profile.is_active || !profile.company_id || !['owner','admin','employee'].includes(profile.role)) {
