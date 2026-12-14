@@ -368,10 +368,6 @@
     var amount = Number(recurringPayAmount && recurringPayAmount.value);
     var paidBy = recurringPayBy && recurringPayBy.value;
     var outstanding = Number(item.outstanding);
-    if (!paidBy) {
-      if (recurringPayError) { recurringPayError.textContent = 'Select the employee who paid this expense.'; recurringPayError.hidden = false; }
-      return;
-    }
     if (!Number.isFinite(amount) || amount <= 0 || amount > outstanding + 0.000001) {
       if (recurringPayError) {
         recurringPayError.textContent = 'Enter a valid amount no greater than the outstanding balance of ' + money(outstanding, item.currency) + '.';
@@ -388,7 +384,7 @@
         p_payment_method: (recurringPayMethod && recurringPayMethod.value) || null,
         p_reference_number: (recurringPayReference && recurringPayReference.value.trim()) || null,
         p_notes: (recurringPayNotes && recurringPayNotes.value.trim()) || null,
-        p_paid_by: paidBy
+        p_paid_by: paidBy || null
       });
       if (res.error) throw res.error;
       await loadRecurringOccurrences();
@@ -687,10 +683,6 @@
     var amount = Number(payAmount && payAmount.value);
     var paidBy = payBy && payBy.value;
     var outstanding = Number(expense.outstanding);
-    if (!paidBy) {
-      if (payError) { payError.textContent = 'Select the employee who paid this expense.'; payError.hidden = false; }
-      return;
-    }
     if (!Number.isFinite(amount) || amount <= 0) {
       if (payError) { payError.textContent = 'Enter a valid payment amount.'; payError.hidden = false; }
       return;
