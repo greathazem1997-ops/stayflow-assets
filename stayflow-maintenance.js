@@ -95,7 +95,7 @@
       var r=await db.from('maintenance_request_photos').select('id,storage_path,photo_stage,caption,uploaded_by,created_at').eq('maintenance_request_id',activeRequest.id).eq('company_id',companyId).eq('photo_stage',stage).order('created_at',{ascending:true});if(r.error)throw r.error;
       if(!r.data||!r.data.length){box.innerHTML='<small style="color:#929287">No photos uploaded.</small>';return;}
       var urls=await Promise.all(r.data.map(async function(photo){var s=await db.storage.from('maintenance-photos').createSignedUrl(photo.storage_path,3600);return {photo:photo,url:s.data&&s.data.signedUrl};}));
-      box.innerHTML=urls.map(function(v){return '<div class="sf-mn-photo"><img src="'+esc(v.url||'')+'" alt="Maintenance '+stage+' photo" data-photo-open="'+esc(v.url||'')+'"><small>'+dateTime(v.photo.created_at)+'</small>'+'</div>';}).join('');
+      box.innerHTML=urls.map(function(v){return '<div class="sf-mn-photo"><img src="'+esc(v.url||'')+'" alt="Maintenance '+stage+' photo" data-photo-open="'+esc(v.url||'')+'"><small>'+dateTime(v.photo.created_at)+'</small>'+(isManager?'<button type="button" data-photo-delete="'+esc(v.photo.id)+'" aria-label="Delete photo">×</button>':'')+'</div>';}).join('');
       Array.prototype.forEach.call(box.querySelectorAll('[data-photo-open]'),function(img){img.addEventListener('click',function(){window.open(img.getAttribute('data-photo-open'),'_blank','noopener');});});
       Array.prototype.forEach.call(box.querySelectorAll('[data-photo-delete]'),function(btn){btn.addEventListener('click',function(){deletePhoto(btn.getAttribute('data-photo-delete'));});});
     }catch(e){box.textContent='Could not load photos: '+e.message;}
