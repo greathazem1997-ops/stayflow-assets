@@ -19,6 +19,8 @@
   var recurringRules = [];
   var recurringOccurrences = [];
   var recurringPaymentEntries = [];
+  var employees = [];
+  var employeeNameById = Object.create(null);
 
   var $ = function (id) { return document.getElementById(id); };
   var form = $('sf-exp-form');
@@ -35,6 +37,7 @@
   var listState = $('sf-exp-list-state');
   var tbody = $('sf-exp-tbody');
   var payAmount = $('sf-exp-pay-amount');
+  var payBy = $('sf-exp-pay-by');
   var payDate = $('sf-exp-pay-date');
   var payMethod = $('sf-exp-pay-method');
   var payReference = $('sf-exp-pay-reference');
@@ -55,6 +58,7 @@
   var occurrenceState = $('sf-exp-occurrence-state');
   var occurrenceTbody = $('sf-exp-occurrence-tbody');
   var recurringPayAmount = $('sf-exp-recurring-pay-amount');
+  var recurringPayBy = $('sf-exp-recurring-pay-by');
   var recurringPayDate = $('sf-exp-recurring-pay-date');
   var recurringPayMethod = $('sf-exp-recurring-pay-method');
   var recurringPayReference = $('sf-exp-recurring-pay-reference');
@@ -197,6 +201,7 @@
         return candidate.entry_type === 'reversal' && candidate.reverses_entry_id === entry.id;
       });
       var label = money(entry.amount, expense.currency) + ' · ' + esc(entry.entry_date);
+      if (entry.paid_by) label += ' · Paid by: ' + esc(employeeNameById[entry.paid_by] || 'Employee');
       if (entry.reference_number) label += ' · ' + esc(entry.reference_number);
       return '<div style="margin:4px 0">' + label +
         (reversed ? ' <strong>(reversed)</strong>' :
@@ -206,7 +211,7 @@
   }
   async function loadLedgerEntries() {
     var res = await db.from('expense_ledger_entries')
-      .select('id, expense_id, entry_type, amount, entry_date, reference_number, reverses_entry_id')
+      .select('id, expense_id, entry_type, amount, entry_date, reference_number, reverses_entry_id, paid_by')
       .order('created_at', { ascending: true }).limit(5000);
     if (res.error) throw res.error;
     ledgerEntries = res.data || [];
@@ -297,7 +302,7 @@
     if (res.error) throw res.error;
     recurringOccurrences = res.data || [];
     var ledgerRes = await db.from('expense_recurring_payment_entries')
-      .select('id, occurrence_id, entry_type, amount, entry_date, reference_number, reverses_entry_id')
+      .select('id, occurrence_id, entry_type, amount, entry_date, reference_number, reverses_entry_id, paid_by')
       .order('created_at', { ascending: true }).limit(5000);
     if (ledgerRes.error) throw ledgerRes.error;
     recurringPaymentEntries = ledgerRes.data || [];
@@ -318,6 +323,7 @@
             return candidate.entry_type === 'reversal' && candidate.reverses_entry_id === entry.id;
           });
           return '<div class="sf-exp-ledger-line">' + money(entry.amount, item.currency) + ' · ' + esc(entry.entry_date) +
+            (entry.paid_by ? ' · Paid by: ' + esc(employeeNameById[entry.paid_by] || 'Employee') : '') +
             (entry.reference_number ? ' · ' + esc(entry.reference_number) : '') +
             (reversed ? ' <strong>(reversed)</strong>' : '') + '</div>';
         }).join('') : '<span class="sf-exp-helper">No payments</span>';
@@ -347,6 +353,7 @@
       recurringPayAmount.max = Number(item.outstanding).toFixed(4);
     }
     if (recurringPayDate) recurringPayDate.value = localToday();
+    if (recurringPayBy) recurringPayBy.value = '';
     if (recurringPayMethod) recurringPayMethod.value = '';
     if (recurringPayReference) recurringPayReference.value = '';
     if (recurringPayNotes) recurringPayNotes.value = '';
@@ -359,7 +366,12 @@
     var item = recurringOccurrences.find(function (row) { return row.id === selectedRecurringOccurrenceId; });
     if (!item) return;
     var amount = Number(recurringPayAmount && recurringPayAmount.value);
+    var paidBy = recurringPayBy && recurringPayBy.value;
     var outstanding = Number(item.outstanding);
+    if (!paidBy) {
+      if (recurringPayError) { recurringPayError.textContent = 'Select the employee who paid this expense.'; recurringPayError.hidden = false; }
+      return;
+    }
     if (!Number.isFinite(amount) || amount <= 0 || amount > outstanding + 0.000001) {
       if (recurringPayError) {
         recurringPayError.textContent = 'Enter a valid amount no greater than the outstanding balance of ' + money(outstanding, item.currency) + '.';
@@ -375,7 +387,8 @@
         p_entry_date: (recurringPayDate && recurringPayDate.value) || localToday(),
         p_payment_method: (recurringPayMethod && recurringPayMethod.value) || null,
         p_reference_number: (recurringPayReference && recurringPayReference.value.trim()) || null,
-        p_notes: (recurringPayNotes && recurringPayNotes.value.trim()) || null
+        p_notes: (recurringPayNotes && recurringPayNotes.value.trim()) || null,
+        p_paid_by: paidBy
       });
       if (res.error) throw res.error;
       await loadRecurringOccurrences();
@@ -542,6 +555,33 @@
       return client || window.StayFlowSupabase;
     });
   }
+  async function loadEmployees() {
+    var res = await db.from('profiles')
+      .select('id, full_name')
+      .eq('company_id', companyId)
+      .eq('is_active', true)
+      .eq('is_platform_admin', false)
+      .order('full_name', { ascending: true });
+    if (res.error) throw res.error;
+    employees = res.data || [];
+    employeeNameById = Object.create(null);
+    employees.forEach(function (employee) {
+      employeeNameById[employee.id] = employee.full_name || 'Employee';
+    });
+    function populate(select) {
+      if (!select) return;
+      select.innerHTML = '<option value="">Select employee</option>' + employees.map(function (employee) {
+        var name = employee.full_name || 'Employee';
+        return '<option value="' + esc(employee.id) + '">' + esc(name) + '</option>';
+      }).join('');
+      select.required = true;
+      select.disabled = employees.length === 0;
+    }
+    populate(payBy);
+    populate(recurringPayBy);
+    if (!employees.length) throw new Error('No active employees were found for this company. Add or activate an employee before recording a payment.');
+  }
+
   async function initialize() {
     try {
       db = await waitForStayFlowReady();
@@ -562,6 +602,7 @@
       }
       companyId = profile.company_id;
 
+      await loadEmployees();
       await loadReferenceData();
       await loadExpenses();
       try {
@@ -632,6 +673,7 @@
       payAmount.max = Number(expense.outstanding).toFixed(4);
     }
     if (payDate) payDate.value = localToday();
+    if (payBy) payBy.value = '';
     if (payMethod) payMethod.value = '';
     if (payReference) payReference.value = '';
     if (payNotes) payNotes.value = '';
@@ -643,7 +685,12 @@
     var expense = expenses.find(function (item) { return item.id === selectedPayExpenseId; });
     if (!expense) return;
     var amount = Number(payAmount && payAmount.value);
+    var paidBy = payBy && payBy.value;
     var outstanding = Number(expense.outstanding);
+    if (!paidBy) {
+      if (payError) { payError.textContent = 'Select the employee who paid this expense.'; payError.hidden = false; }
+      return;
+    }
     if (!Number.isFinite(amount) || amount <= 0) {
       if (payError) { payError.textContent = 'Enter a valid payment amount.'; payError.hidden = false; }
       return;
@@ -663,7 +710,8 @@
         p_reference_number: (payReference && payReference.value.trim()) || null,
         p_adjustment_direction: null,
         p_reason: null,
-        p_notes: (payNotes && payNotes.value.trim()) || null
+        p_notes: (payNotes && payNotes.value.trim()) || null,
+        p_paid_by: paidBy
       });
       if (res.error) throw res.error;
       await loadExpenses();
