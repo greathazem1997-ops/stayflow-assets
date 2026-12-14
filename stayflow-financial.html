@@ -53,8 +53,8 @@
   <div class="sf-fin-filter-group">
    <label for="sf-fin-basis" data-i18n="financial.accountingBasis">Accounting Basis</label>
    <select id="sf-fin-basis" class="sf-fin-select">
-    <option value="cash" selected>Cash Basis</option>
-    <option value="accrual">Accrual Basis</option>
+    <option value="cash" selected data-i18n="financial.cashBasis">Cash Basis</option>
+    <option value="accrual" data-i18n="financial.accrualBasis">Accrual Basis</option>
    </select>
    <span class="sf-fin-filter-hint" data-i18n="financial.cashFlowHint">Cash flow cards always show actual cash movement.</span>
   </div>
@@ -66,11 +66,11 @@
  <!-- ============ SIX FINANCIAL KPIs ============ -->
  <div class="sf-fin-kpi-grid sf-fin-kpi-grid-six" aria-live="polite">
   <article class="sf-fin-kpi-card sf-fin-kpi-primary"><div class="sf-fin-kpi-top"><span class="sf-fin-kpi-label" data-i18n="financial.totalRevenue">Total Revenue</span><span class="sf-fin-kpi-icon" aria-hidden="true">↗</span></div><div id="sf-fin-kpi-revenue" class="sf-fin-kpi-value">—</div><div id="sf-fin-kpi-revenue-sub" class="sf-fin-kpi-sub">Based on selected accounting basis</div></article>
-  <article class="sf-fin-kpi-card"><div class="sf-fin-kpi-top"><span class="sf-fin-kpi-label" data-i18n="financial.totalExpenses">Total Expenses</span><span class="sf-fin-kpi-icon" aria-hidden="true">↘</span></div><div id="sf-fin-kpi-expenses" class="sf-fin-kpi-value">—</div><div id="sf-fin-kpi-expenses-sub" class="sf-fin-kpi-sub">Based on selected accounting basis</div></article>
-  <article class="sf-fin-kpi-card"><div class="sf-fin-kpi-top"><span class="sf-fin-kpi-label" data-i18n="financial.netProfit">Net Profit</span><span class="sf-fin-kpi-icon" aria-hidden="true">＝</span></div><div id="sf-fin-kpi-profit" class="sf-fin-kpi-value">—</div><div id="sf-fin-kpi-profit-sub" class="sf-fin-kpi-sub">Revenue minus expenses</div></article>
+  <article class="sf-fin-kpi-card"><div class="sf-fin-kpi-top"><span class="sf-fin-kpi-label" data-i18n="financial.totalExpenses">Total Expenses</span><span class="sf-fin-kpi-icon" aria-hidden="true">↘</span></div><div id="sf-fin-kpi-expenses" class="sf-fin-kpi-value">—</div><div id="sf-fin-kpi-expenses-sub" class="sf-fin-kpi-sub" data-i18n="financial.selectedBasis">Based on selected accounting basis</div></article>
+  <article class="sf-fin-kpi-card"><div class="sf-fin-kpi-top"><span class="sf-fin-kpi-label" data-i18n="financial.netProfit">Net Profit</span><span class="sf-fin-kpi-icon" aria-hidden="true">＝</span></div><div id="sf-fin-kpi-profit" class="sf-fin-kpi-value">—</div><div id="sf-fin-kpi-profit-sub" class="sf-fin-kpi-sub" data-i18n="financial.revenueMinusExpenses">Revenue minus expenses</div></article>
   <article class="sf-fin-kpi-card"><div class="sf-fin-kpi-top"><span class="sf-fin-kpi-label" data-i18n="financial.cashInflow">Cash Inflow</span><span class="sf-fin-kpi-icon" aria-hidden="true">↓</span></div><div id="sf-fin-kpi-inflow" class="sf-fin-kpi-value">—</div><div id="sf-fin-kpi-inflow-sub" class="sf-fin-kpi-sub">Actual receipts, net of refunds</div></article>
-  <article class="sf-fin-kpi-card"><div class="sf-fin-kpi-top"><span class="sf-fin-kpi-label" data-i18n="financial.cashOutflow">Cash Outflow</span><span class="sf-fin-kpi-icon" aria-hidden="true">↑</span></div><div id="sf-fin-kpi-outflow" class="sf-fin-kpi-value">—</div><div id="sf-fin-kpi-outflow-sub" class="sf-fin-kpi-sub">Actual expense payments</div></article>
-  <article class="sf-fin-kpi-card"><div class="sf-fin-kpi-top"><span class="sf-fin-kpi-label" data-i18n="financial.netCashFlow">Net Cash Flow</span><span class="sf-fin-kpi-icon" aria-hidden="true">⇄</span></div><div id="sf-fin-kpi-cashnet" class="sf-fin-kpi-value">—</div><div id="sf-fin-kpi-cashnet-sub" class="sf-fin-kpi-sub">Cash inflow minus cash outflow</div></article>
+  <article class="sf-fin-kpi-card"><div class="sf-fin-kpi-top"><span class="sf-fin-kpi-label" data-i18n="financial.cashOutflow">Cash Outflow</span><span class="sf-fin-kpi-icon" aria-hidden="true">↑</span></div><div id="sf-fin-kpi-outflow" class="sf-fin-kpi-value">—</div><div id="sf-fin-kpi-outflow-sub" class="sf-fin-kpi-sub" data-i18n="financial.actualExpensePayments">Actual expense payments</div></article>
+  <article class="sf-fin-kpi-card"><div class="sf-fin-kpi-top"><span class="sf-fin-kpi-label" data-i18n="financial.netCashFlow">Net Cash Flow</span><span class="sf-fin-kpi-icon" aria-hidden="true">⇄</span></div><div id="sf-fin-kpi-cashnet" class="sf-fin-kpi-value">—</div><div id="sf-fin-kpi-cashnet-sub" class="sf-fin-kpi-sub" data-i18n="financial.cashInflowMinusOutflow">Cash inflow minus cash outflow</div></article>
  </div>
 
  <!-- ============ TABS ============ -->
@@ -107,7 +107,7 @@
  <!-- ============ PROPERTY PERFORMANCE ============ -->
  <section id="sf-fin-panel-performance" class="sf-fin-panel" role="tabpanel" hidden>
   <div class="sf-fin-section-card sf-fin-info-panel">
-   <h2>Property Performance</h2>
+   <h2 data-i18n="financial.propertyPerformance">Property Performance</h2>
    <p>This legacy report is temporarily unavailable while its company-level authorization is reviewed. No legacy financial RPC is called by this page.</p>
   </div>
  </section>
@@ -123,13 +123,13 @@
  <!-- ============ EXPENSES ============ -->
  <section id="sf-fin-panel-expenses" class="sf-fin-panel" role="tabpanel" aria-labelledby="sf-fin-tab-expenses" hidden="">
  <div class="sf-exp-unavailable" id="sf-exp-unavailable" role="status">
- <strong>Expenses backend is not connected.</strong>
+ <strong data-i18n="financial.expensesBackendNotice">Expenses backend is not connected.</strong>
  <span>This local page is ready for review, but it will not create, load, or record financial data until the approved backend is available.</span>
  </div>
 
  <div class="sf-exp-toolbar" aria-label="Expense actions">
-  <button type="button" class="sf-fin-btn" data-sf-modal-open="sf-exp-modal-create">Create Expense</button>
-  <button id="sf-exp-manage-rules-toggle" type="button" class="sf-fin-btn sf-fin-btn-secondary" aria-expanded="false" aria-controls="sf-exp-rules-management">Create Recurring Expense</button>
+  <button type="button" class="sf-fin-btn" data-sf-modal-open="sf-exp-modal-create" data-i18n="expense.create">Create Expense</button>
+  <button id="sf-exp-manage-rules-toggle" type="button" class="sf-fin-btn sf-fin-btn-secondary" aria-expanded="false" aria-controls="sf-exp-rules-management" data-i18n="expense.recurring">Create Recurring Expense</button>
  </div>
 
  <div id="sf-exp-modal-create" class="sf-exp-modal" role="dialog" aria-modal="true" aria-labelledby="sf-exp-modal-create-title" hidden>
@@ -137,7 +137,7 @@
   <div class="sf-exp-modal-panel">
    <div class="sf-exp-modal-header">
     <h2 id="sf-exp-modal-create-title">Create Expense</h2>
-    <button type="button" class="sf-exp-modal-close" aria-label="Close" data-sf-modal-close>&times;</button>
+    <button type="button" class="sf-exp-modal-close" aria-label="Close" data-i18n-aria-label="common.close" data-sf-modal-close>&times;</button>
    </div>
    <div id="sf-exp-form-mount" class="sf-exp-modal-body"></div>
   </div>
@@ -148,19 +148,19 @@
   <div class="sf-exp-modal-panel">
    <div class="sf-exp-modal-header">
     <h2 id="sf-exp-modal-pay-title">Pay Expense</h2>
-    <button type="button" class="sf-exp-modal-close" aria-label="Close" data-sf-modal-close>&times;</button>
+    <button type="button" class="sf-exp-modal-close" aria-label="Close" data-i18n-aria-label="common.close" data-sf-modal-close>&times;</button>
    </div>
    <div class="sf-exp-modal-body">
     <p id="sf-exp-pay-summary" class="sf-exp-helper"></p>
     <div class="sf-exp-form-grid">
-     <div class="sf-exp-field"><label for="sf-exp-pay-amount">Payment amount *</label><input id="sf-exp-pay-amount" class="sf-fin-input" type="number" min="0.01" step="0.0001"></div>
-     <div class="sf-exp-field"><label for="sf-exp-pay-date">Payment date *</label><input id="sf-exp-pay-date" class="sf-fin-input" type="date"></div>
-     <div class="sf-exp-field"><label for="sf-exp-pay-method">Payment method</label><select id="sf-exp-pay-method" class="sf-fin-select"><option value="">Not specified</option><option value="cash">Cash</option><option value="bank_transfer">Bank transfer</option><option value="card">Card</option><option value="wallet">Wallet</option><option value="other">Other</option></select></div>
+     <div class="sf-exp-field"><label for="sf-exp-pay-amount" data-i18n="expense.paymentAmount">Payment amount *</label><input id="sf-exp-pay-amount" class="sf-fin-input" type="number" min="0.01" step="0.0001"></div>
+     <div class="sf-exp-field"><label for="sf-exp-pay-date" data-i18n="expense.paymentDate">Payment date *</label><input id="sf-exp-pay-date" class="sf-fin-input" type="date"></div>
+     <div class="sf-exp-field"><label for="sf-exp-pay-method" data-i18n="expense.paymentMethod">Payment method</label><select id="sf-exp-pay-method" class="sf-fin-select"><option value="" data-i18n="common.notSpecified">Not specified</option><option value="cash" data-i18n="common.cash">Cash</option><option value="bank_transfer" data-i18n="common.bankTransfer">Bank transfer</option><option value="card" data-i18n="common.card">Card</option><option value="wallet" data-i18n="common.wallet">Wallet</option><option value="other" data-i18n="common.other">Other</option></select></div>
      <div class="sf-exp-field"><label for="sf-exp-pay-reference">Reference</label><input id="sf-exp-pay-reference" class="sf-fin-input" type="text" maxlength="120"></div>
      <div class="sf-exp-field sf-exp-field-wide"><label for="sf-exp-pay-notes">Notes</label><textarea id="sf-exp-pay-notes" class="sf-fin-input sf-exp-textarea" rows="2" maxlength="1000"></textarea></div>
     </div>
     <div id="sf-exp-pay-error" class="sf-exp-form-error" role="alert" hidden></div>
-    <div class="sf-exp-form-actions"><button id="sf-exp-pay-submit" type="button" class="sf-fin-btn">Confirm Payment</button><button type="button" class="sf-fin-btn sf-fin-btn-secondary" data-sf-modal-close>Cancel</button></div>
+    <div class="sf-exp-form-actions"><button id="sf-exp-pay-submit" type="button" class="sf-fin-btn" data-i18n="expense.confirmPayment">Confirm Payment</button><button type="button" class="sf-fin-btn sf-fin-btn-secondary" data-sf-modal-close data-i18n="common.cancel">Cancel</button></div>
    </div>
   </div>
  </div>
@@ -173,7 +173,7 @@
     <p class="sf-fin-card-subtitle">Administrative setup for automatically scheduled expense obligations.</p>
    </div>
   </div>
-  <button type="button" class="sf-fin-btn" data-sf-modal-open="sf-exp-modal-recurring">Create Recurring Rule</button>
+  <button type="button" class="sf-fin-btn" data-sf-modal-open="sf-exp-modal-recurring" data-i18n="expense.createRecurringRule">Create Recurring Rule</button>
  </div>
  <div id="sf-exp-recurring-state" class="sf-exp-list-state" role="status">Recurring rules are not loaded yet.</div>
  <div class="sf-fin-table-wrap">
@@ -195,7 +195,7 @@
   <div class="sf-fin-card-heading">
    <div>
     <h2 data-i18n="expense.recurringExpenses">Recurring Expenses</h2>
-    <p class="sf-fin-card-subtitle">Due obligations, outstanding balances and actual payment history. No payment is recorded until you confirm it.</p>
+    <p class="sf-fin-card-subtitle" data-i18n="expense.recurringSubtitle">Due obligations, outstanding balances and actual payment history. No payment is recorded until you confirm it.</p>
    </div>
   </div>
   <span class="sf-fin-scope-badge sf-fin-scope-alltime">Due items</span>
@@ -206,7 +206,7 @@
    <thead><tr>
     <th scope="col">Due date</th><th scope="col">Title</th><th scope="col">Category</th>
     <th scope="col">Property</th><th scope="col">Amount</th><th scope="col">Paid</th>
-    <th scope="col">Outstanding</th><th scope="col">Status</th><th scope="col">Payment history</th><th scope="col">Action</th>
+    <th scope="col">Outstanding</th><th scope="col">Status</th><th scope="col" data-i18n="expense.paymentHistory">Payment history</th><th scope="col">Action</th>
    </tr></thead>
    <tbody id="sf-exp-occurrence-tbody">
     <tr><td colspan="10" class="sf-fin-empty">No generated occurrences yet.</td></tr>
@@ -222,19 +222,19 @@
   <div class="sf-exp-modal-panel">
    <div class="sf-exp-modal-header">
     <h2 id="sf-exp-modal-recurring-pay-title">Pay Recurring Expense</h2>
-    <button type="button" class="sf-exp-modal-close" aria-label="Close" data-sf-modal-close>&times;</button>
+    <button type="button" class="sf-exp-modal-close" aria-label="Close" data-i18n-aria-label="common.close" data-sf-modal-close>&times;</button>
    </div>
    <div class="sf-exp-modal-body">
     <p id="sf-exp-recurring-pay-summary" class="sf-exp-helper"></p>
     <div class="sf-exp-form-grid">
-     <div class="sf-exp-field"><label for="sf-exp-recurring-pay-amount">Payment amount *</label><input id="sf-exp-recurring-pay-amount" class="sf-fin-input" type="number" min="0.01" step="0.0001"></div>
-     <div class="sf-exp-field"><label for="sf-exp-recurring-pay-date">Payment date *</label><input id="sf-exp-recurring-pay-date" class="sf-fin-input" type="date"></div>
-     <div class="sf-exp-field"><label for="sf-exp-recurring-pay-method">Payment method</label><select id="sf-exp-recurring-pay-method" class="sf-fin-select"><option value="">Not specified</option><option value="cash">Cash</option><option value="bank_transfer">Bank transfer</option><option value="card">Card</option><option value="wallet">Wallet</option><option value="other">Other</option></select></div>
+     <div class="sf-exp-field"><label for="sf-exp-recurring-pay-amount" data-i18n="expense.paymentAmount">Payment amount *</label><input id="sf-exp-recurring-pay-amount" class="sf-fin-input" type="number" min="0.01" step="0.0001"></div>
+     <div class="sf-exp-field"><label for="sf-exp-recurring-pay-date" data-i18n="expense.paymentDate">Payment date *</label><input id="sf-exp-recurring-pay-date" class="sf-fin-input" type="date"></div>
+     <div class="sf-exp-field"><label for="sf-exp-recurring-pay-method" data-i18n="expense.paymentMethod">Payment method</label><select id="sf-exp-recurring-pay-method" class="sf-fin-select"><option value="" data-i18n="common.notSpecified">Not specified</option><option value="cash" data-i18n="common.cash">Cash</option><option value="bank_transfer" data-i18n="common.bankTransfer">Bank transfer</option><option value="card" data-i18n="common.card">Card</option><option value="wallet" data-i18n="common.wallet">Wallet</option><option value="other" data-i18n="common.other">Other</option></select></div>
      <div class="sf-exp-field"><label for="sf-exp-recurring-pay-reference">Reference</label><input id="sf-exp-recurring-pay-reference" class="sf-fin-input" type="text" maxlength="120"></div>
      <div class="sf-exp-field sf-exp-field-wide"><label for="sf-exp-recurring-pay-notes">Notes</label><textarea id="sf-exp-recurring-pay-notes" class="sf-fin-input sf-exp-textarea" rows="2" maxlength="1000"></textarea></div>
     </div>
     <div id="sf-exp-recurring-pay-error" class="sf-exp-form-error" role="alert" hidden></div>
-    <div class="sf-exp-form-actions"><button id="sf-exp-recurring-pay-submit" type="button" class="sf-fin-btn">Confirm Payment</button><button type="button" class="sf-fin-btn sf-fin-btn-secondary" data-sf-modal-close>Cancel</button></div>
+    <div class="sf-exp-form-actions"><button id="sf-exp-recurring-pay-submit" type="button" class="sf-fin-btn" data-i18n="expense.confirmPayment">Confirm Payment</button><button type="button" class="sf-fin-btn sf-fin-btn-secondary" data-sf-modal-close data-i18n="common.cancel">Cancel</button></div>
    </div>
   </div>
  </div>
@@ -244,7 +244,7 @@
   <div class="sf-exp-modal-panel">
    <div class="sf-exp-modal-header">
     <h2 id="sf-exp-modal-recurring-title">Create Recurring Expense</h2>
-    <button type="button" class="sf-exp-modal-close" aria-label="Close" data-sf-modal-close>&times;</button>
+    <button type="button" class="sf-exp-modal-close" aria-label="Close" data-i18n-aria-label="common.close" data-sf-modal-close>&times;</button>
    </div>
    <div id="sf-exp-recurring-form-mount" class="sf-exp-modal-body"></div>
   </div>
@@ -261,7 +261,7 @@
  </span>
  <div>
  <h2 data-i18n="financial.expenses">Expenses</h2>
- <p class="sf-fin-card-subtitle">Outstanding balances and payment status</p>
+ <p class="sf-fin-card-subtitle" data-i18n="expense.outstandingSubtitle">Outstanding balances and payment status</p>
  </div>
  </div>
  <span class="sf-fin-scope-badge sf-fin-scope-alltime">MVP</span>
@@ -311,7 +311,7 @@
  <th scope="col">Paid</th>
  <th scope="col">Outstanding</th>
  <th scope="col">Status</th>
- <th scope="col">Payment Ledger</th>
+ <th scope="col" data-i18n="expense.paymentLedger">Payment Ledger</th>
  <th scope="col">Action</th>
  </tr>
  </thead>
