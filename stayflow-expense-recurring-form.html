@@ -39,6 +39,21 @@
       <label for="sf-exp-recurring-start">First due date <span class="sf-exp-required">*</span></label>
       <input id="sf-exp-recurring-start" class="sf-fin-input" type="date" required>
     </div>
+    <div id="sf-exp-recurring-contract-wrap" class="sf-exp-field" hidden>
+      <label for="sf-exp-recurring-contract-start">Contract start date <span class="sf-exp-required">*</span></label>
+      <input id="sf-exp-recurring-contract-start" class="sf-fin-input" type="date">
+    </div>
+    <div id="sf-exp-recurring-increase-wrap" class="sf-exp-field sf-exp-field-wide" hidden>
+      <label class="sf-exp-check-label" for="sf-exp-recurring-increase-enabled">
+        <input id="sf-exp-recurring-increase-enabled" type="checkbox">
+        Enable annual rent increase
+      </label>
+      <div id="sf-exp-recurring-increase-rate-wrap" class="sf-exp-field" hidden>
+        <label for="sf-exp-recurring-increase-rate">Annual increase (%) <span class="sf-exp-required">*</span></label>
+        <input id="sf-exp-recurring-increase-rate" class="sf-fin-input" type="number" min="0.01" max="100" step="0.01" placeholder="e.g. 10">
+      </div>
+      <p class="sf-exp-helper">The increase is applied on each contract anniversary to the latest rent amount.</p>
+    </div>
     <div class="sf-exp-field">
       <label for="sf-exp-recurring-end">End date</label>
       <input id="sf-exp-recurring-end" class="sf-fin-input" type="date">
