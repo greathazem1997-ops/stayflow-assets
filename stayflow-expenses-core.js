@@ -144,6 +144,17 @@
     if (recurringCustom) recurringCustom.required = false;
     if (recurringProperty) recurringProperty.required = false;
     if (propertyLabel) propertyLabel.textContent = isRent ? 'Property *' : 'Property';
+    var contractWrap = $('sf-exp-recurring-contract-wrap');
+    var contractInput = $('sf-exp-recurring-contract-start');
+    var increaseWrap = $('sf-exp-recurring-increase-wrap');
+    var increaseToggle = $('sf-exp-recurring-increase-enabled');
+    var rateWrap = $('sf-exp-recurring-increase-rate-wrap');
+    var rateInput = $('sf-exp-recurring-increase-rate');
+    if (contractWrap) contractWrap.hidden = !isRent;
+    if (increaseWrap) increaseWrap.hidden = !isRent;
+    if (contractInput) contractInput.required = isRent;
+    if (rateWrap) rateWrap.hidden = !isRent || !increaseToggle || !increaseToggle.checked;
+    if (rateInput) rateInput.required = isRent && !!increaseToggle && increaseToggle.checked;
   }
   function populateCategories() {
     var opts = categories.map(function (c) {
@@ -381,7 +392,7 @@
   async function loadRecurringRules() {
     recurringMessage('Loading recurring rules…');
     var res = await db.from('expense_recurring_rules')
-      .select('id,category_id,custom_category_name,title,amount,currency,frequency,property_id,next_due_date,end_date,is_active')
+      .select('id,category_id,custom_category_name,title,amount,currency,frequency,property_id,next_due_date,end_date,is_active,contract_start_date,annual_increase_enabled')
       .eq('company_id', companyId)
       .order('next_due_date', { ascending: true }).limit(500);
     if (res.error) throw res.error;
@@ -399,7 +410,8 @@
         return '<tr><td>' + esc(rule.title) + '</td>' +
           '<td>' + esc(rule.custom_category_name || (cat && cat.label_en) || '—') + '</td>' +
           '<td>' + esc(prop ? prop.property_name : '—') + '</td>' +
-          '<td>' + money(rule.amount, rule.currency) + '</td>' +
+          '<td>' + money(rule.amount, rule.currency) +
+            (rule.annual_increase_enabled ? '<div class="sf-exp-helper">Annual increase enabled</div>' : '') + '</td>' +
           '<td>' + esc(rule.frequency) + '</td>' +
           '<td>' + esc(rule.next_due_date) + '</td>' +
           '<td>' + esc(rule.end_date || '—') + '</td>' +
@@ -417,27 +429,36 @@
     var title = $('sf-exp-recurring-title').value.trim();
     var amount = Number($('sf-exp-recurring-amount').value);
     var start = $('sf-exp-recurring-start').value;
+    var contractStart = $('sf-exp-recurring-contract-start').value || null;
+    var increaseEnabled = !!$('sf-exp-recurring-increase-enabled').checked;
+    var increaseRate = increaseEnabled ? Number($('sf-exp-recurring-increase-rate').value) : null;
     var end = $('sf-exp-recurring-end').value || null;
     var custom = $('sf-exp-recurring-custom').value.trim();
     if (!cat || !title || !Number.isFinite(amount) || amount <= 0 || !start) return recurringFormError('Complete the required fields with valid values.');
     if (end && end < start) return recurringFormError('End date cannot be earlier than the first due date.');
     if (cat.slug === 'other' && !custom) return recurringFormError('Enter a custom category name for Other.');
     if (cat.slug === 'apartment_rent' && !recurringProperty.value) return recurringFormError('Apartment Rent recurring rules require a property.');
+    if (cat.slug === 'apartment_rent' && !contractStart) return recurringFormError('Enter the contract start date.');
+    if (increaseEnabled && (!Number.isFinite(increaseRate) || increaseRate <= 0 || increaseRate > 100)) return recurringFormError('Annual increase must be greater than 0 and no more than 100%.');
     var button = $('sf-exp-recurring-submit');
     button.disabled = true;
     try {
-      var res = await db.rpc('sf_exp_create_recurring_rule', {
+      var res = await db.rpc('sf_exp_create_recurring_rule_v2', {
         p_category_id: cat.id, p_title: title, p_amount: amount,
         p_frequency: $('sf-exp-recurring-frequency').value, p_start_date: start,
         p_currency: ($('sf-exp-recurring-currency').value || 'EGP').trim().toUpperCase(),
         p_property_id: recurringProperty.value || null,
         p_custom_category_name: custom || null,
         p_description: $('sf-exp-recurring-description').value.trim() || null,
-        p_end_date: end
+        p_end_date: end,
+        p_contract_start_date: cat.slug === 'apartment_rent' ? contractStart : null,
+        p_annual_increase_enabled: cat.slug === 'apartment_rent' ? increaseEnabled : false,
+        p_annual_increase_percentage: cat.slug === 'apartment_rent' && increaseEnabled ? increaseRate : null
       });
       if (res.error) throw res.error;
       recurringForm.reset();
       $('sf-exp-recurring-currency').value = 'EGP';
+      updateRecurringCategoryFields();
       await loadRecurringRules();
       recurringMessage('Recurring rule created.');
       closeModal('sf-exp-modal-recurring');
@@ -462,11 +483,39 @@
     if (endDate === null) return;
     endDate = endDate.trim() || null;
     if (endDate && (!/^\d{4}-\d{2}-\d{2}$/.test(endDate) || endDate < nextDue)) return recurringMessage('End date must be on or after next due date.', true);
+    var cat = categoryById(rule.category_id);
+    var rentSettings = null;
+    if (cat && cat.slug === 'apartment_rent') {
+      var contractDate = window.prompt('Contract start date (YYYY-MM-DD):', rule.contract_start_date || '');
+      if (contractDate === null) return;
+      contractDate = contractDate.trim();
+      if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(contractDate)) return recurringMessage('Enter a valid contract start date (YYYY-MM-DD).', true);
+      var enabledAnswer = window.prompt('Enable annual increase? Enter yes or no:', rule.annual_increase_enabled ? 'yes' : 'no');
+      if (enabledAnswer === null) return;
+      var enabled = enabledAnswer.trim().toLowerCase() === 'yes';
+      var rate = null;
+      if (enabled) {
+        var rateText = window.prompt('Annual increase percentage (1 to 100):', '10');
+        if (rateText === null) return;
+        rate = Number(rateText);
+        if (!Number.isFinite(rate) || rate <= 0 || rate > 100) return recurringMessage('Annual increase must be greater than 0 and no more than 100%.', true);
+      }
+      rentSettings = { contractDate: contractDate, enabled: enabled, rate: rate };
+    }
     var res = await db.rpc('sf_exp_update_recurring_rule', {
       p_rule_id: id, p_amount: amount, p_frequency: frequency,
       p_next_due_date: nextDue, p_end_date: endDate, p_is_active: rule.is_active
     });
     if (res.error) throw res.error;
+    if (rentSettings) {
+      var increaseRes = await db.rpc('sf_exp_update_recurring_rent_increase', {
+        p_rule_id: id,
+        p_contract_start_date: rentSettings.contractDate,
+        p_enabled: rentSettings.enabled,
+        p_percentage: rentSettings.rate
+      });
+      if (increaseRes.error) throw increaseRes.error;
+    }
     await loadRecurringRules();
     recurringMessage('Rule updated. Existing generated expenses were not changed.');
   }
@@ -695,6 +744,8 @@
   });
   if (categorySelect) categorySelect.addEventListener('change', updateCategoryFields);
   if (recurringCategory) recurringCategory.addEventListener('change', updateRecurringCategoryFields);
+  var recurringIncreaseToggle = $('sf-exp-recurring-increase-enabled');
+  if (recurringIncreaseToggle) recurringIncreaseToggle.addEventListener('change', updateRecurringCategoryFields);
   if (paySubmit) paySubmit.addEventListener('click', submitExpensePayment);
   if (recurringPaySubmit) recurringPaySubmit.addEventListener('click', submitRecurringOccurrencePayment);
   if (occurrenceTbody) occurrenceTbody.addEventListener('click', function (event) {
