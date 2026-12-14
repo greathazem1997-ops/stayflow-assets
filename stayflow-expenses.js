@@ -7,7 +7,7 @@
   root.dataset.expensesLoaderStarted = '1';
 
   var rawBase = 'https://raw.githubusercontent.com/greathazem1997-ops/stayflow-assets/main/';
-  var coreUrl = 'https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-expenses-core.js?v=7';
+  var coreUrl = 'https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-expenses-core.js?v=8';
 
   var fragments = [
     { mount: '#sf-exp-form-mount, .sf-exp-form-inner', file: 'stayflow-expense-form.html', required: ['id="sf-exp-form"', 'id="sf-exp-submit"'] },
@@ -36,7 +36,7 @@
         continue;
       }
 
-      var response = await fetch(rawBase + item.file + '?v=1', {
+      var response = await fetch(rawBase + item.file + (item.file === 'stayflow-expense-recurring-form.html' ? '?v=2' : '?v=1'), {
         cache: 'no-store',
         credentials: 'omit'
       });
