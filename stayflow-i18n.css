@@ -1,0 +1,48 @@
+/* StayFlow RTL/LTR foundation. Page-specific layout rules remain in their own stylesheets. */
+html[dir="rtl"] {
+  direction: rtl;
+}
+html[dir="ltr"] {
+  direction: ltr;
+}
+html[dir="rtl"] body {
+  direction: rtl;
+  text-align: right;
+}
+html[dir="ltr"] body {
+  direction: ltr;
+  text-align: left;
+}
+
+/* Preserve natural reading direction for user-entered values and machine-formatted data. */
+html[dir="rtl"] input,
+html[dir="rtl"] textarea,
+html[dir="rtl"] select,
+html[dir="rtl"] [contenteditable="true"],
+html[dir="rtl"] .sf-ltr,
+html[dir="rtl"] [dir="ltr"] {
+  direction: ltr;
+  text-align: left;
+}
+html[dir="rtl"] .sf-rtl,
+html[dir="rtl"] [dir="rtl"] {
+  direction: rtl;
+  text-align: right;
+}
+
+/* Shared navigation alignment; page layouts may add targeted overrides during integration. */
+html[dir="rtl"] .sf-shared-sidebar {
+  right: 0;
+  left: auto;
+}
+html[dir="rtl"] .sf-shared-nav-link {
+  text-align: right;
+}
+html[dir="rtl"] .sf-shared-nav-link svg,
+html[dir="rtl"] .sf-shared-nav-link .sf-nav-icon {
+  margin-left: 10px;
+  margin-right: 0;
+}
+html[dir="rtl"] .sf-page-content {
+  direction: rtl;
+}
