@@ -1,0 +1,116 @@
+<div id="sf-calendar-page">
+  <div class="sf-shared-layout">
+    <div class="sf-page-content">
+      <main class="sf-main sf-cal-main">
+        <div class="sf-logo-bar">
+          <a href="/" class="sf-home-logo" aria-label="Go to StayFlow Home">
+            <img src="https://stayflow.do.am/logo.png" alt="STAYFLOW">
+          </a>
+        </div>
+
+        <header class="sf-cal-page-head">
+          <div>
+            <div class="sf-cal-eyebrow">PROPERTY OPERATIONS</div>
+            <h1>Calendar</h1>
+            <p class="sf-subtitle">A clear view of every unit, reservation and long-term stay.</p>
+          </div>
+          <div class="sf-cal-head-actions">
+            <button type="button" class="sf-cal-btn sf-cal-btn-quiet" id="sf-cal-refresh">↻ Refresh</button>
+            <a class="sf-cal-btn sf-cal-btn-primary" href="/reservations">＋ New Reservation</a>
+          </div>
+        </header>
+
+        <div id="sf-cal-notice" class="sf-cal-notice" role="status" aria-live="polite"></div>
+
+        <section class="sf-cal-kpis" aria-label="Calendar overview">
+          <article class="sf-cal-kpi">
+            <div class="sf-cal-kpi-top"><span>Total Properties</span><span class="sf-cal-kpi-icon">▦</span></div>
+            <strong id="sf-cal-total">—</strong><small>Registered units</small>
+          </article>
+          <article class="sf-cal-kpi">
+            <div class="sf-cal-kpi-top"><span>Occupied Today</span><span class="sf-cal-kpi-icon">⌂</span></div>
+            <strong id="sf-cal-occupied">—</strong><small>Active stays today</small>
+          </article>
+          <article class="sf-cal-kpi">
+            <div class="sf-cal-kpi-top"><span>Available Today</span><span class="sf-cal-kpi-icon">✓</span></div>
+            <strong id="sf-cal-available">—</strong><small>Ready for a new stay</small>
+          </article>
+          <article class="sf-cal-kpi">
+            <div class="sf-cal-kpi-top"><span>Upcoming Check-ins</span><span class="sf-cal-kpi-icon">↘</span></div>
+            <strong id="sf-cal-checkins">—</strong><small>Within the visible period</small>
+          </article>
+        </section>
+
+        <section class="sf-cal-workspace">
+          <div class="sf-cal-toolbar">
+            <div class="sf-cal-date-tools">
+              <div class="sf-cal-nav">
+                <button type="button" id="sf-cal-prev" aria-label="Previous period">‹</button>
+                <button type="button" id="sf-cal-today">Today</button>
+                <button type="button" id="sf-cal-next" aria-label="Next period">›</button>
+              </div>
+              <h2 id="sf-cal-period-label">Loading calendar…</h2>
+            </div>
+            <div class="sf-cal-view-switch" role="group" aria-label="Calendar view">
+              <button type="button" data-view="month" class="active" aria-pressed="true">Month</button>
+              <button type="button" data-view="week" aria-pressed="false">Week</button>
+              <button type="button" data-view="day" aria-pressed="false">Day</button>
+            </div>
+          </div>
+
+          <div class="sf-cal-filters">
+            <label class="sf-cal-search">
+              <span aria-hidden="true">⌕</span>
+              <input id="sf-cal-search" type="search" placeholder="Search property, guest or booking…" autocomplete="off">
+            </label>
+            <select id="sf-cal-property-filter" aria-label="Filter by property">
+              <option value="all">All Properties</option>
+            </select>
+            <select id="sf-cal-type-filter" aria-label="Filter by property type">
+              <option value="all">All Types</option>
+              <option value="Apartment">Apartments</option>
+              <option value="Villa">Villas</option>
+            </select>
+            <select id="sf-cal-status-filter" aria-label="Filter by availability">
+              <option value="all">All Statuses</option>
+              <option value="available">Available today</option>
+              <option value="occupied">Occupied today</option>
+              <option value="maintenance">Maintenance</option>
+            </select>
+          </div>
+
+          <div class="sf-cal-legend">
+            <span><i class="sf-cal-dot sf-cal-dot-confirmed"></i> Confirmed</span>
+            <span><i class="sf-cal-dot sf-cal-dot-pending"></i> Pending</span>
+            <span><i class="sf-cal-dot sf-cal-dot-long"></i> Long-term rental</span>
+            <span><i class="sf-cal-dot sf-cal-dot-maintenance"></i> Maintenance status</span>
+            <span class="sf-cal-legend-note">Check-out date is not included in the stay.</span>
+          </div>
+
+          <div class="sf-cal-timeline-shell" id="sf-cal-timeline-shell">
+            <div id="sf-cal-timeline" class="sf-cal-timeline">
+              <div class="sf-cal-loading">Loading properties and stays…</div>
+            </div>
+          </div>
+          <div class="sf-cal-footnote">Calendar availability is calculated from active reservations and active long-term contracts. Property maintenance status is shown as a current status; dated maintenance blocks are not yet configured.</div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div class="sf-cal-drawer-backdrop" id="sf-cal-drawer-backdrop"></div>
+  <aside class="sf-cal-drawer" id="sf-cal-drawer" aria-hidden="true" aria-label="Stay details">
+    <div class="sf-cal-drawer-head">
+      <div><span class="sf-cal-eyebrow">STAY DETAILS</span><h2 id="sf-cal-drawer-title">Reservation</h2></div>
+      <button type="button" id="sf-cal-drawer-close" aria-label="Close details">×</button>
+    </div>
+    <div id="sf-cal-drawer-content" class="sf-cal-drawer-content"></div>
+    <div class="sf-cal-drawer-actions"><a href="/reservations" class="sf-cal-btn sf-cal-btn-primary">Open Reservations</a></div>
+  </aside>
+</div>
+
+<link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-sidebar.css?v=11">
+<link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-calendar.css?v=1">
+<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-auth.js?v=10"></script>
+<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-sidebar.js?v=11"></script>
+<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-calendar.js?v=1" defer></script>
