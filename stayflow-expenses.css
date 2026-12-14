@@ -106,47 +106,6 @@
 }
 
 /* ------------------------------------------------------------
-   Recurring block
-   ------------------------------------------------------------ */
-
-#sf-financial .sf-exp-recurring {
-  padding: 16px;
-  background: var(--surface);
-  border: 1px solid var(--border-soft);
-  border-radius: 10px;
-}
-
-#sf-financial .sf-exp-toggle {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 44px;
-  cursor: pointer;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--olive-dark);
-}
-
-#sf-financial .sf-exp-toggle input[type="checkbox"] {
-  width: 20px;
-  height: 20px;
-  margin: 0;
-  accent-color: var(--olive);
-  cursor: pointer;
-}
-
-#sf-financial .sf-exp-helper {
-  margin: 2px 0 0;
-  color: var(--muted-soft);
-  font-size: 11px;
-  line-height: 1.5;
-}
-
-#sf-financial .sf-exp-recurring .sf-exp-form-grid {
-  margin-top: 14px;
-}
-
-/* ------------------------------------------------------------
    Errors + actions
    ------------------------------------------------------------ */
 
@@ -249,14 +208,6 @@
   }
 }
 
-/* Recurring rules management */
-#sf-financial .sf-exp-recurring-card { margin-bottom: 22px; }
-#sf-financial .sf-exp-recurring-card .sf-fin-card-header { padding: 20px 22px; }
-#sf-financial .sf-exp-recurring-card .sf-fin-table { min-width: 1050px; }
-#sf-financial .sf-exp-recurring-card .sf-exp-list-state { padding: 12px 22px; }
-#sf-financial .sf-exp-recurring-card .sf-fin-btn { min-height: 32px; padding: 6px 10px; font-size: 11px; }
-
-
 /* ------------------------------------------------------------
    Expense action toolbar and accessible modal dialogs
    ------------------------------------------------------------ */
@@ -330,15 +281,6 @@
   flex-direction: column;
   gap: 16px;
 }
-#sf-financial .sf-exp-recurring-create-hint {
-  padding: 14px 22px;
-  color: var(--muted);
-  font-size: 12px;
-}
-#sf-financial .sf-exp-recurring-card .sf-fin-card-header {
-  align-items: center;
-  flex-wrap: wrap;
-}
 @media (max-width: 560px) {
   #sf-financial .sf-exp-modal { padding: 10px; align-items: flex-end; }
   #sf-financial .sf-exp-modal-panel { max-height: 92vh; border-radius: 14px 14px 8px 8px; }
@@ -349,21 +291,7 @@
 }
 
 
-/* Generated recurring obligations and their payment workflow */
-#sf-financial .sf-exp-occurrence-card { margin-bottom: 22px; }
-#sf-financial .sf-exp-occurrence-card .sf-fin-card-header { padding: 20px 22px; }
-#sf-financial .sf-exp-occurrence-card .sf-fin-table { min-width: 1180px; }
-#sf-financial .sf-exp-occurrence-card .sf-exp-list-state { padding: 12px 22px; }
-#sf-financial .sf-exp-ledger-line { margin: 4px 0; white-space: nowrap; }
-#sf-financial .sf-exp-occurrence-card .sf-fin-btn { min-height: 32px; padding: 6px 10px; font-size: 11px; }
 
-
-/* Recurring rules are an administrative panel, hidden until requested. */
-#sf-financial .sf-exp-rules-toolbar {
-  display: flex;
-  justify-content: flex-end;
-  margin: 0 0 14px;
-}
 #sf-financial .sf-exp-rules-management[hidden] {
   display: none !important;
 }
