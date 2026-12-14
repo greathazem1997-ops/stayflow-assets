@@ -43,6 +43,7 @@
   var payError = $('sf-exp-pay-error');
   var paySubmit = $('sf-exp-pay-submit');
   var selectedPayExpenseId = null;
+  var selectedEditExpenseId = null;
   var filterStatus = $('sf-exp-filter-status');
   var filterCategory = $('sf-exp-filter-category');
   var filterFrom = $('sf-exp-filter-from');
@@ -193,7 +194,11 @@
           '<td>' + money(e.outstanding, e.currency) + '</td>' +
           '<td><span class="sf-exp-status sf-exp-status-' + esc(e.status) + '">' + esc(e.status.replace(/_/g, ' ')) + '</span></td>' +
           '<td>' + renderPaymentLedger(e) + '</td>' +
-          '<td>' + ((Number(e.outstanding) > 0 && ['paid','cancelled','voided'].indexOf(e.status) < 0) ? '<button type="button" class="sf-fin-btn sf-exp-pay-btn" data-expense-id="' + esc(e.id) + '">Pay</button>' : '<span class="sf-exp-helper">—</span>') + '</td>' +
+          '<td class="sf-exp-actions-cell">' +
+            (['cancelled','voided'].indexOf(e.status) < 0 ? '<button type="button" class="sf-fin-btn sf-fin-btn-secondary sf-exp-edit-btn" data-expense-id="' + esc(e.id) + '">Edit</button> ' : '') +
+            ((Number(e.outstanding) > 0 && ['paid','cancelled','voided'].indexOf(e.status) < 0) ? '<button type="button" class="sf-fin-btn sf-exp-pay-btn" data-expense-id="' + esc(e.id) + '">Pay</button>' : '') +
+            (['cancelled','voided'].indexOf(e.status) >= 0 ? '<span class="sf-exp-helper">—</span>' : '') +
+          '</td>' +
         '</tr>';
       }).join('');
     }
@@ -298,6 +303,40 @@
       formError(rpcError(error));
     }
   }
+  function resetExpenseEditor() {
+    selectedEditExpenseId = null;
+    var title = $('sf-exp-modal-create-title');
+    var submit = $('sf-exp-submit');
+    var reset = $('sf-exp-reset');
+    if (title) title.textContent = 'Create Expense';
+    if (submit) submit.textContent = 'Save Expense';
+    if (reset) reset.hidden = false;
+  }
+  function openExpenseEdit(expenseId, trigger) {
+    var expense = expenses.find(function (item) { return item.id === expenseId; });
+    if (!expense || ['cancelled','voided'].indexOf(expense.status) >= 0) return;
+    selectedEditExpenseId = expense.id;
+    formError('');
+    titleInput.value = expense.title || '';
+    categorySelect.value = expense.category_id || '';
+    updateCategoryFields();
+    customInput.value = expense.custom_category_name || '';
+    propertySelect.value = expense.property_id || '';
+    dateInput.value = expense.expense_date || '';
+    amountInput.value = String(Number(expense.amount || 0));
+    currencyInput.value = (expense.currency || 'EGP').toUpperCase();
+    descriptionInput.value = expense.description || '';
+    var hasLedger = ledgerEntries.some(function (entry) { return entry.expense_id === expense.id; });
+    currencyInput.disabled = hasLedger;
+    var title = $('sf-exp-modal-create-title');
+    var submit = $('sf-exp-submit');
+    var reset = $('sf-exp-reset');
+    if (title) title.textContent = 'Edit Expense';
+    if (submit) submit.textContent = 'Save Changes';
+    if (reset) reset.hidden = true;
+    if (hasLedger) formError('This expense has payment history. Currency is locked, and the amount cannot be reduced below the net paid amount.');
+    openModal('sf-exp-modal-create', trigger);
+  }
   async function handleCreate(event) {
     event.preventDefault();
     formError('');
@@ -312,7 +351,7 @@
     var button = $('sf-exp-submit');
     if (button) button.disabled = true;
     try {
-      var res = await db.rpc('sf_exp_create_expense', {
+      var payload = {
         p_category_id: cat.id,
         p_title: titleInput.value.trim(),
         p_expense_date: dateInput.value,
@@ -321,15 +360,21 @@
         p_property_id: propertySelect.value || null,
         p_custom_category_name: customInput.value.trim() || null,
         p_description: descriptionInput.value.trim() || null
-      });
+      };
+      var isEditing = !!selectedEditExpenseId;
+      var res = isEditing
+        ? await db.rpc('sf_exp_update_expense', Object.assign({ p_expense_id: selectedEditExpenseId }, payload))
+        : await db.rpc('sf_exp_create_expense', payload);
       if (res.error) throw res.error;
       form.reset();
+      currencyInput.disabled = false;
       currencyInput.value = 'EGP';
       dateInput.value = localToday();
       updateCategoryFields();
       await loadExpenses();
       formError('');
-      message('Expense saved successfully.');
+      message(isEditing ? 'Expense updated successfully.' : 'Expense saved successfully.');
+      resetExpenseEditor();
       closeModal('sf-exp-modal-create');
     } catch (error) {
       formError(rpcError(error));
@@ -421,13 +466,28 @@
   root.addEventListener('click', function (event) {
     var opener = event.target.closest('[data-sf-modal-open]');
     if (opener) {
+      if (opener.getAttribute('data-sf-modal-open') === 'sf-exp-modal-create') {
+        resetExpenseEditor();
+        if (form) form.reset();
+        if (currencyInput) currencyInput.disabled = false;
+        if (currencyInput) currencyInput.value = 'EGP';
+        if (dateInput) dateInput.value = localToday();
+        updateCategoryFields();
+        formError('');
+      }
       openModal(opener.getAttribute('data-sf-modal-open'), opener);
       return;
     }
     var closer = event.target.closest('[data-sf-modal-close]');
     if (closer) {
       var modal = closer.closest('.sf-exp-modal');
-      if (modal) closeModal(modal.id);
+      if (modal) {
+        closeModal(modal.id);
+        if (modal.id === 'sf-exp-modal-create') {
+          resetExpenseEditor();
+          if (currencyInput) currencyInput.disabled = false;
+        }
+      }
     }
   });
   document.addEventListener('keydown', function (event) {
@@ -438,6 +498,11 @@
   if (categorySelect) categorySelect.addEventListener('change', updateCategoryFields);
   if (paySubmit) paySubmit.addEventListener('click', submitExpensePayment);
   if (tbody) tbody.addEventListener('click', function (event) {
+    var editButton = event.target.closest('.sf-exp-edit-btn');
+    if (editButton) {
+      openExpenseEdit(editButton.getAttribute('data-expense-id'), editButton);
+      return;
+    }
     var payButton = event.target.closest('.sf-exp-pay-btn');
     if (payButton) {
       openExpensePayment(payButton.getAttribute('data-expense-id'), payButton);
