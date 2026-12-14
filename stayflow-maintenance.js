@@ -134,7 +134,16 @@
   }
   async function loadActivity(){
     var box=$('sf-mn-activity-list');try{var r=await db.from('maintenance_request_activity').select('id,activity_type,details,actor_id,created_at').eq('maintenance_request_id',activeRequest.id).eq('company_id',companyId).order('created_at',{ascending:false});if(r.error)throw r.error;
-      box.innerHTML=r.data&&r.data.length?r.data.map(function(a){return '<div class="sf-mn-activity">'+esc(a.activity_type.replace(/_/g,' '))+'<time>'+dateTime(a.created_at)+'</time></div>';}).join(''):'<small style="color:#929287">No activity entries recorded yet.</small>';
+      box.innerHTML=r.data&&r.data.length?r.data.map(function(a){var d=a.details||{},extra='';
+        if(a.activity_type==='work_updated')extra='Status: '+(d.old_status||'—')+' → '+(d.new_status||'—')+' · Assignee: '+person(d.new_assigned_to);
+        else if(a.activity_type==='photos_uploaded')extra=(d.count||0)+' photo(s) added to '+(d.stage||'')+' stage';
+        else if(a.activity_type==='photo_deleted')extra='Photo removed from '+(d.stage||'')+' stage';
+        else if(a.activity_type==='request_created')extra=(d.title||'')+' · '+(d.issue_type||'');
+        else if(a.activity_type==='expense_created')extra='Expense created · '+money(d.amount||0);
+        else if(a.activity_type==='expense_amount_adjusted')extra='Expense changed from '+money(d.old_amount||0)+' to '+money(d.new_amount||0);
+        else if(a.activity_type==='request_closed')extra='Closed · actual cost '+money(d.actual_cost||0);
+        else if(a.activity_type==='photo_removed_metadata_only')extra='Photo record removed; private file cleanup required';
+        return '<div class="sf-mn-activity"><strong>'+esc(a.activity_type.replace(/_/g,' '))+'</strong>'+(extra?'<div>'+esc(extra)+'</div>':'')+'<time>'+dateTime(a.created_at)+'</time></div>';}).join(''):'<small style="color:#929287">No activity entries recorded yet.</small>';
     }catch(e){box.textContent='Could not load activity history: '+e.message;}
   }
   function bind(){
