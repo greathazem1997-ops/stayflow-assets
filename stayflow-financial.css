@@ -829,3 +829,29 @@
 #sf-financial .sf-cl-form-message.success{background:#EDF4E9;color:#3D6338}
 @media(max-width:800px){#sf-financial .sf-cl-form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){#sf-financial .sf-cl-form-grid{grid-template-columns:1fr}#sf-financial .sf-cl-create-panel{padding:15px}#sf-financial .sf-cl-create-panel .sf-fin-card-header{flex-direction:column}}
+
+/* Prevent the financial content flex item from exceeding the space beside the sidebar. */
+#sf-financial .sf-page-content{
+  flex:1 1 0%;
+  width:0;
+  min-width:0;
+  max-width:100%;
+}
+#sf-financial .sf-fin-main{
+  width:100%;
+  max-width:100%;
+  min-width:0;
+}
+#sf-financial .sf-fin-panel{
+  min-width:0;
+  max-width:100%;
+}
+#sf-financial .sf-cl-intro,
+#sf-financial .sf-cl-kpis,
+#sf-financial .sf-cl-create-panel,
+#sf-financial .sf-cl-upcoming-card,
+#sf-financial .sf-cl-list-card,
+#sf-financial .sf-cl-detail{
+  min-width:0;
+  max-width:100%;
+}
