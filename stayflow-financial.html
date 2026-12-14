@@ -20,86 +20,86 @@
 
  <header class="sf-fin-heading">
  <div>
- <h1>Financial Management</h1>
- <p>Company-wide collections, outstanding balances and security deposits across reservations and long-term rentals.</p>
+ <h1 data-i18n="financial.pageTitle">Financial Management</h1>
+ <p data-i18n="financial.pageSubtitle">Company-wide collections, outstanding balances and security deposits across reservations and long-term rentals.</p>
  </div>
- <span class="sf-fin-badge">Read-only · RPC-backed</span>
+ <span class="sf-fin-badge" data-i18n="financial.readOnly">Read-only · RPC-backed</span>
  </header>
 
  <div id="sf-fin-notice" class="sf-fin-notice" hidden="" role="alert"></div>
 
  <!-- ============ FINANCIAL FILTERS ============ -->
- <div class="sf-fin-filters" aria-label="Financial Filters">
+ <div class="sf-fin-filters" aria-label="Financial Filters" data-i18n-aria-label="financial.filters">
   <div class="sf-fin-filter-group">
-   <label for="sf-fin-date-preset">Reporting Period</label>
+   <label for="sf-fin-date-preset" data-i18n="financial.reportingPeriod">Reporting Period</label>
    <select id="sf-fin-date-preset" class="sf-fin-select">
-    <option value="last7">Last 7 Days</option>
-    <option value="last30" selected>Last 30 Days</option>
-    <option value="thisMonth">This Month</option>
-    <option value="lastMonth">Last Month</option>
-    <option value="thisYear">This Year</option>
-    <option value="allTime">All Time</option>
-    <option value="custom">Custom Range</option>
+    <option value="last7" data-i18n="financial.last7">Last 7 Days</option>
+    <option value="last30" selected data-i18n="financial.last30">Last 30 Days</option>
+    <option value="thisMonth" data-i18n="financial.thisMonth">This Month</option>
+    <option value="lastMonth" data-i18n="financial.lastMonth">Last Month</option>
+    <option value="thisYear" data-i18n="financial.thisYear">This Year</option>
+    <option value="allTime" data-i18n="financial.allTime">All Time</option>
+    <option value="custom" data-i18n="financial.customRange">Custom Range</option>
    </select>
   </div>
   <div id="sf-fin-custom-dates" class="sf-fin-filter-group" hidden>
-   <label for="sf-fin-date-from">From</label>
+   <label for="sf-fin-date-from" data-i18n="common.from">From</label>
    <input id="sf-fin-date-from" type="date" class="sf-fin-input">
   </div>
   <div id="sf-fin-custom-dates-to" class="sf-fin-filter-group" hidden>
-   <label for="sf-fin-date-to">To (Inclusive)</label>
+   <label for="sf-fin-date-to" data-i18n="common.toInclusive">To (Inclusive)</label>
    <input id="sf-fin-date-to" type="date" class="sf-fin-input">
   </div>
   <div class="sf-fin-filter-group">
-   <label for="sf-fin-basis">Accounting Basis</label>
+   <label for="sf-fin-basis" data-i18n="financial.accountingBasis">Accounting Basis</label>
    <select id="sf-fin-basis" class="sf-fin-select">
     <option value="cash" selected>Cash Basis</option>
     <option value="accrual">Accrual Basis</option>
    </select>
-   <span class="sf-fin-filter-hint">Cash flow cards always show actual cash movement.</span>
+   <span class="sf-fin-filter-hint" data-i18n="financial.cashFlowHint">Cash flow cards always show actual cash movement.</span>
   </div>
   <div class="sf-fin-filter-actions">
-   <button id="sf-fin-refresh-btn" type="button" class="sf-fin-btn">Refresh</button>
+   <button id="sf-fin-refresh-btn" type="button" class="sf-fin-btn" data-i18n="common.refresh">Refresh</button>
   </div>
  </div>
 
  <!-- ============ SIX FINANCIAL KPIs ============ -->
  <div class="sf-fin-kpi-grid sf-fin-kpi-grid-six" aria-live="polite">
-  <article class="sf-fin-kpi-card sf-fin-kpi-primary"><div class="sf-fin-kpi-top"><span class="sf-fin-kpi-label">Total Revenue</span><span class="sf-fin-kpi-icon" aria-hidden="true">↗</span></div><div id="sf-fin-kpi-revenue" class="sf-fin-kpi-value">—</div><div id="sf-fin-kpi-revenue-sub" class="sf-fin-kpi-sub">Based on selected accounting basis</div></article>
-  <article class="sf-fin-kpi-card"><div class="sf-fin-kpi-top"><span class="sf-fin-kpi-label">Total Expenses</span><span class="sf-fin-kpi-icon" aria-hidden="true">↘</span></div><div id="sf-fin-kpi-expenses" class="sf-fin-kpi-value">—</div><div id="sf-fin-kpi-expenses-sub" class="sf-fin-kpi-sub">Based on selected accounting basis</div></article>
-  <article class="sf-fin-kpi-card"><div class="sf-fin-kpi-top"><span class="sf-fin-kpi-label">Net Profit</span><span class="sf-fin-kpi-icon" aria-hidden="true">＝</span></div><div id="sf-fin-kpi-profit" class="sf-fin-kpi-value">—</div><div id="sf-fin-kpi-profit-sub" class="sf-fin-kpi-sub">Revenue minus expenses</div></article>
-  <article class="sf-fin-kpi-card"><div class="sf-fin-kpi-top"><span class="sf-fin-kpi-label">Cash Inflow</span><span class="sf-fin-kpi-icon" aria-hidden="true">↓</span></div><div id="sf-fin-kpi-inflow" class="sf-fin-kpi-value">—</div><div id="sf-fin-kpi-inflow-sub" class="sf-fin-kpi-sub">Actual receipts, net of refunds</div></article>
-  <article class="sf-fin-kpi-card"><div class="sf-fin-kpi-top"><span class="sf-fin-kpi-label">Cash Outflow</span><span class="sf-fin-kpi-icon" aria-hidden="true">↑</span></div><div id="sf-fin-kpi-outflow" class="sf-fin-kpi-value">—</div><div id="sf-fin-kpi-outflow-sub" class="sf-fin-kpi-sub">Actual expense payments</div></article>
-  <article class="sf-fin-kpi-card"><div class="sf-fin-kpi-top"><span class="sf-fin-kpi-label">Net Cash Flow</span><span class="sf-fin-kpi-icon" aria-hidden="true">⇄</span></div><div id="sf-fin-kpi-cashnet" class="sf-fin-kpi-value">—</div><div id="sf-fin-kpi-cashnet-sub" class="sf-fin-kpi-sub">Cash inflow minus cash outflow</div></article>
+  <article class="sf-fin-kpi-card sf-fin-kpi-primary"><div class="sf-fin-kpi-top"><span class="sf-fin-kpi-label" data-i18n="financial.totalRevenue">Total Revenue</span><span class="sf-fin-kpi-icon" aria-hidden="true">↗</span></div><div id="sf-fin-kpi-revenue" class="sf-fin-kpi-value">—</div><div id="sf-fin-kpi-revenue-sub" class="sf-fin-kpi-sub">Based on selected accounting basis</div></article>
+  <article class="sf-fin-kpi-card"><div class="sf-fin-kpi-top"><span class="sf-fin-kpi-label" data-i18n="financial.totalExpenses">Total Expenses</span><span class="sf-fin-kpi-icon" aria-hidden="true">↘</span></div><div id="sf-fin-kpi-expenses" class="sf-fin-kpi-value">—</div><div id="sf-fin-kpi-expenses-sub" class="sf-fin-kpi-sub">Based on selected accounting basis</div></article>
+  <article class="sf-fin-kpi-card"><div class="sf-fin-kpi-top"><span class="sf-fin-kpi-label" data-i18n="financial.netProfit">Net Profit</span><span class="sf-fin-kpi-icon" aria-hidden="true">＝</span></div><div id="sf-fin-kpi-profit" class="sf-fin-kpi-value">—</div><div id="sf-fin-kpi-profit-sub" class="sf-fin-kpi-sub">Revenue minus expenses</div></article>
+  <article class="sf-fin-kpi-card"><div class="sf-fin-kpi-top"><span class="sf-fin-kpi-label" data-i18n="financial.cashInflow">Cash Inflow</span><span class="sf-fin-kpi-icon" aria-hidden="true">↓</span></div><div id="sf-fin-kpi-inflow" class="sf-fin-kpi-value">—</div><div id="sf-fin-kpi-inflow-sub" class="sf-fin-kpi-sub">Actual receipts, net of refunds</div></article>
+  <article class="sf-fin-kpi-card"><div class="sf-fin-kpi-top"><span class="sf-fin-kpi-label" data-i18n="financial.cashOutflow">Cash Outflow</span><span class="sf-fin-kpi-icon" aria-hidden="true">↑</span></div><div id="sf-fin-kpi-outflow" class="sf-fin-kpi-value">—</div><div id="sf-fin-kpi-outflow-sub" class="sf-fin-kpi-sub">Actual expense payments</div></article>
+  <article class="sf-fin-kpi-card"><div class="sf-fin-kpi-top"><span class="sf-fin-kpi-label" data-i18n="financial.netCashFlow">Net Cash Flow</span><span class="sf-fin-kpi-icon" aria-hidden="true">⇄</span></div><div id="sf-fin-kpi-cashnet" class="sf-fin-kpi-value">—</div><div id="sf-fin-kpi-cashnet-sub" class="sf-fin-kpi-sub">Cash inflow minus cash outflow</div></article>
  </div>
 
  <!-- ============ TABS ============ -->
  <div class="sf-fin-tabs" role="tablist" aria-label="Financial Sections">
- <button type="button" class="sf-fin-tab active" data-tab="overview" role="tab" aria-selected="true" aria-controls="sf-fin-panel-overview">Overview</button>
- <button type="button" class="sf-fin-tab" data-tab="performance" role="tab" aria-selected="false" aria-controls="sf-fin-panel-performance">Property Performance</button>
- <button type="button" class="sf-fin-tab" data-tab="payments" role="tab" aria-selected="false" aria-controls="sf-fin-panel-payments">Rental Payments</button>
- <button id="sf-fin-tab-expenses" type="button" class="sf-fin-tab" data-tab="expenses" role="tab" aria-selected="false" aria-controls="sf-fin-panel-expenses">Expenses</button>
+ <button type="button" class="sf-fin-tab active" data-tab="overview" role="tab" aria-selected="true" aria-controls="sf-fin-panel-overview" data-i18n="financial.overview">Overview</button>
+ <button type="button" class="sf-fin-tab" data-tab="performance" role="tab" aria-selected="false" aria-controls="sf-fin-panel-performance" data-i18n="financial.propertyPerformance">Property Performance</button>
+ <button type="button" class="sf-fin-tab" data-tab="payments" role="tab" aria-selected="false" aria-controls="sf-fin-panel-payments" data-i18n="financial.rentalPayments">Rental Payments</button>
+ <button id="sf-fin-tab-expenses" type="button" class="sf-fin-tab" data-tab="expenses" role="tab" aria-selected="false" aria-controls="sf-fin-panel-expenses" data-i18n="financial.expenses">Expenses</button>
  </div>
 
  <!-- ============ OVERVIEW ============ -->
  <section id="sf-fin-panel-overview" class="sf-fin-panel active" role="tabpanel">
   <div class="sf-fin-overview-grid">
    <article class="sf-fin-section-card sf-fin-overview-wide">
-    <div class="sf-fin-card-header"><div><h2>Revenue vs Expenses</h2><p class="sf-fin-card-subtitle">Monthly comparison · follows selected accounting basis</p></div><span class="sf-fin-scope-badge sf-fin-scope-period" id="sf-fin-chart-basis">Cash Basis</span></div>
+    <div class="sf-fin-card-header"><div><h2 data-i18n="financial.revenueVsExpenses">Revenue vs Expenses</h2><p class="sf-fin-card-subtitle" data-i18n="financial.monthlyComparison">Monthly comparison · follows selected accounting basis</p></div><span class="sf-fin-scope-badge sf-fin-scope-period" id="sf-fin-chart-basis">Cash Basis</span></div>
     <div class="sf-fin-chart-body"><div id="sf-fin-trend-state" class="sf-fin-state-box">Loading financial trend…</div><div id="sf-fin-trend-chart" class="sf-fin-trend-chart" aria-label="Monthly revenue and expenses chart"></div><div id="sf-fin-trend-legend" class="sf-fin-chart-legend"></div></div>
    </article>
    <article class="sf-fin-section-card">
-    <div class="sf-fin-card-header"><div><h2>Revenue Breakdown</h2><p class="sf-fin-card-subtitle">By revenue source</p></div></div>
+    <div class="sf-fin-card-header"><div><h2 data-i18n="financial.revenueBreakdown">Revenue Breakdown</h2><p class="sf-fin-card-subtitle" data-i18n="financial.byRevenueSource">By revenue source</p></div></div>
     <div class="sf-fin-chart-body"><div id="sf-fin-revenue-state" class="sf-fin-state-box">Loading revenue breakdown…</div><div id="sf-fin-revenue-breakdown" class="sf-fin-breakdown"></div></div>
    </article>
    <article class="sf-fin-section-card">
-    <div class="sf-fin-card-header"><div><h2>Expense Breakdown</h2><p class="sf-fin-card-subtitle">By expense category</p></div></div>
+    <div class="sf-fin-card-header"><div><h2 data-i18n="financial.expenseBreakdown">Expense Breakdown</h2><p class="sf-fin-card-subtitle" data-i18n="financial.byExpenseCategory">By expense category</p></div></div>
     <div class="sf-fin-chart-body"><div id="sf-fin-expense-state" class="sf-fin-state-box">Loading expense breakdown…</div><div id="sf-fin-expense-breakdown" class="sf-fin-breakdown"></div></div>
    </article>
    <article class="sf-fin-section-card sf-fin-overview-wide">
-    <div class="sf-fin-card-header"><div><h2>Recent Financial Activity</h2><p class="sf-fin-card-subtitle">Latest recorded receipts and expense payments</p></div></div>
+    <div class="sf-fin-card-header"><div><h2 data-i18n="financial.recentActivity">Recent Financial Activity</h2><p class="sf-fin-card-subtitle" data-i18n="financial.latestTransactions">Latest recorded receipts and expense payments</p></div></div>
     <div id="sf-fin-activity-state" class="sf-fin-state-box">Loading recent activity…</div>
-    <div class="sf-fin-table-wrap"><table class="sf-fin-table"><thead><tr><th>Date</th><th>Description</th><th>Type</th><th>Amount</th></tr></thead><tbody id="sf-fin-activity-body"><tr><td colspan="4" class="sf-fin-empty">Loading…</td></tr></tbody></table></div>
+    <div class="sf-fin-table-wrap"><table class="sf-fin-table"><thead><tr><th data-i18n="common.date">Date</th><th data-i18n="common.description">Description</th><th data-i18n="common.type">Type</th><th data-i18n="common.amount">Amount</th></tr></thead><tbody id="sf-fin-activity-body"><tr><td colspan="4" class="sf-fin-empty">Loading…</td></tr></tbody></table></div>
    </article>
   </div>
  </section>
@@ -115,7 +115,7 @@
  <!-- ============ RENTAL PAYMENTS ============ -->
  <section id="sf-fin-panel-payments" class="sf-fin-panel" role="tabpanel" hidden>
   <div class="sf-fin-section-card sf-fin-info-panel">
-   <h2>Long-Term Rental Payments</h2>
+   <h2 data-i18n="financial.longTermRentalPayments">Long-Term Rental Payments</h2>
    <p>This legacy transaction report is temporarily unavailable while its company-level authorization is reviewed. No legacy financial RPC is called by this page.</p>
   </div>
  </section>
@@ -194,7 +194,7 @@
  <div class="sf-fin-card-header">
   <div class="sf-fin-card-heading">
    <div>
-    <h2>Recurring Expenses</h2>
+    <h2 data-i18n="expense.recurringExpenses">Recurring Expenses</h2>
     <p class="sf-fin-card-subtitle">Due obligations, outstanding balances and actual payment history. No payment is recorded until you confirm it.</p>
    </div>
   </div>
@@ -260,7 +260,7 @@
  </svg>
  </span>
  <div>
- <h2>Expenses</h2>
+ <h2 data-i18n="financial.expenses">Expenses</h2>
  <p class="sf-fin-card-subtitle">Outstanding balances and payment status</p>
  </div>
  </div>
