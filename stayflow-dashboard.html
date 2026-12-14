@@ -1,0 +1,1248 @@
+<!-- ========================================
+ STAYFLOW DASHBOARD
+ Date Filter + Property Filter
+ Compact Single Layout
+======================================== -->
+
+<link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-dashboard.css">
+<link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-sidebar.css?v=2">
+
+<style>
+ #sf-dashboard {
+ --sf-olive:#59663A;
+ --sf-olive-dark:#46532E;
+ --sf-cream:#F7F4EC;
+ --sf-sage:#A5AE8B;
+ --sf-light:#E9E8DC;
+ --sf-dark:#292B25;
+ }
+ 
+ /* CENTER LOGO */
+ #sf-dashboard .sf-dashboard-topbar {
+ position:relative;
+ }
+ 
+ #sf-dashboard .sf-home-logo {
+ position:absolute;
+ left:50%;
+ top:50%;
+ transform:translate(-50%,-50%);
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ z-index:5;
+ text-decoration:none!important;
+ transition:transform .25s ease,filter .25s ease;
+ }
+ 
+ #sf-dashboard .sf-home-logo img {
+ display:block;
+ width:145px;
+ max-height:55px;
+ object-fit:contain;
+ }
+ 
+ #sf-dashboard .sf-home-logo:hover {
+ transform:translate(-50%,-50%) scale(1.08);
+ filter:drop-shadow(0 4px 7px rgba(89,102,58,.25));
+ }
+ 
+ #sf-dashboard .sf-topbar-spacer {
+ width:150px;
+ }
+ 
+ /* PAGE HEADING */
+ #sf-dashboard .sf-dashboard-heading {
+ display:flex;
+ align-items:flex-end;
+ justify-content:space-between;
+ gap:18px;
+ flex-wrap:wrap;
+ }
+ 
+ #sf-dashboard .sf-dashboard-heading > div:first-child {
+ min-width:180px;
+ }
+ 
+ /* DASHBOARD FILTERS */
+ #sf-dashboard .sf-dashboard-filters {
+ display:flex;
+ align-items:flex-end;
+ justify-content:flex-end;
+ gap:10px;
+ flex-wrap:wrap;
+ }
+ 
+ #sf-dashboard .sf-dashboard-filter-group {
+ display:flex;
+ flex-direction:column;
+ gap:6px;
+ min-width:155px;
+ }
+ 
+ #sf-dashboard .sf-dashboard-filter-group label {
+ color:#777B6E;
+ font-size:10px;
+ font-weight:700;
+ letter-spacing:.6px;
+ }
+ 
+ #sf-dashboard .sf-dashboard-filter,
+ #sf-dashboard .sf-dashboard-date-input {
+ width:100%;
+ min-height:42px;
+ padding:9px 12px;
+ border:1px solid rgba(89,102,58,.22);
+ border-radius:9px;
+ background:#fff;
+ color:var(--sf-dark);
+ font-family:inherit;
+ font-size:12px;
+ outline:none;
+ box-sizing:border-box;
+ }
+ 
+ #sf-dashboard .sf-dashboard-filter:focus,
+ #sf-dashboard .sf-dashboard-date-input:focus {
+ border-color:var(--sf-olive);
+ box-shadow:0 0 0 3px rgba(89,102,58,.09);
+ }
+ 
+ /* CUSTOM DATE RANGE */
+ #sf-dashboard .sf-dashboard-custom-dates {
+ display:none;
+ align-items:flex-end;
+ gap:8px;
+ flex-wrap:wrap;
+ }
+ 
+ #sf-dashboard .sf-dashboard-custom-dates.sf-visible {
+ display:flex !important;
+ }
+ 
+ #sf-dashboard .sf-dashboard-date-field {
+ display:flex;
+ flex-direction:column;
+ gap:6px;
+ min-width:135px;
+ }
+ 
+ #sf-dashboard .sf-dashboard-date-field label {
+ color:#777B6E;
+ font-size:10px;
+ font-weight:700;
+ letter-spacing:.5px;
+ }
+ 
+ /* SINGLE DASHBOARD LAYOUT */
+ #sf-dashboard .sf-dashboard-content {
+ display:flex;
+ flex-direction:column;
+ gap:22px;
+ width:100%;
+ }
+ 
+ #sf-dashboard .sf-dashboard-block {
+ width:100%;
+ }
+ 
+ #sf-dashboard .sf-block-heading {
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ gap:12px;
+ margin:0 0 12px;
+ }
+ 
+ #sf-dashboard .sf-block-heading h2 {
+ margin:0;
+ color:var(--sf-dark);
+ font-size:17px;
+ font-weight:700;
+ }
+ 
+ #sf-dashboard .sf-block-heading p {
+ margin:3px 0 0;
+ color:#85877B;
+ font-size:12px;
+ }
+ 
+ /* COMPACT GRID */
+ #sf-dashboard .sf-compact-grid {
+ display:grid;
+ grid-template-columns:repeat(4,minmax(0,1fr));
+ gap:12px;
+ }
+ 
+ #sf-dashboard .sf-compact-card {
+ min-width:0;
+ padding:15px 16px;
+ background:#fff;
+ border:1px solid rgba(89,102,58,.12);
+ border-radius:12px;
+ box-shadow:0 2px 8px rgba(41,43,37,.035);
+ transition:transform .2s ease,box-shadow .2s ease;
+ }
+ 
+ #sf-dashboard .sf-compact-card:hover {
+ transform:translateY(-2px);
+ box-shadow:0 5px 14px rgba(41,43,37,.07);
+ }
+ 
+ #sf-dashboard .sf-compact-card-top {
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ gap:8px;
+ margin-bottom:12px;
+ }
+ 
+ #sf-dashboard .sf-compact-label {
+ color:#777B6E;
+ font-size:12px;
+ font-weight:600;
+ line-height:1.4;
+ }
+ 
+ #sf-dashboard .sf-compact-icon {
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ flex-shrink:0;
+ width:29px;
+ height:29px;
+ border-radius:9px;
+ background:var(--sf-cream);
+ color:var(--sf-olive);
+ font-size:15px;
+ }
+ 
+ #sf-dashboard .sf-compact-number {
+ color:var(--sf-dark);
+ font-size:25px;
+ font-weight:750;
+ line-height:1.2;
+ overflow-wrap:anywhere;
+ }
+ 
+ #sf-dashboard .sf-compact-description {
+ margin-top:6px;
+ color:#999B91;
+ font-size:11px;
+ line-height:1.4;
+ }
+ 
+ /* MAIN BUSINESS CARDS */
+ #sf-dashboard .sf-primary-grid .sf-compact-card {
+ background:var(--sf-cream);
+ border-color:rgba(89,102,58,.13);
+ }
+ 
+ #sf-dashboard .sf-primary-grid .sf-compact-number {
+ color:var(--sf-olive-dark);
+ }
+ 
+ /* CHART AND RECENT RESERVATIONS */
+ #sf-dashboard .sf-dashboard-panel {
+ background:#fff;
+ border:1px solid rgba(89,102,58,.12);
+ border-radius:13px;
+ padding:18px;
+ box-shadow:0 2px 8px rgba(41,43,37,.035);
+ }
+ 
+ #sf-dashboard .sf-dashboard-chart {
+ min-height:190px;
+ width:100%;
+ }
+ 
+ #sf-dashboard .sf-dashboard-chart-placeholder {
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ min-height:150px;
+ color:#999B91;
+ font-size:13px;
+ text-align:center;
+ background:#FAF9F5;
+ border-radius:10px;
+ padding:15px;
+ }
+ 
+ #sf-dashboard #sf-dashboard-recent-list {
+ width:100%;
+ overflow-x:auto;
+ }
+ 
+ /* RESPONSIVE */
+ @media(max-width:1000px) {
+ #sf-dashboard .sf-compact-grid {
+ grid-template-columns:repeat(3,minmax(0,1fr));
+ }
+ }
+ 
+ @media(max-width:650px) {
+ #sf-dashboard .sf-compact-grid {
+ grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:9px;
+ }
+ 
+ #sf-dashboard .sf-compact-card {
+ padding:12px;
+ }
+ 
+ #sf-dashboard .sf-compact-number {
+ font-size:22px;
+ }
+ 
+ #sf-dashboard .sf-compact-label {
+ font-size:11px;
+ }
+ 
+ #sf-dashboard .sf-compact-description {
+ font-size:10px;
+ }
+ 
+ #sf-dashboard .sf-dashboard-content {
+ gap:18px;
+ }
+ 
+ #sf-dashboard .sf-block-heading h2 {
+ font-size:15px;
+ }
+ 
+ #sf-dashboard .sf-home-logo img {
+ width:115px;
+ max-height:45px;
+ }
+ 
+ #sf-dashboard .sf-topbar-spacer {
+ display:none;
+ }
+ 
+ #sf-dashboard .sf-dashboard-heading {
+ align-items:stretch;
+ }
+ 
+ #sf-dashboard .sf-dashboard-filters {
+ display:grid;
+ grid-template-columns:1fr 1fr;
+ width:100%;
+ }
+ 
+ #sf-dashboard .sf-dashboard-filter-group {
+ min-width:0;
+ }
+ 
+ #sf-dashboard .sf-dashboard-custom-dates {
+ grid-column:1 / -1;
+ width:100%;
+ }
+ 
+ #sf-dashboard .sf-dashboard-date-field {
+ flex:1;
+ min-width:0;
+ }
+ 
+ #sf-dashboard .sf-dashboard-date-input {
+ min-width:0;
+ }
+ 
+ #sf-dashboard .sf-dashboard-panel {
+ padding:13px;
+ }
+ }
+ /* UPCOMING RESERVATIONS CARDS */
+ #sf-dashboard .sf-dash-upcoming-grid {
+ display: grid;
+ grid-template-columns: repeat(2, minmax(0, 1fr));
+ gap: 18px;
+ margin-top: 20px;
+ }
+ 
+ #sf-dashboard .sf-dash-upcoming-card {
+ display: flex;
+ align-items: center;
+ gap: 18px;
+ min-width: 0;
+ padding: 24px;
+ border-radius: 16px;
+ color: #fff;
+ box-shadow: 0 5px 18px rgba(41, 43, 37, 0.08);
+ }
+ 
+ #sf-dashboard .sf-dash-upcoming-checkin {
+ background: linear-gradient(120deg, #59663A, #788653);
+ }
+ 
+ #sf-dashboard .sf-dash-upcoming-checkout {
+ background: linear-gradient(120deg, #39442A, #59663A);
+ }
+ 
+ #sf-dashboard .sf-dash-upcoming-icon {
+ display: flex;
+ align-items: center;
+ justify-content: center;
+ flex-shrink: 0;
+ width: 48px;
+ height: 48px;
+ border-radius: 14px;
+ background: rgba(255, 255, 255, 0.16);
+ font-size: 25px;
+ }
+ 
+ #sf-dashboard .sf-dash-upcoming-info {
+ display: flex;
+ flex-direction: column;
+ gap: 5px;
+ }
+ 
+ #sf-dashboard .sf-dash-upcoming-info span {
+ font-size: 14px;
+ font-weight: 600;
+ }
+ 
+ #sf-dashboard .sf-dash-upcoming-info strong {
+ font-size: 32px;
+ line-height: 1.2;
+ font-weight: 700;
+ }
+ 
+ #sf-dashboard .sf-dash-upcoming-info small {
+ font-size: 12px;
+ opacity: 0.8;
+ }
+ 
+ @media (max-width: 650px) {
+ #sf-dashboard .sf-dash-upcoming-grid {
+ grid-template-columns: 1fr;
+ }
+ }
+ 
+ 
+ /* MOBILE TOPBAR LAYOUT */
+ @media (max-width: 900px) {
+ 
+ #sf-dashboard .sf-shared-layout {
+ display: flex !important;
+ flex-direction: column !important;
+ width: 100% !important;
+ max-width: 100% !important;
+ min-width: 0 !important;
+ }
+ 
+ #sf-dashboard .sf-page-content {
+ display: block !important;
+ flex: 1 1 auto !important;
+ width: 100% !important;
+ max-width: 100% !important;
+ min-width: 0 !important;
+ }
+ 
+ #sf-dashboard .sf-dashboard-main {
+ display: block !important;
+ width: 100% !important;
+ max-width: 100% !important;
+ min-width: 0 !important;
+ }
+ 
+ #sf-dashboard .sf-topbar-spacer {
+ display: none !important;
+ }
+ 
+ #sf-dashboard .sf-dashboard-topbar {
+ position: relative !important;
+ display: flex !important;
+ flex-direction: column !important;
+ align-items: center !important;
+ justify-content: center !important;
+ gap: 12px !important;
+ min-height: 105px !important;
+ padding: 12px 0 !important;
+ }
+ 
+ #sf-dashboard .sf-home-logo {
+ position: relative !important;
+ left: auto !important;
+ top: auto !important;
+ transform: none !important;
+ display: flex !important;
+ order: 1 !important;
+ margin: 0 auto !important;
+ }
+ 
+ #sf-dashboard .sf-home-logo img {
+ width: 115px !important;
+ max-height: 45px !important;
+ }
+ 
+ #sf-dashboard .sf-home-logo:hover {
+ transform: scale(1.05) !important;
+ }
+ 
+ #sf-dashboard .sf-topbar-user {
+ position: relative !important;
+ order: 2 !important;
+ margin: 0 auto !important;
+ width: fit-content !important;
+ max-width: 100% !important;
+ justify-content: center !important;
+ }
+ }
+ 
+ 
+ 
+/* RESTORE UPCOMING CARDS - OLIVE GRADIENT */
+
+#sf-dashboard .sf-dash-upcoming-card {
+ color: #FFFFFF !important;
+}
+
+#sf-dashboard .sf-dash-upcoming-info > span {
+ color: #FFFFFF !important;
+}
+
+#sf-dashboard .sf-dash-upcoming-info > strong {
+ color: #FFFFFF !important;
+}
+
+#sf-dashboard .sf-dash-upcoming-info > small {
+ color: rgba(255, 255, 255, 0.82) !important;
+}
+
+/* UPCOMING DETAILS */
+
+#sf-dashboard .sf-dash-upcoming-list {
+ width: 100%;
+}
+
+#sf-dashboard .sf-dash-upcoming-item {
+ padding: 12px 13px;
+ background: rgba(255, 255, 255, 0.12);
+ border: 1px solid rgba(255, 255, 255, 0.2);
+ border-radius: 9px;
+}
+
+#sf-dashboard .sf-dash-upcoming-guest {
+ color: #FFFFFF !important;
+}
+
+#sf-dashboard .sf-dash-upcoming-property {
+ color: rgba(255, 255, 255, 0.82) !important;
+}
+
+#sf-dashboard .sf-dash-upcoming-date {
+ color: #FFFFFF !important;
+}
+
+#sf-dashboard .sf-dash-upcoming-date span {
+ color: rgba(255, 255, 255, 0.7) !important;
+}
+
+#sf-dashboard .sf-dash-upcoming-empty {
+ color: #FFFFFF !important;
+ background: rgba(255, 255, 255, 0.12);
+ border: 1px dashed rgba(255, 255, 255, 0.35);
+}
+
+ 
+</style>
+
+
+<style>
+#sf-dashboard .sf-dashboard-welcome {
+ display: flex;
+ flex-direction: column;
+ gap: 22px;
+ padding: 25px 26px;
+ margin-bottom: 22px;
+ background: linear-gradient(120deg, #F7F4EC, #FFFFFF);
+ border: 1px solid rgba(89,102,58,.15);
+ border-radius: 16px;
+ box-shadow: 0 4px 16px rgba(41,43,37,.04);
+}
+
+#sf-dashboard .sf-welcome-top {
+ display: flex;
+ align-items: center;
+ justify-content: space-between;
+ gap: 20px;
+ flex-wrap: wrap;
+}
+
+#sf-dashboard .sf-welcome-text h1 {
+ margin: 0;
+ color: #39442A;
+ font-size: 27px;
+ font-weight: 750;
+ line-height: 1.3;
+}
+
+#sf-dashboard .sf-welcome-text p {
+ margin: 7px 0 0;
+ color: #777B6E;
+ font-size: 13px;
+ line-height: 1.6;
+}
+
+#sf-dashboard .sf-welcome-actions {
+ display: flex;
+ align-items: center;
+ gap: 10px;
+ flex-wrap: wrap;
+}
+
+#sf-dashboard .sf-welcome-action {
+ display: inline-flex;
+ align-items: center;
+ justify-content: center;
+ min-height: 42px;
+ padding: 0 17px;
+ border-radius: 9px;
+ font-family: inherit;
+ font-size: 12px;
+ font-weight: 700;
+ text-decoration: none !important;
+ transition: all .2s ease;
+}
+
+#sf-dashboard .sf-welcome-action-primary {
+ background: #59663A;
+ color: #FFFFFF !important;
+ border: 1px solid #59663A;
+}
+
+#sf-dashboard .sf-welcome-action-primary:hover {
+ background: #46532E;
+ transform: translateY(-2px);
+}
+
+#sf-dashboard .sf-welcome-action-secondary {
+ background: #FFFFFF;
+ color: #59663A !important;
+ border: 1px solid rgba(89,102,58,.25);
+}
+
+#sf-dashboard .sf-welcome-action-secondary:hover {
+ background: #F0F1E9;
+ transform: translateY(-2px);
+}
+
+#sf-dashboard .sf-welcome-divider {
+ width: 100%;
+ height: 1px;
+ background: rgba(89,102,58,.12);
+}
+
+#sf-dashboard .sf-dashboard-welcome .sf-dashboard-filters {
+ justify-content: flex-start;
+}
+
+#sf-dashboard .sf-dashboard-welcome .sf-dashboard-filter-group {
+ min-width: 175px;
+}
+
+@media (max-width: 650px) {
+ #sf-dashboard .sf-dashboard-welcome {
+ padding: 19px 16px;
+ gap: 17px;
+ }
+
+ #sf-dashboard .sf-welcome-top {
+ align-items: flex-start;
+ flex-direction: column;
+ gap: 15px;
+ }
+
+ #sf-dashboard .sf-welcome-text h1 {
+ font-size: 23px;
+ }
+
+ #sf-dashboard .sf-welcome-actions {
+ width: 100%;
+ }
+
+ #sf-dashboard .sf-welcome-action {
+ flex: 1;
+ padding: 0 10px;
+ }
+
+ #sf-dashboard .sf-dashboard-welcome .sf-dashboard-filters {
+ display: grid;
+ grid-template-columns: 1fr 1fr;
+ width: 100%;
+ }
+
+ #sf-dashboard .sf-dashboard-welcome .sf-dashboard-filter-group {
+ min-width: 0;
+ }
+
+ #sf-dashboard .sf-dashboard-welcome .sf-dashboard-custom-dates {
+ grid-column: 1 / -1;
+ }
+}
+</style>
+
+
+<div id="sf-dashboard">
+ <div class="sf-shared-layout">
+ <div class="sf-page-content">
+
+ <main class="sf-dashboard-main">
+
+ <!-- TOPBAR -->
+ <header class="sf-dashboard-topbar">
+ <div class="sf-topbar-spacer"></div>
+
+ <a href="/" class="sf-home-logo" aria-label="StayFlow Home">
+ <img src="https://stayflow.do.am/logo.png" alt="STAYFLOW">
+ </a>
+
+ <div class="sf-topbar-user">Employee Workspace</div>
+ </header>
+
+ 
+<!-- WELCOME HEADER -->
+<section class="sf-dashboard-welcome">
+
+ <div class="sf-welcome-top">
+
+ <div class="sf-welcome-text">
+ <h1>Welcome to StayFlow</h1>
+ <p>Your business overview, operations and performance — all in one place.</p>
+ </div>
+
+ <div class="sf-welcome-actions">
+ <a href="/reservations" class="sf-welcome-action sf-welcome-action-primary">
+ + Manage Reservations
+ </a>
+
+ <a href="/properties" class="sf-welcome-action sf-welcome-action-secondary">
+ + View Properties
+ </a>
+ </div>
+
+ </div>
+
+ <div class="sf-welcome-divider"></div>
+
+ <!-- DASHBOARD FILTERS -->
+ <div class="sf-dashboard-filters">
+
+ <div class="sf-dashboard-filter-group">
+ <label for="sf-dashboard-property">PROPERTY</label>
+ <select id="sf-dashboard-property" class="sf-dashboard-filter">
+ <option value="all">All Properties</option>
+ </select>
+ </div>
+
+ <div class="sf-dashboard-filter-group">
+ <label for="sf-dashboard-date-range">DATE RANGE</label>
+ <select id="sf-dashboard-date-range" class="sf-dashboard-filter">
+ <option value="today">Today</option>
+ <option value="yesterday">Yesterday</option>
+ <option value="last7" selected="">Last 7 Days</option>
+ <option value="last30">Last 30 Days</option>
+ <option value="thisMonth">This Month</option>
+ <option value="lastMonth">Last Month</option>
+ <option value="thisYear">This Year</option>
+ <option value="custom">Custom Date Range</option>
+ </select>
+ </div>
+
+ <div id="sf-dashboard-custom-dates" class="sf-dashboard-custom-dates">
+
+ <div class="sf-dashboard-date-field">
+ <label for="sf-dashboard-date-from">FROM</label>
+ <input type="date" id="sf-dashboard-date-from" class="sf-dashboard-date-input">
+ </div>
+
+ <div class="sf-dashboard-date-field">
+ <label for="sf-dashboard-date-to">TO</label>
+ <input type="date" id="sf-dashboard-date-to" class="sf-dashboard-date-input">
+ </div>
+
+ </div>
+
+ </div>
+
+</section>
+
+ <!-- NOTICE -->
+ <div id="sf-dashboard-notice" class="sf-dashboard-notice" style="display:none;"></div>
+
+ <!-- ALL DASHBOARD CONTENT -->
+ <div class="sf-dashboard-content">
+
+ <!-- 01 BUSINESS OVERVIEW -->
+ <section class="sf-dashboard-block">
+ <div class="sf-block-heading">
+ <div>
+ <h2>Business Overview</h2>
+ <p>Key business performance for the selected period</p>
+ </div>
+ </div>
+
+ <div class="sf-compact-grid sf-primary-grid">
+
+ <article class="sf-compact-card">
+ <div class="sf-compact-card-top">
+ <span class="sf-compact-label">Total Income</span>
+ <span class="sf-compact-icon">¤</span>
+ </div>
+ <div class="sf-compact-number sf-income-values" id="sf-dash-income">—</div>
+ <div class="sf-compact-description">Collected payments</div>
+ </article>
+
+ <article class="sf-compact-card">
+ <div class="sf-compact-card-top">
+ <span class="sf-compact-label">Reservations</span>
+ <span class="sf-compact-icon">▤</span>
+ </div>
+ <div class="sf-compact-number" id="sf-dash-reservations">—</div>
+ <div class="sf-compact-description">Reservations by check-in date</div>
+ </article>
+
+ <article class="sf-compact-card">
+ <div class="sf-compact-card-top">
+ <span class="sf-compact-label">Total Guests</span>
+ <span class="sf-compact-icon">♙</span>
+ </div>
+ <div class="sf-compact-number" id="sf-dash-guests">—</div>
+ <div class="sf-compact-description">Guests linked to reservations in period</div>
+ </article>
+
+ <article class="sf-compact-card">
+ <div class="sf-compact-card-top">
+ <span class="sf-compact-label">Occupancy Rate</span>
+ <span class="sf-compact-icon">%</span>
+ </div>
+ <div class="sf-compact-number" id="sf-dash-occupancy">—</div>
+ <div class="sf-compact-description">Units booked during selected period</div>
+ </article>
+
+ </div>
+ </section>
+
+ <!-- 02 PROPERTIES & UNITS -->
+ <section class="sf-dashboard-block">
+ <div class="sf-block-heading">
+ <div>
+ <h2>Properties &amp; Units</h2>
+ <p>Property portfolio overview</p>
+ </div>
+ </div>
+
+ <div class="sf-compact-grid">
+
+ <article class="sf-compact-card">
+ <div class="sf-compact-card-top">
+ <span class="sf-compact-label">Total Properties</span>
+ <span class="sf-compact-icon">▦</span>
+ </div>
+ <div class="sf-compact-number" id="sf-dash-total">—</div>
+ <div class="sf-compact-description">Registered properties</div>
+ </article>
+
+ <article class="sf-compact-card">
+ <div class="sf-compact-card-top">
+ <span class="sf-compact-label">Active</span>
+ <span class="sf-compact-icon">✓</span>
+ </div>
+ <div class="sf-compact-number" id="sf-dash-active">—</div>
+ <div class="sf-compact-description">Active properties</div>
+ </article>
+
+ <article class="sf-compact-card">
+ <div class="sf-compact-card-top">
+ <span class="sf-compact-label">Inactive</span>
+ <span class="sf-compact-icon">○</span>
+ </div>
+ <div class="sf-compact-number" id="sf-dash-inactive">—</div>
+ <div class="sf-compact-description">Inactive properties</div>
+ </article>
+
+ <article class="sf-compact-card">
+ <div class="sf-compact-card-top">
+ <span class="sf-compact-label">Maintenance</span>
+ <span class="sf-compact-icon">⚙</span>
+ </div>
+ <div class="sf-compact-number" id="sf-dash-maintenance">—</div>
+ <div class="sf-compact-description">Under maintenance</div>
+ </article>
+
+ <article class="sf-compact-card">
+ <div class="sf-compact-card-top">
+ <span class="sf-compact-label">Apartments</span>
+ <span class="sf-compact-icon">⌂</span>
+ </div>
+ <div class="sf-compact-number" id="sf-dash-apartments">—</div>
+ <div class="sf-compact-description">Apartment properties</div>
+ </article>
+
+ <article class="sf-compact-card">
+ <div class="sf-compact-card-top">
+ <span class="sf-compact-label">Villas</span>
+ <span class="sf-compact-icon">⌂</span>
+ </div>
+ <div class="sf-compact-number" id="sf-dash-villas">—</div>
+ <div class="sf-compact-description">Villa properties</div>
+ </article>
+
+ <article class="sf-compact-card">
+ <div class="sf-compact-card-top">
+ <span class="sf-compact-label">Booked Apartments</span>
+ <span class="sf-compact-icon">▣</span>
+ </div>
+ <div class="sf-compact-number" id="sf-dash-booked-apartments">—</div>
+ <div class="sf-compact-description">Booked during selected period</div>
+ </article>
+
+ </div>
+ </section>
+
+ <!-- 03 RESERVATIONS -->
+ <section class="sf-dashboard-block">
+ <div class="sf-block-heading">
+ <div>
+ <h2>Reservations</h2>
+ <p>Reservation status breakdown for selected period</p>
+ </div>
+ </div>
+
+ <div class="sf-compact-grid">
+
+ <article class="sf-compact-card">
+ <div class="sf-compact-card-top">
+ <span class="sf-compact-label">Confirmed</span>
+ <span class="sf-compact-icon">✓</span>
+ </div>
+ <div class="sf-compact-number" id="sf-dash-confirmed">—</div>
+ <div class="sf-compact-description">Confirmed bookings</div>
+ </article>
+
+ <article class="sf-compact-card">
+ <div class="sf-compact-card-top">
+ <span class="sf-compact-label">Pending</span>
+ <span class="sf-compact-icon">◷</span>
+ </div>
+ <div class="sf-compact-number" id="sf-dash-pending">—</div>
+ <div class="sf-compact-description">Awaiting confirmation</div>
+ </article>
+
+ <article class="sf-compact-card">
+ <div class="sf-compact-card-top">
+ <span class="sf-compact-label">Checked In</span>
+ <span class="sf-compact-icon">↪</span>
+ </div>
+ <div class="sf-compact-number" id="sf-dash-checkedin">—</div>
+ <div class="sf-compact-description">Checked-in reservations</div>
+ </article>
+
+ <article class="sf-compact-card">
+ <div class="sf-compact-card-top">
+ <span class="sf-compact-label">Checked Out</span>
+ <span class="sf-compact-icon">↗</span>
+ </div>
+ <div class="sf-compact-number" id="sf-dash-checkedout">—</div>
+ <div class="sf-compact-description">Completed stays</div>
+ </article>
+
+ <article class="sf-compact-card">
+ <div class="sf-compact-card-top">
+ <span class="sf-compact-label">Cancelled</span>
+ <span class="sf-compact-icon">×</span>
+ </div>
+ <div class="sf-compact-number" id="sf-dash-cancelled">—</div>
+ <div class="sf-compact-description">Cancelled bookings</div>
+ </article>
+
+ <article class="sf-compact-card">
+ <div class="sf-compact-card-top">
+ <span class="sf-compact-label">No Show</span>
+ <span class="sf-compact-icon">!</span>
+ </div>
+ <div class="sf-compact-number" id="sf-dash-noshow">—</div>
+ <div class="sf-compact-description">Did not arrive</div>
+ </article>
+
+ </div>
+
+ <div class="sf-dash-upcoming-grid">
+
+ <article class="sf-dash-upcoming-card sf-dash-upcoming-checkin">
+ <div class="sf-dash-upcoming-icon">↗</div>
+ <div class="sf-dash-upcoming-info">
+ <span>Upcoming Reservations</span>
+ <strong id="sf-dash-upcoming-reservations">0</strong>
+ <small>Expected check-ins in the next 7 days</small>
+ <div id="sf-dash-upcoming-reservations-list" class="sf-dash-upcoming-list">
+ <div class="sf-dash-upcoming-empty">No upcoming reservations</div>
+ </div>
+ </div>
+ </article>
+
+ <article class="sf-dash-upcoming-card sf-dash-upcoming-checkout">
+ <div class="sf-dash-upcoming-icon">↙</div>
+ <div class="sf-dash-upcoming-info">
+ <span>Upcoming Check-out</span>
+ <strong id="sf-dash-upcoming-checkout">0</strong>
+ <small>Expected check-outs in the next 7 days</small>
+ <div id="sf-dash-upcoming-checkout-list" class="sf-dash-upcoming-list">
+ <div class="sf-dash-upcoming-empty">No upcoming check-outs</div>
+ </div>
+ </div>
+ </article>
+
+ </div>
+
+
+ </section>
+ </div>
+
+
+
+
+ <!-- 04 FINANCIAL & GUESTS -->
+ <section class="sf-dashboard-block">
+ <div class="sf-block-heading">
+ <div>
+ <h2>Financial &amp; Guest Insights</h2>
+ <p>Payments and guest activity for selected period</p>
+ </div>
+ </div>
+
+ <div class="sf-compact-grid">
+
+ <article class="sf-compact-card">
+ <div class="sf-compact-card-top">
+ <span class="sf-compact-label">Outstanding Payments</span>
+ <span class="sf-compact-icon">◷</span>
+ </div>
+ <div class="sf-compact-number" id="sf-dash-outstanding">—</div>
+ <div class="sf-compact-description">Remaining balances</div>
+ </article>
+
+ <article class="sf-compact-card">
+ <div class="sf-compact-card-top">
+ <span class="sf-compact-label">Average Booking Value</span>
+ <span class="sf-compact-icon">↗</span>
+ </div>
+ <div class="sf-compact-number" id="sf-dash-average-booking">—</div>
+ <div class="sf-compact-description">Average reservation value</div>
+ </article>
+
+ <article class="sf-compact-card">
+ <div class="sf-compact-card-top">
+ <span class="sf-compact-label">New Guests</span>
+ <span class="sf-compact-icon">＋</span>
+ </div>
+ <div class="sf-compact-number" id="sf-dash-new-guests">—</div>
+ <div class="sf-compact-description">New registrations</div>
+ </article>
+
+ <article class="sf-compact-card">
+ <div class="sf-compact-card-top">
+ <span class="sf-compact-label">Returning Guests</span>
+ <span class="sf-compact-icon">↻</span>
+ </div>
+ <div class="sf-compact-number" id="sf-dash-returning-guests">—</div>
+ <div class="sf-compact-description">Multiple stays</div>
+ </article>
+
+ </div>
+ </section>
+
+ <!-- 05 OPERATIONS -->
+ <section class="sf-dashboard-block">
+ <div class="sf-block-heading">
+ <div>
+ <h2>Operations</h2>
+ <p>Arrivals, departures and team workload in selected period</p>
+ </div>
+ </div>
+
+ <div class="sf-compact-grid">
+
+ <article class="sf-compact-card">
+ <div class="sf-compact-card-top">
+ <span class="sf-compact-label">Arrivals in Period</span>
+ <span class="sf-compact-icon">↓</span>
+ </div>
+ <div class="sf-compact-number" id="sf-dash-arrivals">—</div>
+ <div class="sf-compact-description">Expected check-ins</div>
+ </article>
+
+ <article class="sf-compact-card">
+ <div class="sf-compact-card-top">
+ <span class="sf-compact-label">Departures in Period</span>
+ <span class="sf-compact-icon">↑</span>
+ </div>
+ <div class="sf-compact-number" id="sf-dash-departures">—</div>
+ <div class="sf-compact-description">Expected check-outs</div>
+ </article>
+
+ <article class="sf-compact-card">
+ <div class="sf-compact-card-top">
+ <span class="sf-compact-label">Open Tasks</span>
+ <span class="sf-compact-icon">☷</span>
+ </div>
+ <div class="sf-compact-number" id="sf-dash-open-tasks">—</div>
+ <div class="sf-compact-description">Awaiting completion</div>
+ </article>
+
+ <article class="sf-compact-card">
+ <div class="sf-compact-card-top">
+ <span class="sf-compact-label">Completed Tasks</span>
+ <span class="sf-compact-icon">✓</span>
+ </div>
+ <div class="sf-compact-number" id="sf-dash-completed-tasks">—</div>
+ <div class="sf-compact-description">Completed tasks</div>
+ </article>
+
+ <article class="sf-compact-card">
+ <div class="sf-compact-card-top">
+ <span class="sf-compact-label">Open Complaints</span>
+ <span class="sf-compact-icon">!</span>
+ </div>
+ <div class="sf-compact-number" id="sf-dash-open-complaints">—</div>
+ <div class="sf-compact-description">Awaiting resolution</div>
+ </article>
+
+ </div>
+ </section>
+
+ <!-- 06 PERFORMANCE -->
+ <section class="sf-dashboard-block">
+ <div class="sf-block-heading">
+ <div>
+ <h2>Performance</h2>
+ <p>Booking channels and guest experience</p>
+ </div>
+ </div>
+
+ <div class="sf-compact-grid">
+
+ <article class="sf-compact-card">
+ <div class="sf-compact-card-top">
+ <span class="sf-compact-label">Direct Bookings</span>
+ <span class="sf-compact-icon">⌂</span>
+ </div>
+ <div class="sf-compact-number" id="sf-dash-direct-bookings">—</div>
+ <div class="sf-compact-description">Direct reservations</div>
+ </article>
+
+ <article class="sf-compact-card">
+ <div class="sf-compact-card-top">
+ <span class="sf-compact-label">Guest Satisfaction</span>
+ <span class="sf-compact-icon">☆</span>
+ </div>
+ <div class="sf-compact-number" id="sf-dash-guest-satisfaction">—</div>
+ <div class="sf-compact-description">Guest satisfaction score</div>
+ </article>
+
+ </div>
+ </section>
+
+ <!-- 07 BOOKING OVERVIEW -->
+ <section class="sf-dashboard-block">
+ <div class="sf-block-heading">
+ <div>
+ <h2>Booking Overview</h2>
+ <p>Check-in activity during selected period</p>
+ </div>
+ </div>
+
+
+ <div class="sf-dashboard-charts-grid">
+
+ <div class="sf-dashboard-panel sf-dashboard-chart-card">
+ <div class="sf-dashboard-chart-header">
+ <h3>Reservations Trend</h3>
+ <p>Reservation activity over time</p>
+ </div>
+ <div class="sf-dashboard-chart-container">
+ <canvas id="sf-chart-reservations"></canvas>
+ </div>
+ </div>
+
+ <div class="sf-dashboard-panel sf-dashboard-chart-card">
+ <div class="sf-dashboard-chart-header">
+ <h3>Occupancy Overview</h3>
+ <p>Property occupancy performance</p>
+ </div>
+ <div class="sf-dashboard-chart-container">
+ <canvas id="sf-chart-occupancy"></canvas>
+ </div>
+ </div>
+
+ <div class="sf-dashboard-panel sf-dashboard-chart-card">
+ <div class="sf-dashboard-chart-header">
+ <h3>Reservation Status</h3>
+ <p>Reservations by current status</p>
+ </div>
+ <div class="sf-dashboard-chart-container">
+ <canvas id="sf-chart-status"></canvas>
+ </div>
+ </div>
+
+ <div class="sf-dashboard-panel sf-dashboard-chart-card">
+ <div class="sf-dashboard-chart-header">
+ <h3>Booking Sources</h3>
+ <p>Reservations by booking channel</p>
+ </div>
+ <div class="sf-dashboard-chart-container">
+ <canvas id="sf-chart-sources"></canvas>
+ </div>
+ </div>
+
+ </div>
+ </section>
+
+ <!-- 08 RECENT RESERVATIONS -->
+ <section class="sf-dashboard-block">
+ <div class="sf-block-heading">
+ <div>
+ <h2>Reservations in Selected Period</h2>
+ <p>Latest reservations by check-in date</p>
+ </div>
+ <a href="/reservations">View All</a>
+ </div>
+
+ <div class="sf-dashboard-panel">
+ <div id="sf-dashboard-recent-list">
+ <div class="sf-dashboard-chart-placeholder">
+ Reservations will appear here
+ </div>
+ </div>
+ </div>
+ </section>
+
+ </main>
+ </div>
+
+ </div>
+</div>
+
+
+<script>
+ (function() {
+ var root = document.getElementById('sf-dashboard');
+ if (!root) return;
+
+ var selector = root.querySelector('#sf-dashboard-date-range');
+ var customDates = root.querySelector('#sf-dashboard-custom-dates');
+
+ if (!selector || !customDates) return;
+
+ function updateCustomDates() {
+ var isCustom = selector.value === 'custom';
+
+ customDates.classList.toggle('sf-visible', isCustom);
+ customDates.style.display = isCustom ? 'flex' : 'none';
+ }
+
+ selector.addEventListener('change', updateCustomDates);
+ updateCustomDates();
+ })();
+</script>
