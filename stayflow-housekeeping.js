@@ -718,7 +718,7 @@ function renderTasks() {
     }
 
     actions.push(
-      '<button type="button" class="sf-hk-action-btn" data-action="photos" data-id="'
+      '<button type="button" class="sf-hk-action-btn" data-action="photos" data-id="' +
       escapeHTML(task.id) +
       '">Upload Photo</button>'
     );
