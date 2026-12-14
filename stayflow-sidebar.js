@@ -1061,8 +1061,8 @@ async function initializeLayout(layout) {
     function initializeLanguageSwitch(layout, sidebar) {
         const i18n = window.StayFlowI18n;
         if (!i18n) return;
-        const slot = layout.querySelector('.sf-dashboard-topbar .sf-topbar-spacer');
-        const host = slot || sidebar.querySelector('.sf-shared-brand');
+        const topbar = layout.querySelector('.sf-dashboard-topbar');
+        const host = topbar || sidebar.querySelector('.sf-shared-brand');
         if (!host || host.querySelector('.sf-language-switch')) return;
         const button = document.createElement('button');
         button.type = 'button';
@@ -1079,6 +1079,7 @@ async function initializeLayout(layout) {
             i18n.setLanguage(i18n.getLanguage() === 'en' ? 'ar' : 'en');
             refresh();
         });
+        button.classList.add('sf-language-switch-fixed');
         host.appendChild(button);
         refresh();
         const labels = {
