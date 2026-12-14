@@ -5,7 +5,7 @@ var root=document.getElementById('sf-financial');
 if(!root||root.dataset.expensesLoaderStarted==='1')return;
 root.dataset.expensesLoaderStarted='1';
 var rawBase='https://raw.githubusercontent.com/greathazem1997-ops/stayflow-assets/main/';
-var coreUrl='https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-expenses-core.js?v=11';
+var coreUrl='https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-expenses-core.js?v=12';
 async function start(){
  var mount=root.querySelector('#sf-exp-form-mount, .sf-exp-form-inner');
  if(!mount)throw new Error('Create Expense modal mount point was not found.');
