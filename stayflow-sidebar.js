@@ -1061,27 +1061,37 @@ async function initializeLayout(layout) {
     function initializeLanguageSwitch(layout, sidebar) {
         const i18n = window.StayFlowI18n;
         if (!i18n) return;
-        const topbar = layout.querySelector('.sf-dashboard-topbar');
-        const host = topbar || sidebar.querySelector('.sf-shared-brand');
+
+        /* Keep the switch in the page's upper-left header area on every page.
+           Standard topbars are preferred; legacy logo bars are supported too. */
+        const host =
+            layout.querySelector('.sf-dashboard-topbar') ||
+            layout.querySelector('.sf-logo-bar') ||
+            layout.querySelector('.sf-ltr-logo-bar');
+
         if (!host || host.querySelector('.sf-language-switch')) return;
+
         const button = document.createElement('button');
         button.type = 'button';
-        button.className = 'sf-language-switch';
+        button.className = 'sf-language-switch sf-language-switch-fixed';
         button.setAttribute('aria-label', 'Switch language');
         button.innerHTML = '<span data-language-en>EN</span><span class="sf-language-divider">|</span><span data-language-ar>عربي</span>';
+
         function refresh() {
             const language = i18n.getLanguage();
             button.querySelector('[data-language-en]').classList.toggle('is-current', language === 'en');
             button.querySelector('[data-language-ar]').classList.toggle('is-current', language === 'ar');
             button.setAttribute('aria-label', language === 'en' ? 'Switch to Arabic' : 'التبديل إلى الإنجليزية');
         }
+
         button.addEventListener('click', function () {
             i18n.setLanguage(i18n.getLanguage() === 'en' ? 'ar' : 'en');
             refresh();
         });
-        button.classList.add('sf-language-switch-fixed');
+
         host.appendChild(button);
         refresh();
+
         const labels = {
             'WORKSPACE':'nav.workspace','FINANCIALS':'nav.financials','OPERATIONS':'nav.operations',
             'SETTINGS':'nav.settings','Dashboard':'nav.dashboard','Properties & Units':'nav.properties',
@@ -1091,6 +1101,7 @@ async function initializeLayout(layout) {
             'Maintenance':'nav.maintenance','Tasks':'nav.tasks','Reports':'nav.reports',
             'Employees':'nav.employees','Plugins':'nav.plugins'
         };
+
         function translateSidebar() {
             sidebar.querySelectorAll('.sf-shared-nav-label').forEach(function (node) {
                 if (!node.dataset.i18nKey) node.dataset.i18nKey = labels[node.textContent.trim()] || '';
@@ -1103,6 +1114,7 @@ async function initializeLayout(layout) {
                 if (textNode.dataset.i18nKey) textNode.textContent = i18n.t(textNode.dataset.i18nKey);
             });
         }
+
         translateSidebar();
         window.addEventListener('stayflow:languagechange', translateSidebar);
     }
