@@ -1,0 +1,285 @@
+<!-- ========================================
+ STAYFLOW - GUESTS PAGE
+======================================== -->
+
+<link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-dashboard.css">
+<link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-guests.css">
+<link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-sidebar.css?v=2">
+
+<style>
+/* ========================================
+ GUESTS - SHARED LAYOUT
+======================================== */
+
+#sf-dashboard {
+ --olive: #59663A;
+ --cream: #F7F4EC;
+ min-height: 100vh;
+}
+
+#sf-dashboard .sf-shared-layout {
+ display: flex;
+ min-height: 100vh;
+}
+
+#sf-dashboard .sf-page-content {
+ flex: 1;
+ min-width: 0;
+}
+
+#sf-dashboard .sf-dashboard-main {
+ flex: 1;
+ min-width: 0;
+}
+
+#sf-dashboard .sf-dashboard-topbar {
+ position: relative;
+}
+
+#sf-dashboard .sf-home-logo {
+ position: absolute;
+ left: 50%;
+ top: 50%;
+ transform: translate(-50%, -50%);
+ display: flex;
+ align-items: center;
+ justify-content: center;
+ z-index: 5;
+ text-decoration: none !important;
+ transition: transform .25s ease, filter .25s ease;
+}
+
+#sf-dashboard .sf-home-logo img {
+ display: block;
+ width: 145px;
+ max-height: 55px;
+ object-fit: contain;
+}
+
+#sf-dashboard .sf-home-logo:hover {
+ transform: translate(-50%, -50%) scale(1.08);
+ filter: drop-shadow(0 4px 7px rgba(89,102,58,.25));
+}
+
+#sf-dashboard .sf-topbar-spacer {
+ width: 150px;
+}
+
+#sf-dashboard #sf-guests {
+ width: 100%;
+ max-width: none;
+ margin: 0;
+}
+
+@media(max-width: 900px) {
+ #sf-dashboard .sf-shared-layout {
+ display: block;
+ }
+
+ #sf-dashboard .sf-page-content {
+ width: 100%;
+ }
+
+ #sf-dashboard .sf-dashboard-main {
+ width: 100%;
+ }
+
+ #sf-dashboard .sf-topbar-spacer {
+ display: none;
+ }
+
+ #sf-dashboard .sf-home-logo img {
+ width: 115px;
+ max-height: 45px;
+ }
+}
+
+
+/* MOBILE TOPBAR LAYOUT */
+@media (max-width: 900px) {
+
+ #sf-dashboard .sf-shared-layout {
+ display: flex !important;
+ flex-direction: column !important;
+ width: 100% !important;
+ max-width: 100% !important;
+ min-width: 0 !important;
+ }
+
+ #sf-dashboard .sf-page-content {
+ display: block !important;
+ flex: 1 1 auto !important;
+ width: 100% !important;
+ max-width: 100% !important;
+ min-width: 0 !important;
+ }
+
+ #sf-dashboard .sf-dashboard-main {
+ display: block !important;
+ width: 100% !important;
+ max-width: 100% !important;
+ min-width: 0 !important;
+ }
+
+ #sf-dashboard .sf-topbar-spacer {
+ display: none !important;
+ }
+
+ #sf-dashboard .sf-dashboard-topbar {
+ position: relative !important;
+ display: flex !important;
+ flex-direction: column !important;
+ align-items: center !important;
+ justify-content: center !important;
+ gap: 12px !important;
+ min-height: 105px !important;
+ padding: 12px 0 !important;
+ }
+
+ #sf-dashboard .sf-home-logo {
+ position: relative !important;
+ left: auto !important;
+ top: auto !important;
+ transform: none !important;
+ display: flex !important;
+ order: 1 !important;
+ margin: 0 auto !important;
+ }
+
+ #sf-dashboard .sf-home-logo img {
+ width: 115px !important;
+ max-height: 45px !important;
+ }
+
+ #sf-dashboard .sf-home-logo:hover {
+ transform: scale(1.05) !important;
+ }
+
+ #sf-dashboard .sf-topbar-user {
+ position: relative !important;
+ order: 2 !important;
+ margin: 0 auto !important;
+ width: fit-content !important;
+ max-width: 100% !important;
+ justify-content: center !important;
+ }
+}
+
+
+</style>
+
+<div id="sf-dashboard">
+
+ <div class="sf-shared-layout">
+
+ <div class="sf-page-content">
+
+ <!-- MAIN CONTENT -->
+ <main class="sf-dashboard-main">
+
+ <!-- TOPBAR -->
+ <header class="sf-dashboard-topbar">
+
+ <div class="sf-topbar-spacer"></div>
+
+ <a href="/" class="sf-home-logo" aria-label="Go to StayFlow Home">
+ <img src="https://stayflow.do.am/logo.png" alt="STAYFLOW">
+ </a>
+
+ <div class="sf-topbar-user">
+ Employee Workspace
+ </div>
+
+ </header>
+
+ <!-- GUESTS MODULE -->
+ <section id="sf-guests">
+
+ <div class="sf-guests-main">
+
+ <!-- PAGE HEADER -->
+ <header class="sf-guests-header">
+
+ <div>
+ <h1>Guests</h1>
+ <p>Manage your guests and their information</p>
+ </div>
+
+ <button type="button" id="sf-guest-add-btn">
+ + Add Guest
+ </button>
+
+ </header>
+
+ <!-- STATISTICS -->
+ <section class="sf-guests-stats">
+
+ <div class="sf-guest-stat-card">
+ <span>Total Guests</span>
+ <strong id="sf-guests-total">0</strong>
+ </div>
+
+ <div class="sf-guest-stat-card">
+ <span>New Guests</span>
+ <strong id="sf-guests-new">0</strong>
+ </div>
+
+ <div class="sf-guest-stat-card">
+ <span>Returning Guests</span>
+ <strong id="sf-guests-returning">0</strong>
+ </div>
+
+ </section>
+
+ <!-- GUESTS LIST -->
+ <section class="sf-guests-list-section">
+
+ <div class="sf-guests-toolbar">
+ <input type="search" id="sf-guests-search" placeholder="Search guests by name or phone...">
+ </div>
+
+ <div class="sf-guests-table-wrapper">
+
+ <table class="sf-guests-table">
+
+ <thead>
+ <tr>
+ <th>Guest Name</th>
+ <th>Phone</th>
+ <th>Email</th>
+ <th>Nationality</th>
+ <th>Actions</th>
+ </tr>
+ </thead>
+
+ <tbody id="sf-guests-table-body">
+ <tr>
+ <td colspan="5">
+ Loading guests...
+ </td>
+ </tr>
+ </tbody>
+
+ </table>
+
+ </div>
+
+ </section>
+
+ </div>
+
+ </section>
+ <!-- END GUESTS MODULE -->
+
+ <footer class="sf-dashboard-footer">
+ STAYFLOW CRM © 2026 | PROPERTY MANAGEMENT MADE SIMPLE
+ </footer>
+
+ </main>
+
+ </div>
+ </div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
