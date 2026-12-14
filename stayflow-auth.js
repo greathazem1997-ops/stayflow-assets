@@ -13,6 +13,7 @@
   var isProtectedPage =
     path === '/dashboard' ||
     path === '/properties' ||
+    path === '/calendar' ||
     path === '/companies' ||
     path === '/employees' ||
     path === '/reservations' ||
