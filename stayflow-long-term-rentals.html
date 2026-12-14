@@ -1,0 +1,430 @@
+<style>
+ #layout.sitePage11-layout > header.sf-header {
+ display: none !important;
+ }
+ 
+ /* StayFlow page spacing and centered logo */
+ #sf-long-term-rentals {
+ padding: 32px;
+ box-sizing: border-box;
+ }
+ 
+ #sf-long-term-rentals * {
+ box-sizing: border-box;
+ }
+ 
+ #sf-long-term-rentals .sf-ltr-logo-bar {
+ height: 65px;
+ position: relative;
+ display: flex;
+ align-items: center;
+ justify-content: center;
+ margin-bottom: 20px;
+ }
+ 
+ #sf-long-term-rentals .sf-ltr-home-logo {
+ position: absolute;
+ left: 50%;
+ top: 50%;
+ transform: translate(-50%, -50%);
+ display: flex;
+ align-items: center;
+ justify-content: center;
+ z-index: 5;
+ cursor: pointer;
+ text-decoration: none !important;
+ transition: transform .25s ease, filter .25s ease;
+ }
+ 
+ #sf-long-term-rentals .sf-ltr-home-logo img {
+ display: block;
+ width: 145px;
+ max-height: 55px;
+ object-fit: contain;
+ }
+ 
+ #sf-long-term-rentals .sf-ltr-home-logo:hover {
+ transform: translate(-50%, -50%) scale(1.08);
+ filter: drop-shadow(0 4px 7px rgba(89,102,58,.25));
+ }
+ 
+ @media (max-width: 850px) {
+ #sf-long-term-rentals {
+ padding: 22px 16px;
+ }
+ }
+ 
+ @media (max-width: 600px) {
+ #sf-long-term-rentals {
+ padding: 20px 13px;
+ }
+ 
+ #sf-long-term-rentals .sf-ltr-logo-bar {
+ height: 55px;
+ }
+ 
+ #sf-long-term-rentals .sf-ltr-home-logo img {
+ width: 115px;
+ max-height: 45px;
+ }
+ }
+</style>
+
+<div id="sf-long-term-rentals-layout" class="sf-shared-layout">
+
+ <div id="sf-long-term-rentals-content" class="sf-page-content">
+
+ <div id="sf-long-term-rentals" class="sf-ltr">
+
+ <!-- CENTERED HOME LOGO -->
+ <div class="sf-ltr-logo-bar">
+ <a href="/" class="sf-ltr-home-logo" aria-label="Go to StayFlow Home">
+ <img src="https://stayflow.do.am/logo.png" alt="STAYFLOW">
+ </a>
+ </div>
+
+ <!-- PAGE HEADER -->
+ <div class="sf-ltr-header">
+ <div>
+ <div class="sf-ltr-eyebrow">PROPERTY MANAGEMENT</div>
+ <h1>Long-Term Rentals</h1>
+ <p>Manage rental contracts, tenants, rent collection and deposits.</p>
+ </div>
+
+ <button type="button" id="sf-ltr-add-contract" class="sf-ltr-primary-btn">
+ + New Contract
+ </button>
+ </div>
+
+
+ <!-- OVERVIEW -->
+ <div class="sf-ltr-stats">
+
+ <div class="sf-ltr-stat-card">
+ <div class="sf-ltr-stat-label">Active Contracts</div>
+ <div class="sf-ltr-stat-value" id="sf-ltr-stat-active">0</div>
+ <div class="sf-ltr-stat-note">Currently active rental contracts</div>
+ </div>
+
+ <div class="sf-ltr-stat-card">
+ <div class="sf-ltr-stat-label">Total Monthly Rent</div>
+ <div class="sf-ltr-stat-value" id="sf-ltr-stat-monthly-rent">0.00</div>
+ <div class="sf-ltr-stat-note">Monthly equivalent of active contracts</div>
+ </div>
+
+ <div class="sf-ltr-stat-card">
+ <div class="sf-ltr-stat-label">Collected This Month</div>
+ <div class="sf-ltr-stat-value" id="sf-ltr-stat-collected-month">0.00</div>
+ <div class="sf-ltr-stat-note">Rent payments actually collected this month</div>
+ </div>
+
+ <div class="sf-ltr-stat-card">
+ <div class="sf-ltr-stat-label">Due This Month</div>
+ <div class="sf-ltr-stat-value" id="sf-ltr-stat-due-month">0.00</div>
+ <div class="sf-ltr-stat-note">Outstanding payments due this month</div>
+ </div>
+
+ <div class="sf-ltr-stat-card">
+ <div class="sf-ltr-stat-label">Overdue Rent</div>
+ <div class="sf-ltr-stat-value" id="sf-ltr-stat-overdue">0.00</div>
+ <div class="sf-ltr-stat-note">Unpaid rent past its due date</div>
+ </div>
+
+ <div class="sf-ltr-stat-card">
+ <div class="sf-ltr-stat-label">Expiring Soon</div>
+ <div class="sf-ltr-stat-value" id="sf-ltr-stat-expiring">0</div>
+ <div class="sf-ltr-stat-note">Contracts expiring within 30 days</div>
+ </div>
+
+ <div class="sf-ltr-stat-card">
+ <div class="sf-ltr-stat-label">Security Deposits</div>
+ <div class="sf-ltr-stat-value" id="sf-ltr-stat-deposits">0.00</div>
+ <div class="sf-ltr-stat-note">Total recorded refundable deposits</div>
+ </div>
+
+ </div>
+
+
+ <!-- RENT DUE CENTER -->
+ <section class="sf-ltr-due-center">
+
+ <div class="sf-ltr-due-header">
+ <div>
+ <div class="sf-ltr-eyebrow">RENT COLLECTION</div>
+ <h2>Rent Due Center</h2>
+ <p>Monitor upcoming collections and overdue rent payments.</p>
+ </div>
+
+ <div class="sf-ltr-next-due">
+ <div class="sf-ltr-next-due-label">NEXT RENT DUE</div>
+ <div class="sf-ltr-next-due-date" id="sf-ltr-next-due-date">--</div>
+ <div class="sf-ltr-next-due-info" id="sf-ltr-next-due-info">
+ No upcoming payments
+ </div>
+ </div>
+ </div>
+
+ <div class="sf-ltr-due-grid">
+
+ <div class="sf-ltr-due-card sf-ltr-due-overdue">
+ <div class="sf-ltr-due-card-header">
+ <div class="sf-ltr-due-icon">!</div>
+ <div>
+ <h3>Overdue</h3>
+ <p>Past due payments</p>
+ </div>
+ </div>
+
+ <div class="sf-ltr-due-count" id="sf-ltr-overdue-count">0</div>
+ <div class="sf-ltr-due-amount" id="sf-ltr-overdue-amount">0.00</div>
+
+ <div class="sf-ltr-due-list" id="sf-ltr-overdue-list">
+ <div class="sf-ltr-due-empty">No overdue payments</div>
+ </div>
+ </div>
+
+ <div class="sf-ltr-due-card sf-ltr-due-today">
+ <div class="sf-ltr-due-card-header">
+ <div class="sf-ltr-due-icon">●</div>
+ <div>
+ <h3>Due Today</h3>
+ <p>Payments due today</p>
+ </div>
+ </div>
+
+ <div class="sf-ltr-due-count" id="sf-ltr-today-count">0</div>
+ <div class="sf-ltr-due-amount" id="sf-ltr-today-amount">0.00</div>
+
+ <div class="sf-ltr-due-list" id="sf-ltr-today-list">
+ <div class="sf-ltr-due-empty">No payments due today</div>
+ </div>
+ </div>
+
+ <div class="sf-ltr-due-card sf-ltr-due-upcoming">
+ <div class="sf-ltr-due-card-header">
+ <div class="sf-ltr-due-icon">↗</div>
+ <div>
+ <h3>Upcoming · 7 Days</h3>
+ <p>Payments due within 7 days</p>
+ </div>
+ </div>
+
+ <div class="sf-ltr-due-count" id="sf-ltr-upcoming-count">0</div>
+ <div class="sf-ltr-due-amount" id="sf-ltr-upcoming-amount">0.00</div>
+
+ <div class="sf-ltr-due-list" id="sf-ltr-upcoming-list">
+ <div class="sf-ltr-due-empty">No upcoming payments</div>
+ </div>
+ </div>
+
+ </div>
+ </section>
+
+ <!-- TABS -->
+ <div class="sf-ltr-tabs">
+
+ <button type="button" class="sf-ltr-tab active" data-tab="contracts">
+ Contracts
+ </button>
+
+ <button type="button" class="sf-ltr-tab" data-tab="payments">
+ Rent Collection
+ </button>
+
+ <button type="button" class="sf-ltr-tab" data-tab="documents">
+ Documents
+ </button>
+
+ </div>
+
+ <!-- CONTRACTS SECTION -->
+ <section class="sf-ltr-section active" id="sf-ltr-contracts">
+
+ <div class="sf-ltr-section-header">
+ <div>
+ <h2>Rental Contracts</h2>
+ <p>View and manage all long-term rental agreements.</p>
+ </div>
+
+ <input type="search" id="sf-ltr-contract-search" placeholder="Search tenant, property or contract...">
+ </div>
+
+ <div class="sf-ltr-table-wrap">
+ <table class="sf-ltr-table">
+ <thead>
+ <tr>
+ <th>Contract</th>
+ <th>Tenant</th>
+ <th>Property / Unit</th>
+ <th>Start Date</th>
+ <th>End Date</th>
+ <th>Rent Amount</th>
+ <th>Frequency</th>
+ <th>Status</th>
+ <th>Actions</th>
+ </tr>
+ </thead>
+
+ <tbody id="sf-ltr-contract-rows">
+ <tr>
+ <td colspan="9" class="sf-ltr-empty">
+ Loading rental contracts...
+ </td>
+ </tr>
+ </tbody>
+ </table>
+ </div>
+
+ </section>
+
+ <!-- PAYMENTS SECTION -->
+ <section class="sf-ltr-section" id="sf-ltr-payments">
+
+
+ <div class="sf-ltr-section-header">
+ <div>
+ <h2>Rent Collection</h2>
+ <p>Track due dates, outstanding balances and received payments.</p>
+ </div>
+
+ <div class="sf-ltr-payment-controls">
+ <input type="search" id="sf-ltr-payment-search" placeholder="Search tenant or contract...">
+
+ <select id="sf-ltr-payment-filter">
+ <option value="Outstanding" selected="">Outstanding</option>
+ <option value="Paid">Paid</option>
+ <option value="All">All Payments</option>
+ </select>
+ </div>
+ </div>
+
+
+ <div class="sf-ltr-table-wrap">
+ <table class="sf-ltr-table">
+ <thead>
+ <tr>
+ <th>Tenant</th>
+ <th>Property</th>
+ <th>Contract</th>
+ <th>Period</th>
+ <th>Due Date</th>
+ <th>Amount Due</th>
+ <th>Amount Paid</th>
+ <th>Balance</th>
+ <th>Status</th>
+ <th>Actions</th>
+ </tr>
+ </thead>
+
+ <tbody id="sf-ltr-payment-rows">
+ <tr>
+ <td colspan="10" class="sf-ltr-empty">
+ Rent payment records will appear here.
+ </td>
+ </tr>
+ </tbody>
+ </table>
+ </div>
+
+ </section>
+
+ <!-- DOCUMENTS SECTION -->
+ <section class="sf-ltr-section" id="sf-ltr-documents">
+
+ <div class="sf-ltr-section-header">
+ <div>
+ <h2>Rental Documents</h2>
+ <p>Access contracts, tenant IDs and payment receipts.</p>
+ </div>
+ </div>
+
+ <div class="sf-ltr-table-wrap">
+ <table class="sf-ltr-table">
+ <thead>
+ <tr>
+ <th>Document</th>
+ <th>Tenant</th>
+ <th>Contract</th>
+ <th>Document Type</th>
+ <th>Upload Date</th>
+ <th>Actions</th>
+ </tr>
+ </thead>
+
+ <tbody id="sf-ltr-document-rows">
+ <tr>
+ <td colspan="6" class="sf-ltr-empty">
+ Rental documents will appear here.
+ </td>
+ </tr>
+ </tbody>
+ </table>
+ </div>
+
+ </section>
+
+ <!-- MODAL ROOT -->
+ <div id="sf-ltr-modal" class="sf-ltr-modal" aria-hidden="true">
+
+ <div class="sf-ltr-modal-overlay" data-close-modal=""></div>
+
+ <div class="sf-ltr-modal-content">
+
+ <div class="sf-ltr-modal-header">
+ <div>
+ <h2 id="sf-ltr-modal-title">New Rental Contract</h2>
+ <p>Contract details and tenant information</p>
+ </div>
+
+ <button type="button" id="sf-ltr-modal-close" aria-label="Close">
+ ×
+ </button>
+ </div>
+
+ <div id="sf-ltr-modal-body"></div>
+
+ </div>
+ </div>
+
+ <div id="sf-ltr-notice" class="sf-ltr-notice" role="status"></div>
+
+ </div> <!-- sf-long-term-rentals -->
+ </div> <!-- sf-long-term-rentals-content -->
+</div> <!-- sf-long-term-rentals-layout -->
+
+<!-- SHARED SIDEBAR CSS -->
+<link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-sidebar.css?v=11">
+
+<!-- LONG TERM RENTALS CSS -->
+<script>
+ (function() {
+ 'use strict';
+
+ var cssUrl =
+ 'https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-long-term-rentals.css?v=20261212-pr1';
+
+ var existing = document.querySelector(
+ 'link[data-sf-ltr-stylesheet="1"]'
+ );
+
+ if (existing) {
+ existing.remove();
+ }
+
+ var oldLink = document.querySelector(
+ 'link[href*="stayflow-long-term-rentals.css"]'
+ );
+
+ if (oldLink) {
+ oldLink.remove();
+ }
+
+ var link = document.createElement('link');
+
+ link.rel = 'stylesheet';
+ link.href = cssUrl;
+ link.setAttribute('data-sf-ltr-stylesheet', '1');
+
+ document.head.appendChild(link);
+ })();
+</script>
