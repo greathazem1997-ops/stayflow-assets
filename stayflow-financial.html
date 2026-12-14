@@ -1,7 +1,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>StayFlow Financial Management</title>
-<link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-financial.css?v=8">
+<link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-financial.css?v=9">
 <link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-expenses.css?v=11">
 <link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-sidebar.css?v=13">
 
@@ -107,10 +107,17 @@
 
  <!-- ============ PROPERTY PERFORMANCE ============ -->
  <section id="sf-fin-panel-performance" class="sf-fin-panel" role="tabpanel" hidden>
-  <div class="sf-fin-section-card sf-fin-info-panel">
-   <h2 data-i18n="financial.propertyPerformance">Property Performance</h2>
-   <p>This legacy report is temporarily unavailable while its company-level authorization is reviewed. No legacy financial RPC is called by this page.</p>
-  </div>
+  <article class="sf-fin-section-card sf-pp-card">
+   <div class="sf-fin-card-header"><div><h2 data-i18n="financial.propertyPerformance">Property Performance</h2><p class="sf-fin-card-subtitle">Property-level revenue, operating costs and cash performance.</p></div><button type="button" id="sf-pp-refresh" class="sf-fin-btn sf-fin-btn-secondary">Refresh</button></div>
+   <div class="sf-pp-filters">
+    <label class="sf-pp-field"><span>Property</span><select id="sf-pp-property" class="sf-fin-select"><option value="">All Properties</option></select></label>
+    <label class="sf-pp-field"><span>From</span><input id="sf-pp-from" class="sf-fin-input" type="date"></label>
+    <label class="sf-pp-field"><span>To</span><input id="sf-pp-to" class="sf-fin-input" type="date"></label>
+    <label class="sf-pp-field"><span>Accounting Basis</span><select id="sf-pp-basis" class="sf-fin-select"><option value="cash">Cash Basis</option><option value="accrual">Accrual Basis</option></select></label>
+   </div>
+   <div id="sf-pp-state" class="sf-fin-state-box" role="status">Open Property Performance to load the report.</div>
+   <div class="sf-fin-table-wrap sf-pp-table-wrap"><table class="sf-fin-table sf-pp-table"><thead><tr><th>Property</th><th>Type</th><th>Currency</th><th>Total Revenue</th><th>Operating Costs</th><th>Net Operating Profit</th><th>Cash Inflow</th><th>Cash Outflow</th><th>Net Cash Flow</th><th>Receivables</th><th>Payables</th><th>Reservations</th></tr></thead><tbody id="sf-pp-rows"><tr><td colspan="12" class="sf-fin-empty">Select filters and refresh.</td></tr></tbody></table></div>
+  </article>
  </section>
 
  <!-- ============ RENTAL PAYMENTS ============ -->
@@ -279,4 +286,4 @@
 <script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-sidebar.js?v=16"></script>
 <script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-expenses.js?v=12" defer=""></script>
 <script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-company-leases.js?v=3" defer=""></script>
-<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-financial.js?v=8" defer=""></script>
+<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-financial.js?v=9" defer=""></script>
