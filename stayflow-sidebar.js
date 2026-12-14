@@ -24,6 +24,7 @@
             items: [
                 { name: 'Dashboard', url: '/dashboard', icon: '⌂' },
                 { name: 'Properties & Units', url: '/properties', icon: '▦' },
+                { name: 'Calendar', url: '/calendar', icon: '▦' },
                 { name: 'Reservations', url: '/reservations', icon: '▣' },
                 { name: 'Guests', url: '/guests', icon: '♙' },
                 { name: 'Long-Term Rentals', url: '/longtermrentals', icon: '⌂' },
