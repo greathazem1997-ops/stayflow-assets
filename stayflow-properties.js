@@ -204,6 +204,8 @@ var occupancyCount = function (status) {
 
     var q = search ? search.value.toLowerCase().trim() : '';
     var type = filter ? filter.value : '';
+    var modelFilter = get('sf-operating-model-filter');
+    var operatingModel = modelFilter ? modelFilter.value : '';
 
     var filtered = properties.filter(function (p) {
   var searchable = [
@@ -214,11 +216,14 @@ var occupancyCount = function (status) {
     p.building,
     p.apartment,
     p.status,
-    p.occupancy_status
+    p.occupancy_status,
+    p.operating_model
   ].join(' ').toLowerCase();
 
   var matchesSearch = searchable.indexOf(q) !== -1;
   var matchesType = !type || p.property_type === type;
+  var matchesOperatingModel = !operatingModel ||
+    (p.operating_model || 'Unclassified') === operatingModel;
 
   var matchesAvailability = !availabilityOnly ||
     (
@@ -226,7 +231,8 @@ var occupancyCount = function (status) {
       (p.occupancy_status || 'Available') === 'Available'
     );
 
-  return matchesSearch && matchesType && matchesAvailability;
+  return matchesSearch && matchesType &&
+    matchesOperatingModel && matchesAvailability;
 });
 
     updateStats();
@@ -238,7 +244,7 @@ var occupancyCount = function (status) {
 
     if (!filtered.length) {
       rows.innerHTML =
-        '<tr><td colspan="8"><div class="sf-empty">' +
+        '<tr><td colspan="9"><div class="sf-empty">' +
         '<strong>No units found</strong>' +
         (properties.length
           ? 'Try another search or filter.'
@@ -260,6 +266,10 @@ var occupancyCount = function (status) {
         '</span></td>' +
 
         '<td>' + escapeHTML(p.property_type) + '</td>' +
+        '<td><span class="sf-model-tag sf-model-' +
+        (p.operating_model === 'Leased' ? 'leased' :
+          p.operating_model === 'Company Owned' ? 'owned' : 'unclassified') +
+        '">' + escapeHTML(p.operating_model || 'Unclassified') + '</span></td>' +
         '<td>' + escapeHTML(p.location) + '</td>' +
         '<td>' + escapeHTML(p.property_group) + '</td>' +
         '<td>' + escapeHTML(p.building) + '</td>' +
@@ -331,6 +341,14 @@ escapeHTML(p.id) + '">' +
 
         '</tr>';
     }).join('');
+
+    var unclassified = properties.filter(function (p) {
+      return (p.operating_model || 'Unclassified') === 'Unclassified';
+    }).length;
+    var alert = get('sf-classification-alert');
+    var count = get('sf-unclassified-count');
+    if (count) count.textContent = String(unclassified);
+    if (alert) alert.hidden = unclassified === 0;
   }
 
   async function refreshOccupancy() {
@@ -356,7 +374,7 @@ escapeHTML(p.id) + '">' +
       .select(
         'id, property_name, property_type, location, ' +
         'property_group, building, apartment, status, ' +
-        'occupancy_status, created_at'
+        'occupancy_status, operating_model, created_at'
       )
       .eq('company_id', profile.company_id)
       .order('created_at', { ascending: false });
@@ -399,6 +417,8 @@ escapeHTML(p.id) + '">' +
 
     var status = get('sf-status');
     if (status) status.value = 'Active';
+    var operatingModel = get('sf-operating-model');
+    if (operatingModel) operatingModel.value = 'Unclassified';
   }
 
   window.sfOpenModal = function () {
@@ -438,6 +458,8 @@ escapeHTML(p.id) + '">' +
     get('sf-building').value = p.building || '';
     get('sf-apartment').value = p.apartment || '';
     get('sf-status').value = p.status || 'Active';
+    get('sf-operating-model').value =
+      p.operating_model || 'Unclassified';
 
     var title = root.querySelector(
       '#sf-add-modal .sf-modal-header h2'
@@ -1024,10 +1046,11 @@ if (copyBookingExportButton) {
     var building = get('sf-building');
     var apartment = get('sf-apartment');
     var status = get('sf-status');
+    var operatingModelInput = get('sf-operating-model');
 
     if (
       !name || !type || !location || !group ||
-      !building || !apartment || !status
+      !building || !apartment || !status || !operatingModelInput
     ) {
       notice(
         'Some form fields are missing from the page. Please check the HTML.',
@@ -1045,7 +1068,8 @@ if (copyBookingExportButton) {
       property_group: group.value.trim(),
       building: building.value.trim(),
       apartment: apartment.value.trim(),
-      status: status.value
+      status: status.value,
+      operating_model: operatingModelInput.value
     };
 
     if (
@@ -1061,6 +1085,15 @@ if (copyBookingExportButton) {
         'error',
         'sf-notice'
       );
+      return;
+    }
+
+    if (
+      ['Unclassified', 'Company Owned', 'Leased'].indexOf(
+        property.operating_model
+      ) === -1
+    ) {
+      notice('Please select a valid operating model.', 'error', 'sf-notice');
       return;
     }
 
@@ -1178,6 +1211,7 @@ if (action === 'calendar-sync') {
 
   var searchInput = get('sf-search');
   var filterInput = get('sf-filter');
+  var operatingModelFilter = get('sf-operating-model-filter');
 
   if (searchInput) {
     searchInput.addEventListener(
@@ -1191,6 +1225,24 @@ if (action === 'calendar-sync') {
       'change',
       renderProperties
     );
+  }
+
+  if (operatingModelFilter) {
+    operatingModelFilter.addEventListener('change', renderProperties);
+  }
+
+  var reviewUnclassifiedButton = get('sf-show-unclassified');
+  if (reviewUnclassifiedButton) {
+    reviewUnclassifiedButton.addEventListener('click', function () {
+      if (operatingModelFilter) operatingModelFilter.value = 'Unclassified';
+      if (availabilityOnly) {
+        availabilityOnly = false;
+        updateAvailabilityCard();
+      }
+      renderProperties();
+      var panel = root.querySelector('.sf-panel');
+      if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
   }
 
 var availableCard = get('sf-available-card');
