@@ -76,7 +76,7 @@
 .sf-cal-day-cell.is-weekend { background:rgba(247,246,239,.55); }
 .sf-cal-grid-row.is-data { min-height:61px; }
 .sf-cal-grid-row.is-data .sf-cal-property-cell { cursor:pointer; }
-.sf-cal-booking { align-self:center; z-index:3; min-width:0; height:34px; display:flex; align-items:center; gap:6px; margin:0 3px; padding:0 9px; border:0; border-radius:7px; overflow:hidden; text-align:left; cursor:pointer; font-size:10px; font-weight:700; white-space:nowrap; text-overflow:ellipsis; }
+.sf-cal-booking { position:absolute; top:13px; z-index:3; min-width:0; height:34px; display:flex; align-items:center; gap:6px; margin:0; padding:0 9px; border:0; border-radius:7px; overflow:hidden; text-align:left; cursor:pointer; font-size:10px; font-weight:700; white-space:nowrap; text-overflow:ellipsis; }
 .sf-cal-booking span { overflow:hidden; text-overflow:ellipsis; }
 .sf-cal-booking.confirmed { background:var(--sf-cal-confirmed); color:var(--sf-cal-confirmed-ink); }
 .sf-cal-booking.pending { background:var(--sf-cal-pending); color:var(--sf-cal-pending-ink); }
