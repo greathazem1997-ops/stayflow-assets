@@ -25,6 +25,7 @@
   var modal = null;
 var isSaving = false;
 var editingGuestId = null;
+var currentGuestDocuments = [];
 
   var STORAGE_BUCKET = 'guest-documents';
   var MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -250,11 +251,11 @@ var editingGuestId = null;
                 id="sf-guest-document-file"
                 name="document_file"
                 type="file"
+                multiple
                 accept="image/jpeg,image/png,image/webp,application/pdf"
               >
-              <small style="color:#77786e;font-size:11px;">
-                Accepted: JPG, PNG, WEBP or PDF. Maximum size: 10 MB.
-              </small>
+              <small style="color:#77786e;font-size:11px;">Select multiple JPG, PNG, WEBP or PDF files. Maximum 10 MB each.</small>
+              <div id="sf-guest-existing-documents" class="sf-guest-documents-list"></div>
             </div>
 
             <div class="sf-guest-field sf-guest-field-full">
@@ -392,6 +393,12 @@ var editingGuestId = null;
         box-shadow: 0 0 0 2px rgba(89,102,58,.12);
       }
 
+      #sf-guest-modal .sf-guest-documents-list { display:flex; flex-direction:column; gap:8px; margin-top:8px; }
+      #sf-guest-modal .sf-guest-document-item { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:9px; border:1px solid #dddccd; border-radius:7px; background:#fff; font-size:12px; }
+      #sf-guest-modal .sf-guest-document-name { min-width:0; overflow-wrap:anywhere; color:#46532e; }
+      #sf-guest-modal .sf-guest-document-actions { display:flex; flex-shrink:0; gap:6px; }
+      #sf-guest-modal .sf-guest-document-actions button { border:1px solid #d8d6ca; border-radius:5px; padding:5px 8px; background:#f7f4ec; color:#46532e; cursor:pointer; font-size:11px; }
+      #sf-guest-modal .sf-guest-document-remove { color:#963c32 !important; }
       #sf-guest-modal .sf-guest-modal-actions {
         display: flex;
         justify-content: flex-end;
@@ -481,6 +488,8 @@ function openModal(guest) {
   createModal();
 
   editingGuestId = guest && guest.id ? guest.id : null;
+  currentGuestDocuments = [];
+  renderGuestDocuments();
 
   var form = modal.querySelector('#sf-guest-form');
 
@@ -516,6 +525,7 @@ function openModal(guest) {
 
   modal.classList.add('sf-guest-modal-open');
   document.body.style.overflow = 'hidden';
+  if (editingGuestId) loadGuestDocuments(editingGuestId).catch(function(e){ showNotice('Could not load documents: '+e.message,'error'); });
 
   var nameInput = modal.querySelector('#sf-guest-full-name');
 
@@ -536,6 +546,8 @@ function openModal(guest) {
   if (form) form.reset();
 
   editingGuestId = null;
+  currentGuestDocuments = [];
+  renderGuestDocuments();
 
   modal.querySelector('#sf-guest-modal-title').textContent = 'Add New Guest';
 
@@ -554,6 +566,53 @@ function openModal(guest) {
   /* ==============================
      SAVE GUEST + DOCUMENT
   ============================== */
+
+  function renderGuestDocuments() {
+    var el = modal && modal.querySelector('#sf-guest-existing-documents');
+    if (!el) return;
+    if (!currentGuestDocuments.length) {
+      el.innerHTML = '<span class="sf-guest-documents-empty">No documents uploaded yet.</span>';
+      return;
+    }
+    el.innerHTML = currentGuestDocuments.map(function(d) {
+      return '<div class="sf-guest-document-item"><span class="sf-guest-document-name">'+escapeHTML(d.file_name || 'Document')+'</span><span class="sf-guest-document-actions"><button type="button" class="sf-guest-document-download" data-document-id="'+escapeHTML(d.id)+'">Download</button><button type="button" class="sf-guest-document-remove" data-document-id="'+escapeHTML(d.id)+'">Remove</button></span></div>';
+    }).join('');
+  }
+
+  async function loadGuestDocuments(guestId) {
+    var r = await db.from('guest_documents').select('id,guest_id,file_name,storage_path,mime_type,file_size,created_at')
+      .eq('company_id',profile.company_id).eq('guest_id',guestId).order('created_at',{ascending:true});
+    if (r.error) throw r.error;
+    if (String(editingGuestId) !== String(guestId)) return;
+    currentGuestDocuments = r.data || [];
+    renderGuestDocuments();
+  }
+
+  async function downloadGuestDocumentById(id) {
+    var d = currentGuestDocuments.find(function(x){return String(x.id)===String(id);});
+    if (!d) throw new Error('Document not found.');
+    if (d.storage_path.indexOf(profile.company_id+'/'+d.guest_id+'/') !== 0) throw new Error('Unauthorized document access.');
+    var r = await db.storage.from(STORAGE_BUCKET).createSignedUrl(d.storage_path,60,{download:true});
+    if (r.error) throw r.error;
+    var a=document.createElement('a'); a.href=r.data.signedUrl; a.target='_blank'; a.rel='noopener noreferrer';
+    document.body.appendChild(a); a.click(); a.remove();
+  }
+
+  async function deleteGuestDocument(id) {
+    if (isSaving) return;
+    var d=currentGuestDocuments.find(function(x){return String(x.id)===String(id);});
+    if (!d || !window.confirm('Remove "'+d.file_name+'" from this guest?')) return;
+    var r=await db.from('guest_documents').delete().eq('id',d.id).eq('company_id',profile.company_id).select('id').maybeSingle();
+    if(r.error) throw r.error;
+    if(!r.data) throw new Error('Document record was not removed.');
+    var sr=await db.storage.from(STORAGE_BUCKET).remove([d.storage_path]);
+    if(sr.error) { console.error(sr.error); showNotice('Document record removed, but storage cleanup failed.','error'); }
+    currentGuestDocuments=currentGuestDocuments.filter(function(x){return String(x.id)!==String(id);});
+    renderGuestDocuments();
+    await loadGuests();
+  }
+
+
 
 
 async function saveGuest(event) {
@@ -574,9 +633,7 @@ async function saveGuest(event) {
   var notes = form.elements.notes.value.trim();
   var fileInput = form.elements.document_file;
 
-  var selectedFile = fileInput && fileInput.files
-    ? fileInput.files[0]
-    : null;
+  var selectedFiles = fileInput && fileInput.files ? Array.prototype.slice.call(fileInput.files) : [];
 
   var isEditing = Boolean(editingGuestId);
 
@@ -585,28 +642,21 @@ async function saveGuest(event) {
     return;
   }
 
-  var fileExtension = null;
-
-  if (selectedFile) {
-    if (selectedFile.size > MAX_FILE_SIZE) {
-      showNotice('The document must not exceed 10 MB.', 'error');
-      return;
+  var fileExtensions = [];
+  if (selectedFiles.length > 10) {
+    showNotice('You can upload a maximum of 10 files at a time.', 'error');
+    return;
+  }
+  for (var fi=0; fi<selectedFiles.length; fi++) {
+    if (selectedFiles[fi].size > MAX_FILE_SIZE) {
+      showNotice('Each document must not exceed 10 MB.', 'error'); return;
     }
-
-    fileExtension = getAllowedFileExtension(selectedFile);
-
-    if (!fileExtension) {
-      showNotice(
-        'Unsupported file. Please upload JPG, PNG, WEBP or PDF.',
-        'error'
-      );
-      return;
-    }
-
-    if (!db.storage || typeof db.storage.from !== 'function') {
-      showNotice('Storage is not available. Please refresh and try again.', 'error');
-      return;
-    }
+    var ext=getAllowedFileExtension(selectedFiles[fi]);
+    if(!ext) { showNotice('Unsupported file: '+selectedFiles[fi].name+'. Use JPG, PNG, WEBP or PDF.','error'); return; }
+    fileExtensions.push(ext);
+  }
+  if(selectedFiles.length && (!db.storage || typeof db.storage.from !== 'function')) {
+    showNotice('Storage is not available. Please refresh and try again.','error'); return;
   }
 
   var currentGuest = isEditing
@@ -625,15 +675,9 @@ async function saveGuest(event) {
   var saveButton = modal.querySelector('.sf-guest-save-btn');
 
   saveButton.disabled = true;
-  saveButton.textContent = selectedFile
-    ? 'Saving & Uploading...'
-    : 'Saving...';
-
+  saveButton.textContent = selectedFiles.length ? 'Saving & Uploading...' : 'Saving...';
   var createdGuestId = null;
-  var uploadedFilePath = null;
-  var oldFilePath = isEditing
-    ? currentGuest.id_document_path
-    : null;
+  var uploadedFiles = [];
 
   try {
     // Check duplicate phone number within the same company.
@@ -690,67 +734,36 @@ async function saveGuest(event) {
       createdGuestId = guestId;
     }
 
-    // Upload the new document first, if one was selected.
-    if (selectedFile) {
-      uploadedFilePath =
-        profile.company_id +
-        '/' +
-        guestId +
-        '/' +
-        createUniqueFileName(fileExtension);
-
-      var uploadResult = await db.storage
-        .from(STORAGE_BUCKET)
-        .upload(uploadedFilePath, selectedFile, {
-          cacheControl: '3600',
-          upsert: false,
-          contentType: selectedFile.type
-        });
-
-      if (uploadResult.error) {
-        throw new Error(
-          'Document upload failed: ' + uploadResult.error.message
-        );
-      }
-
-      guestData.id_document_path = uploadedFilePath;
+    // Update guest details without replacing existing document references.
+    if (isEditing) {
+      var updateResult = await db.from('guests').update(guestData)
+        .eq('id',guestId).eq('company_id',profile.company_id).select('id').maybeSingle();
+      if(updateResult.error) throw updateResult.error;
+      if(!updateResult.data) throw new Error('Guest update was not completed. Please refresh and try again.');
     }
 
-    // Save guest data and the new document path, if applicable.
-    if (isEditing || selectedFile) {
-      var updateResult = await db
-        .from('guests')
-        .update(guestData)
-        .eq('id', guestId)
-        .eq('company_id', profile.company_id)
-        .select('id')
-        .maybeSingle();
-
-      if (updateResult.error) throw updateResult.error;
-
-      if (!updateResult.data) {
-        throw new Error('Guest update was not completed. Please refresh and try again.');
-      }
+    // Upload and register each selected file independently.
+    for (var ui=0; ui<selectedFiles.length; ui++) {
+      var file=selectedFiles[ui];
+      var path=profile.company_id+'/'+guestId+'/'+createUniqueFileName(fileExtensions[ui]);
+      var upload=await db.storage.from(STORAGE_BUCKET).upload(path,file,{
+        cacheControl:'3600',upsert:false,contentType:file.type
+      });
+      if(upload.error) throw new Error('Upload failed for '+file.name+': '+upload.error.message);
+      uploadedFiles.push({path:path,file:file});
+    }
+    if(uploadedFiles.length) {
+      var rows=uploadedFiles.map(function(x){return {
+        company_id:profile.company_id,guest_id:guestId,file_name:x.file.name,
+        storage_path:x.path,mime_type:x.file.type||null,file_size:x.file.size
+      };});
+      var ins=await db.from('guest_documents').insert(rows);
+      if(ins.error) throw ins.error;
     }
 
-    // Remove the old document only after the database update succeeds.
-    if (
-      isEditing &&
-      selectedFile &&
-      oldFilePath &&
-      oldFilePath !== uploadedFilePath
-    ) {
-      await removeUploadedFile(oldFilePath);
-    }
-
-    showNotice(
-      isEditing
-        ? 'Guest updated successfully.'
-        : selectedFile
-          ? 'Guest and document saved successfully.'
-          : 'Guest added successfully.',
-      'success'
-    );
+    showNotice(isEditing
+      ? (uploadedFiles.length ? 'Guest updated and documents uploaded successfully.' : 'Guest updated successfully.')
+      : (uploadedFiles.length ? 'Guest and documents saved successfully.' : 'Guest added successfully.'),'success');
 
     await loadGuests();
 
@@ -761,10 +774,8 @@ async function saveGuest(event) {
   } catch (error) {
     console.error('StayFlow Save Guest Error:', error);
 
-    // Remove only the newly uploaded file if the operation failed.
-    if (uploadedFilePath) {
-      await removeUploadedFile(uploadedFilePath);
-    }
+    // Roll back only files uploaded in this failed save attempt.
+    for (var ci=0; ci<uploadedFiles.length; ci++) await removeUploadedFile(uploadedFiles[ci].path);
 
     // Roll back a newly created guest if adding failed.
     if (createdGuestId) {
@@ -957,50 +968,15 @@ async function loadReturningGuests() {
   }
 async function downloadGuestDocument(guestId) {
   try {
-    var guest = guests.find(function (item) {
-      return String(item.id) === String(guestId);
-    });
-
-    if (!guest || !guest.id_document_path) {
-      throw new Error('Guest document was not found.');
+    if (modal) {
+      var g=guests.find(function(x){return String(x.id)===String(guestId);});
+      if(g) openModal(g);
+      await loadGuestDocuments(guestId);
+      showNotice('Select a document below to download it.','success');
     }
-
-    var expectedPrefix = profile.company_id + '/' + guest.id + '/';
-
-    if (guest.id_document_path.indexOf(expectedPrefix) !== 0) {
-      throw new Error('Unauthorized document access.');
-    }
-
-    var result = await db.storage
-      .from(STORAGE_BUCKET)
-      .createSignedUrl(
-        guest.id_document_path,
-        60,
-        { download: true }
-      );
-
-    if (result.error) {
-      throw result.error;
-    }
-
-    if (!result.data || !result.data.signedUrl) {
-      throw new Error('Could not generate document download link.');
-    }
-
-    var link = document.createElement('a');
-    link.href = result.data.signedUrl;
-    link.target = '_blank';
-    link.rel = 'noopener noreferrer';
-
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-
-  } catch (error) {
-    console.error('StayFlow Download Document Error:', error);
-    alert(error.message || 'Could not download guest document.');
-  }
+  } catch(e) { console.error(e); alert(e.message || 'Could not load documents.'); }
 }
+
   /* ==============================
      TABLE
   ============================== */
@@ -1223,7 +1199,7 @@ function renderTable() {
           guest.id_document_path
             ? '<button type="button" class="sf-guest-download-btn" data-guest-id="' +
                 escapeHTML(guest.id) +
-              '">Download</button>'
+              '">Documents</button>'
             : '<span class="sf-guests-action-placeholder">No Document</span>'
         ) +
 
@@ -1289,6 +1265,16 @@ if (downloadButton) {
   return;
 }
 
+var docDownload = event.target.closest('.sf-guest-document-download');
+if(docDownload) {
+  downloadGuestDocumentById(docDownload.getAttribute('data-document-id')).catch(function(e){showNotice(e.message,'error');});
+  return;
+}
+var docRemove = event.target.closest('.sf-guest-document-remove');
+if(docRemove) {
+  deleteGuestDocument(docRemove.getAttribute('data-document-id')).catch(function(e){showNotice(e.message,'error');});
+  return;
+}
 var deleteButton = event.target.closest('.sf-guest-delete-btn');
 if (deleteButton) {
   var deleteGuestId = deleteButton.getAttribute('data-guest-id');
