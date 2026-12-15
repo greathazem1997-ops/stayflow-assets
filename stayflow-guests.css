@@ -125,3 +125,40 @@
   #sf-guests .sf-guests-actions button {height:32px;min-width:32px}
   #sf-guests .sf-guests-actions .sf-guest-icon-btn {width:32px}
 }
+
+
+/* ADD / EDIT GUEST FORM FIELD ICONS */
+#sf-guests .sf-guest-phone-control,
+#sf-guests .sf-guest-nationality-control {
+  display:flex;align-items:center;gap:8px;min-height:44px;
+  padding:4px 10px;border:1px solid #E2E0D5;border-radius:9px;
+  background:#fff;box-sizing:border-box;
+}
+#sf-guests .sf-guest-phone-control:focus-within,
+#sf-guests .sf-guest-nationality-control:focus-within {
+  border-color:#9AA681;box-shadow:0 0 0 3px rgba(89,102,58,.10);
+}
+#sf-guests .sf-guest-form-field-icon {
+  display:inline-flex;align-items:center;justify-content:center;
+  width:25px;height:25px;flex:0 0 25px;color:#59663A;
+}
+#sf-guests .sf-guest-form-field-icon svg {
+  width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;
+  stroke-linecap:round;stroke-linejoin:round;
+}
+#sf-guests .sf-guest-phone-control select,
+#sf-guests .sf-guest-nationality-control select {
+  min-width:0;height:34px;border:0!important;outline:0!important;
+  background:transparent!important;box-shadow:none!important;color:#35382D;
+  font:inherit;font-size:13px;
+}
+#sf-guests .sf-guest-phone-control select {max-width:112px;padding:0 3px}
+#sf-guests .sf-guest-phone-control input {
+  flex:1;min-width:0;height:34px;border:0!important;outline:0!important;
+  background:transparent!important;box-shadow:none!important;padding:0 5px;
+}
+#sf-guests .sf-guest-nationality-preview {
+  display:inline-flex;align-items:center;justify-content:center;
+  width:28px;height:24px;flex:0 0 28px;font-size:19px;
+}
+#sf-guests .sf-guest-nationality-control select {flex:1;width:100%;padding:0 5px}
