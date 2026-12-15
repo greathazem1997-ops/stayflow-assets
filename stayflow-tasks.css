@@ -1165,3 +1165,42 @@
 #sf-tasks .sf-tasks-table tbody tr:last-child td {
   border-bottom: 0;
 }
+
+
+/* TASK ACTIONS — OLIVE / CREAM ICON BUTTONS */
+#sf-tasks .sf-tasks-table td:last-child { white-space: nowrap; }
+#sf-tasks .sf-tasks-table td:last-child .sf-task-action,
+#sf-tasks .sf-tasks-table td:nth-last-child(2) .sf-task-action {
+  display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;
+  min-width:34px;width:34px;height:34px;margin:0 3px 0 0;padding:0;
+  border:1px solid #E4E2D4;border-radius:8px;background:#F7F4EC;color:#59663A;
+  font-size:11px;font-weight:700;line-height:1;cursor:pointer;vertical-align:middle;
+  transition:background .16s ease,border-color .16s ease,transform .16s ease;
+}
+#sf-tasks .sf-tasks-table .sf-task-icon-btn svg {
+  display:block;width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;
+  stroke-linecap:round;stroke-linejoin:round;
+}
+#sf-tasks .sf-tasks-table .sf-task-icon-btn:hover {
+  background:#E9EBDD;border-color:#D5D9C8;transform:translateY(-1px);
+}
+#sf-tasks .sf-tasks-table .sf-task-delete-action {
+  border-color:#F0D7D3;background:#FAECEA;color:#A65348;
+}
+#sf-tasks .sf-tasks-table .sf-task-delete-action:hover {
+  border-color:#E8C2BC;background:#F6DEDA;color:#923F36;
+}
+#sf-tasks .sf-tasks-table .sf-task-accept-action,
+#sf-tasks .sf-tasks-table .sf-task-complete-action {
+  width:auto;min-width:94px;padding:0 11px;border-color:#DCE2CF;background:#EDF1E6;color:#46532E;
+}
+#sf-tasks .sf-tasks-table .sf-task-accept-action:hover,
+#sf-tasks .sf-tasks-table .sf-task-complete-action:hover {
+  background:#E2E9D8;border-color:#C9D3B8;
+}
+@media(max-width:700px) {
+  #sf-tasks .sf-tasks-table td:last-child .sf-task-action,
+  #sf-tasks .sf-tasks-table td:nth-last-child(2) .sf-task-action {
+    min-width:32px;width:32px;height:32px;
+  }
+}
