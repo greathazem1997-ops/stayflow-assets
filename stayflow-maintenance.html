@@ -50,12 +50,16 @@
             <div class="sf-mn-dialog">
               <div class="sf-mn-dialog-head"><div><h2 id="sf-mn-modal-title">New Maintenance Request</h2><p>Record the issue and assign the work.</p></div><button type="button" class="sf-mn-x" data-mn-close aria-label="Close">×</button></div>
               <div class="sf-mn-form-grid">
+                <div class="sf-mn-form-section-title sf-mn-full">⌂ &nbsp; Request Details</div>
                 <label>Property / Unit *<select id="sf-mn-form-property"><option value="">Select property</option></select></label>
                 <label>Issue type *<select id="sf-mn-form-type"><option value="plumbing">Plumbing</option><option value="electrical">Electrical</option><option value="HVAC">HVAC</option><option value="appliance">Appliance</option><option value="furniture">Furniture</option><option value="structural">Structural</option><option value="other">Other</option></select></label>
+                <div class="sf-mn-form-section-title sf-mn-full">⚙ &nbsp; Assignment &amp; Priority</div>
                 <label>Priority<select id="sf-mn-form-priority"><option value="normal">Normal</option><option value="low">Low</option><option value="high">High</option><option value="urgent">Urgent</option></select></label>
                 <label>Assign to<select id="sf-mn-form-assignee"><option value="">Unassigned</option></select></label>
+                <div class="sf-mn-form-section-title sf-mn-full">▤ &nbsp; Request Information</div>
                 <label class="sf-mn-full">Request title *<input id="sf-mn-form-title" maxlength="160" placeholder="e.g. AC not cooling"></label>
                 <label class="sf-mn-full">Description / location<textarea id="sf-mn-form-description" rows="4" placeholder="Describe the problem and its exact location…"></textarea></label>
+                <div class="sf-mn-form-section-title sf-mn-full">▤ &nbsp; Estimated Cost</div>
                 <label>Estimated cost<input id="sf-mn-form-estimate" type="number" min="0" step="0.01" placeholder="0.00"></label>
               </div>
               <div class="sf-mn-form-message" id="sf-mn-form-message"></div>
