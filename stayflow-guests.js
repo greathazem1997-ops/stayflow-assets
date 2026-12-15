@@ -774,8 +774,16 @@ async function saveGuest(event) {
   } catch (error) {
     console.error('StayFlow Save Guest Error:', error);
 
-    // Roll back only files uploaded in this failed save attempt.
-    for (var ci=0; ci<uploadedFiles.length; ci++) await removeUploadedFile(uploadedFiles[ci].path);
+    // Remove any document rows created by this failed save, then clean up uploaded files.
+    if (uploadedFiles.length && !createdGuestId) {
+      var failedPaths = uploadedFiles.map(function (item) { return item.path; });
+      var cleanupRows = await db.from('guest_documents').delete()
+        .eq('company_id', profile.company_id).in('storage_path', failedPaths);
+      if (cleanupRows.error) console.error('StayFlow document row cleanup error:', cleanupRows.error);
+    }
+    for (var ci=0; ci<uploadedFiles.length; ci++) {
+      await removeUploadedFile(uploadedFiles[ci].path);
+    }
 
     // Roll back a newly created guest if adding failed.
     if (createdGuestId) {
