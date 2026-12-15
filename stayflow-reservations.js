@@ -518,6 +518,8 @@ function renderStats() {
       : ''
   ) +
 
+  (['Confirmed','Checked In'].indexOf(reservation.reservation_status)!==-1
+    ? '<button type="button" class="sf-res-edit-btn" data-action="extend" data-id="' + escapeHTML(reservation.id) + '">Extend</button> ' : '') +
   '<button type="button" class="sf-res-edit-btn" data-action="payments" data-id="' +
     escapeHTML(reservation.id) + '">Payments</button> ' +
   '<button type="button" class="sf-res-edit-btn" data-action="edit" data-id="' +
@@ -1630,6 +1632,59 @@ async function deleteReservation(id) {
      EVENTS
   ============================== */
 
+
+  var extendModal = document.getElementById('sf-res-extend-modal');
+  var extendReservationId = null;
+  var extendBusy = false;
+  function extendDateAdd(v,n){var d=new Date(v+'T00:00:00');d.setDate(d.getDate()+n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+  function extendDays(a,b){return Math.round((new Date(b+'T00:00:00')-new Date(a+'T00:00:00'))/86400000);}
+  function extendText(id,v){var e=document.getElementById(id);if(e)e.textContent=v;}
+  function extendMessage(m,err){var e=document.getElementById('sf-res-extend-message');if(e){e.textContent=m;e.className=err?'sf-res-extend-message is-error':'sf-res-extend-message';e.style.display='block';}}
+  function updateExtendPreview(){
+    var r=reservations.find(function(x){return String(x.id)===String(extendReservationId);});if(!r)return;
+    var d=getValue('sf-res-extend-checkout'),rate=Number(getValue('sf-res-extend-rate')),n=d?extendDays(r.check_out,d):0;
+    var amount=n>0&&Number.isFinite(rate)&&rate>0?Math.round(n*rate*100)/100:0,total=Math.round((Number(r.total_amount||0)+amount)*100)/100;
+    extendText('sf-res-extend-nights',n>0?String(n):'—');extendText('sf-res-extend-amount',formatMoney(amount,r.currency));
+    extendText('sf-res-extend-new-total',formatMoney(total,r.currency));extendText('sf-res-extend-paid',formatMoney(r.paid_amount,r.currency));
+    extendText('sf-res-extend-remaining',formatMoney(Math.max(0,total-Number(r.paid_amount||0)),r.currency));
+  }
+  async function loadExtendHistory(r){
+    var b=document.getElementById('sf-res-extend-history');if(!b)return;
+    var q=await db.from('reservation_extensions').select('old_check_out,new_check_out,additional_nights,nightly_rate,extension_amount').eq('company_id',profile.company_id).eq('reservation_id',r.id).order('created_at',{ascending:false});
+    if(q.error)throw q.error;
+    b.innerHTML=q.data&&q.data.length?q.data.map(function(x){return '<tr><td>'+formatDate(x.old_check_out)+'</td><td>'+formatDate(x.new_check_out)+'</td><td>'+x.additional_nights+'</td><td>'+formatMoney(x.nightly_rate,r.currency)+'</td><td>'+formatMoney(x.extension_amount,r.currency)+'</td></tr>';}).join(''):'<tr><td colspan="5">No extensions recorded.</td></tr>';
+  }
+  async function openExtendModal(id){
+    var r=reservations.find(function(x){return String(x.id)===String(id);});if(!r||!extendModal)return;
+    if(['Confirmed','Checked In'].indexOf(r.reservation_status)===-1)return;
+    var prop=getProperty(r.property_id);if(!prop||prop.status!=='Active'){showNotice('This property is not Active. Reservation extension is not allowed.');return;}
+    var nights=extendDays(r.check_in,r.check_out);if(nights<=0||Number(r.total_amount||0)<=0){showNotice('Cannot calculate the default nightly rate. Check the original dates and total amount.');return;}
+    extendReservationId=r.id;extendText('sf-res-extend-property',getPropertyName(r.property_id));extendText('sf-res-extend-current-checkout',formatDate(r.check_out));
+    extendText('sf-res-extend-original-rate',formatMoney(Number(r.total_amount)/nights,r.currency));extendText('sf-res-extend-original-total',formatMoney(r.total_amount,r.currency));
+    setValue('sf-res-extend-checkout','');setValue('sf-res-extend-rate',(Number(r.total_amount)/nights).toFixed(2));
+    var di=document.getElementById('sf-res-extend-checkout');if(di)di.min=extendDateAdd(r.check_out,1);
+    var ota=document.getElementById('sf-res-extend-ota-note');if(ota)ota.style.display=['Airbnb','Booking.com'].indexOf(r.booking_source)!==-1?'block':'none';
+    var msg=document.getElementById('sf-res-extend-message');if(msg)msg.style.display='none';
+    updateExtendPreview();extendModal.style.display='flex';try{await loadExtendHistory(r);}catch(e){extendMessage('Could not load extension history: '+e.message,true);}
+  }
+  function closeExtendModal(){if(extendBusy||!extendModal)return;extendModal.style.display='none';extendReservationId=null;}
+  async function confirmExtendReservation(){
+    if(extendBusy||!extendReservationId)return;var r=reservations.find(function(x){return String(x.id)===String(extendReservationId);});if(!r)return;
+    var d=getValue('sf-res-extend-checkout'),rate=Number(getValue('sf-res-extend-rate')),n=d?extendDays(r.check_out,d):0;
+    if(!d||n<=0){extendMessage('Select a new check-out date after the current check-out date.',true);return;}
+    if(!Number.isFinite(rate)||rate<=0||Math.round(rate*100)!==rate*100){extendMessage('Enter a valid nightly rate with up to 2 decimal places.',true);return;}
+    var b=document.getElementById('sf-res-extend-confirm');extendBusy=true;if(b){b.disabled=true;b.textContent='Checking availability...';}
+    try{
+      var prop=getProperty(r.property_id);if(!prop||prop.status!=='Active')throw new Error('This property is not Active and cannot accept an extension.');
+      if(await checkDateConflict(r.property_id,r.check_out,d,r.id))throw new Error('This property already has a reservation during the extension dates.');
+      if(b)b.textContent='Saving extension...';
+      var q=await db.rpc('sf_extend_reservation',{p_reservation_id:r.id,p_new_check_out:d,p_nightly_rate:rate});if(q.error)throw q.error;
+      await loadReservations();extendMessage('Reservation extended successfully. No payment was recorded.',false);
+      if(b)b.textContent='Done';setTimeout(function(){if(extendModal)extendModal.style.display='none';extendReservationId=null;},900);
+    }catch(e){extendMessage(e.message||'Could not extend reservation.',true);}
+    finally{extendBusy=false;if(b){b.disabled=false;b.textContent='Confirm Extension';}}
+  }
+
   function bindEvents() {
 
 
@@ -1779,7 +1834,9 @@ if (checkinConfirmButton) {
 
         if (!id || isSaving) return;
 
-                if (action === 'payments') {
+                if (action === 'extend') {
+          openExtendModal(id);
+        } else if (action === 'payments') {
           openPaymentModal(id);
         } else if (action === 'edit') {
           editReservation(id);
@@ -1796,6 +1853,13 @@ if (checkinConfirmButton) {
       });
     }
 
+    var ed=document.getElementById('sf-res-extend-checkout'), er=document.getElementById('sf-res-extend-rate');
+    var eb=document.getElementById('sf-res-extend-confirm');
+    if(ed)ed.addEventListener('change',updateExtendPreview);if(er)er.addEventListener('input',updateExtendPreview);
+    if(eb)eb.addEventListener('click',confirmExtendReservation);
+    ['sf-res-extend-close','sf-res-extend-cancel','sf-res-extend-overlay'].forEach(function(id){
+      var el=document.getElementById(id);if(el)el.addEventListener('click',closeExtendModal);
+    });
     var checkInInput = document.getElementById('sf-res-checkin');
     var checkOutInput = document.getElementById('sf-res-checkout');
 
@@ -1813,6 +1877,7 @@ if (checkinConfirmButton) {
     }
 
     document.addEventListener('keydown', function (event) {
+      if(event.key==='Escape'&&extendModal&&extendModal.style.display!=='none'){closeExtendModal();return;}
       if (
         event.key === 'Escape' &&
         modal &&
