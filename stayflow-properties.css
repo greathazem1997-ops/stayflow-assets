@@ -986,3 +986,58 @@
     flex-direction: column;
   }
 }
+
+
+/* PROPERTIES TABLE — MATCH GUESTS OLIVE / CREAM STYLE
+   Intentionally scoped to table surfaces only.
+   Existing action buttons and their layout remain unchanged. */
+#sf-properties .sf-table-wrap {
+  border: 1px solid #EEECE4;
+  border-radius: 10px;
+  background: #FFFFFF;
+}
+
+#sf-properties table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+#sf-properties thead th {
+  padding: 15px 13px;
+  background: #59663A;
+  color: #FFFFFF;
+  border-bottom: 0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .2px;
+  white-space: nowrap;
+}
+
+#sf-properties thead th:first-child {
+  border-top-left-radius: 9px;
+}
+
+#sf-properties thead th:last-child {
+  border-top-right-radius: 9px;
+}
+
+#sf-properties tbody td {
+  padding: 14px 13px;
+  background: #FFFFFF;
+  border-bottom: 1px solid #F0EEE7;
+  color: #4E5147;
+  font-size: 12px;
+  vertical-align: middle;
+}
+
+#sf-properties tbody tr:nth-child(even) td {
+  background: #FCFBF7;
+}
+
+#sf-properties tbody tr:hover td {
+  background: #F7F6F0;
+}
+
+#sf-properties tbody tr:last-child td {
+  border-bottom: 0;
+}
