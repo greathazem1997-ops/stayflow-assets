@@ -39,7 +39,33 @@ function node(tag,cls,txt){var x=document.createElement(tag);if(cls)x.className=
 function state(id,msg,hide){var x=document.getElementById(id);if(x){x.textContent=msg||'';x.hidden=!!hide}}
 function breakdown(id,stateId,data,empty){var host=document.getElementById(id);host.textContent='';var items=Object.keys(data).map(function(k){return{label:k,value:data[k]}}).filter(function(x){return x.value>0}).sort(function(a,b){return b.value-a.value});if(!items.length){state(stateId,empty,false);return}state(stateId,'',true);var max=items[0].value;items.forEach(function(x){var row=node('div','sf-fin-breakdown-row'),top=node('div','sf-fin-breakdown-top'),track=node('div','sf-fin-breakdown-track'),bar=node('div','sf-fin-breakdown-bar');top.appendChild(node('strong','',x.label));top.appendChild(node('span','',fmt(x.value)));bar.style.width=Math.max(1,x.value/max*100)+'%';track.appendChild(bar);row.appendChild(top);row.appendChild(track);host.appendChild(row)})}
 function trend(rev,exp){var host=document.getElementById('sf-fin-trend-chart'),legend=document.getElementById('sf-fin-trend-legend');host.textContent='';legend.textContent='';var keys=Array.from(new Set(Object.keys(rev).concat(Object.keys(exp)).map(function(k){return k.split('|')[0]}))).sort().slice(-6),curr=Array.from(new Set(Object.keys(rev).concat(Object.keys(exp)).map(function(k){return k.split('|')[1]}))).sort();if(!keys.length){state('sf-fin-trend-state',tr('financial.noActivity','No financial activity in this period.'),false);return}state('sf-fin-trend-state','',true);var cur=curr[0],max=1;keys.forEach(function(k){max=Math.max(max,rev[k+'|'+cur]||0,exp[k+'|'+cur]||0)});keys.forEach(function(k){var g=node('div','sf-fin-month'),bars=node('div','sf-fin-bars');[['revenue',rev[k+'|'+cur]||0],['expense',exp[k+'|'+cur]||0]].forEach(function(p){var b=node('div','sf-fin-bar '+p[0]);b.style.height=Math.max(2,p[1]/max*100)+'%';b.title=p[0]+': '+cur+' '+fmt(p[1]);bars.appendChild(b)});g.appendChild(bars);g.appendChild(node('span','sf-fin-month-label',new Date(Number(k.slice(0,4)),Number(k.slice(5,7))-1,1).toLocaleDateString(tr('common.locale','en-US'),{month:'short',year:'2-digit'})));host.appendChild(g)});legend.appendChild(node('span','sf-fin-legend-item revenue',tr('financial.revenue','Revenue')));legend.appendChild(node('span','sf-fin-legend-item expense',tr('financial.expenses','Expenses')));legend.appendChild(node('span','sf-fin-legend-note',tr('financial.showing','Showing')+' '+cur+(curr.length>1?' · '+tr('financial.currenciesShownSeparately','currencies shown separately in breakdowns'):'')))}
-function activity(items){var body=document.getElementById('sf-fin-activity-body');body.textContent='';if(!items.length){state('sf-fin-activity-state',tr('financial.noRecordedActivity','No recorded financial activity in this period.'),false);return}state('sf-fin-activity-state','',true);items.sort(function(a,b){return String(b.date).localeCompare(String(a.date))}).slice(0,12).forEach(function(x){var tr=node('tr');[x.date,x.description,x.type,(x.currency||'')+' '+fmt(x.amount)].forEach(function(v){tr.appendChild(node('td','',v||'—'))});body.appendChild(tr)})}
+var activityItems=[],activityPage=1,activityPageSize=20;
+function renderActivityPage(){
+ var body=document.getElementById('sf-fin-activity-body'),wrap=body&&body.closest('.sf-fin-table-wrap');if(!body||!wrap)return;
+ body.textContent='';
+ var total=activityItems.length,pages=Math.max(1,Math.ceil(total/activityPageSize));
+ activityPage=Math.min(Math.max(1,activityPage),pages);
+ var start=(activityPage-1)*activityPageSize,end=Math.min(start+activityPageSize,total);
+ activityItems.slice(start,end).forEach(function(x){var row=node('tr');[x.date,x.description,x.type,(x.currency||'')+' '+fmt(x.amount)].forEach(function(v){row.appendChild(node('td','',v||'—'))});body.appendChild(row)});
+ var pager=document.getElementById('sf-fin-activity-pagination');
+ if(!pager){pager=node('div','sf-fin-activity-pagination');pager.id='sf-fin-activity-pagination';wrap.parentNode.insertBefore(pager,wrap.nextSibling)}
+ pager.textContent='';
+ var info=node('span','sf-fin-activity-count',total?'Showing '+(start+1)+'–'+end+' of '+total:'No transactions');
+ pager.appendChild(info);
+ var controls=node('div','sf-fin-activity-controls');
+ function addButton(label,page,disabled,active){var b=node('button','sf-fin-page-btn'+(active?' active':''),label);b.type='button';b.disabled=!!disabled;b.addEventListener('click',function(){activityPage=page;renderActivityPage()});controls.appendChild(b)}
+ addButton('Previous',activityPage-1,activityPage===1,false);
+ var first=Math.max(1,activityPage-2),last=Math.min(pages,first+4);first=Math.max(1,last-4);
+ for(var p=first;p<=last;p++)addButton(String(p),p,false,p===activityPage);
+ addButton('Next',activityPage+1,activityPage===pages,false);
+ pager.appendChild(controls);
+}
+function activity(items){
+ activityItems=(items||[]).slice().sort(function(a,b){return String(b.date||'').localeCompare(String(a.date||''))});
+ activityPage=1;
+ if(!activityItems.length){state('sf-fin-activity-state',tr('financial.noRecordedActivity','No recorded financial activity in this period.'),false);renderActivityPage();return}
+ state('sf-fin-activity-state','',true);renderActivityPage();
+}
 async function loadOverview(){
 var n=++overviewSeq,r=range();if(r.error)return;['sf-fin-trend-state','sf-fin-revenue-state','sf-fin-expense-state','sf-fin-activity-state'].forEach(function(id){state(id,tr('common.loading',tr('common.loading','Loading…')),false)});
 try{
