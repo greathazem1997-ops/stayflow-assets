@@ -5,11 +5,11 @@ var root=document.getElementById('sf-financial');
 if(!root||root.dataset.expensesLoaderStarted==='1')return;
 root.dataset.expensesLoaderStarted='1';
 var rawBase='https://raw.githubusercontent.com/greathazem1997-ops/stayflow-assets/main/';
-var coreUrl='https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-expenses-core.js?v=12';
+var coreUrl='https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-expenses-core.js?v=13';
 async function start(){
  var mount=root.querySelector('#sf-exp-form-mount, .sf-exp-form-inner');
  if(!mount)throw new Error('Create Expense modal mount point was not found.');
- var response=await fetch(rawBase+'stayflow-expense-form.html?v=1',{cache:'no-store',credentials:'omit'});
+ var response=await fetch(rawBase+'stayflow-expense-form.html?v=2',{cache:'no-store',credentials:'omit'});
  if(!response.ok)throw new Error('Create Expense form request failed with HTTP '+response.status+'.');
  var content=await response.text();
  if(!content||content.indexOf('id="sf-exp-form"')<0||content.indexOf('id="sf-exp-submit"')<0)throw new Error('Create Expense form failed its content check.');
