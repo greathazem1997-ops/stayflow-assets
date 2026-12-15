@@ -3,7 +3,7 @@
   var root=document.getElementById('sf-maintenance');
   if(!root||root.dataset.initialized==='1')return;
   root.dataset.initialized='1';
-  var db,session,profile,companyId,userId,isManager=false,properties=[],employees=[],requests=[],activeRequest=null;
+  var db,session,profile,companyId,userId,isManager=false,canCreateRequest=false,properties=[],employees=[],requests=[],activeRequest=null;
   var $=function(id){return document.getElementById(id);};
   var esc=function(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});};
   var money=function(v){return new Intl.NumberFormat('en-US',{style:'currency',currency:'EGP',maximumFractionDigits:2}).format(Number(v||0));};
@@ -19,7 +19,8 @@
     var pr=await db.from('profiles').select('id,company_id,role,is_active,is_super_admin,is_platform_admin,full_name,department').eq('id',userId).maybeSingle();if(pr.error)throw pr.error;profile=pr.data;
     if(!profile||!profile.is_active||!profile.company_id||!['owner','admin','employee'].includes(profile.role)){location.replace('/login');return;}
     companyId=profile.company_id;isManager=['owner','admin'].includes(profile.role)||profile.is_super_admin===true||profile.is_platform_admin===true;
-    if(!isManager)$('sf-mn-create').style.display='none';
+    canCreateRequest=isManager||(profile.role==='employee'&&String(profile.department||'').trim().toLowerCase()==='maintenance');
+    if(!canCreateRequest)$('sf-mn-create').style.display='none';
     await Promise.all([loadProperties(),loadEmployees()]);bind();await loadRequests();
   }
   async function loadProperties(){
@@ -46,7 +47,7 @@
     var rows=requests.filter(function(x){var p=properties.find(function(y){return y.id===x.property_id;});return (!q||(x.title+' '+x.issue_type+' '+unit(p)).toLowerCase().includes(q))&&(st==='all'||x.status===st)&&(pri==='all'||x.priority===pri)&&(pid==='all'||x.property_id===pid);});
     $('sf-mn-tbody').innerHTML=rows.length?rows.map(function(x){var p=properties.find(function(y){return y.id===x.property_id;});return '<tr><td><span class="sf-mn-cell-icon">⌂</span><span class="sf-mn-unit">'+esc(unit(p))+'</span></td><td><span class="sf-mn-issue-icon">⚒</span><span class="sf-mn-issue">'+esc(x.title)+'</span><small class="sf-mn-muted">'+esc(x.issue_type)+'</small></td><td><span class="sf-mn-pill sf-mn-priority-'+esc(x.priority)+'"><span class="sf-mn-pill-icon">⚑</span>'+esc(x.priority)+'</span></td><td><span class="sf-mn-person-icon">♙</span>'+esc(person(x.assigned_to))+'</td><td><span class="sf-mn-date-icon">▦</span>'+date(x.requested_at)+'</td><td><span class="sf-mn-pill sf-mn-status-'+esc(x.status)+'">'+esc(x.status.replace(/_/g,' '))+'</span></td><td><span class="sf-mn-cost-icon">▤</span>'+money(x.actual_cost)+'</td><td><button type="button" class="sf-mn-action sf-mn-action-view" data-open="'+esc(x.id)+'" aria-label="View or manage request" title="View / Manage">◉</button></td></tr>';}).join(''):'<tr><td colspan="8" class="sf-mn-empty">No maintenance requests found.</td></tr>';
   }
-  function openCreate(){if(!isManager)return;$('sf-mn-form-message').style.display='none';$('sf-mn-modal').classList.add('open');$('sf-mn-modal').setAttribute('aria-hidden','false');}
+  function openCreate(){if(!canCreateRequest)return;$('sf-mn-form-message').style.display='none';$('sf-mn-modal').classList.add('open');$('sf-mn-modal').setAttribute('aria-hidden','false');}
   function closeCreate(){$('sf-mn-modal').classList.remove('open');$('sf-mn-modal').setAttribute('aria-hidden','true');}
   async function saveRequest(){
     var btn=$('sf-mn-save'),title=$('sf-mn-form-title').value.trim(),propertyId=$('sf-mn-form-property').value;
