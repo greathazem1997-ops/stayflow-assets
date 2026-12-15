@@ -1041,6 +1041,20 @@ async function deleteGuest(guestId) {
       return;
     }
 
+    // Collect every document path before the guest row cascades its document records.
+    var guestDocsResult = await db.from('guest_documents')
+      .select('storage_path')
+      .eq('company_id', profile.company_id)
+      .eq('guest_id', guestId);
+    if (guestDocsResult.error) throw guestDocsResult.error;
+
+    var documentPaths = (guestDocsResult.data || []).map(function (doc) {
+      return doc.storage_path;
+    });
+    if (guest.id_document_path && documentPaths.indexOf(guest.id_document_path) === -1) {
+      documentPaths.push(guest.id_document_path);
+    }
+
     // Delete guest record
     var deleteResult = await db
       .from('guests')
@@ -1068,23 +1082,13 @@ async function deleteGuest(guestId) {
       return;
     }
 
-    // Delete ID document from Storage after database deletion
-    if (guest.id_document_path) {
-      var storageResult = await db.storage
-        .from(STORAGE_BUCKET)
-        .remove([guest.id_document_path]);
-
+    // Delete all guest documents from Storage after the guest row is deleted.
+    if (documentPaths.length) {
+      var storageResult = await db.storage.from(STORAGE_BUCKET).remove(documentPaths);
       if (storageResult.error) {
-        console.error(
-          'StayFlow guest document deletion error:',
-          storageResult.error
-        );
-
+        console.error('StayFlow guest document deletion error:', storageResult.error);
         await loadGuests();
-
-        window.alert(
-          'Guest deleted successfully, but the ID document could not be removed from storage.'
-        );
+        window.alert('Guest deleted successfully, but one or more documents could not be removed from storage.');
         return;
       }
     }
@@ -1195,13 +1199,9 @@ function renderTable() {
           escapeHTML(guest.id) +
         '">Edit</button>' +
 
-        (
-          guest.id_document_path
-            ? '<button type="button" class="sf-guest-download-btn" data-guest-id="' +
-                escapeHTML(guest.id) +
-              '">Documents</button>'
-            : '<span class="sf-guests-action-placeholder">No Document</span>'
-        ) +
+        '<button type="button" class="sf-guest-download-btn" data-guest-id="' +
+          escapeHTML(guest.id) +
+        '">Documents</button>' +
 
         '<button type="button" class="sf-guest-delete-btn" data-guest-id="' +
           escapeHTML(guest.id) +
