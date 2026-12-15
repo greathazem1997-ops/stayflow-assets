@@ -1204,3 +1204,79 @@
     min-width:32px;width:32px;height:32px;
   }
 }
+
+
+/* TASK TITLE CELL — ICON + CLEAN TYPOGRAPHY */
+#sf-tasks .sf-task-title-cell {
+  display:flex;
+  align-items:flex-start;
+  gap:10px;
+  min-width:240px;
+}
+#sf-tasks .sf-task-title-icon {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  flex:0 0 34px;
+  width:34px;
+  height:34px;
+  margin-top:1px;
+  border:1px solid #E4E7D9;
+  border-radius:9px;
+  background:#F0F2E9;
+  color:#59663A;
+}
+#sf-tasks .sf-task-title-icon svg {
+  display:block;
+  width:17px;
+  height:17px;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:1.8;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+#sf-tasks .sf-task-title-copy {
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  gap:5px;
+  min-width:0;
+}
+#sf-tasks .sf-tasks-table .sf-task-title-link {
+  display:inline-block;
+  max-width:100%;
+  margin:0;
+  padding:0;
+  border:0;
+  border-radius:0;
+  background:transparent;
+  color:#39442A;
+  font:inherit;
+  font-size:12px;
+  font-weight:750;
+  line-height:1.45;
+  text-align:left;
+  white-space:normal;
+  cursor:pointer;
+}
+#sf-tasks .sf-tasks-table .sf-task-title-link:hover {
+  color:#59663A;
+  text-decoration:underline;
+  text-underline-offset:3px;
+}
+#sf-tasks .sf-task-description-preview {
+  display:-webkit-box;
+  max-width:310px;
+  margin:0;
+  overflow:hidden;
+  color:#85877D;
+  font-size:10.5px;
+  line-height:1.45;
+  -webkit-line-clamp:2;
+  -webkit-box-orient:vertical;
+}
+@media(max-width:700px) {
+  #sf-tasks .sf-task-title-cell { min-width:220px; gap:8px; }
+  #sf-tasks .sf-task-title-icon { flex-basis:31px; width:31px; height:31px; }
+}
