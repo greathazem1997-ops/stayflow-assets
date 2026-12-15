@@ -1861,6 +1861,27 @@ if (checkinConfirmButton) {
       if (viewToken !== paymentViewToken || String(paymentReservationId) !== String(reservation.id)) return;
 
       var rows = q.data || [];
+      var isLavaCompany = String(profile.company_id) === 'd9e3db41-42e9-4c5f-bc73-5ed24ea4ad74';
+      var legacyBookingDate = '';
+      if (isLavaCompany && reservation.created_at) {
+        var dateParts = new Intl.DateTimeFormat('en-CA', {
+          timeZone: 'Africa/Cairo',
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit'
+        }).formatToParts(new Date(reservation.created_at));
+        var dateValues = {};
+        dateParts.forEach(function (part) { dateValues[part.type] = part.value; });
+        legacyBookingDate = dateValues.year + '-' + dateValues.month + '-' + dateValues.day;
+      }
+      rows.forEach(function (t) {
+        if (isLavaCompany && !t.transaction_date &&
+            String(t.transaction_type || '').toLowerCase() === 'legacy import' &&
+            legacyBookingDate) {
+          t.transaction_date = legacyBookingDate;
+          t._displayLegacyImport = true;
+        }
+      });
       var refundedByPayment = {};
       rows.forEach(function (t) {
         if (t.transaction_type === 'Refund' && t.original_payment_id) {
@@ -1882,11 +1903,11 @@ if (checkinConfirmButton) {
             : '<span class="sf-res-refunded-label">Fully refunded</span>';
         }
         return '<tr><td>' + (t.transaction_date ? formatDate(t.transaction_date) : 'Unknown date') +
-          '</td><td>' + escapeHTML(t.transaction_type) +
+          '</td><td>' + escapeHTML(t._displayLegacyImport ? 'Legacy Receipt' : t.transaction_type) +
           '</td><td>' + formatMoney(t.amount, t.currency) +
           '</td><td>' + escapeHTML(t.payment_method || '—') +
           '</td><td>' + escapeHTML(t.receipt_number || '—') +
-          '</td><td>' + escapeHTML(t.notes || '—') +
+          '</td><td>' + escapeHTML(t._displayLegacyImport ? 'Imported receipt · collection date follows booking date' : (t.notes || '—')) +
           '</td><td>' + act + '</td></tr>';
       }).join('') : '<tr><td colspan="7">No payment transactions recorded.</td></tr>';
 
