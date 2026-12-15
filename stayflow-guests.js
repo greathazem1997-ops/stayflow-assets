@@ -20,7 +20,17 @@
 
   var totalElement = document.getElementById('sf-guests-total');
   var newElement = document.getElementById('sf-guests-new');
-  var returningElement = document.getElementById('sf-guests-returning');
+  var inHouseElement = document.getElementById('sf-guests-inhouse');
+  var upcomingElement = document.getElementById('sf-guests-upcoming');
+  var checkedOutElement = document.getElementById('sf-guests-checkedout');
+  var statusFilter = document.getElementById('sf-guests-status-filter');
+  var nationalityFilter = document.getElementById('sf-guests-nationality-filter');
+  var resetFiltersButton = document.getElementById('sf-guests-reset');
+  var guestsCountElement = document.getElementById('sf-guests-count');
+  var paginationElement = document.getElementById('sf-guests-pagination');
+  var currentPage = 1;
+  var pageSize = 10;
+  var guestDocumentCounts = {};
 
   var modal = null;
 var isSaving = false;
@@ -811,33 +821,36 @@ async function saveGuest(event) {
      STATISTICS
   ============================== */
 
-  function renderStats() {
-    if (totalElement) {
-      totalElement.textContent = guests.length;
-    }
-
-    if (newElement) {
-      var now = new Date();
-      var firstDay = new Date(
-        now.getFullYear(),
-        now.getMonth(),
-        1
-      );
-
-      var newGuests = guests.filter(function (guest) {
-        if (!guest.created_at) return false;
-
-        return new Date(guest.created_at) >= firstDay;
-      }).length;
-
-      newElement.textContent = newGuests;
-    }
-
-    if (returningElement) {
-      returningElement.textContent = returningGuestsCount;
-    }
+  function getGuestStayState(guest) {
+    var stays = guestReservations[String(guest.id)] || [];
+    if (!stays.length) return {state:'nostay',label:'No Stay',stay:null};
+    var now = new Date(); now.setHours(0,0,0,0);
+    var ranked = stays.slice().sort(function(a,b){return String(b.check_in||'').localeCompare(String(a.check_in||''));});
+    var stay = ranked[0];
+    var start = stay.check_in ? new Date(String(stay.check_in).substring(0,10)+'T00:00:00') : null;
+    var end = stay.check_out ? new Date(String(stay.check_out).substring(0,10)+'T00:00:00') : null;
+    var raw = String(stay.reservation_status||'').toLowerCase();
+    if(raw.indexOf('cancel')!==-1||raw.indexOf('no show')!==-1)return {state:'nostay',label:'No Stay',stay:stay};
+    if(start&&start>now)return {state:'upcoming',label:'Upcoming',stay:stay};
+    if(start&&start<=now&&(!end||now<end))return {state:'inhouse',label:'In-House',stay:stay};
+    if(end&&now>=end)return {state:'checkedout',label:'Checked Out',stay:stay};
+    return {state:'nostay',label:'No Stay',stay:stay};
   }
-
+  function renderStats() {
+    var counts={inhouse:0,upcoming:0,checkedout:0};
+    guests.forEach(function(g){var s=getGuestStayState(g).state;if(counts[s]!==undefined)counts[s]++;});
+    if(totalElement)totalElement.textContent=guests.length;
+    if(inHouseElement)inHouseElement.textContent=counts.inhouse;
+    if(upcomingElement)upcomingElement.textContent=counts.upcoming;
+    if(checkedOutElement)checkedOutElement.textContent=counts.checkedout;
+  }
+  function renderNationalityFilter() {
+    if(!nationalityFilter)return;
+    var selected=nationalityFilter.value;
+    var values=Array.from(new Set(guests.map(function(g){return String(g.nationality||'').trim();}).filter(Boolean))).sort();
+    nationalityFilter.innerHTML='<option value="">All Nationalities</option>'+values.map(function(v){return '<option value="'+escapeHTML(v)+'">'+escapeHTML(v)+'</option>';}).join('');
+    nationalityFilter.value=values.indexOf(selected)!==-1?selected:'';
+  }
   /* ==============================
      LOAD RESERVATION COUNTS
   ============================== */
@@ -1115,112 +1128,38 @@ async function deleteGuest(guestId) {
 }
   
 function renderTable() {
-  if (!tableBody) return;
-
-  var search = searchInput
-    ? searchInput.value.trim().toLowerCase()
-    : '';
-
-  var filtered = guests.filter(function (guest) {
-    return (
-      !search ||
-      String(guest.full_name || '').toLowerCase().includes(search) ||
-      String(guest.phone || '').toLowerCase().includes(search) ||
-      String(guest.email || '').toLowerCase().includes(search) ||
-      String(guest.nationality || '').toLowerCase().includes(search)
-    );
+  if(!tableBody)return;
+  var search=searchInput?searchInput.value.trim().toLowerCase():'';
+  var statusValue=statusFilter?statusFilter.value:'';
+  var nationalityValue=nationalityFilter?nationalityFilter.value:'';
+  var filtered=guests.filter(function(g){
+    var stays=guestReservations[String(g.id)]||[];
+    var state=getGuestStayState(g);
+    var propertyText=stays.map(function(s){var p=Array.isArray(s.properties)?(s.properties[0]||{}):(s.properties||{});return [p.property_name,p.building,p.apartment].join(' ');}).join(' ').toLowerCase();
+    var matches=!search||String(g.full_name||'').toLowerCase().includes(search)||String(g.phone||'').toLowerCase().includes(search)||String(g.email||'').toLowerCase().includes(search)||propertyText.includes(search);
+    return matches&&(!statusValue||state.state===statusValue)&&(!nationalityValue||String(g.nationality||'')===nationalityValue);
   });
-
-  if (!filtered.length) {
-    var message = guests.length
-      ? 'No guests match your search.'
-      : 'No guests found yet.';
-
-    tableBody.innerHTML =
-      '<tr><td colspan="5" class="sf-guests-empty">' +
-      escapeHTML(message) +
-      '</td></tr>';
-
-    return;
-  }
-
-  tableBody.innerHTML = filtered.map(function (guest) {
-    var stays = guestReservations[String(guest.id)] || [];
-
-    var staysHTML = stays.length
-      ? '<div class="sf-guest-stays">' +
-        stays.map(function (reservation) {
-          var property = reservation.properties || {};
-
-          if (Array.isArray(property)) {
-            property = property[0] || {};
-          }
-
-          var unitDetails = [
-            property.building ? 'Building ' + property.building : '',
-            property.apartment ? 'Apartment ' + property.apartment : ''
-          ].filter(Boolean).join(' · ');
-
-          var dates = [
-            reservation.check_in || '',
-            reservation.check_out || ''
-          ].filter(Boolean).map(function (date) {
-            return String(date).substring(0, 10);
-          }).join(' → ');
-
-          return '<div class="sf-guest-stay">' +
-            '<strong>' +
-              escapeHTML(property.property_name || 'Property not found') +
-            '</strong>' +
-            (unitDetails
-              ? '<div>' + escapeHTML(unitDetails) + '</div>'
-              : '') +
-            (dates
-              ? '<div>' + escapeHTML(dates) + '</div>'
-              : '') +
-            '<span>' +
-              escapeHTML(reservation.reservation_status || 'Unknown') +
-            '</span>' +
-          '</div>';
-        }).join('') +
-      '</div>'
-      : '<div class="sf-guest-stays-empty">No stays recorded</div>';
-
-    return '<tr>' +
-
-      '<td>' +
-        '<strong>' + escapeHTML(guest.full_name) + '</strong>' +
-        '<br>' +
-        getGuestTypeBadge(guest) +
-        staysHTML +
-      '</td>' +
-
-      '<td>' + escapeHTML(guest.phone || '—') + '</td>' +
-
-      '<td>' + escapeHTML(guest.email || '—') + '</td>' +
-
-      '<td>' + escapeHTML(guest.nationality || '—') + '</td>' +
-
-      '<td class="sf-guests-actions">' +
-
-        '<button type="button" class="sf-guest-edit-btn" data-guest-id="' +
-          escapeHTML(guest.id) +
-        '">Edit</button>' +
-
-        '<button type="button" class="sf-guest-download-btn" data-guest-id="' +
-          escapeHTML(guest.id) +
-        '">Documents</button>' +
-
-        '<button type="button" class="sf-guest-delete-btn" data-guest-id="' +
-          escapeHTML(guest.id) +
-        '">Delete</button>' +
-
-      '</td>' +
-
-    '</tr>';
+  var totalPages=Math.max(1,Math.ceil(filtered.length/pageSize));currentPage=Math.min(currentPage,totalPages);
+  var offset=(currentPage-1)*pageSize;var items=filtered.slice(offset,offset+pageSize);
+  if(!items.length)tableBody.innerHTML='<tr><td colspan="8" class="sf-guests-empty">No guests match your filters.</td></tr>';
+  else tableBody.innerHTML=items.map(function(g){
+    var result=getGuestStayState(g),stay=result.stay;
+    var p=stay?(Array.isArray(stay.properties)?(stay.properties[0]||{}):(stay.properties||{})):{};
+    var unit=[p.building?'Building '+p.building:'',p.apartment?'Apt '+p.apartment:''].filter(Boolean).join(' · ');
+    var dates=stay?[stay.check_in,stay.check_out].filter(Boolean).map(function(d){return String(d).substring(0,10);}).join(' – '):'—';
+    var docs=guestDocumentCounts[String(g.id)]||(g.id_document_path?1:0);
+    var initials=String(g.full_name||'G').trim().split(/\s+/).slice(0,2).map(function(x){return x.charAt(0);}).join('').toUpperCase();
+    return '<tr><td class="sf-guest-person"><span class="sf-guest-avatar">'+escapeHTML(initials)+'</span><span class="sf-guest-person-copy"><strong>'+escapeHTML(g.full_name)+'</strong>'+getGuestTypeBadge(g)+'</span></td>'+
+      '<td class="sf-guest-contact"><strong>'+escapeHTML(g.phone||'—')+'</strong><span>'+escapeHTML(g.email||'—')+'</span></td>'+
+      '<td class="sf-guest-property"><strong>'+escapeHTML(p.property_name||'—')+'</strong><span>'+escapeHTML(unit||'Property details unavailable')+'</span></td>'+
+      '<td class="sf-guest-dates">'+escapeHTML(dates)+'</td><td>'+escapeHTML(g.nationality||'—')+'</td>'+
+      '<td><span class="sf-guest-status '+result.state+'">'+escapeHTML(result.label)+'</span></td>'+
+      '<td><span class="sf-guest-doc-count">'+escapeHTML(docs)+' files</span></td>'+
+      '<td class="sf-guests-actions"><button type="button" class="sf-guest-edit-btn" data-guest-id="'+escapeHTML(g.id)+'">Edit</button><button type="button" class="sf-guest-download-btn" data-guest-id="'+escapeHTML(g.id)+'">Documents</button><button type="button" class="sf-guest-delete-btn" data-guest-id="'+escapeHTML(g.id)+'">Delete</button></td></tr>';
   }).join('');
+  if(guestsCountElement){var from=filtered.length?offset+1:0;guestsCountElement.textContent='Showing '+from+'–'+Math.min(offset+items.length,filtered.length)+' of '+filtered.length+' guests';}
+  if(paginationElement){var controls='';for(var p=1;p<=totalPages;p++){if(totalPages>7&&p>2&&p<totalPages-1&&Math.abs(p-currentPage)>1){if(p===3||p===totalPages-2)controls+='<span class="sf-page-ellipsis">…</span>';continue;}controls+='<button type="button" data-page="'+p+'" class="'+(p===currentPage?'active':'')+'">'+p+'</button>';}paginationElement.innerHTML='<button type="button" data-page="'+Math.max(1,currentPage-1)+'" '+(currentPage===1?'disabled':'')+'>‹</button>'+controls+'<button type="button" data-page="'+Math.min(totalPages,currentPage+1)+'" '+(currentPage===totalPages?'disabled':'')+'>›</button>';}
 }
-
   /* ==============================
      LOAD GUESTS
   ============================== */
@@ -1237,9 +1176,11 @@ function renderTable() {
     guests = result.data || [];
 
     await loadReturningGuests();
-
-    renderStats();
-    renderTable();
+    var docsResult=await db.from('guest_documents').select('guest_id').eq('company_id',profile.company_id);
+    if(docsResult.error)throw docsResult.error;
+    guestDocumentCounts={};
+    (docsResult.data||[]).forEach(function(row){var key=String(row.guest_id);guestDocumentCounts[key]=(guestDocumentCounts[key]||0)+1;});
+    renderStats();renderNationalityFilter();renderTable();
   }
 
   /* ==============================
@@ -1293,9 +1234,11 @@ if (deleteButton) {
     });
   }
 
-  if (searchInput) {
-    searchInput.addEventListener('input', renderTable);
-  }
+  if(searchInput)searchInput.addEventListener('input',function(){currentPage=1;renderTable();});
+  if(statusFilter)statusFilter.addEventListener('change',function(){currentPage=1;renderTable();});
+  if(nationalityFilter)nationalityFilter.addEventListener('change',function(){currentPage=1;renderTable();});
+  if(resetFiltersButton)resetFiltersButton.addEventListener('click',function(){if(searchInput)searchInput.value='';if(statusFilter)statusFilter.value='';if(nationalityFilter)nationalityFilter.value='';currentPage=1;renderTable();});
+  if(paginationElement)paginationElement.addEventListener('click',function(event){var b=event.target.closest('button[data-page]');if(!b||b.disabled)return;currentPage=parseInt(b.getAttribute('data-page'),10)||1;renderTable();});
 
   if (addButton) {
     addButton.addEventListener('click', function () {
