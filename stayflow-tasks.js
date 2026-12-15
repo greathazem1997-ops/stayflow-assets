@@ -702,8 +702,9 @@
           <td>${escapeHTML(property)}</td>
 
           <td>
-            <span class="sf-task-priority ${priorityClass(task.priority)}">
-              ${escapeHTML(task.priority || 'Medium')}
+            <span class="sf-task-priority sf-task-priority-pill ${priorityClass(task.priority)}">
+              <svg class="sf-task-state-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4"/><path d="M5 4c5-3 9 3 14 0v11c-5 3-9-3-14 0"/></svg>
+              <span>${escapeHTML(task.priority || 'Medium')}</span>
             </span>
           </td>
 
@@ -715,8 +716,15 @@
           </td>
 
           <td>
-            <span class="sf-task-status ${statusClass(task.status)}">
-              ${escapeHTML(task.status || 'Pending')}
+            <span class="sf-task-status sf-task-status-pill ${statusClass(task.status)}">
+              ${task.status === 'Completed'
+                ? '<svg class="sf-task-state-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16.5 9"/></svg>'
+                : task.status === 'In Progress'
+                  ? '<svg class="sf-task-state-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14-5L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14 5l2-2"/><path d="M20 20v-4h-4"/></svg>'
+                  : task.status === 'Cancelled'
+                    ? '<svg class="sf-task-state-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6m0-6-6 6"/></svg>'
+                    : '<svg class="sf-task-state-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>'}
+              <span>${escapeHTML(task.status || 'Pending')}</span>
             </span>
           </td>
 
