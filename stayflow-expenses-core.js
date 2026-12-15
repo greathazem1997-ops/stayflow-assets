@@ -35,6 +35,7 @@
   var tbody = $('sf-exp-tbody');
   var payAmount = $('sf-exp-pay-amount');
   var payBy = $('sf-exp-pay-by');
+  var expensePaidBy = $('sf-exp-paid-by');
   var payDate = $('sf-exp-pay-date');
   var payMethod = $('sf-exp-pay-method');
   var payReference = $('sf-exp-pay-reference');
@@ -265,6 +266,13 @@
       select.disabled = employees.length === 0;
     }
     populate(payBy);
+    if (expensePaidBy) {
+      expensePaidBy.innerHTML = '<option value="">Not specified</option>' + employees.map(function (employee) {
+        return '<option value="' + esc(employee.id) + '">' + esc(employee.full_name || 'Employee') + '</option>';
+      }).join('');
+      expensePaidBy.required = false;
+      expensePaidBy.disabled = false;
+    }
     if (!employees.length) throw new Error('No active employees were found for this company. Add or activate an employee before recording a payment.');
   }
 
@@ -326,6 +334,7 @@
     amountInput.value = String(Number(expense.amount || 0));
     currencyInput.value = (expense.currency || 'EGP').toUpperCase();
     descriptionInput.value = expense.description || '';
+    if (expensePaidBy) expensePaidBy.value = expense.paid_by || '';
     var hasLedger = ledgerEntries.some(function (entry) { return entry.expense_id === expense.id; });
     currencyInput.disabled = hasLedger;
     var title = $('sf-exp-modal-create-title');
@@ -359,7 +368,8 @@
         p_currency: (currencyInput.value || 'EGP').trim().toUpperCase(),
         p_property_id: propertySelect.value || null,
         p_custom_category_name: customInput.value.trim() || null,
-        p_description: descriptionInput.value.trim() || null
+        p_description: descriptionInput.value.trim() || null,
+        p_paid_by: expensePaidBy && expensePaidBy.value || null
       };
       var isEditing = !!selectedEditExpenseId;
       var res = isEditing
