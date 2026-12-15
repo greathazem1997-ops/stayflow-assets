@@ -181,8 +181,10 @@
 #sf-guests .sf-guests-table td{padding:11px 9px;overflow-wrap:anywhere}
 #sf-guests .sf-guest-person{min-width:0;gap:8px}
 #sf-guests .sf-guest-contact,#sf-guests .sf-guest-property{min-width:0}
-#sf-guests .sf-guests-actions{justify-content:flex-start;gap:4px}
-#sf-guests .sf-guests-actions button{flex:0 0 32px;width:32px;min-width:32px;height:32px;padding:0}
+/* Keep original Actions button dimensions and styling; only preserve table-cell layout. */
+#sf-guests .sf-guests-actions{justify-content:flex-start;gap:6px}
+#sf-guests .sf-guests-actions button{flex:0 0 auto;width:auto;min-width:35px;height:35px;padding:0 9px}
+#sf-guests .sf-guests-actions .sf-guest-icon-btn{width:35px;min-width:35px;padding:0}
 @media(min-width:901px){
  #sf-guests .sf-guests-main{padding:26px 22px}
 }
