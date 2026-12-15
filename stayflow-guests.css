@@ -189,3 +189,29 @@
 @media(max-width:700px){
  #sf-guests .sf-guests-table{min-width:980px}
 }
+
+
+/* Nationality control: full-width field, aligned flag and dropdown */
+#sf-guests .sf-guest-nationality-control{
+ display:flex!important;align-items:center!important;gap:9px!important;
+ width:100%!important;min-width:0!important;min-height:44px!important;
+ padding:4px 10px!important;box-sizing:border-box!important;
+}
+#sf-guests .sf-guest-nationality-preview{
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ width:26px!important;min-width:26px!important;flex:0 0 26px!important;
+ height:26px!important;font-size:17px!important;line-height:1!important;
+}
+#sf-guests .sf-guest-nationality-control select{
+ display:block!important;flex:1 1 0!important;width:0!important;min-width:0!important;
+ max-width:none!important;height:36px!important;padding:0 8px!important;
+ border:0!important;background:transparent!important;box-shadow:none!important;
+ font-size:13px!important;
+}
+#sf-guest-modal .sf-guest-nationality-control{
+ display:flex!important;align-items:center!important;width:100%!important;min-width:0!important;
+}
+#sf-guest-modal .sf-guest-nationality-control select{
+ display:block!important;flex:1 1 0!important;width:0!important;min-width:0!important;max-width:none!important;
+ height:36px!important;padding:0 8px!important;
+}
