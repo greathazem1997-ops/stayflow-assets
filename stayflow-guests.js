@@ -227,7 +227,13 @@ var currentGuestDocuments = [];
 
             <div class="sf-guest-field">
               <label for="sf-guest-phone">Phone Number *</label>
-              <input id="sf-guest-phone" name="phone" type="tel" required maxlength="40" placeholder="+20...">
+              <div class="sf-guest-phone-control">
+                <span class="sf-guest-form-field-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 3h4l2 5-2.5 1.5a15 15 0 0 0 6 6L16 13l5 2v4c0 1.1-.9 2-2 2C10 21 3 14 3 5c0-1.1.9-2 2-2Z"/></svg></span>
+                <select id="sf-guest-phone-code" name="phone_country_code" aria-label="Country calling code">
+                  <option value="+20" data-flag="🇪🇬">🇪🇬 +20</option><option value="+966" data-flag="🇸🇦">🇸🇦 +966</option><option value="+971" data-flag="🇦🇪">🇦🇪 +971</option><option value="+98" data-flag="🇮🇷">🇮🇷 +98</option><option value="+ sudan" data-flag="🇸🇩">🇸🇩 +249</option><option value="+965" data-flag="🇰🇼">🇰🇼 +965</option><option value="+974" data-flag="🇶🇦">🇶🇦 +974</option><option value="+962" data-flag="🇯🇴">🇯🇴 +962</option><option value="+961" data-flag="🇱🇧">🇱🇧 +961</option><option value="+44" data-flag="🇬🇧">🇬🇧 +44</option><option value="+1" data-flag="🇺🇸">🇺🇸 +1</option>
+                </select>
+                <input id="sf-guest-phone" name="phone" type="tel" required maxlength="40" placeholder="Phone number">
+              </div>
             </div>
 
             <div class="sf-guest-field">
@@ -237,7 +243,13 @@ var currentGuestDocuments = [];
 
             <div class="sf-guest-field">
               <label for="sf-guest-nationality">Nationality</label>
-              <input id="sf-guest-nationality" name="nationality" type="text" maxlength="100" placeholder="Nationality">
+              <div class="sf-guest-nationality-control">
+                <span id="sf-guest-nationality-flag" class="sf-guest-nationality-preview" aria-hidden="true">🌐</span>
+                <select id="sf-guest-nationality" name="nationality">
+                  <option value="">Select nationality</option>
+                  <option>Egyptian</option><option>Saudi</option><option>Iranian</option><option>Sudanese</option><option>Emirati</option><option>Kuwaiti</option><option>Qatari</option><option>Jordanian</option><option>Lebanese</option><option>British</option><option>American</option><option>Other</option>
+                </select>
+              </div>
             </div>
 
             <div class="sf-guest-field">
@@ -515,9 +527,19 @@ function openModal(guest) {
     description.textContent = 'Update the guest information below';
 
     form.elements.full_name.value = guest.full_name || '';
-    form.elements.phone.value = guest.phone || '';
+    var storedPhone=String(guest.phone||'').trim();
+    var codeSelect=form.elements.phone_country_code;
+    var matchedCode=Array.prototype.find.call(codeSelect.options,function(o){return o.value&&storedPhone.indexOf(o.value)===0;});
+    if(matchedCode){codeSelect.value=matchedCode.value;form.elements.phone.value=storedPhone.slice(matchedCode.value.length).trim();}
+    else {form.elements.phone.value=storedPhone;}
     form.elements.email.value = guest.email || '';
-    form.elements.nationality.value = guest.nationality || '';
+    var nationalitySelect=form.elements.nationality;
+    var storedNationality=guest.nationality||'';
+    if(storedNationality&&!Array.prototype.some.call(nationalitySelect.options,function(o){return o.value===storedNationality;})){
+      var legacyOption=document.createElement('option');legacyOption.value=storedNationality;legacyOption.textContent=storedNationality;nationalitySelect.add(legacyOption);
+    }
+    nationalitySelect.value=storedNationality;
+    updateGuestNationalityFlag();
     form.elements.document_type.value = guest.document_type || '';
     form.elements.document_number.value = guest.document_number || '';
     form.elements.notes.value = guest.notes || '';
@@ -625,6 +647,16 @@ function openModal(guest) {
 
 
 
+function updateGuestNationalityFlag() {
+  var select=document.getElementById('sf-guest-nationality');
+  var flag=document.getElementById('sf-guest-nationality-flag');
+  if(!select||!flag)return;
+  var map={'Egyptian':'🇪🇬','Saudi':'🇸🇦','Iranian':'🇮🇷','Sudanese':'🇸🇩','Emirati':'🇦🇪','Kuwaiti':'🇰🇼','Qatari':'🇶🇦','Jordanian':'🇯🇴','Lebanese':'🇱🇧','British':'🇬🇧','American':'🇺🇸'};
+  flag.textContent=map[select.value]||'🌐';
+}
+document.addEventListener('change',function(event){
+  if(event.target&&event.target.id==='sf-guest-nationality')updateGuestNationalityFlag();
+});
 async function saveGuest(event) {
   event.preventDefault();
 
@@ -635,7 +667,9 @@ async function saveGuest(event) {
   if (!form.reportValidity()) return;
 
   var fullName = form.elements.full_name.value.trim();
-  var phone = form.elements.phone.value.trim();
+  var rawPhone = form.elements.phone.value.trim();
+  var phoneCode = form.elements.phone_country_code.value;
+  var phone = rawPhone.charAt(0)==='+' ? rawPhone : (phoneCode + rawPhone.replace(/^0+/,''));
   var email = form.elements.email.value.trim();
   var nationality = form.elements.nationality.value.trim();
   var documentType = form.elements.document_type.value;
