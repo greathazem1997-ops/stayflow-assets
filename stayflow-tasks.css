@@ -1106,3 +1106,62 @@
     max-height: 45px !important;
   }
 }
+
+
+/* TASKS TABLE — MATCH GUESTS OLIVE / CREAM STYLE
+   Table-only overrides. Existing action buttons, their appearance,
+   order, sizing and behavior are intentionally untouched. */
+#sf-tasks .sf-tasks-table-wrap {
+  border: 1px solid #EEECE4;
+  border-radius: 10px;
+  background: #FFFFFF;
+}
+
+#sf-tasks .sf-tasks-table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+#sf-tasks .sf-tasks-table thead {
+  background: #59663A;
+}
+
+#sf-tasks .sf-tasks-table thead th {
+  padding: 15px 13px;
+  background: #59663A;
+  color: #FFFFFF;
+  border-bottom: 0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .2px;
+  white-space: nowrap;
+}
+
+#sf-tasks .sf-tasks-table thead th:first-child {
+  border-top-left-radius: 9px;
+}
+
+#sf-tasks .sf-tasks-table thead th:last-child {
+  border-top-right-radius: 9px;
+}
+
+#sf-tasks .sf-tasks-table tbody td {
+  padding: 14px 13px;
+  background: #FFFFFF;
+  border-bottom: 1px solid #F0EEE7;
+  color: #4E5147;
+  font-size: 12px;
+  vertical-align: middle;
+}
+
+#sf-tasks .sf-tasks-table tbody tr:nth-child(even) td {
+  background: #FCFBF7;
+}
+
+#sf-tasks .sf-tasks-table tbody tr:hover td {
+  background: #F7F6F0;
+}
+
+#sf-tasks .sf-tasks-table tbody tr:last-child td {
+  border-bottom: 0;
+}
