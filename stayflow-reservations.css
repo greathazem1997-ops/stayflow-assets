@@ -112,6 +112,7 @@
 
 /* ========================================
    RESERVATIONS TABLE
+   OLIVE HEADER + CLEAN WHITE ROWS
 ======================================== */
 
 #sf-reservations .sf-res-panel {
@@ -158,87 +159,84 @@
   min-width: 130px;
 }
 
-#sf-reservations .sf-res-search {
-  min-width: 210px;
-}
+#sf-reservations .sf-res-search { min-width: 210px; }
 
 #sf-reservations .sf-res-input:focus,
 #sf-reservations .sf-res-select:focus {
   border-color: var(--olive);
+  box-shadow: 0 0 0 3px rgba(89, 102, 58, .09);
 }
 
 #sf-reservations .sf-res-table-wrap {
   width: 100%;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: var(--sage) transparent;
+}
+
+#sf-reservations .sf-res-table-wrap::-webkit-scrollbar { height: 7px; }
+#sf-reservations .sf-res-table-wrap::-webkit-scrollbar-thumb {
+  background: var(--sage);
+  border-radius: 10px;
 }
 
 #sf-reservations .sf-res-table {
   width: 100%;
-  min-width: 1050px;
-  border-collapse: collapse;
+  min-width: 1120px;
+  border-collapse: separate;
+  border-spacing: 0;
   font-size: 13px;
   text-align: left;
 }
 
 #sf-reservations .sf-res-table th {
-  padding: 12px 18px;
-  background: #FAFAF7;
-  color: var(--muted);
+  padding: 14px 16px;
+  background: var(--olive);
+  color: var(--white);
   font-size: 10px;
   font-weight: 700;
-  letter-spacing: 0.8px;
+  letter-spacing: .7px;
   text-transform: uppercase;
   text-align: left;
   white-space: nowrap;
-  border-bottom: 1px solid var(--border);
+  border: 0;
+  border-bottom: 1px solid var(--olive-dark);
 }
 
+#sf-reservations .sf-res-table th:first-child,
+#sf-reservations .sf-res-table td:first-child { padding-left: 20px; }
+
 #sf-reservations .sf-res-table td {
-  padding: 14px 18px;
-  border-bottom: 1px solid var(--border-soft);
+  padding: 15px 16px;
+  border-bottom: 1px solid var(--border);
   color: var(--dark);
   font-size: 13px;
   vertical-align: middle;
   white-space: nowrap;
+  background: var(--white);
 }
 
-#sf-reservations .sf-res-table tbody tr:last-child td {
-  border-bottom: 0;
-}
+#sf-reservations .sf-res-table tbody tr:last-child td { border-bottom: 0; }
+#sf-reservations .sf-res-table tbody tr { transition: background .15s ease; }
+#sf-reservations .sf-res-table tbody tr:hover td { background: #F8F8F3; }
 
-#sf-reservations .sf-res-table tbody tr {
-  transition: background 0.12s ease;
-}
-
-#sf-reservations .sf-res-table tbody tr:hover {
-  background: #FAFAF6;
-}
-
-/* Keep the Actions heading centered over the full action-button group. */
+/* Preserve the existing action group width and button layout. */
 #sf-reservations .sf-res-table th:last-child {
   width: 330px;
   min-width: 330px;
   text-align: center !important;
 }
 
-#sf-reservations .sf-res-table td:last-child {
+#sf-reservations .sf-res-table td:last-child,
+#sf-reservations .sf-res-table td.sf-res-actions {
   width: 330px;
   min-width: 330px;
   text-align: left;
   font-variant-numeric: tabular-nums;
 }
 
-#sf-reservations .sf-res-table td.sf-res-actions {
-  min-width: 330px;
-  width: 330px;
-}
-
-#sf-reservations .sf-res-guest-name {
-  font-weight: 700;
-  color: var(--dark);
-}
-
+#sf-reservations .sf-res-guest-name { font-weight: 700; color: var(--dark); }
 #sf-reservations .sf-res-subtext {
   display: block;
   color: var(--muted);
