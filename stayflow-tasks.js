@@ -680,15 +680,21 @@
         <tr data-task-id="${escapeHTML(task.id)}">
 
           <td>
-            <button type="button" class="sf-task-title-link"
-              data-action="details" data-id="${escapeHTML(task.id)}">
-              ${escapeHTML(task.title)}
-            </button>
-
-            ${task.description
-              ? '<div class="sf-task-description-preview">' +
-                escapeHTML(task.description) + '</div>'
-              : ''}
+            <div class="sf-task-title-cell">
+              <span class="sf-task-title-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M9 4.5h6"/><path d="M9 3h6a1.5 1.5 0 0 1 1.5 1.5V6H7.5V4.5A1.5 1.5 0 0 1 9 3Z"/><rect x="5" y="5" width="14" height="16" rx="2"/><path d="M8.5 11h7M8.5 15h7"/></svg>
+              </span>
+              <div class="sf-task-title-copy">
+                <button type="button" class="sf-task-title-link"
+                  data-action="details" data-id="${escapeHTML(task.id)}">
+                  ${escapeHTML(task.title)}
+                </button>
+                ${task.description
+                  ? '<div class="sf-task-description-preview">' +
+                    escapeHTML(task.description) + '</div>'
+                  : ''}
+              </div>
+            </div>
           </td>
 
           <td>${escapeHTML(employee)}</td>
