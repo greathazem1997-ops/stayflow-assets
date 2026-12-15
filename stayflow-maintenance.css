@@ -65,3 +65,35 @@
 @media(max-width:950px){#sf-maintenance .sf-mn-toolbar{display:block}#sf-maintenance .sf-mn-filters{justify-content:flex-start;margin-top:15px}}
 @media(max-width:720px){#sf-maintenance{padding:20px 13px}#sf-maintenance .sf-mn-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}#sf-maintenance .sf-mn-header{align-items:flex-start;flex-wrap:wrap}#sf-maintenance .sf-mn-form-grid{grid-template-columns:1fr}#sf-maintenance .sf-mn-full{grid-column:auto}#sf-maintenance .sf-mn-detail-meta{grid-template-columns:1fr 1fr}}
 @media(max-width:430px){#sf-maintenance .sf-mn-kpis{grid-template-columns:1fr}#sf-maintenance .sf-mn-dialog{padding:17px}}
+
+
+/* Approved StayFlow olive + cream maintenance table and request modal */
+#sf-maintenance .sf-mn-table-wrap{border:1px solid #e8e5da;border-radius:12px;overflow-x:auto}
+#sf-maintenance .sf-mn-table{min-width:1050px;border-spacing:0}
+#sf-maintenance .sf-mn-table th{background:#59663a;color:#fff;padding:15px 13px;font-size:11px;letter-spacing:.25px}
+#sf-maintenance .sf-mn-table td{padding:13px 12px;border-bottom:1px solid #ece9df;background:#fff;font-size:12px;white-space:nowrap}
+#sf-maintenance .sf-mn-table tbody tr:nth-child(even) td{background:#fbfaf6}
+#sf-maintenance .sf-mn-table tbody tr:hover td{background:#f2f3e9}
+#sf-maintenance .sf-mn-cell-icon,#sf-maintenance .sf-mn-issue-icon,#sf-maintenance .sf-mn-person-icon,#sf-maintenance .sf-mn-date-icon,#sf-maintenance .sf-mn-cost-icon{display:inline-flex;align-items:center;justify-content:center;width:29px;height:29px;margin-right:8px;border-radius:8px;background:#f3f0df;color:#59663a;font-size:16px;vertical-align:middle}
+#sf-maintenance .sf-mn-unit{display:inline-block;vertical-align:middle;max-width:190px;white-space:normal;line-height:1.45}
+#sf-maintenance .sf-mn-issue{display:inline-block;vertical-align:middle;max-width:155px;white-space:normal}
+#sf-maintenance .sf-mn-muted{margin-left:38px}
+#sf-maintenance .sf-mn-pill{padding:6px 10px;font-size:11px}
+#sf-maintenance .sf-mn-pill-icon{margin-right:5px}
+#sf-maintenance .sf-mn-action{width:36px;height:36px;padding:0;border-radius:9px;background:#f4f1df;border:1px solid #e8e2c9;font-size:19px;color:#59663a}
+#sf-maintenance .sf-mn-action:hover{background:#e9eddb}
+#sf-maintenance .sf-mn-dialog{background:#fffdf7;border:1px solid #e8e2d3;border-radius:17px;padding:24px}
+#sf-maintenance .sf-mn-dialog-head{background:#59663a;margin:-24px -24px 20px;padding:19px 22px;border-radius:16px 16px 0 0;border:0;align-items:center}
+#sf-maintenance .sf-mn-dialog-head h2,#sf-maintenance .sf-mn-dialog-head p{color:#fff}
+#sf-maintenance .sf-mn-x{background:#74804f;color:#fff}
+#sf-maintenance .sf-mn-form-grid{gap:16px;padding:0 2px}
+#sf-maintenance .sf-mn-form-grid label{color:#3e482d;font-size:12px}
+#sf-maintenance .sf-mn-form-grid input,#sf-maintenance .sf-mn-form-grid select,#sf-maintenance .sf-mn-form-grid textarea{border:1px solid #ded9c9;background:#fffefa;border-radius:9px;padding:11px 12px;transition:border-color .15s,box-shadow .15s}
+#sf-maintenance .sf-mn-form-grid input:focus,#sf-maintenance .sf-mn-form-grid select:focus,#sf-maintenance .sf-mn-form-grid textarea:focus{outline:none;border-color:#84905e;box-shadow:0 0 0 3px #84905e20}
+#sf-maintenance .sf-mn-form-grid textarea{min-height:90px;resize:vertical}
+#sf-maintenance .sf-mn-dialog-actions{padding-top:15px;border-top:1px solid #eeeade}
+#sf-maintenance .sf-mn-secondary{border:1px solid #ded9c9;background:#f5f1e3;color:#46522e;border-radius:9px}
+#sf-maintenance .sf-mn-detail-section{background:#fffefa;border-color:#e8e3d7;border-radius:12px}
+#sf-maintenance .sf-mn-detail-section h3{color:#59663a}
+
+#sf-maintenance .sf-mn-form-section-title{padding:10px 13px;border-radius:8px;background:#f1efdf;color:#46552d;font-size:14px;font-weight:700;margin-top:3px}
