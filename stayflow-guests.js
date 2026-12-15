@@ -407,6 +407,76 @@ var currentGuestDocuments = [];
         resize: vertical;
       }
 
+      /* Prevent global SVG/input rules from distorting modal controls. */
+      #sf-guest-modal .sf-guest-form-field-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 25px;
+        height: 25px;
+        min-width: 25px;
+        max-width: 25px;
+        flex: 0 0 25px;
+        overflow: hidden;
+      }
+
+      #sf-guest-modal .sf-guest-form-field-icon svg {
+        display: block;
+        width: 18px !important;
+        height: 18px !important;
+        min-width: 18px !important;
+        max-width: 18px !important;
+        min-height: 18px !important;
+        max-height: 18px !important;
+        flex: 0 0 18px;
+        fill: none !important;
+        stroke: currentColor;
+        stroke-width: 1.9;
+      }
+
+      #sf-guest-modal .sf-guest-phone-control {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        width: 100%;
+        min-width: 0;
+        min-height: 44px;
+        box-sizing: border-box;
+        padding: 4px 9px;
+      }
+
+      #sf-guest-modal .sf-guest-phone-control select {
+        display: block;
+        flex: 0 1 112px;
+        width: 112px;
+        min-width: 82px;
+        max-width: 112px;
+        min-height: 34px;
+        height: 34px;
+        box-sizing: border-box;
+      }
+
+      #sf-guest-modal .sf-guest-phone-control input {
+        display: block;
+        flex: 1 1 0;
+        width: 0;
+        min-width: 0;
+        min-height: 34px;
+        height: 34px;
+        box-sizing: border-box;
+      }
+
+      #sf-guest-modal .sf-guest-nationality-control select {
+        flex: 1 1 0;
+        width: 0;
+        min-width: 0;
+      }
+
+      #sf-guest-modal .sf-guest-modal-dialog,
+      #sf-guest-modal .sf-guest-modal-dialog * {
+        box-sizing: border-box;
+      }
+
       #sf-guest-modal .sf-guest-field input:focus,
       #sf-guest-modal .sf-guest-field select:focus,
       #sf-guest-modal .sf-guest-field textarea:focus {
