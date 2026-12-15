@@ -1280,3 +1280,72 @@
   #sf-tasks .sf-task-title-cell { min-width:220px; gap:8px; }
   #sf-tasks .sf-task-title-icon { flex-basis:31px; width:31px; height:31px; }
 }
+
+
+/* PRIORITY + STATUS ICON PILLS */
+#sf-tasks .sf-tasks-table .sf-task-priority-pill,
+#sf-tasks .sf-tasks-table .sf-task-status-pill {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:7px;
+  min-height:30px;
+  padding:5px 11px;
+  border:1px solid transparent;
+  border-radius:999px;
+  font-size:11px;
+  font-weight:700;
+  line-height:1;
+  white-space:nowrap;
+}
+#sf-tasks .sf-tasks-table .sf-task-state-icon {
+  display:block;
+  flex:0 0 16px;
+  width:16px;
+  height:16px;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:2;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+#sf-tasks .sf-tasks-table .sf-task-priority-low {
+  color:#496B35;
+  background:#EDF4E5;
+  border-color:#D8E7C9;
+}
+#sf-tasks .sf-tasks-table .sf-task-priority-medium {
+  color:#8A6816;
+  background:#FFF5D9;
+  border-color:#F3E3AE;
+}
+#sf-tasks .sf-tasks-table .sf-task-priority-high {
+  color:#A84435;
+  background:#FDE9E4;
+  border-color:#F5CFC6;
+}
+#sf-tasks .sf-tasks-table .sf-task-priority-urgent {
+  color:#96352D;
+  background:#F9DEDA;
+  border-color:#EDBDB5;
+}
+#sf-tasks .sf-tasks-table .sf-task-status-completed {
+  color:#356B2C;
+  background:#EDF6E7;
+  border-color:#D4E8C8;
+}
+#sf-tasks .sf-tasks-table .sf-task-status-progress {
+  color:#1C5EAE;
+  background:#EAF3FF;
+  border-color:#C9DFFF;
+}
+#sf-tasks .sf-tasks-table .sf-task-status-open {
+  color:#80651E;
+  background:#FFF5DC;
+  border-color:#F0E1B5;
+}
+#sf-tasks .sf-tasks-table .sf-task-status-cancelled {
+  color:#9A4940;
+  background:#FBECE9;
+  border-color:#F0D3CE;
+}
