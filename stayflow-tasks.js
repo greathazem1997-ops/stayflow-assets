@@ -662,12 +662,14 @@
       // Managers retain their management actions.
       if (canManageTasks) {
         actions +=
-          '<button type="button" class="sf-task-action" data-action="edit" data-id="' +
-          escapeHTML(task.id) + '">Edit</button>';
+          '<button type="button" class="sf-task-action sf-task-icon-btn sf-task-edit-icon" data-action="edit" data-id="' +
+          escapeHTML(task.id) + '" aria-label="Edit task" title="Edit task">' +
+          '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg></button>';
 
         actions +=
-          '<button type="button" class="sf-task-action sf-task-delete-action" data-action="delete" data-id="' +
-          escapeHTML(task.id) + '">Delete</button>';
+          '<button type="button" class="sf-task-action sf-task-icon-btn sf-task-delete-action" data-action="delete" data-id="' +
+          escapeHTML(task.id) + '" aria-label="Delete task" title="Delete task">' +
+          '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="m19 6-1 14H6L5 6"/><path d="M10 11v5M14 11v5"/></svg></button>';
       }
 
       // The assigned employee gets the workflow button.
@@ -713,9 +715,10 @@
           </td>
 
           <td>
-            <button type="button" class="sf-task-action"
-              data-action="details" data-id="${escapeHTML(task.id)}">
-              View
+            <button type="button" class="sf-task-action sf-task-icon-btn sf-task-view-icon"
+              data-action="details" data-id="${escapeHTML(task.id)}"
+              aria-label="View task" title="View task">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
             </button>
           </td>
 
