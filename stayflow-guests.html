@@ -213,62 +213,25 @@
 
  <!-- STATISTICS -->
  <section class="sf-guests-stats">
-
- <div class="sf-guest-stat-card">
- <span>Total Guests</span>
- <strong id="sf-guests-total">0</strong>
- </div>
-
- <div class="sf-guest-stat-card">
- <span>New Guests</span>
- <strong id="sf-guests-new">0</strong>
- </div>
-
- <div class="sf-guest-stat-card">
- <span>Returning Guests</span>
- <strong id="sf-guests-returning">0</strong>
- </div>
-
+  <div class="sf-guest-stat-card"><span>Total Guests</span><strong id="sf-guests-total">0</strong></div>
+  <div class="sf-guest-stat-card"><span>In-House</span><strong id="sf-guests-inhouse">0</strong></div>
+  <div class="sf-guest-stat-card"><span>Upcoming</span><strong id="sf-guests-upcoming">0</strong></div>
+  <div class="sf-guest-stat-card"><span>Checked Out</span><strong id="sf-guests-checkedout">0</strong></div>
  </section>
-
- <!-- GUESTS LIST -->
  <section class="sf-guests-list-section">
-
- <div class="sf-guests-toolbar">
- <input type="search" id="sf-guests-search" placeholder="Search guests by name or phone...">
- </div>
-
- <div class="sf-guests-table-wrapper">
-
- <table class="sf-guests-table">
-
- <thead>
- <tr>
- <th>Guest Name</th>
- <th>Phone</th>
- <th>Email</th>
- <th>Nationality</th>
- <th>Actions</th>
- </tr>
- </thead>
-
- <tbody id="sf-guests-table-body">
- <tr>
- <td colspan="5">
- Loading guests...
- </td>
- </tr>
- </tbody>
-
- </table>
-
- </div>
-
+  <div class="sf-guests-toolbar">
+   <input type="search" id="sf-guests-search" placeholder="Search by name, phone, or property...">
+   <select id="sf-guests-status-filter"><option value="">All Statuses</option><option value="inhouse">In-House</option><option value="upcoming">Upcoming</option><option value="checkedout">Checked Out</option><option value="nostay">No Stay</option></select>
+   <select id="sf-guests-nationality-filter"><option value="">All Nationalities</option></select>
+   <button type="button" id="sf-guests-reset">Reset</button>
+  </div>
+  <div class="sf-guests-table-wrapper"><table class="sf-guests-table">
+   <thead><tr><th>Guest</th><th>Contact</th><th>Property</th><th>Stay Period</th><th>Nationality</th><th>Status</th><th>Documents</th><th>Actions</th></tr></thead>
+   <tbody id="sf-guests-table-body"><tr><td colspan="8">Loading guests...</td></tr></tbody>
+  </table></div>
+  <div class="sf-guests-table-footer"><span id="sf-guests-count">Showing 0 guests</span><div id="sf-guests-pagination" class="sf-guests-pagination"></div></div>
  </section>
-
- </div>
-
- </section>
+ </div></section>
  <!-- END GUESTS MODULE -->
 
  <footer class="sf-dashboard-footer">
