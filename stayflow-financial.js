@@ -16,7 +16,7 @@ function renderKpis(rows){var b=basis.value;metric('sf-fin-kpi-revenue','sf-fin-
 function applyRange(q,col,r){if(r.start)q=q.gte(col,r.start);if(r.end)q=q.lte(col,r.end);return q}
 function cairoDate(value){var parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(value)),p={};parts.forEach(function(x){p[x.type]=x.value});return p.year+'-'+p.month+'-'+p.day}
 async function rows(table,cols,col,r,limit){
- if(table==='reservation_payment_transactions'){
+ if(table==='reservation_payment_transactions'&&companyId==='d9e3db41-42e9-4c5f-bc73-5ed24ea4ad74'){
   var z=await db.from(table).select(cols).eq('company_id',companyId).limit(limit||5000);
   if(z.error)throw z.error;
   var data=z.data||[],ids=Array.from(new Set(data.filter(function(x){return !x.transaction_date&&String(x.transaction_type||'').toLowerCase()==='legacy import'&&x.reservation_id}).map(function(x){return x.reservation_id}))),dates={};
