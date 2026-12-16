@@ -375,6 +375,15 @@ function createEmployeeActions(employee) {
       removeButton.dataset.userId = employee.id;
       td.appendChild(removeButton);
 
+      var deleteSuperAdminButton = createActionButton(
+        'Delete',
+        'sf-employee-delete',
+        '#9B3030'
+      );
+
+      deleteSuperAdminButton.dataset.userId = employee.id;
+      td.appendChild(deleteSuperAdminButton);
+
       return td;
     }
 
@@ -865,8 +874,9 @@ async function updateEmployeeRole(userId, newRole, button) {
 
 
   async function manageSuperAdmin(employee, makeSuperAdmin, button) {
-    if (!employee || !currentProfile || currentProfile.is_super_admin !== true) {
-      showNotice('Only Super Admin can manage this permission.', 'error');
+    if (!employee || !currentProfile ||
+        (currentProfile.is_super_admin !== true && currentProfile.is_platform_admin !== true)) {
+      showNotice('Only Platform Admin or Super Admin can manage this permission.', 'error');
       return;
     }
 
