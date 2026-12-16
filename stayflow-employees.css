@@ -1030,3 +1030,13 @@
     flex-basis:34px;
   }
 }
+
+
+/* Consistent SVG action icons */
+#sf-employees .sf-emp-actions-cell .sf-emp-icon-button{display:inline-flex!important;align-items:center!important;justify-content:center!important;width:36px!important;height:36px!important;min-width:36px!important;padding:0!important;margin:3px!important;overflow:hidden!important;border:1px solid #E3DFD3!important;border-radius:9px!important;background:#fff!important;color:#526332!important;font-size:0!important;line-height:1!important;text-indent:0!important;vertical-align:middle!important;box-shadow:none!important}
+#sf-employees .sf-emp-actions-cell .sf-emp-icon-button svg{display:block!important;width:17px!important;height:17px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.8!important;stroke-linecap:round!important;stroke-linejoin:round!important;pointer-events:none!important}
+#sf-employees .sf-emp-actions-cell .sf-emp-icon-button.sf-employee-delete,#sf-employees .sf-emp-actions-cell .sf-emp-icon-button.sf-super-admin-remove{color:#B54742!important;background:#FFF9F8!important}
+#sf-employees .sf-emp-actions-cell .sf-emp-icon-button.sf-super-admin-promote{color:#526332!important;background:#F1F4E9!important}
+#sf-employees .sf-emp-actions-cell .sf-emp-icon-button:hover{border-color:#AEB99A!important;background:#F3F5ED!important}
+#sf-employees .sf-emp-actions-cell .sf-emp-icon-button:focus-visible{outline:2px solid #87975E!important;outline-offset:2px!important}
+#sf-employees .sf-emp-actions-cell .sf-role-save{display:inline-flex!important;align-items:center!important;justify-content:center!important;width:auto!important;min-width:76px!important;height:34px!important;padding:0 11px!important;font-size:11px!important;white-space:nowrap!important}
