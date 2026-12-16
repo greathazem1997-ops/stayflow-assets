@@ -1048,3 +1048,26 @@
 #sf-properties .sf-cleaning-status { color:#686B5E; font-size:11px; font-weight:600; }
 #sf-properties .sf-open-requests { border:0; background:#FFF2D6; color:#805B18; border-radius:20px; padding:5px 9px; font-size:10px; font-weight:700; cursor:pointer; }
 #sf-properties .sf-no-open-request { color:#858579; font-size:10px; }
+
+/* HYBRID UNITS VIEW — LIST / CARD SWITCH */
+#sf-properties .sf-view-switch{display:inline-flex;gap:4px;padding:4px;border:1px solid #E5E5DA;border-radius:10px;background:#F5F5EF;margin-bottom:14px}
+#sf-properties .sf-view-switch button{border:0;border-radius:7px;padding:8px 15px;background:transparent;color:#626750;font-size:12px;font-weight:700;cursor:pointer}
+#sf-properties .sf-view-switch button.is-active{background:#59663A;color:#fff;box-shadow:0 2px 6px rgba(40,50,25,.14)}
+#sf-properties .sf-units-view{display:none}
+#sf-properties .sf-units-view.is-active{display:block}
+#sf-properties .sf-units-grid.is-active{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+#sf-properties .sf-unit-card{min-width:0;padding:18px;border:1px solid #E9E7DE;border-radius:14px;background:#fff;box-shadow:0 3px 12px rgba(40,43,32,.045)}
+#sf-properties .sf-unit-card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+#sf-properties .sf-unit-card-head h3{margin:5px 0 0;color:#39442A;font-size:16px;line-height:1.35}
+#sf-properties .sf-unit-type{color:#898B7F;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px}
+#sf-properties .sf-unit-card-location{margin-top:10px;color:#77796D;font-size:12px}
+#sf-properties .sf-unit-card-details{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:16px 0;padding:12px 0;border-top:1px solid #F0EFE9;border-bottom:1px solid #F0EFE9}
+#sf-properties .sf-unit-card-details div{min-width:0}
+#sf-properties .sf-unit-card-details small{display:block;color:#929386;font-size:10px}
+#sf-properties .sf-unit-card-details strong{display:block;margin-top:4px;color:#4C5140;font-size:12px;overflow-wrap:anywhere}
+#sf-properties .sf-unit-statuses{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+#sf-properties .sf-unit-pill{display:inline-block;padding:5px 10px;border-radius:20px;font-size:11px;font-weight:700}
+#sf-properties .sf-unit-card-actions{margin-top:15px;padding-top:12px;border-top:1px solid #F0EFE9}
+#sf-properties .sf-unit-card-actions .sf-action-group{display:flex;flex-wrap:wrap;gap:6px}
+#sf-properties .sf-unit-card-actions .sf-status-manage-btn{margin:0}
+@media(max-width:600px){#sf-properties .sf-view-switch{width:100%}#sf-properties .sf-view-switch button{flex:1}#sf-properties .sf-units-grid.is-active{grid-template-columns:1fr}}
