@@ -9,6 +9,7 @@
   var db = null;
   var profile = null;
   var properties = [];
+  var openMaintenanceRequests = [];
   var editingId = null;
   var isSaving = false; 
   var availabilityOnly =
@@ -258,6 +259,14 @@ var occupancyCount = function (status) {
       var operationalClass = getOperationalClass(p.status);
       var occupancy = p.occupancy_status;
       var occupancyStyle = getOccupancyStyle(occupancy);
+      var unitRequests = openMaintenanceRequests.filter(function(request) {
+        return request.property_id === p.id;
+      });
+      var requestMarkup = unitRequests.length
+        ? '<button type="button" class="sf-open-requests" data-action="open-requests" data-id="' + escapeHTML(p.id) + '">' +
+          unitRequests.length + ' Open Request' + (unitRequests.length === 1 ? '' : 's') + '</button>'
+        : '<span class="sf-no-open-request">No Open Request</span>';
+
 
       return '<tr>' +
 
@@ -295,14 +304,16 @@ var occupancyCount = function (status) {
         escapeHTML(getOccupancyLabel(occupancy)) +
         '</span>' +
 
+        '<span class="sf-cleaning-status">Housekeeping: ' + escapeHTML(p.cleaning_status || 'Dirty') + '</span>' +
+        requestMarkup +
         '</div>' +
         '</td>' +
 
-        
-'<td class="sf-actions">' +
+        '<td class="sf-actions">' +
 
 '<div class="sf-action-group">' +
 
+'<button type="button" class="sf-status-manage-btn" data-action="manage-status" data-id="' + escapeHTML(p.id) + '">Manage Status</button>' +
 '<button type="button" class="sf-action-btn sf-edit-btn" ' +
 'title="Edit Property" aria-label="Edit Property" ' +
 'data-action="edit" data-id="' +
@@ -351,6 +362,57 @@ escapeHTML(p.id) + '">' +
     if (alert) alert.hidden = unclassified === 0;
   }
 
+  async function managePropertyStatus(propertyId) {
+    var property = properties.find(function(item) { return item.id === propertyId; });
+    if (!property) return;
+    var statusType = window.prompt(
+      'Choose status to change:\\n1 = Operational Status\\n2 = Occupancy Status\\n3 = Housekeeping Status',
+      '1'
+    );
+    if (!statusType) return;
+    var config = {
+      '1': {type:'operational_status',label:'Operational Status',values:['Active','Inactive','Maintenance'],current:property.status},
+      '2': {type:'occupancy_status',label:'Occupancy Status',values:['Available','Reserved','Occupied'],current:property.occupancy_status || 'Available'},
+      '3': {type:'cleaning_status',label:'Housekeeping Status',values:['Dirty','Cleaning','Clean','Inspected'],current:property.cleaning_status || 'Dirty'}
+    }[statusType];
+    if (!config) { notice('Invalid status selection.', 'error'); return; }
+    var next = window.prompt(config.label + ' — choose value:\\n' + config.values.join(' / '), config.current);
+    if (!next) return;
+    if (config.values.indexOf(next) === -1) { notice('Invalid ' + config.label + ' value.', 'error'); return; }
+    var requestId = null;
+    if (profile.role === 'employee') {
+      var eligible = openMaintenanceRequests.filter(function(request) {
+        return request.property_id === propertyId && request.assigned_to === profile.id;
+      });
+      if (!eligible.length) {
+        notice('You need an open maintenance request assigned to you for this unit.', 'error');
+        return;
+      }
+      if (eligible.length === 1) requestId = eligible[0].id;
+      else {
+        var choices = eligible.map(function(request,index) {
+          return (index + 1) + ' = ' + request.title + ' (' + request.status.replace(/_/g,' ') + ')';
+        });
+        var chosen = Number(window.prompt('Select the maintenance request:\\n' + choices.join('\\n'), '1'));
+        if (!Number.isInteger(chosen) || chosen < 1 || chosen > eligible.length) return;
+        requestId = eligible[chosen - 1].id;
+      }
+    }
+    try {
+      var result = await db.rpc('sf_change_property_status', {
+        p_property_id: propertyId,
+        p_status_type: config.type,
+        p_new_value: next,
+        p_maintenance_request_id: requestId
+      });
+      if (result.error) throw result.error;
+      await loadProperties();
+      notice(config.label + ' updated successfully.', 'success');
+    } catch (error) {
+      notice(error.message || 'Could not update property status.', 'error');
+    }
+  }
+
   async function refreshOccupancy() {
     var result = await db.rpc(
       'stayflow_refresh_property_occupancy'
@@ -374,12 +436,19 @@ escapeHTML(p.id) + '">' +
       .select(
         'id, property_name, property_type, location, ' +
         'property_group, building, apartment, status, ' +
-        'occupancy_status, operating_model, created_at'
+        'occupancy_status, cleaning_status, operating_model, created_at'
       )
       .eq('company_id', profile.company_id)
       .order('created_at', { ascending: false });
 
     if (result.error) throw result.error;
+
+    var requestResult = await db.from('maintenance_requests')
+      .select('id,property_id,title,status,assigned_to')
+      .eq('company_id', profile.company_id)
+      .in('status', ['new','assigned','in_progress','waiting_for_parts']);
+    if (requestResult.error) throw requestResult.error;
+    openMaintenanceRequests = requestResult.data || [];
 
     properties = (result.data || []).map(function (p) {
       return {
@@ -1183,6 +1252,20 @@ if (copyBookingExportButton) {
 
       var id = button.getAttribute('data-id');
       var action = button.getAttribute('data-action');
+
+      if (action === 'open-requests') {
+        var unitOpen = openMaintenanceRequests.filter(function(request) { return request.property_id === id; });
+        window.alert(unitOpen.map(function(request, index) {
+          return (index + 1) + '. ' + request.title + ' — ' + request.status.replace(/_/g, ' ');
+        }).join('\\n') || 'No Open Request');
+        return;
+      }
+
+      if (action === 'manage-status') {
+        managePropertyStatus(id);
+        return;
+      }
+
 
       
 if (action === 'edit') {
