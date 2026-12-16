@@ -877,3 +877,83 @@
 #sf-financial .sf-fin-page-btn.active{background:var(--sf-olive,#68734b);border-color:var(--sf-olive,#68734b);color:#fff}
 #sf-financial .sf-fin-page-btn:disabled{opacity:.4;cursor:not-allowed}
 @media(max-width:560px){#sf-financial .sf-fin-activity-pagination{align-items:flex-start;flex-direction:column}#sf-financial .sf-fin-activity-controls{width:100%}}
+
+/* Financial Management — mobile layout correction (2026-12-16) */
+@media (max-width: 900px) {
+  #sf-financial .sf-page-content {
+    display: block;
+    flex: none;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  #sf-financial .sf-fin-main,
+  #sf-financial .sf-fin-panel,
+  #sf-financial .sf-fin-overview-grid {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  #sf-financial .sf-fin-kpi-grid,
+  #sf-financial .sf-fin-kpi-grid-six {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  #sf-financial .sf-fin-kpi-card,
+  #sf-financial .sf-fin-kpi-value {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  #sf-financial .sf-fin-kpi-card .sf-fin-kpi-value {
+    overflow-wrap: normal;
+    word-break: normal;
+    white-space: nowrap;
+    font-size: clamp(15px, 3.8vw, 23px);
+  }
+
+  #sf-financial .sf-topbar-user {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: normal;
+    word-break: normal;
+  }
+
+  #sf-financial .sf-fin-table-wrap,
+  #sf-financial .sf-pp-table-wrap {
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
+@media (max-width: 560px) {
+  #sf-financial .sf-fin-main {
+    padding: 16px 12px;
+  }
+
+  #sf-financial .sf-fin-kpi-grid,
+  #sf-financial .sf-fin-kpi-grid-six {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  #sf-financial .sf-fin-kpi-card .sf-fin-kpi-value {
+    font-size: clamp(17px, 5vw, 22px);
+  }
+
+  #sf-financial .sf-fin-filters {
+    width: 100%;
+    padding: 14px;
+  }
+
+  #sf-financial .sf-fin-filter-group,
+  #sf-financial .sf-fin-filter-group .sf-fin-select,
+  #sf-financial .sf-fin-filter-group .sf-fin-input {
+    width: 100%;
+    max-width: 100%;
+  }
+}
+
