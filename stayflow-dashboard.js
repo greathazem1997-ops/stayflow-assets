@@ -12,6 +12,7 @@
   var reservations = [];
   var guests = [];
   var paymentTransactions = [];
+  var rentPaymentTransactions = [];
   var dashboardTasks = [];
 
 var dashboardCharts = {
@@ -831,7 +832,15 @@ var departures = operationalReservations.filter(function (r) {
         reservationsById[String(reservation.id)] = reservation;
       });
 
+      function addCollection(currencyValue, amountValue) {
+        var currency = String(currencyValue || 'Unspecified').toUpperCase();
+        var amount = Number(amountValue || 0);
+        if (!Number.isFinite(amount)) return;
+        incomeByCurrency[currency] = (incomeByCurrency[currency] || 0) + amount;
+      }
+
       if (range) {
+        // Short-term reservation collections, less refunds actually recorded as paid.
         paymentTransactions.forEach(function (transaction) {
           var reservation = reservationsById[String(transaction.reservation_id)];
           if (!reservation || !selectedPropertyIds[String(reservation.property_id)]) return;
@@ -841,7 +850,7 @@ var departures = operationalReservations.filter(function (r) {
             ? String(transaction.transaction_date).slice(0, 10)
             : '';
 
-          // Legacy imports have no reliable collection date; attribute them to check-in.
+          // Legacy imports have no reliable collection date; retain the existing check-in attribution.
           if (type === 'legacy import') {
             effectiveDate = String(reservation.check_in || '').slice(0, 10);
           }
@@ -859,8 +868,20 @@ var departures = operationalReservations.filter(function (r) {
             return;
           }
 
-          var currency = String(transaction.currency || reservation.currency || 'Unspecified').toUpperCase();
-          incomeByCurrency[currency] = (incomeByCurrency[currency] || 0) + amount;
+          addCollection(transaction.currency || reservation.currency, amount);
+        });
+
+        // Long-term rental collections are dated by the actual receipt/payment date.
+        rentPaymentTransactions.forEach(function (transaction) {
+          var rentPayment = transaction.rent_payment;
+          var contract = rentPayment && rentPayment.contract;
+          var propertyId = contract && contract.property_id;
+          var effectiveDate = String(transaction.payment_date || '').slice(0, 10);
+
+          if (!propertyId || !selectedPropertyIds[String(propertyId)]) return;
+          if (!effectiveDate || effectiveDate < range.start || effectiveDate > range.end) return;
+
+          addCollection(rentPayment.currency, Math.abs(Number(transaction.amount || 0)));
         });
       }
 
@@ -1553,6 +1574,18 @@ function updateOccupancyChart(propertyReservations, selectedProperties, range) {
     updateDashboard();
   }
 
+  async function loadRentPaymentTransactions() {
+    var result = await db
+      .from('rent_payment_transactions')
+      .select('id, company_id, rent_payment_id, amount, payment_date, rent_payment:rent_payments!inner(currency, contract:long_term_contracts!inner(property_id))')
+      .eq('company_id', profile.company_id);
+
+    if (result.error) throw result.error;
+
+    rentPaymentTransactions = result.data || [];
+    updateDashboard();
+  }
+
   /* EVENTS */
 
   function bindEvents() {
@@ -1676,7 +1709,8 @@ var welcomeTitle = root.querySelector('.sf-welcome-text h1');
         loadReservations(),
         loadGuests(),
         loadPaymentTransactions(),
-        loadDashboardTasks()
+        loadDashboardTasks(),
+        loadRentPaymentTransactions()
       ]);
 
       var errors = [];
@@ -1694,6 +1728,11 @@ var welcomeTitle = root.querySelector('.sf-welcome-text h1');
       if (results[3] && results[3].status === 'rejected') {
         console.error('StayFlow Tasks Error:', results[3].reason);
         errors.push('tasks');
+      }
+
+      if (results[4] && results[4].status === 'rejected') {
+        console.error('StayFlow Rent Collections Error:', results[4].reason);
+        errors.push('long-term rental collections');
       }
 
       updateDashboard();
