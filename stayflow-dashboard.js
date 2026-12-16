@@ -524,49 +524,59 @@ function loadChartJs() {
 
         var occupiedNights = 0;
 
-        propertyReservations.forEach(function (reservation) {
-          if (
-            isExcludedReservation(reservation) ||
-            !reservation.check_in ||
-            !reservation.check_out
-          ) {
-            return;
-          }
+        // Merge overlapping reservation intervals per property so one unit-night
+        // can never be counted more than once in the KPI.
+        activeProperties.forEach(function (property) {
+          var intervals = [];
 
-          var propertyId = String(reservation.property_id);
+          propertyReservations.forEach(function (reservation) {
+            if (
+              String(reservation.property_id) !== String(property.id) ||
+              isExcludedReservation(reservation) ||
+              !reservation.check_in ||
+              !reservation.check_out
+            ) {
+              return;
+            }
 
-          var property = activeProperties.find(function (p) {
-            return String(p.id) === propertyId;
+            var checkIn = dateFromString(reservation.check_in);
+            var checkOut = dateFromString(reservation.check_out);
+            if (!checkIn || !checkOut) return;
+
+            var intervalStart = Math.max(dayNumber(checkIn), periodStart);
+            var intervalEnd = Math.min(dayNumber(checkOut), periodEndExclusive);
+
+            if (intervalEnd > intervalStart) {
+              intervals.push({ start: intervalStart, end: intervalEnd });
+            }
           });
 
-          if (!property) return;
+          intervals.sort(function (a, b) {
+            return a.start - b.start;
+          });
 
-          var checkIn = dateFromString(reservation.check_in);
-          var checkOut = dateFromString(reservation.check_out);
+          var mergedStart = null;
+          var mergedEnd = null;
 
-          if (!checkIn || !checkOut) return;
+          intervals.forEach(function (interval) {
+            if (mergedStart === null) {
+              mergedStart = interval.start;
+              mergedEnd = interval.end;
+            } else if (interval.start <= mergedEnd) {
+              mergedEnd = Math.max(mergedEnd, interval.end);
+            } else {
+              occupiedNights += mergedEnd - mergedStart;
+              mergedStart = interval.start;
+              mergedEnd = interval.end;
+            }
+          });
 
-          var reservationStart = dayNumber(checkIn);
-          var reservationEnd = dayNumber(checkOut);
-
-          var overlapStart = Math.max(
-            reservationStart,
-            periodStart
-          );
-
-          var overlapEnd = Math.min(
-            reservationEnd,
-            periodEndExclusive
-          );
-
-          var nights = Math.max(0, overlapEnd - overlapStart);
-
-          if (nights > 0) {
-            occupiedNights += nights;
-            bookedPropertyIds[propertyId] = true;
+          if (mergedStart !== null) {
+            occupiedNights += mergedEnd - mergedStart;
+            bookedPropertyIds[String(property.id)] = true;
 
             if (property.property_type === 'Apartment') {
-              bookedApartmentIds[propertyId] = true;
+              bookedApartmentIds[String(property.id)] = true;
             }
           }
         });
