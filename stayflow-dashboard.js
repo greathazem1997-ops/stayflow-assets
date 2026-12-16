@@ -12,6 +12,7 @@
   var reservations = [];
   var guests = [];
   var paymentTransactions = [];
+  var dashboardTasks = [];
 
 var dashboardCharts = {
   reservations: null,
@@ -890,7 +891,7 @@ var departures = operationalReservations.filter(function (r) {
   }
   /* GUEST STATISTICS */
 
-  function updateGuestStats(guestData, reservationData) {
+  function updateGuestStats(guestData, reservationData, range) {
     setValue('sf-dash-guests', guestData.length);
 
     var reservationCounts = {};
@@ -907,7 +908,12 @@ var departures = operationalReservations.filter(function (r) {
     }).length;
 
     setValue('sf-dash-returning-guests', returning);
-    setValue('sf-dash-new-guests', '—');
+    var newGuests = guestData.filter(function (guest) {
+      var createdDate = String(guest.created_at || '').slice(0, 10);
+      return range && createdDate >= range.start && createdDate <= range.end;
+    }).length;
+
+    setValue('sf-dash-new-guests', newGuests);
   }
 
   /* CHECK-IN CHART */
@@ -1407,6 +1413,32 @@ function updateOccupancyChart(propertyReservations, selectedProperties, range) {
     container.innerHTML = html;
   }
 
+  function updateTaskStats(range, selectedProperties) {
+    var selectedPropertyIds = {};
+    selectedProperties.forEach(function (property) {
+      selectedPropertyIds[String(property.id)] = true;
+    });
+
+    var scopedTasks = dashboardTasks.filter(function (task) {
+      return !!selectedPropertyIds[String(task.property_id)];
+    });
+
+    var openTasks = scopedTasks.filter(function (task) {
+      var status = String(task.status || '').trim().toLowerCase();
+      return status !== 'completed' && status !== 'cancelled' && status !== 'canceled';
+    }).length;
+
+    var completedTasks = scopedTasks.filter(function (task) {
+      var status = String(task.status || '').trim().toLowerCase();
+      var completedDate = String(task.completed_at || '').slice(0, 10);
+      return status === 'completed' && range &&
+        completedDate >= range.start && completedDate <= range.end;
+    }).length;
+
+    setValue('sf-dash-open-tasks', openTasks);
+    setValue('sf-dash-completed-tasks', completedTasks);
+  }
+
   /* DASHBOARD UPDATE */
 
   function updateDashboard() {
@@ -1421,7 +1453,8 @@ function updateOccupancyChart(propertyReservations, selectedProperties, range) {
       updateReservationStats([], { start: '', end: '' });
       updateBookingSourcesChart([]);
       updateFinancialStats([]);
-      updateGuestStats([], []);
+      updateGuestStats([], [], null);
+      updateTaskStats(null, selectedProperties);
       updateBookingChart([], null);
       updateReservationStatusChart([]);
       updateOccupancyChart(propertyReservations, selectedProperties, null);
@@ -1437,7 +1470,8 @@ function updateOccupancyChart(propertyReservations, selectedProperties, range) {
 
     updateReservationStats(selectedReservations, range);
     updateFinancialStats(selectedReservations);
-    updateGuestStats(selectedGuests, selectedReservations);
+    updateGuestStats(selectedGuests, selectedReservations, range);
+    updateTaskStats(range, selectedProperties);
     updateBookingChart(selectedReservations, range);
     updateReservationStatusChart(selectedReservations);
     updateBookingSourcesChart(selectedReservations);
@@ -1487,12 +1521,24 @@ function updateOccupancyChart(propertyReservations, selectedProperties, range) {
   async function loadGuests() {
     var result = await db
       .from('guests')
-      .select('id, company_id, full_name')
+      .select('id, company_id, full_name, created_at')
       .eq('company_id', profile.company_id);
 
     if (result.error) throw result.error;
 
     guests = result.data || [];
+  }
+
+  async function loadDashboardTasks() {
+    var result = await db
+      .from('tasks')
+      .select('id, company_id, property_id, status, completed_at')
+      .eq('company_id', profile.company_id);
+
+    if (result.error) throw result.error;
+
+    dashboardTasks = result.data || [];
+    updateDashboard();
   }
 
   async function loadPaymentTransactions() {
@@ -1629,7 +1675,8 @@ var welcomeTitle = root.querySelector('.sf-welcome-text h1');
       var results = await Promise.allSettled([
         loadReservations(),
         loadGuests(),
-        loadPaymentTransactions()
+        loadPaymentTransactions(),
+        loadDashboardTasks()
       ]);
 
       var errors = [];
@@ -1642,6 +1689,11 @@ var welcomeTitle = root.querySelector('.sf-welcome-text h1');
       if (results[1].status === 'rejected') {
         console.error('StayFlow Guests Error:', results[1].reason);
         errors.push('guests');
+      }
+
+      if (results[3] && results[3].status === 'rejected') {
+        console.error('StayFlow Tasks Error:', results[3].reason);
+        errors.push('tasks');
       }
 
       updateDashboard();
