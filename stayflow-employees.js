@@ -623,7 +623,12 @@ function createEmployeeActions(employee) {
       var name=document.createElement('strong');name.textContent=e.full_name||'—';nameCell.appendChild(avatar);nameCell.appendChild(name);tr.appendChild(nameCell);
       var companyCell=createCell(getCompanyName(e.company_id),'sf-emp-company');var companyIcon=document.createElement('span');companyIcon.className='sf-emp-company-icon';companyIcon.textContent='▦';companyCell.insertBefore(companyIcon,companyCell.firstChild);tr.appendChild(companyCell);
       tr.appendChild(createCell(e.phone,'sf-emp-phone'));tr.appendChild(createCell(e.department,'sf-emp-department'));tr.appendChild(createCell(e.job_title,'sf-emp-job'));
-      var roleCell=createRoleActions(e);roleCell.classList.add('sf-emp-role-cell');tr.appendChild(roleCell);
+      var roleCell=document.createElement('td');roleCell.className='sf-emp-role-cell';
+      var roleBadge=document.createElement('span');roleBadge.className='sf-emp-role';
+      var roleKey=e.is_platform_admin?'platform-admin':e.is_super_admin?'super-admin':(e.role||'employee');
+      roleBadge.classList.add('sf-role-'+roleKey.replace(/_/g,'-'));
+      roleBadge.textContent=e.is_platform_admin?'Platform Admin':e.is_super_admin?'Super Admin':(e.role||'employee');
+      roleCell.appendChild(roleBadge);tr.appendChild(roleCell);
       var statusCell=document.createElement('td'),badge=document.createElement('span');badge.className=e.is_active?'sf-emp-status sf-emp-active':'sf-emp-status sf-emp-inactive';badge.textContent=e.is_active?'● Active':'● Inactive';statusCell.appendChild(badge);tr.appendChild(statusCell);
       var actions=document.createElement('td');actions.className='sf-emp-actions-cell';
       var roleTools=createRoleActions(e);while(roleTools.children.length>1)actions.appendChild(roleTools.children[1]);
