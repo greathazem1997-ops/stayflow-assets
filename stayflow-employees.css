@@ -850,3 +850,61 @@
   #sf-employees { padding: 17px 11px; }
   #sf-employees .sf-emp-modal { padding: 10px; }
 }
+
+/* APPROVED EMPLOYEES CONCEPT — OLIVE / CREAM TABLE */
+#sf-employees{padding:24px 22px 30px;background:#F7F5EE}
+#sf-employees .sf-emp-header{margin-bottom:20px}
+#sf-employees .sf-emp-heading{display:flex;align-items:center;gap:15px}
+#sf-employees .sf-emp-heading-icon{width:56px;height:56px;display:grid;place-items:center;border-radius:14px;background:#596B35;color:#fff;font-size:29px}
+#sf-employees .sf-emp-title{color:#171914;font-size:27px;font-weight:800}
+#sf-employees .sf-emp-header p{margin-top:3px;font-size:13px}
+#sf-employees .sf-emp-header .sf-emp-primary-btn{min-height:44px;padding:0 20px;border-radius:10px;background:#596B35;border-color:#596B35;font-size:13px}
+#sf-employees .sf-emp-stats{grid-template-columns:repeat(5,minmax(0,1fr));gap:15px;margin-bottom:20px}
+#sf-employees .sf-emp-stat-card{min-height:80px;padding:14px 16px;display:flex;align-items:center;gap:13px;border-radius:13px;border-color:#E4E0D4;box-shadow:0 2px 4px rgba(40,43,31,.07)}
+#sf-employees .sf-emp-stat-icon{width:48px;height:48px;flex:0 0 48px;display:grid;place-items:center;border-radius:50%;background:#EFF2E5;color:#536632;font-size:25px;font-weight:700}
+#sf-employees .sf-emp-stat-icon.gold{background:#F8F0D9;color:#B68A19}
+#sf-employees .sf-emp-stat-card strong{display:block;color:#171914;font-size:22px;line-height:1.1;font-weight:800}
+#sf-employees .sf-emp-stat-card span:last-child{display:block;margin-top:3px;color:#5E6058;font-size:12px}
+#sf-employees .sf-emp-panel{border:1px solid #E8E3D7;border-radius:15px;box-shadow:0 3px 12px rgba(41,43,37,.06)}
+#sf-employees .sf-emp-toolbar{min-height:78px;padding:14px;display:flex;align-items:center;gap:12px;background:#fff;border-bottom:1px solid #EAE6DA}
+#sf-employees .sf-emp-filter-search{min-width:180px;flex:1;position:relative}
+#sf-employees .sf-emp-filter-search span{position:absolute;left:13px;top:7px;color:#394329;font-size:24px}
+#sf-employees .sf-emp-filter-search input{width:100%;height:42px;padding:0 12px 0 42px;border:1px solid #DED9CA;border-radius:10px;font:13px Inter,Arial,sans-serif;outline:none}
+#sf-employees .sf-emp-toolbar select{min-width:130px;height:42px;padding:0 30px 0 13px;border:1px solid #DED9CA;border-radius:10px;background:#fff;color:#282B24;font:12px Inter,Arial,sans-serif}
+#sf-employees .sf-emp-view-toggle{display:flex;padding:3px;border:1px solid #E5E0D4;border-radius:10px}
+#sf-employees .sf-emp-view-toggle button{width:39px;height:34px;border:0;border-radius:7px;background:transparent;color:#59663A;font-size:19px}
+#sf-employees .sf-emp-view-toggle button.active{background:#596B35;color:#fff}
+#sf-employees .sf-emp-table-wrap{overflow-x:auto;background:#fff}
+#sf-employees .sf-emp-table{min-width:1120px;border-collapse:separate;border-spacing:0}
+#sf-employees .sf-emp-table thead th{padding:14px 12px;background:#52632F;color:#fff;border:0;font-size:11px;font-weight:750;text-transform:none}
+#sf-employees .sf-emp-table tbody tr:nth-child(even){background:#F7F4EB}
+#sf-employees .sf-emp-table tbody tr:nth-child(odd){background:#fff}
+#sf-employees .sf-emp-table tbody tr:hover{background:#F0F2E8}
+#sf-employees .sf-emp-table tbody td{padding:10px 12px;border-bottom:1px solid #ECE8DD;background:transparent;color:#24271F;font-size:12px}
+#sf-employees .sf-emp-number{width:48px;color:#62665A!important;text-align:center;font-weight:700}
+#sf-employees .sf-emp-name-cell{min-width:190px;white-space:nowrap!important}
+#sf-employees .sf-emp-name-cell strong{font-size:12px;font-weight:750;color:#24271F;vertical-align:middle}
+#sf-employees .sf-emp-avatar{width:38px;height:38px;margin-right:10px;display:inline-grid;place-items:center;border-radius:50%;background:#E5EBD4;color:#4C612B;font-size:12px;font-weight:800;vertical-align:middle}
+#sf-employees .sf-emp-company{min-width:165px;font-weight:500}
+#sf-employees .sf-emp-company-icon{margin-right:8px;color:#52632F;font-size:15px}
+#sf-employees .sf-emp-role-cell{min-width:125px}
+#sf-employees .sf-emp-role{padding:6px 11px;border-radius:20px;background:#EEF0E6;color:#3D4D29;font-size:11px;font-weight:750}
+#sf-employees .sf-emp-status{padding:6px 10px;border:1px solid #D8E8CF;border-radius:20px;background:#EDF5E8;color:#39733B;font-size:11px}
+#sf-employees .sf-emp-inactive{border-color:#F0D9D6;background:#F9ECEA;color:#A44848}
+#sf-employees .sf-emp-actions-cell{min-width:155px;white-space:nowrap}
+#sf-employees .sf-emp-actions-cell button{width:36px;height:36px;min-width:36px;padding:0!important;margin:2px!important;border:1px solid #DED9CA!important;border-radius:9px!important;background:#fff!important;color:#4D5F30!important;font-size:0!important;box-shadow:none!important}
+#sf-employees .sf-emp-actions-cell button:hover{background:#F0F2E8!important}
+#sf-employees .sf-emp-actions-cell .sf-employee-edit:before{content:'✎';font-size:19px}
+#sf-employees .sf-emp-actions-cell .sf-employee-delete:before{content:'♜';font-size:19px;color:#C83D35}
+#sf-employees .sf-emp-actions-cell .sf-employee-toggle:before{content:'◉';font-size:17px}
+#sf-employees .sf-emp-actions-cell .sf-super-admin-promote:before{content:'⬡';font-size:19px}
+#sf-employees .sf-emp-actions-cell .sf-super-admin-remove:before{content:'⊘';font-size:19px;color:#B83C35}
+#sf-employees .sf-emp-actions-cell .sf-maintenance-permissions:before{content:'⚙';font-size:18px}
+#sf-employees .sf-emp-actions-cell .sf-role-save{width:auto;height:32px;padding:0 10px!important;font-size:10px!important;background:#596B35!important;color:#fff!important}
+#sf-employees .sf-emp-pagination{min-height:70px;padding:14px 20px;display:flex;align-items:center;justify-content:space-between;gap:15px;color:#65675F;font-size:12px;background:#fff}
+#sf-employees #sf-employee-page-controls{display:flex;align-items:center;gap:6px}
+#sf-employees #sf-employee-page-controls button{min-width:35px;height:35px;padding:0 9px;border:1px solid #E7E2D6;border-radius:9px;background:#fff;color:#33382B;font-size:12px}
+#sf-employees #sf-employee-page-controls button.active{background:#596B35;border-color:#596B35;color:#fff}
+#sf-employees #sf-employee-page-controls button:disabled{opacity:.4}
+@media(max-width:1100px){#sf-employees .sf-emp-stats{grid-template-columns:repeat(3,minmax(0,1fr))}#sf-employees .sf-emp-toolbar{flex-wrap:wrap}#sf-employees .sf-emp-filter-search{flex-basis:100%}}
+@media(max-width:650px){#sf-employees{padding:17px 12px 24px}#sf-employees .sf-emp-header{align-items:flex-start}#sf-employees .sf-emp-heading-icon{width:44px;height:44px;font-size:23px}#sf-employees .sf-emp-title{font-size:22px}#sf-employees .sf-emp-header .sf-emp-primary-btn{padding:0 12px;font-size:11px;white-space:nowrap}#sf-employees .sf-emp-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}#sf-employees .sf-emp-stat-card{min-height:70px;padding:10px;gap:8px}#sf-employees .sf-emp-stat-icon{width:38px;height:38px;flex-basis:38px;font-size:20px}#sf-employees .sf-emp-stat-card strong{font-size:18px}#sf-employees .sf-emp-toolbar select{flex:1;min-width:calc(50% - 8px)}#sf-employees .sf-emp-view-toggle{display:none}#sf-employees .sf-emp-pagination{padding:12px;flex-wrap:wrap}}
