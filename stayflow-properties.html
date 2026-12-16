@@ -92,12 +92,17 @@
   <div class="sf-stat-value" id="sf-occupied">0</div>
   <div class="sf-stat-description">Currently occupied</div>
  </div>
+ <div class="sf-units-view sf-units-grid" id="sf-property-grid" aria-live="polite"></div>
 
  </section>
 
  <section class="sf-panel">
 
  <div class="sf-toolbar">
+ <div class="sf-view-switch" role="group" aria-label="Unit display mode">
+  <button type="button" class="is-active" data-view="list" aria-pressed="true">List</button>
+  <button type="button" data-view="grid" aria-pressed="false">Cards</button>
+ </div>
  <input type="search" id="sf-search" name="property_search" placeholder="Search by name, location, group, building...">
 
  <select id="sf-filter" name="property_type_filter">
@@ -114,6 +119,7 @@
  </select>
  </div>
 
+ <div class="sf-units-view sf-units-list is-active" id="sf-units-list">
  <div class="sf-table-wrap">
  <table>
  <thead>
