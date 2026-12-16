@@ -1469,7 +1469,7 @@ function updateOccupancyChart(propertyReservations, selectedProperties, range) {
     );
 
     updateReservationStats(selectedReservations, range);
-    updateFinancialStats(selectedReservations);
+    updateFinancialStats(selectedReservations, range);
     updateGuestStats(selectedGuests, selectedReservations, range);
     updateTaskStats(range, selectedProperties);
     updateBookingChart(selectedReservations, range);
