@@ -97,78 +97,30 @@
  <div id="sf-employees">
 
  <div class="sf-emp-header">
- <div>
- <h1 class="sf-emp-title">Employees Management</h1>
- <p>Manage your team members and their permissions.</p>
+  <div class="sf-emp-heading"><div class="sf-emp-heading-icon">♙</div><div><h1 class="sf-emp-title">Employees</h1><p>View and manage employee accounts, roles and permissions.</p></div></div>
+  <button type="button" class="sf-emp-primary-btn" onclick="sfOpenEmployeeModal()">＋ Add Employee</button>
  </div>
-
- <button type="button" class="sf-emp-primary-btn" onclick="sfOpenEmployeeModal()">
- + Add Employee
- </button>
- </div>
-
  <div id="sf-employee-notice" class="sf-emp-notice" style="display:none;"></div>
-
  <div class="sf-emp-stats">
-
- <div class="sf-emp-stat-card">
- <div class="sf-emp-stat-label">Total Employees</div>
- <div class="sf-emp-stat-value" id="sf-emp-total">0</div>
+  <div class="sf-emp-stat-card"><span class="sf-emp-stat-icon">♧</span><div><strong id="sf-emp-total">0</strong><span>Total Employees</span></div></div>
+  <div class="sf-emp-stat-card"><span class="sf-emp-stat-icon gold">♛</span><div><strong id="sf-emp-owners">0</strong><span>Owners</span></div></div>
+  <div class="sf-emp-stat-card"><span class="sf-emp-stat-icon">▱</span><div><strong id="sf-emp-admins">0</strong><span>Admins</span></div></div>
+  <div class="sf-emp-stat-card"><span class="sf-emp-stat-icon">⬡</span><div><strong id="sf-emp-superadmins">0</strong><span>Super Admins</span></div></div>
+  <div class="sf-emp-stat-card"><span class="sf-emp-stat-icon">♙</span><div><strong id="sf-emp-employees">0</strong><span>Employees</span></div></div>
  </div>
-
- <div class="sf-emp-stat-card">
- <div class="sf-emp-stat-label">Active Employees</div>
- <div class="sf-emp-stat-value" id="sf-emp-active">0</div>
- </div>
-
- <div class="sf-emp-stat-card">
- <div class="sf-emp-stat-label">Inactive Employees</div>
- <div class="sf-emp-stat-value" id="sf-emp-inactive">0</div>
- </div>
-
- </div>
-
  <div class="sf-emp-panel">
-
- <div class="sf-emp-panel-head">
- <div>
- <h2>Team Members</h2>
- <p>View and manage employee accounts.</p>
- </div>
-
- <div class="sf-emp-search-wrap">
- <input type="search" id="sf-employee-search" placeholder="Search employees...">
- </div>
- </div>
-
- <div class="sf-emp-table-wrap">
- <table class="sf-emp-table">
-
- <thead>
- <tr>
- <th>Name</th>
- <th>Company</th>
- <th>Email</th>
- <th>Phone</th>
- <th>Department</th>
- <th>Job Title</th>
- <th>Role</th>
- <th>Status</th>
- <th>Actions</th>
- </tr>
- </thead>
-
- <tbody id="sf-employee-rows">
- <tr>
- <td colspan="9">
- <div class="sf-empty">Loading employees...</div>
- </td>
- </tr>
- </tbody>
-
- </table>
- </div>
-
+  <div class="sf-emp-toolbar">
+   <div class="sf-emp-filter-search"><span>⌕</span><input type="search" id="sf-employee-search" placeholder="Search employees..."></div>
+   <select id="sf-employee-company-filter" aria-label="Filter by company"><option value="">All Companies</option></select>
+   <select id="sf-employee-role-filter" aria-label="Filter by role"><option value="">All Roles</option><option value="owner">Owner</option><option value="admin">Admin</option><option value="employee">Employee</option><option value="super_admin">Super Admin</option><option value="platform_admin">Platform Admin</option></select>
+   <select id="sf-employee-status-filter" aria-label="Filter by status"><option value="">All Status</option><option value="active">Active</option><option value="inactive">Inactive</option></select>
+   <div class="sf-emp-view-toggle"><button type="button" class="active" aria-label="List view">☷</button><button type="button" aria-label="Grid view" disabled>▦</button></div>
+  </div>
+  <div class="sf-emp-table-wrap"><table class="sf-emp-table">
+   <thead><tr><th>#</th><th>Name</th><th>Company</th><th>Phone</th><th>Department</th><th>Job Title</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead>
+   <tbody id="sf-employee-rows"><tr><td colspan="9"><div class="sf-empty">Loading employees...</div></td></tr></tbody>
+  </table></div>
+  <div class="sf-emp-pagination"><span id="sf-employee-page-info">Showing 0 employees</span><div id="sf-employee-page-controls"></div></div>
  </div>
 
  <!-- Employee Modal -->
