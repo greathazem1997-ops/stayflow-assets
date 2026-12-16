@@ -1221,7 +1221,7 @@
 }
 
 /* Property form tabs and details */
-#sf-properties .sf-modal-content{max-width:900px}
+#sf-properties #sf-add-modal .sf-modal-content{max-width:900px}
 #sf-properties .sf-property-tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid #e4e4da;margin:0 0 20px}
 #sf-properties .sf-property-tabs button{flex:0 0 auto;border:0;background:transparent;padding:12px 13px;color:#777b6c;font-size:12px;font-weight:700;border-bottom:3px solid transparent;cursor:pointer}
 #sf-properties .sf-property-tabs button.is-active{color:#59663a;border-color:#59663a}
