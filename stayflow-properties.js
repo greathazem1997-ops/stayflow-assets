@@ -246,7 +246,9 @@ var occupancyCount = function (status) {
         '</td><td>' + escapeHTML(p.building) + '</td><td>' + escapeHTML(p.apartment) + '</td><td>' + statusMarkup(p) + '</td><td class="sf-actions">' + actionButtons(p) + '</td></tr>';
     }).join('');
     if (grid) grid.innerHTML = filtered.map(function(p) {
-      return '<article class="sf-unit-card"><div class="sf-unit-card-head"><div><span class="sf-unit-type">' + escapeHTML(p.property_type) +
+      return '<article class="sf-unit-card"><div class="sf-unit-card-cover" aria-label="Unit cover photo placeholder">
+          <div class="sf-cover-placeholder"><span class="sf-cover-icon" aria-hidden="true">▧</span><span>Cover photo</span></div>
+        </div><div class="sf-unit-card-head"><div><span class="sf-unit-type">' + escapeHTML(p.property_type) +
         '</span><h3>' + escapeHTML(p.property_name) + '</h3></div><span class="sf-model-tag sf-model-' +
         (p.operating_model==='Leased'?'leased':p.operating_model==='Company Owned'?'owned':'unclassified') + '">' + escapeHTML(p.operating_model || 'Unclassified') +
         '</span></div><div class="sf-unit-card-location">' + escapeHTML(p.location || '—') + '</div><div class="sf-unit-card-details">' +
