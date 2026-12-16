@@ -1160,3 +1160,62 @@
   #sf-properties .sf-units-grid.is-active { grid-template-columns: minmax(0, 1fr); }
   #sf-properties table { min-width: 980px; }
 }
+
+
+/* ADD PROPERTY PHOTO GALLERY */
+#sf-properties .sf-photo-upload-field { margin-top: 4px; }
+#sf-properties .sf-photo-preview {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+#sf-properties .sf-photo-preview-item {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #E5E4DA;
+  border-radius: 10px;
+  background: #F7F4EC;
+}
+#sf-properties .sf-photo-preview-item img {
+  display: block;
+  width: 100%;
+  height: 86px;
+  object-fit: cover;
+}
+#sf-properties .sf-photo-preview-item small {
+  display: block;
+  padding: 6px;
+  overflow: hidden;
+  color: #626750;
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#sf-properties .sf-photo-cover-label,
+#sf-properties .sf-photo-order {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  padding: 4px 7px;
+  border-radius: 5px;
+  background: #59663A;
+  color: #fff;
+  font-size: 9px;
+  font-weight: 700;
+}
+#sf-properties .sf-photo-empty {
+  grid-column: 1 / -1;
+  padding: 14px;
+  border: 1px dashed #C9CBBE;
+  border-radius: 9px;
+  color: #858579;
+  font-size: 12px;
+}
+#sf-properties .sf-unit-card-cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
