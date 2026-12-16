@@ -10,6 +10,8 @@
   var currentProfile = null;
   var companies = [];
   var employees = [];
+  var employeeCurrentPage = 1;
+  var employeePageSize = 8;
   var companySelect = null;
 
   var modal = null;
@@ -130,6 +132,8 @@
     if (result.error) throw result.error;
 
     companies = result.data || [];
+    var filter=getInput('sf-employee-company-filter');
+    if(filter){filter.innerHTML='<option value="">All Companies</option>';companies.forEach(function(c){var o=document.createElement('option');o.value=c.id;o.textContent=c.name;filter.appendChild(o);});}
 
     if (currentProfile.is_platform_admin === true && companySelect) {
       companySelect.innerHTML = '';
@@ -151,21 +155,16 @@
   }
 
   function updateStats() {
-    var total = employees.length;
-
-    var active = employees.filter(function (employee) {
-      return employee.is_active === true;
-    }).length;
-
-    var totalEl = getInput('sf-emp-total');
-    var activeEl = getInput('sf-emp-active');
-    var inactiveEl = getInput('sf-emp-inactive');
-
-    if (totalEl) totalEl.textContent = total;
-    if (activeEl) activeEl.textContent = active;
-    if (inactiveEl) inactiveEl.textContent = total - active;
+    var count=function(fn){return employees.filter(fn).length;};
+    var values={
+      'sf-emp-total':employees.length,
+      'sf-emp-owners':count(function(e){return e.role==='owner';}),
+      'sf-emp-admins':count(function(e){return e.role==='admin'&&e.is_super_admin!==true;}),
+      'sf-emp-superadmins':count(function(e){return e.is_super_admin===true;}),
+      'sf-emp-employees':count(function(e){return e.role==='employee';})
+    };
+    Object.keys(values).forEach(function(id){var el=getInput(id);if(el)el.textContent=values[id];});
   }
-
   function createCell(value, className) {
     var td = document.createElement('td');
     td.textContent = value || '—';
@@ -599,105 +598,43 @@ function createEmployeeActions(employee) {
   }
 
   function renderEmployees() {
-    if (!rows) return;
-
-    rows.innerHTML = '';
-
-    var search = getValue('sf-employee-search').toLowerCase();
-
-    var filtered = employees.filter(function (employee) {
-      var companyName = getCompanyName(employee.company_id);
-
-      var text = [
-        employee.full_name,
-        employee.phone,
-        employee.department,
-        employee.job_title,
-        employee.role,
-        companyName,
-        employee.is_super_admin ? 'super admin' : ''
-      ].join(' ').toLowerCase();
-
-      return text.indexOf(search) !== -1;
+    if(!rows)return;
+    rows.innerHTML='';
+    var search=getValue('sf-employee-search').toLowerCase();
+    var companyFilter=getValue('sf-employee-company-filter');
+    var roleFilter=getValue('sf-employee-role-filter');
+    var statusFilter=getValue('sf-employee-status-filter');
+    var filtered=employees.filter(function(e){
+      var company=getCompanyName(e.company_id);
+      var roleKey=e.is_platform_admin?'platform_admin':e.is_super_admin?'super_admin':(e.role||'employee');
+      var hay=[e.full_name,e.phone,e.department,e.job_title,e.role,company,roleKey].join(' ').toLowerCase();
+      return hay.indexOf(search)!==-1&&(!companyFilter||e.company_id===companyFilter)&&(!roleFilter||roleKey===roleFilter)&&(!statusFilter||(statusFilter==='active'?e.is_active===true:e.is_active!==true));
     });
-
-    if (!filtered.length) {
-      var tr = document.createElement('tr');
-      var td = document.createElement('td');
-      td.colSpan = 9;
-
-      var empty = document.createElement('div');
-      empty.className = 'sf-empty';
-      empty.textContent = employees.length
-        ? 'No matching employees found.'
-        : 'No employees found yet.';
-
-      td.appendChild(empty);
-      tr.appendChild(td);
-      rows.appendChild(tr);
-      return;
-    }
-
-    filtered.forEach(function (employee) {
-      var tr = document.createElement('tr');
-
-      tr.appendChild(createCell(employee.full_name, 'sf-emp-name'));
-      tr.appendChild(createCell(
-        getCompanyName(employee.company_id),
-        'sf-emp-company'
-      ));
-      tr.appendChild(createCell('—'));
-      tr.appendChild(createCell(employee.phone));
-      tr.appendChild(createCell(employee.department));
-      tr.appendChild(createCell(employee.job_title));
-
-      var role = document.createElement('td');
-      var roleBadge = document.createElement('span');
-
-      roleBadge.className = 'sf-emp-role';
-      roleBadge.textContent = employee.is_platform_admin
-        ? 'Platform Admin'
-        : employee.is_super_admin
-          ? 'Super Admin'
-          : (employee.role || 'employee');
-
-      role.appendChild(roleBadge);
-      tr.appendChild(role);
-
-      var status = document.createElement('td');
-      var statusBadge = document.createElement('span');
-
-      statusBadge.className = employee.is_active
-        ? 'sf-emp-status sf-emp-active'
-        : 'sf-emp-status sf-emp-inactive';
-
-      statusBadge.textContent = employee.is_active
-        ? 'Active'
-        : 'Inactive';
-
-      status.appendChild(statusBadge);
-      tr.appendChild(status);
-
-      var actions = document.createElement('td');
-
-      var roleActions = createRoleActions(employee);
-      var employeeActions = createEmployeeActions(employee);
-
-      while (roleActions.firstChild) {
-        actions.appendChild(roleActions.firstChild);
-      }
-
-      while (employeeActions.firstChild) {
-        actions.appendChild(employeeActions.firstChild);
-      }
-
-      tr.appendChild(actions);
-      rows.appendChild(tr);
+    var pages=Math.max(1,Math.ceil(filtered.length/employeePageSize));
+    employeeCurrentPage=Math.min(employeeCurrentPage,pages);
+    var offset=(employeeCurrentPage-1)*employeePageSize;
+    var visible=filtered.slice(offset,offset+employeePageSize);
+    if(!visible.length){var tr=document.createElement('tr'),td=document.createElement('td'),empty=document.createElement('div');td.colSpan=9;empty.className='sf-empty';empty.textContent=employees.length?'No matching employees found.':'No employees found yet.';td.appendChild(empty);tr.appendChild(td);rows.appendChild(tr);}
+    visible.forEach(function(e,i){
+      var tr=document.createElement('tr');tr.appendChild(createCell(String(offset+i+1),'sf-emp-number'));
+      var nameCell=document.createElement('td');nameCell.className='sf-emp-name-cell';
+      var initials=(e.full_name||'?').trim().split(/\\s+/).slice(0,2).map(function(x){return x.charAt(0).toUpperCase();}).join('');
+      var avatar=document.createElement('span');avatar.className='sf-emp-avatar';avatar.textContent=initials||'?';
+      var name=document.createElement('strong');name.textContent=e.full_name||'—';nameCell.appendChild(avatar);nameCell.appendChild(name);tr.appendChild(nameCell);
+      var companyCell=createCell(getCompanyName(e.company_id),'sf-emp-company');var companyIcon=document.createElement('span');companyIcon.className='sf-emp-company-icon';companyIcon.textContent='▦';companyCell.insertBefore(companyIcon,companyCell.firstChild);tr.appendChild(companyCell);
+      tr.appendChild(createCell(e.phone,'sf-emp-phone'));tr.appendChild(createCell(e.department,'sf-emp-department'));tr.appendChild(createCell(e.job_title,'sf-emp-job'));
+      var roleCell=createRoleActions(e);roleCell.classList.add('sf-emp-role-cell');tr.appendChild(roleCell);
+      var statusCell=document.createElement('td'),badge=document.createElement('span');badge.className=e.is_active?'sf-emp-status sf-emp-active':'sf-emp-status sf-emp-inactive';badge.textContent=e.is_active?'● Active':'● Inactive';statusCell.appendChild(badge);tr.appendChild(statusCell);
+      var actions=document.createElement('td');actions.className='sf-emp-actions-cell';
+      var roleTools=createRoleActions(e);while(roleTools.children.length>1)actions.appendChild(roleTools.children[1]);
+      var employeeTools=createEmployeeActions(e);while(employeeTools.firstChild)actions.appendChild(employeeTools.firstChild);
+      if(!actions.children.length)actions.textContent='—';tr.appendChild(actions);rows.appendChild(tr);
     });
+    var info=getInput('sf-employee-page-info');if(info)info.textContent=filtered.length?'Showing '+(offset+1)+'–'+Math.min(offset+employeePageSize,filtered.length)+' of '+filtered.length+' employees':'Showing 0 employees';
+    var controls=getInput('sf-employee-page-controls');if(controls){controls.innerHTML='';function add(label,p,disabled,active){var b=document.createElement('button');b.type='button';b.textContent=label;b.disabled=disabled;if(active)b.className='active';b.addEventListener('click',function(){employeeCurrentPage=p;renderEmployees();});controls.appendChild(b);}add('‹',Math.max(1,employeeCurrentPage-1),employeeCurrentPage===1,false);for(var p=1;p<=pages;p++)add(String(p),p,false,p===employeeCurrentPage);add('›',Math.min(pages,employeeCurrentPage+1),employeeCurrentPage===pages,false);}
   }
 
- 
-async function loadEmployees() {
+  async function loadEmployees() {
   var query = db
     .from('profiles')
     .select(
@@ -1451,9 +1388,9 @@ async function updateEmployeeRole(userId, newRole, button) {
 
     var searchInput = getInput('sf-employee-search');
 
-    if (searchInput) {
-      searchInput.addEventListener('input', renderEmployees);
-    }
+    ['sf-employee-search','sf-employee-company-filter','sf-employee-role-filter','sf-employee-status-filter'].forEach(function(id){
+      var filter=getInput(id);if(filter)filter.addEventListener(id==='sf-employee-search'?'input':'change',function(){employeeCurrentPage=1;renderEmployees();});
+    });
   }
 
   function waitForStayFlowReady(timeoutMs) {
