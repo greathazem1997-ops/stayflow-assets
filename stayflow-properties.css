@@ -1041,3 +1041,10 @@
 #sf-properties tbody tr:last-child td {
   border-bottom: 0;
 }
+
+
+/* Property status controls and maintenance request indicators */
+#sf-properties .sf-status-manage-btn { border:1px solid #59663A; background:#59663A; color:#fff; border-radius:6px; padding:6px 9px; font-size:10px; font-weight:700; cursor:pointer; margin:3px 0 7px; }
+#sf-properties .sf-cleaning-status { color:#686B5E; font-size:11px; font-weight:600; }
+#sf-properties .sf-open-requests { border:0; background:#FFF2D6; color:#805B18; border-radius:20px; padding:5px 9px; font-size:10px; font-weight:700; cursor:pointer; }
+#sf-properties .sf-no-open-request { color:#858579; font-size:10px; }
