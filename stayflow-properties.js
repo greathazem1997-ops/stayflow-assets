@@ -11,7 +11,8 @@
   var properties = [];
   var openMaintenanceRequests = [];
   var editingId = null;
-  var isSaving = false; 
+  var isSaving = false;
+  var selectedPropertyPhotos = []; 
   var availabilityOnly =
   new URLSearchParams(window.location.search)
     .get('availability') === 'available';
@@ -246,7 +247,10 @@ var occupancyCount = function (status) {
         '</td><td>' + escapeHTML(p.building) + '</td><td>' + escapeHTML(p.apartment) + '</td><td>' + statusMarkup(p) + '</td><td class="sf-actions">' + actionButtons(p) + '</td></tr>';
     }).join('');
     if (grid) grid.innerHTML = filtered.map(function(p) {
-      return '<article class="sf-unit-card"><div class="sf-unit-card-cover" aria-label="Unit cover photo placeholder"><div class="sf-cover-placeholder"><span class="sf-cover-icon" aria-hidden="true">▧</span><span>Cover photo</span></div></div><div class="sf-unit-card-head"><div><span class="sf-unit-type">' + escapeHTML(p.property_type) +
+      return '<article class="sf-unit-card"><div class="sf-unit-card-cover" aria-label="Unit cover photo">' +
+        (p.cover_photo_url ? '<img src="' + escapeHTML(p.cover_photo_url) + '" alt="' + escapeHTML(p.property_name) + ' cover photo" loading="lazy">' :
+        '<div class="sf-cover-placeholder"><span class="sf-cover-icon" aria-hidden="true">▧</span><span>No cover photo</span></div>') +
+        '</div><div class="sf-unit-card-head"><div><span class="sf-unit-type">' + escapeHTML(p.property_type) +
         '</span><h3>' + escapeHTML(p.property_name) + '</h3></div><span class="sf-model-tag sf-model-' +
         (p.operating_model==='Leased'?'leased':p.operating_model==='Company Owned'?'owned':'unclassified') + '">' + escapeHTML(p.operating_model || 'Unclassified') +
         '</span></div><div class="sf-unit-card-location">' + escapeHTML(p.location || '—') + '</div><div class="sf-unit-card-details">' +
@@ -354,6 +358,7 @@ var occupancyCount = function (status) {
         occupancy_status: p.occupancy_status || 'Available'
       };
     });
+    await loadPropertyCoverPhotos(properties);
 
     console.log('StayFlow Properties Loaded:', properties);
 
@@ -361,6 +366,131 @@ var occupancyCount = function (status) {
 
     var box = get('sf-page-notice');
     if (box) box.style.display = 'none';
+  }
+
+  function formatBytes(bytes) {
+    if (bytes < 1024 * 1024) return Math.round(bytes / 1024) + ' KB';
+    return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+  }
+
+  function renderPhotoPreview() {
+    var preview = get('sf-photo-preview');
+    if (!preview) return;
+    if (!selectedPropertyPhotos.length) {
+      preview.innerHTML = '<span class="sf-photo-empty">No photos selected yet.</span>';
+      return;
+    }
+    preview.innerHTML = selectedPropertyPhotos.map(function(file, index) {
+      var url = URL.createObjectURL(file);
+      var markup = '<div class="sf-photo-preview-item"><img src="' + url + '" alt="Selected property photo ' + (index + 1) + '">' +
+        (index === 0 ? '<span class="sf-photo-cover-label">Cover Photo</span>' : '<span class="sf-photo-order">' + (index + 1) + '</span>') +
+        '<small>' + escapeHTML(file.name) + '</small></div>';
+      return markup;
+    }).join('');
+    Array.prototype.forEach.call(preview.querySelectorAll('img'), function(img) {
+      img.addEventListener('error', function() { img.style.display = 'none'; });
+    });
+  }
+
+  function compressPropertyImage(file) {
+    return new Promise(function(resolve, reject) {
+      var image = new Image();
+      var objectUrl = URL.createObjectURL(file);
+      image.onload = function() {
+        URL.revokeObjectURL(objectUrl);
+        var maxDimension = 1920;
+        var scale = Math.min(1, maxDimension / Math.max(image.width, image.height));
+        var canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(image.width * scale));
+        canvas.height = Math.max(1, Math.round(image.height * scale));
+        var context = canvas.getContext('2d');
+        if (!context) { reject(new Error('Could not process an image.')); return; }
+        context.drawImage(image, 0, 0, canvas.width, canvas.height);
+        var mime = 'image/webp';
+        canvas.toBlob(function(blob) {
+          if (!blob || blob.size > 5 * 1024 * 1024) {
+            canvas.toBlob(function(fallbackBlob) {
+              if (!fallbackBlob || fallbackBlob.size > 5 * 1024 * 1024) {
+                reject(new Error(file.name + ' could not be compressed below 5 MB.'));
+                return;
+              }
+              resolve({ blob: fallbackBlob, mime: 'image/jpeg' });
+            }, 'image/jpeg', 0.78);
+            return;
+          }
+          resolve({ blob: blob, mime: mime });
+        }, mime, 0.82);
+      };
+      image.onerror = function() {
+        URL.revokeObjectURL(objectUrl);
+        reject(new Error('Could not read image: ' + file.name));
+      };
+      image.src = objectUrl;
+    });
+  }
+
+  async function uploadPropertyPhotos(propertyId) {
+    if (!selectedPropertyPhotos.length) return;
+    if (selectedPropertyPhotos.length > 30) throw new Error('A property can have a maximum of 30 photos.');
+    var uploadedPaths = [];
+    var records = [];
+    try {
+      for (var i = 0; i < selectedPropertyPhotos.length; i++) {
+        var original = selectedPropertyPhotos[i];
+        var compressed = await compressPropertyImage(original);
+        var extension = compressed.mime === 'image/webp' ? 'webp' : 'jpg';
+        var token = window.crypto && window.crypto.randomUUID
+          ? window.crypto.randomUUID()
+          : (Date.now().toString(36) + Math.random().toString(36).slice(2));
+        var path = profile.company_id + '/' + propertyId + '/' + token + '.' + extension;
+        var upload = await db.storage.from('property-media').upload(path, compressed.blob, {
+          contentType: compressed.mime,
+          upsert: false
+        });
+        if (upload.error) throw upload.error;
+        uploadedPaths.push(path);
+        records.push({
+          property_id: propertyId,
+          company_id: profile.company_id,
+          storage_path: path,
+          file_name: original.name,
+          mime_type: compressed.mime,
+          file_size: compressed.blob.size,
+          display_order: i,
+          is_cover: i === 0,
+          uploaded_by: profile.id
+        });
+      }
+      var saved = await db.from('property_media').insert(records);
+      if (saved.error) throw saved.error;
+    } catch (error) {
+      if (uploadedPaths.length) {
+        await db.storage.from('property-media').remove(uploadedPaths);
+      }
+      throw error;
+    }
+  }
+
+  async function loadPropertyCoverPhotos(propertyList) {
+    if (!propertyList.length) return;
+    var ids = propertyList.map(function(p) { return p.id; });
+    var mediaResult = await db.from('property_media')
+      .select('property_id,storage_path')
+      .eq('company_id', profile.company_id)
+      .eq('is_cover', true)
+      .in('property_id', ids);
+    if (mediaResult.error) {
+      console.warn('StayFlow property cover photos could not be loaded:', mediaResult.error);
+      return;
+    }
+    var media = mediaResult.data || [];
+    await Promise.all(media.map(async function(item) {
+      var signed = await db.storage.from('property-media').createSignedUrl(item.storage_path, 3600);
+      if (!signed.error && signed.data && signed.data.signedUrl) {
+        var property = propertyList.find(function(p) { return p.id === item.property_id; });
+        if (property) property.cover_photo_url = signed.data.signedUrl;
+      }
+    }));
   }
 
   function resetForm() {
@@ -386,6 +516,10 @@ var occupancyCount = function (status) {
     if (status) status.value = 'Active';
     var operatingModel = get('sf-operating-model');
     if (operatingModel) operatingModel.value = 'Unclassified';
+    selectedPropertyPhotos = [];
+    var photoInput = get('sf-property-photos');
+    if (photoInput) { photoInput.value = ''; photoInput.disabled = false; }
+    renderPhotoPreview();
   }
 
   window.sfOpenModal = function () {
@@ -427,6 +561,11 @@ var occupancyCount = function (status) {
     get('sf-status').value = p.status || 'Active';
     get('sf-operating-model').value =
       p.operating_model || 'Unclassified';
+    selectedPropertyPhotos = [];
+    var photoInput = get('sf-property-photos');
+    if (photoInput) { photoInput.value = ''; photoInput.disabled = true; }
+    var photoPreview = get('sf-photo-preview');
+    if (photoPreview) photoPreview.innerHTML = '<span class="sf-photo-empty">Manage existing photos later in Property Details.</span>';
 
     var title = root.querySelector(
       '#sf-add-modal .sf-modal-header h2'
@@ -1055,6 +1194,11 @@ if (copyBookingExportButton) {
       return;
     }
 
+    if (!editingId && selectedPropertyPhotos.length > 30) {
+      notice('A property can have a maximum of 30 photos.', 'error', 'sf-notice');
+      return;
+    }
+
     if (
       ['Unclassified', 'Company Owned', 'Leased'].indexOf(
         property.operating_model
@@ -1089,6 +1233,7 @@ if (copyBookingExportButton) {
     try {
       var result;
 
+      var createdPropertyId = null;
       if (wasEditing) {
         result = await db
           .from('properties')
@@ -1098,10 +1243,24 @@ if (copyBookingExportButton) {
       } else {
         result = await db
           .from('properties')
-          .insert(property);
+          .insert(property)
+          .select('id')
+          .single();
+        if (!result.error) createdPropertyId = result.data.id;
       }
 
       if (result.error) throw result.error;
+
+      if (!wasEditing && selectedPropertyPhotos.length) {
+        try {
+          await uploadPropertyPhotos(createdPropertyId);
+        } catch (photoError) {
+          await db.from('properties').delete()
+            .eq('id', createdPropertyId)
+            .eq('company_id', profile.company_id);
+          throw new Error('Property and photo upload were rolled back: ' + (photoError.message || 'Photo upload failed.'));
+        }
+      }
 
       await loadProperties();
 
@@ -1137,6 +1296,34 @@ if (copyBookingExportButton) {
     saveButton.addEventListener('click', function (event) {
       event.preventDefault();
       saveProperty();
+    });
+  }
+
+  var propertyPhotoInput = get('sf-property-photos');
+  if (propertyPhotoInput) {
+    propertyPhotoInput.addEventListener('change', function() {
+      var files = Array.prototype.slice.call(propertyPhotoInput.files || []);
+      if (files.length > 30) {
+        propertyPhotoInput.value = '';
+        selectedPropertyPhotos = [];
+        renderPhotoPreview();
+        notice('Select no more than 30 photos.', 'error', 'sf-notice');
+        return;
+      }
+      var invalid = files.find(function(file) {
+        return !['image/jpeg','image/png','image/webp'].includes(file.type);
+      });
+      if (invalid) {
+        propertyPhotoInput.value = '';
+        selectedPropertyPhotos = [];
+        renderPhotoPreview();
+        notice('Only JPG, PNG and WebP images are supported.', 'error', 'sf-notice');
+        return;
+      }
+      selectedPropertyPhotos = files;
+      renderPhotoPreview();
+      var photoNotice = get('sf-notice');
+      if (photoNotice) photoNotice.style.display = 'none';
     });
   }
 
