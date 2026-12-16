@@ -655,9 +655,11 @@ function createEmployeeActions(employee) {
       var roleBadge = document.createElement('span');
 
       roleBadge.className = 'sf-emp-role';
-      roleBadge.textContent = employee.is_super_admin
-        ? 'Super Admin'
-        : (employee.role || 'employee');
+      roleBadge.textContent = employee.is_platform_admin
+        ? 'Platform Admin'
+        : employee.is_super_admin
+          ? 'Super Admin'
+          : (employee.role || 'employee');
 
       role.appendChild(roleBadge);
       tr.appendChild(role);
