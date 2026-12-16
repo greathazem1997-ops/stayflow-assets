@@ -225,6 +225,8 @@ var chartLibraryReady = false;
     var totals = {};
 
     items.forEach(function (item) {
+      if (isExcludedReservation(item)) return;
+
       var currency = String(item.currency || 'Unspecified').toUpperCase();
       var total = Number(item.total_amount || 0);
       var paid = Number(item.paid_amount || 0);
@@ -252,6 +254,8 @@ var chartLibraryReady = false;
     var counts = {};
 
     items.forEach(function (item) {
+      if (isExcludedReservation(item)) return;
+
       var currency = String(item.currency || 'Unspecified').toUpperCase();
       var amount = Number(item.total_amount || 0);
 
