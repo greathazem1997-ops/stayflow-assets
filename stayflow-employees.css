@@ -684,3 +684,169 @@
 #sf-maintenance-permissions-modal .sf-permission-list { display:grid; gap:12px; padding:16px; border:1px solid #E7E5DC; border-radius:9px; background:#F7F4EC; }
 #sf-maintenance-permissions-modal .sf-permission-list label { display:flex; align-items:center; gap:10px; font-size:13px; font-weight:600; color:#292B25; }
 #sf-maintenance-permissions-modal .sf-permission-list input { width:17px; height:17px; accent-color:#59663A; }
+
+
+/* ========================================
+   EMPLOYEES — MODERN TABLE & MODAL POLISH
+   Visual reference: Properties page
+======================================== */
+#sf-employees .sf-emp-panel {
+  border: 1px solid #EAE7DE;
+  border-radius: 16px;
+  padding: 0;
+  box-shadow: 0 4px 16px rgba(41,43,37,.045);
+}
+#sf-employees .sf-emp-panel-head {
+  padding: 20px 22px;
+  min-height: 86px;
+  background: #FFFFFF;
+}
+#sf-employees .sf-emp-table-wrap {
+  overflow-x: auto;
+  border-top: 1px solid #EAE7DE;
+  background: #FFFFFF;
+  scrollbar-width: thin;
+  scrollbar-color: #C9CDBD #F5F5F0;
+}
+#sf-employees .sf-emp-table {
+  width: 100%;
+  min-width: 1120px;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: auto;
+}
+#sf-employees .sf-emp-table thead th {
+  padding: 15px 13px;
+  background: #F1F2EA;
+  color: #596344;
+  border-bottom: 1px solid #E2E5D9;
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: .6px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+#sf-employees .sf-emp-table tbody td {
+  padding: 15px 13px;
+  color: #55594F;
+  background: #FFFFFF;
+  border-bottom: 1px solid #F0EFE9;
+  font-size: 12px;
+  line-height: 1.5;
+  vertical-align: middle;
+  transition: background-color .16s ease;
+}
+#sf-employees .sf-emp-table tbody tr:nth-child(even) td { background: #FBFBF8; }
+#sf-employees .sf-emp-table tbody tr:hover td { background: #F3F5EE; }
+#sf-employees .sf-emp-table tbody tr:last-child td { border-bottom: 0; }
+#sf-employees .sf-emp-table th:last-child { min-width: 245px; }
+#sf-employees .sf-emp-table td:last-child {
+  min-width: 245px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  padding: 11px 12px;
+}
+#sf-employees .sf-emp-table td:last-child br { display: none; }
+#sf-employees .sf-emp-table td:last-child button {
+  min-height: 30px;
+  margin: 0 !important;
+  padding: 6px 9px !important;
+  border: 1px solid transparent !important;
+  border-radius: 7px !important;
+  font-family: inherit;
+  font-size: 10px !important;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  transition: transform .16s ease, filter .16s ease, box-shadow .16s ease;
+}
+#sf-employees .sf-emp-table td:last-child button:hover {
+  filter: brightness(.94);
+  transform: translateY(-1px);
+  box-shadow: 0 3px 8px rgba(41,43,37,.10);
+}
+#sf-employees .sf-emp-table td:last-child select {
+  min-height: 31px;
+  max-width: 105px;
+  margin: 0 !important;
+  border: 1px solid #D9DCCF !important;
+  border-radius: 7px !important;
+  background: #FFFFFF;
+  color: #39442A;
+  font-family: inherit;
+  font-size: 10px;
+}
+#sf-employees .sf-emp-name {
+  min-width: 135px;
+  color: #39442A !important;
+  font-size: 12px !important;
+  font-weight: 750;
+}
+#sf-employees .sf-emp-company { min-width: 130px; font-weight: 600; }
+#sf-employees .sf-emp-role,
+#sf-employees .sf-emp-status {
+  padding: 6px 10px;
+  font-size: 10px;
+  letter-spacing: .1px;
+}
+#sf-employees .sf-emp-modal {
+  z-index: 99999;
+  padding: 18px;
+}
+#sf-employees .sf-emp-modal-box {
+  border-radius: 16px;
+  box-shadow: 0 20px 60px rgba(25,30,18,.24);
+}
+#sf-employees .sf-emp-modal-head { margin-bottom: 18px; }
+#sf-employees .sf-emp-modal-actions button { min-height: 40px; }
+#sf-employees #sf-maintenance-permissions-modal .sf-emp-modal-box {
+  max-width: 540px;
+  padding: 25px;
+}
+#sf-employees #sf-maintenance-permissions-modal .sf-permission-intro {
+  color: #77796F;
+  font-size: 12px;
+  line-height: 1.65;
+  margin: 0 0 18px;
+}
+#sf-employees #sf-maintenance-permissions-modal .sf-permission-list {
+  display: grid;
+  gap: 0;
+  padding: 6px 15px;
+  border: 1px solid #EAE7DE;
+  border-radius: 12px;
+  background: #FBFBF8;
+}
+#sf-employees #sf-maintenance-permissions-modal .sf-permission-list label {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 8px 2px;
+  border-bottom: 1px solid #EFEEE8;
+  color: #39442A;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+}
+#sf-employees #sf-maintenance-permissions-modal .sf-permission-list label:last-child { border-bottom: 0; }
+#sf-employees #sf-maintenance-permissions-modal .sf-permission-list input {
+  width: 17px;
+  height: 17px;
+  flex: 0 0 17px;
+  accent-color: #59663A;
+}
+@media (max-width: 700px) {
+  #sf-employees { padding: 20px 14px; }
+  #sf-employees .sf-emp-panel { border-radius: 13px; }
+  #sf-employees .sf-emp-panel-head { padding: 17px; }
+  #sf-employees .sf-emp-table { min-width: 1080px; }
+  #sf-employees .sf-emp-table td:last-child { min-width: 245px; }
+  #sf-employees #sf-maintenance-permissions-modal .sf-emp-modal-box { padding: 19px; }
+}
+@media (max-width: 420px) {
+  #sf-employees { padding: 17px 11px; }
+  #sf-employees .sf-emp-modal { padding: 10px; }
+}
