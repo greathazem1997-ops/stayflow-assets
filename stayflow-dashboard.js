@@ -11,6 +11,7 @@
   var properties = [];
   var reservations = [];
   var guests = [];
+  var paymentTransactions = [];
 
 var dashboardCharts = {
   reservations: null,
@@ -799,49 +800,80 @@ var departures = operationalReservations.filter(function (r) {
 
   /* FINANCIAL STATISTICS */
 
-  function updateFinancialStats(data) {
-  var incomeElement = document.getElementById('sf-dash-income');
+  function updateFinancialStats(data, range) {
+    var incomeElement = document.getElementById('sf-dash-income');
 
-  if (incomeElement) {
-    var incomeByCurrency = {};
+    if (incomeElement) {
+      var incomeByCurrency = {};
+      var selectedPropertyIds = {};
 
-    data.forEach(function (item) {
-      var currency = String(item.currency || 'Unspecified').toUpperCase();
-      var amount = Number(item.paid_amount || 0);
-
-      if (!Number.isFinite(amount)) amount = 0;
-
-      incomeByCurrency[currency] =
-        (incomeByCurrency[currency] || 0) + amount;
-    });
-
-    var currencies = Object.keys(incomeByCurrency).filter(function (currency) {
-      return incomeByCurrency[currency] !== 0;
-    });
-
-    incomeElement.textContent = '';
-
-    if (!currencies.length) {
-      incomeElement.textContent = '0';
-    } else {
-      currencies.forEach(function (currency) {
-        var line = document.createElement('span');
-
-        line.className = 'sf-income-line';
-        line.textContent = currency + ' ' +
-          incomeByCurrency[currency].toLocaleString('en-US', {
-            minimumFractionDigits: 2,
-            maximumFractionDigits: 2
-          });
-
-        incomeElement.appendChild(line);
+      getSelectedProperties().forEach(function (property) {
+        selectedPropertyIds[String(property.id)] = true;
       });
-    }
-  }
 
-  setValue('sf-dash-outstanding', moneyDifference(data));
-  setValue('sf-dash-average-booking', averageByCurrency(data));
-}
+      var reservationsById = {};
+      reservations.forEach(function (reservation) {
+        reservationsById[String(reservation.id)] = reservation;
+      });
+
+      if (range) {
+        paymentTransactions.forEach(function (transaction) {
+          var reservation = reservationsById[String(transaction.reservation_id)];
+          if (!reservation || !selectedPropertyIds[String(reservation.property_id)]) return;
+
+          var type = String(transaction.transaction_type || '').toLowerCase();
+          var effectiveDate = transaction.transaction_date
+            ? String(transaction.transaction_date).slice(0, 10)
+            : '';
+
+          // Legacy imports have no reliable collection date; attribute them to check-in.
+          if (type === 'legacy import') {
+            effectiveDate = String(reservation.check_in || '').slice(0, 10);
+          }
+
+          if (!effectiveDate || effectiveDate < range.start || effectiveDate > range.end) return;
+
+          var amount = Number(transaction.amount || 0);
+          if (!Number.isFinite(amount)) return;
+
+          if (type.indexOf('refund') !== -1) {
+            amount = -Math.abs(amount);
+          } else if (type === 'payment' || type === 'legacy import') {
+            amount = Math.abs(amount);
+          } else {
+            return;
+          }
+
+          var currency = String(transaction.currency || reservation.currency || 'Unspecified').toUpperCase();
+          incomeByCurrency[currency] = (incomeByCurrency[currency] || 0) + amount;
+        });
+      }
+
+      var currencies = Object.keys(incomeByCurrency).filter(function (currency) {
+        return incomeByCurrency[currency] !== 0;
+      });
+
+      incomeElement.textContent = '';
+
+      if (!currencies.length) {
+        incomeElement.textContent = '0';
+      } else {
+        currencies.forEach(function (currency) {
+          var line = document.createElement('span');
+          line.className = 'sf-income-line';
+          line.textContent = currency + ' ' +
+            incomeByCurrency[currency].toLocaleString('en-US', {
+              minimumFractionDigits: 2,
+              maximumFractionDigits: 2
+            });
+          incomeElement.appendChild(line);
+        });
+      }
+    }
+
+    setValue('sf-dash-outstanding', moneyDifference(data));
+    setValue('sf-dash-average-booking', averageByCurrency(data));
+  }
   /* GUEST STATISTICS */
 
   function updateGuestStats(guestData, reservationData) {
@@ -1449,6 +1481,18 @@ function updateOccupancyChart(propertyReservations, selectedProperties, range) {
     guests = result.data || [];
   }
 
+  async function loadPaymentTransactions() {
+    var result = await db
+      .from('reservation_payment_transactions')
+      .select('id, company_id, reservation_id, transaction_type, amount, currency, transaction_date')
+      .eq('company_id', profile.company_id);
+
+    if (result.error) throw result.error;
+
+    paymentTransactions = result.data || [];
+    updateDashboard();
+  }
+
   /* EVENTS */
 
   function bindEvents() {
@@ -1570,7 +1614,8 @@ var welcomeTitle = root.querySelector('.sf-welcome-text h1');
 
       var results = await Promise.allSettled([
         loadReservations(),
-        loadGuests()
+        loadGuests(),
+        loadPaymentTransactions()
       ]);
 
       var errors = [];
