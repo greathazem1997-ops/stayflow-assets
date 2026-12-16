@@ -443,7 +443,9 @@ var occupancyCount = function (status) {
         var token = window.crypto && window.crypto.randomUUID
           ? window.crypto.randomUUID()
           : (Date.now().toString(36) + Math.random().toString(36).slice(2));
-        var path = profile.company_id + '/' + propertyId + '/' + token + '.' + extension;
+        var safeBase = original.name.replace(/\\.[^.]+$/, '').replace(/[^a-zA-Z0-9_-]+/g, '-').slice(0, 60) || 'photo';
+        var storageFileName = token + '-' + safeBase + '.' + extension;
+        var path = profile.company_id + '/' + propertyId + '/' + storageFileName;
         var upload = await db.storage.from('property-media').upload(path, compressed.blob, {
           contentType: compressed.mime,
           upsert: false
@@ -454,7 +456,7 @@ var occupancyCount = function (status) {
           property_id: propertyId,
           company_id: profile.company_id,
           storage_path: path,
-          file_name: original.name,
+          file_name: storageFileName,
           mime_type: compressed.mime,
           file_size: compressed.blob.size,
           display_order: i,
