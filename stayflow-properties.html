@@ -167,76 +167,55 @@
 
  <div id="sf-notice" class="sf-notice"></div>
 
- <div class="sf-form-grid">
-
- <div class="sf-field full">
- <label for="sf-name">Property Name *</label>
- <input id="sf-name" name="property_name" type="text" placeholder="Enter property name">
+ <div class="sf-property-tabs" role="tablist" aria-label="Property form sections">
+  <button type="button" class="is-active" data-property-tab="overview">Overview</button>
+  <button type="button" data-property-tab="details">Details</button>
+  <button type="button" data-property-tab="photos">Photos</button>
+  <button type="button" data-property-tab="beds">Beds &amp; Amenities</button>
+  <button type="button" data-property-tab="location">Location</button>
+  <button type="button" data-property-tab="activity">Activity</button>
  </div>
-
- <div class="sf-field">
- <label for="sf-type">Property Type *</label>
- <select id="sf-type" name="property_type">
- <option value="">Select Type</option>
- <option value="Apartment">Apartment</option>
- <option value="Villa">Villa</option>
- <option value="Studio">Studio</option>
- <option value="Hotel Room">Hotel Room</option>
- </select>
- </div>
-
- <div class="sf-field">
- <label for="sf-location">Location *</label>
- <input id="sf-location" name="location" type="text" placeholder="Enter location">
- </div>
-
- <div class="sf-field">
- <label for="sf-group">Group *</label>
- <input id="sf-group" name="property_group" type="text" placeholder="Enter group">
- </div>
-
- <div class="sf-field">
- <label for="sf-building">Building *</label>
- <input id="sf-building" name="building" type="text" placeholder="Enter building number">
- </div>
-
- <div class="sf-field">
- <label for="sf-apartment">Apartment *</label>
- <input id="sf-apartment" name="apartment" type="text" placeholder="Enter apartment number">
- </div>
-
- <div class="sf-field">
- <label for="sf-status">Operational Status *</label>
- <select id="sf-status" name="status">
- <option value="Active">Active</option>
- <option value="Inactive">Inactive</option>
- <option value="Maintenance">Maintenance</option>
- </select>
- </div>
-
- <div class="sf-field full">
-  <label for="sf-operating-model">Operating Model *</label>
-  <select id="sf-operating-model" name="operating_model">
-   <option value="Unclassified">Unclassified — review required</option>
-   <option value="Company Owned">Company Owned</option>
-   <option value="Leased">Leased</option>
-  </select>
-  <p class="sf-field-hint">Leased units will need an active Company Lease contract before new bookings can be enabled. Contract linking is a separate next step.</p>
- </div>
-
-  <div class="sf-field full sf-photo-upload-field">
-  <label for="sf-property-photos">Property Photos (up to 30)</label>
-  <input id="sf-property-photos" type="file" accept="image/jpeg,image/png,image/webp" multiple>
-  <p class="sf-field-hint">Select all photos at once. The first selected photo becomes the Cover Photo. You can reorder photos later in Property Details. Images are compressed before upload.</p>
-  <div id="sf-photo-preview" class="sf-photo-preview" aria-live="polite">
-   <span class="sf-photo-empty">No photos selected yet.</span>
+ <div id="sf-property-tab-overview" class="sf-property-tab-panel is-active">
+  <div class="sf-form-grid">
+   <div class="sf-field full"><label for="sf-name">Property Name *</label><input id="sf-name" name="property_name" type="text" placeholder="Enter property name"></div>
+   <div class="sf-field"><label for="sf-type">Property Type *</label><select id="sf-type" name="property_type"><option value="">Select Type</option><option value="Apartment">Apartment</option><option value="Villa">Villa</option><option value="Studio">Studio</option><option value="Hotel Room">Hotel Room</option></select></div>
+   <div class="sf-field"><label for="sf-location">Location *</label><input id="sf-location" name="location" type="text" placeholder="Enter location"></div>
+   <div class="sf-field"><label for="sf-group">Group *</label><input id="sf-group" name="property_group" type="text" placeholder="Enter group"></div>
+   <div class="sf-field"><label for="sf-building">Building *</label><input id="sf-building" name="building" type="text" placeholder="Enter building number"></div>
+   <div class="sf-field"><label for="sf-apartment">Apartment *</label><input id="sf-apartment" name="apartment" type="text" placeholder="Enter apartment number"></div>
+   <div class="sf-field"><label for="sf-status">Operational Status *</label><select id="sf-status" name="status"><option value="Active">Active</option><option value="Inactive">Inactive</option><option value="Maintenance">Maintenance</option></select></div>
+   <div class="sf-field full"><label for="sf-operating-model">Operating Model *</label><select id="sf-operating-model" name="operating_model"><option value="Unclassified">Unclassified — review required</option><option value="Company Owned">Company Owned</option><option value="Leased">Leased</option></select><p class="sf-field-hint">Leased units will need an active Company Lease contract before new bookings can be enabled.</p></div>
   </div>
  </div>
-
-</div>
-
+ <div id="sf-property-tab-details" class="sf-property-tab-panel" hidden>
+  <div class="sf-form-grid">
+   <div class="sf-field"><label for="sf-detail-bedrooms">Bedrooms</label><input id="sf-detail-bedrooms" type="number" min="0" max="100" value="0"></div>
+   <div class="sf-field"><label for="sf-detail-bathrooms">Bathrooms</label><input id="sf-detail-bathrooms" type="number" min="0" max="100" value="0"></div>
+   <div class="sf-field"><label for="sf-detail-area">Area (sqm)</label><input id="sf-detail-area" type="number" min="0" step="0.01"></div>
+   <div class="sf-field"><label for="sf-detail-floor">Floor Number</label><input id="sf-detail-floor" type="number" step="1"></div>
+   <div class="sf-field full"><label for="sf-detail-description">Description</label><textarea id="sf-detail-description" rows="4" placeholder="Describe the property"></textarea></div>
+   <div class="sf-field full"><label for="sf-detail-notes">Internal Notes</label><textarea id="sf-detail-notes" rows="3" placeholder="Internal notes"></textarea></div>
+  </div>
+ </div>
+ <div id="sf-property-tab-photos" class="sf-property-tab-panel" hidden>
+  <div class="sf-field full sf-photo-upload-field"><label for="sf-property-photos">Property Photos (up to 30)</label><input id="sf-property-photos" type="file" accept="image/jpeg,image/png,image/webp" multiple><p class="sf-field-hint">Upload up to 30 photos. First photo becomes cover when no cover exists. Existing photos can be reordered, set as cover or deleted below.</p><div id="sf-photo-preview" class="sf-photo-preview" aria-live="polite"><span class="sf-photo-empty">No photos selected yet.</span></div><div id="sf-existing-photos" class="sf-existing-photos"></div></div>
+ </div>
+ <div id="sf-property-tab-beds" class="sf-property-tab-panel" hidden>
+  <div class="sf-detail-subsection"><h3>Beds</h3><div class="sf-inline-fields"><select id="sf-bed-type"><option>Single</option><option>Double</option><option>Queen</option><option>King</option><option>Sofa Bed</option><option>Bunk Bed</option></select><input id="sf-bed-quantity" type="number" min="1" max="30" value="1"><input id="sf-bed-notes" type="text" placeholder="Notes (optional)"><button type="button" class="sf-secondary" id="sf-add-bed">Add Bed</button></div><div id="sf-beds-list" class="sf-detail-record-list"><span class="sf-photo-empty">No beds added yet.</span></div></div>
+  <div class="sf-detail-subsection"><h3>Amenities</h3><div class="sf-inline-fields"><select id="sf-amenity-category"><option>Kitchen</option><option>Bathroom</option><option>Entertainment</option><option>Connectivity</option><option>Comfort</option><option>Building Facilities</option><option>Other</option></select><input id="sf-amenity-name" type="text" placeholder="Amenity name"><input id="sf-amenity-notes" type="text" placeholder="Notes (optional)"><button type="button" class="sf-secondary" id="sf-add-amenity">Add Amenity</button></div><div id="sf-amenities-list" class="sf-detail-record-list"><span class="sf-photo-empty">No amenities added yet.</span></div></div>
+ </div>
+ <div id="sf-property-tab-location" class="sf-property-tab-panel" hidden>
+  <div class="sf-form-grid">
+   <div class="sf-field"><label for="sf-detail-country">Country</label><input id="sf-detail-country" type="text"></div><div class="sf-field"><label for="sf-detail-city">City</label><input id="sf-detail-city" type="text"></div>
+   <div class="sf-field"><label for="sf-detail-district">District / Area</label><input id="sf-detail-district" type="text"></div><div class="sf-field"><label for="sf-detail-address">Full Address</label><input id="sf-detail-address" type="text"></div>
+   <div class="sf-field full"><label for="sf-detail-building">Building Details</label><input id="sf-detail-building" type="text"></div>
+   <div class="sf-field"><label for="sf-detail-latitude">Latitude</label><input id="sf-detail-latitude" type="number" step="any"></div><div class="sf-field"><label for="sf-detail-longitude">Longitude</label><input id="sf-detail-longitude" type="number" step="any"></div>
+  </div>
+ </div>
+ <div id="sf-property-tab-activity" class="sf-property-tab-panel" hidden><div id="sf-property-activity" class="sf-property-activity"><span class="sf-photo-empty">Save the property to view its recorded activity.</span></div></div>
+ <div id="sf-notice" class="sf-notice"></div>
  <div class="sf-form-actions">
- <a id="sf-edit-details-link" class="sf-secondary" href="#" hidden>Open Property Details</a>
+ 
  <button type="button" class="sf-secondary" onclick="sfCloseModal()">Cancel</button>
  <button type="button" class="sf-primary" id="sf-save-button">Add Property</button>
  </div>
