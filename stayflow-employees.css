@@ -675,3 +675,12 @@
         width: 100%;
     }
 }
+
+
+/* Maintenance employee status permissions */
+#sf-maintenance-permissions-modal.open { display:flex; }
+#sf-maintenance-permissions-modal .sf-emp-modal-box { max-width:520px; }
+#sf-maintenance-permissions-modal .sf-permission-intro { color:#77796F; font-size:12px; line-height:1.6; margin:0 0 18px; }
+#sf-maintenance-permissions-modal .sf-permission-list { display:grid; gap:12px; padding:16px; border:1px solid #E7E5DC; border-radius:9px; background:#F7F4EC; }
+#sf-maintenance-permissions-modal .sf-permission-list label { display:flex; align-items:center; gap:10px; font-size:13px; font-weight:600; color:#292B25; }
+#sf-maintenance-permissions-modal .sf-permission-list input { width:17px; height:17px; accent-color:#59663A; }
