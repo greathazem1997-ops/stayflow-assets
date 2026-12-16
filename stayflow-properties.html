@@ -99,8 +99,8 @@
 
  <div class="sf-toolbar">
  <div class="sf-view-switch" role="group" aria-label="Unit display mode">
-  <button type="button" class="is-active" data-view="list" aria-pressed="true">List</button>
-  <button type="button" data-view="grid" aria-pressed="false">Cards</button>
+  <button type="button" data-view="list" aria-pressed="false">List</button>
+  <button type="button" class="is-active" data-view="grid" aria-pressed="true">Cards</button>
  </div>
  <input type="search" id="sf-search" name="property_search" placeholder="Search by name, location, group, building...">
 
@@ -120,7 +120,7 @@
  </select>
  </div>
 
- <div class="sf-units-view sf-units-list is-active" id="sf-units-list">
+ <div class="sf-units-view sf-units-list" id="sf-units-list">
  <div class="sf-table-wrap">
  <table>
  <thead>
@@ -147,7 +147,7 @@
  </table>
  </div>
  </div>
- <div class="sf-units-view sf-units-grid" id="sf-property-grid" aria-live="polite"></div>
+ <div class="sf-units-view sf-units-grid is-active" id="sf-property-grid" aria-live="polite"></div>
 
  </section>
 
