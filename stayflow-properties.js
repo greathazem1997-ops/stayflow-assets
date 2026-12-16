@@ -1378,7 +1378,7 @@ updateAvailabilityCard();
 
       var profileResult = await db
         .from('profiles')
-        .select('company_id, role, is_active')
+        .select('id, company_id, role, is_active')
         .eq('id', session.user.id)
         .maybeSingle();
 
