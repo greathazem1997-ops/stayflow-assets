@@ -176,22 +176,22 @@
 
   function createActionButton(label, className, background) {
     var button = document.createElement('button');
+    var icons = {
+      'sf-employee-edit': '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/>',
+      'sf-employee-toggle': '<path d="M12 2v10"/><path d="M5.6 5.6a8 8 0 1 0 12.8 0"/>',
+      'sf-employee-delete': '<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="m19 6-1 14H6L5 6"/><path d="M10 11v5M14 11v5"/>',
+      'sf-super-admin-promote': '<path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/>',
+      'sf-super-admin-remove': '<path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 9 6 6m0-6-6 6"/>',
+      'sf-maintenance-permissions': '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-1.8 3.1-.2-.1a1.7 1.7 0 0 0-1.8 0l-.2.1h-3.6l-.1-.2a1.7 1.7 0 0 0-1.5-1l-.2-.1-1.8-3.1.1-.2a1.7 1.7 0 0 0 0-1.7l-.1-.2 1.8-3.1.2.1a1.7 1.7 0 0 0 1.8 0l.2-.1h3.6l.1.2a1.7 1.7 0 0 0 1.5 1l.2.1 1.8 3.1-.1.2Z"/>'
+    };
     button.type = 'button';
-    button.textContent = label;
-    button.className = className;
-
-    button.style.padding = '7px 9px';
-    button.style.border = 'none';
-    button.style.borderRadius = '6px';
+    button.className = className + ' sf-emp-icon-button';
+    button.setAttribute('aria-label', label);
+    button.title = label;
+    button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + (icons[className] || '<circle cx="12" cy="12" r="8"/>') + '</svg>';
     button.style.background = background;
-    button.style.color = '#FFFFFF';
-    button.style.cursor = 'pointer';
-    button.style.fontSize = '11px';
-    button.style.margin = '2px';
-
     return button;
   }
-
   // Role permissions:
   // Super Admin: Employee, Admin and Owner.
   // Owner: Employee, Admin and Owner within own company.
