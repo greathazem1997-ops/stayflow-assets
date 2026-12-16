@@ -1,0 +1,248 @@
+<link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-dashboard.css">
+<link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-sidebar.css?v=2">
+<link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-employees.css?v=1">
+
+
+<style>
+/* MOBILE TOPBAR LAYOUT */
+@media (max-width: 900px) {
+
+ #sf-dashboard .sf-shared-layout {
+ display: flex !important;
+ flex-direction: column !important;
+ width: 100% !important;
+ max-width: 100% !important;
+ min-width: 0 !important;
+ }
+
+ #sf-dashboard .sf-page-content {
+ display: block !important;
+ flex: 1 1 auto !important;
+ width: 100% !important;
+ max-width: 100% !important;
+ min-width: 0 !important;
+ }
+
+ #sf-dashboard .sf-dashboard-main {
+ display: block !important;
+ width: 100% !important;
+ max-width: 100% !important;
+ min-width: 0 !important;
+ }
+
+ #sf-dashboard .sf-topbar-spacer {
+ display: none !important;
+ }
+
+ #sf-dashboard .sf-dashboard-topbar {
+ position: relative !important;
+ display: flex !important;
+ flex-direction: column !important;
+ align-items: center !important;
+ justify-content: center !important;
+ gap: 12px !important;
+ min-height: 105px !important;
+ padding: 12px 0 !important;
+ }
+
+ #sf-dashboard .sf-home-logo {
+ position: relative !important;
+ left: auto !important;
+ top: auto !important;
+ transform: none !important;
+ display: flex !important;
+ order: 1 !important;
+ margin: 0 auto !important;
+ }
+
+ #sf-dashboard .sf-home-logo img {
+ width: 115px !important;
+ max-height: 45px !important;
+ }
+
+ #sf-dashboard .sf-home-logo:hover {
+ transform: scale(1.05) !important;
+ }
+
+ #sf-dashboard .sf-topbar-user {
+ position: relative !important;
+ order: 2 !important;
+ margin: 0 auto !important;
+ width: fit-content !important;
+ max-width: 100% !important;
+ justify-content: center !important;
+ }
+}
+</style>
+
+
+<div id="sf-dashboard">
+
+ <div class="sf-shared-layout">
+
+ <div class="sf-page-content">
+
+ <main class="sf-dashboard-main">
+
+ <header class="sf-dashboard-topbar">
+ <div class="sf-topbar-spacer"></div>
+
+ <a href="/" class="sf-home-logo">
+ <img src="https://stayflow.do.am/logo.png" alt="StayFlow">
+ </a>
+
+ <div class="sf-topbar-user">Employee Workspace</div>
+ </header>
+
+ <div id="sf-employees">
+
+ <div class="sf-emp-header">
+ <div>
+ <h1 class="sf-emp-title">Employees Management</h1>
+ <p>Manage your team members and their permissions.</p>
+ </div>
+
+ <button type="button" class="sf-emp-primary-btn" onclick="sfOpenEmployeeModal()">
+ + Add Employee
+ </button>
+ </div>
+
+ <div id="sf-employee-notice" class="sf-emp-notice" style="display:none;"></div>
+
+ <div class="sf-emp-stats">
+
+ <div class="sf-emp-stat-card">
+ <div class="sf-emp-stat-label">Total Employees</div>
+ <div class="sf-emp-stat-value" id="sf-emp-total">0</div>
+ </div>
+
+ <div class="sf-emp-stat-card">
+ <div class="sf-emp-stat-label">Active Employees</div>
+ <div class="sf-emp-stat-value" id="sf-emp-active">0</div>
+ </div>
+
+ <div class="sf-emp-stat-card">
+ <div class="sf-emp-stat-label">Inactive Employees</div>
+ <div class="sf-emp-stat-value" id="sf-emp-inactive">0</div>
+ </div>
+
+ </div>
+
+ <div class="sf-emp-panel">
+
+ <div class="sf-emp-panel-head">
+ <div>
+ <h2>Team Members</h2>
+ <p>View and manage employee accounts.</p>
+ </div>
+
+ <div class="sf-emp-search-wrap">
+ <input type="search" id="sf-employee-search" placeholder="Search employees...">
+ </div>
+ </div>
+
+ <div class="sf-emp-table-wrap">
+ <table class="sf-emp-table">
+
+ <thead>
+ <tr>
+ <th>Name</th>
+ <th>Company</th>
+ <th>Email</th>
+ <th>Phone</th>
+ <th>Department</th>
+ <th>Job Title</th>
+ <th>Role</th>
+ <th>Status</th>
+ <th>Actions</th>
+ </tr>
+ </thead>
+
+ <tbody id="sf-employee-rows">
+ <tr>
+ <td colspan="9">
+ <div class="sf-empty">Loading employees...</div>
+ </td>
+ </tr>
+ </tbody>
+
+ </table>
+ </div>
+
+ </div>
+
+ <!-- Employee Modal -->
+ <div id="sf-employee-modal" class="sf-emp-modal">
+
+ <div class="sf-emp-modal-box">
+
+ <div class="sf-emp-modal-head">
+ <h2 id="sf-employee-modal-title">Add New Employee</h2>
+
+ <button type="button" class="sf-emp-modal-close" onclick="sfCloseEmployeeModal()">
+ ×
+ </button>
+ </div>
+
+ <div class="sf-emp-form-grid">
+
+ <div class="sf-emp-field full">
+ <label for="sf-employee-name">Full Name *</label>
+ <input type="text" id="sf-employee-name" placeholder="Enter employee name">
+ </div>
+
+ <div class="sf-emp-field">
+ <label for="sf-employee-email">Email *</label>
+ <input type="email" id="sf-employee-email" placeholder="employee@example.com">
+ </div>
+
+ <div class="sf-emp-field">
+ <label for="sf-employee-password">Password *</label>
+ <input type="password" id="sf-employee-password" placeholder="Minimum 8 characters">
+ </div>
+
+ <div class="sf-emp-field">
+ <label for="sf-employee-phone">Phone</label>
+ <input type="text" id="sf-employee-phone" placeholder="Phone number">
+ </div>
+
+ <div class="sf-emp-field">
+ <label for="sf-employee-department">Department</label>
+ <input type="text" id="sf-employee-department" placeholder="Department">
+ </div>
+
+ <div class="sf-emp-field full">
+ <label for="sf-employee-job-title">Job Title</label>
+ <input type="text" id="sf-employee-job-title" placeholder="Job title">
+ </div>
+
+ </div>
+
+ <div class="sf-emp-modal-actions">
+ <button type="button" class="sf-emp-secondary-btn" onclick="sfCloseEmployeeModal()">
+ Cancel
+ </button>
+
+ <button type="button" id="sf-employee-save" class="sf-emp-primary-btn">
+ Create Employee
+ </button>
+ </div>
+
+ </div>
+ </div>
+
+ </div>
+
+ <footer class="sf-dashboard-footer">
+ © StayFlow. All rights reserved.
+ </footer>
+
+ </main>
+
+ </div>
+ </div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-employees.js?v=20261201-rolefix4"></script>
