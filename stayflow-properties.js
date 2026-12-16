@@ -607,6 +607,7 @@ var occupancyCount = function (status) {
     var form = get('sf-property-form');
 
     if (form) form.reset();
+    ['sf-name','sf-type','sf-location','sf-group','sf-building','sf-apartment'].forEach(function(id){var field=get(id);if(field)field.value='';});
 
     editingId = null;
     isSaving = false;
@@ -678,7 +679,7 @@ var occupancyCount = function (status) {
     selectedPropertyPhotos = [];
     var photoInput = get('sf-property-photos');
     if (photoInput) { photoInput.value = ''; photoInput.disabled = false; }
-    loadPropertyFormDetails(id).catch(function(error){ notice('Could not load property details: '+error.message,'error','sf-notice'); });
+    try { await loadPropertyFormDetails(id); } catch(error) { notice('Could not load property details: '+error.message,'error','sf-notice'); return; }
 
     var title = root.querySelector(
       '#sf-add-modal .sf-modal-header h2'
@@ -693,7 +694,6 @@ var occupancyCount = function (status) {
     var box = get('sf-notice');
     if (box) box.style.display = 'none';
 
-    switchPropertyTab('overview');
     switchPropertyTab('overview');
     get('sf-add-modal').classList.add('open');
   }
