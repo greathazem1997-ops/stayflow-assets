@@ -200,164 +200,62 @@ var occupancyCount = function (status) {
   }
 
   function renderProperties() {
-    var search = get('sf-search');
-    var filter = get('sf-filter');
-
+    var search = get('sf-search'), filter = get('sf-filter');
     var q = search ? search.value.toLowerCase().trim() : '';
     var type = filter ? filter.value : '';
     var modelFilter = get('sf-operating-model-filter');
     var operatingModel = modelFilter ? modelFilter.value : '';
-
-    var filtered = properties.filter(function (p) {
-  var searchable = [
-    p.property_name,
-    p.property_type,
-    p.location,
-    p.property_group,
-    p.building,
-    p.apartment,
-    p.status,
-    p.occupancy_status,
-    p.operating_model
-  ].join(' ').toLowerCase();
-
-  var matchesSearch = searchable.indexOf(q) !== -1;
-  var matchesType = !type || p.property_type === type;
-  var matchesOperatingModel = !operatingModel ||
-    (p.operating_model || 'Unclassified') === operatingModel;
-
-  var matchesAvailability = !availabilityOnly ||
-    (
-      p.status === 'Active' &&
-      (p.occupancy_status || 'Available') === 'Available'
-    );
-
-  return matchesSearch && matchesType &&
-    matchesOperatingModel && matchesAvailability;
-});
-
+    var filtered = properties.filter(function(p) {
+      var searchable = [p.property_name,p.property_type,p.location,p.property_group,p.building,p.apartment,p.status,p.occupancy_status,p.operating_model].join(' ').toLowerCase();
+      return searchable.indexOf(q) !== -1 && (!type || p.property_type === type) &&
+        (!operatingModel || (p.operating_model || 'Unclassified') === operatingModel) &&
+        (!availabilityOnly || (p.status === 'Active' && (p.occupancy_status || 'Available') === 'Available'));
+    });
     updateStats();
-
-    if (!rows) {
-      console.error('StayFlow: Property table body #sf-property-rows not found.');
-      return;
-    }
-
+    if (!rows) return;
+    var grid = get('sf-property-grid');
+    var empty = '<div class="sf-empty"><strong>No units found</strong>' +
+      (properties.length ? 'Try another search or filter.' : 'Add your first unit to start managing your portfolio.') + '</div>';
     if (!filtered.length) {
-      rows.innerHTML =
-        '<tr><td colspan="9"><div class="sf-empty">' +
-        '<strong>No units found</strong>' +
-        (properties.length
-          ? 'Try another search or filter.'
-          : 'Add your first unit to start managing your portfolio.') +
-        '</div></td></tr>';
-
+      rows.innerHTML = '<tr><td colspan="9">' + empty + '</td></tr>';
+      if (grid) grid.innerHTML = empty;
       return;
     }
-
-    rows.innerHTML = filtered.map(function (p) {
-      var operationalClass = getOperationalClass(p.status);
-      var occupancy = p.occupancy_status;
-      var occupancyStyle = getOccupancyStyle(occupancy);
-      var unitRequests = openMaintenanceRequests.filter(function(request) {
-        return request.property_id === p.id;
-      });
-      var requestMarkup = unitRequests.length
-        ? '<button type="button" class="sf-open-requests" data-action="open-requests" data-id="' + escapeHTML(p.id) + '">' +
-          unitRequests.length + ' Open Request' + (unitRequests.length === 1 ? '' : 's') + '</button>'
+    function actionButtons(p) {
+      var id = escapeHTML(p.id);
+      return '<div class="sf-action-group">' +
+        '<button type="button" class="sf-status-manage-btn" data-action="manage-status" data-id="' + id + '">Manage Status</button>' +
+        '<button type="button" class="sf-action-btn sf-edit-btn" title="Edit Property" aria-label="Edit Property" data-action="edit" data-id="' + id + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L9 17l-4 1 1-4Z"/></svg></button>' +
+        '<button type="button" class="sf-action-btn sf-calendar-btn" title="Calendar Sync" aria-label="Calendar Sync" data-action="calendar-sync" data-id="' + id + '"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/><path d="m9 16 2 2 4-4"/></svg></button>' +
+        '<button type="button" class="sf-action-btn sf-delete-btn" title="Delete Property" aria-label="Delete Property" data-action="delete" data-id="' + id + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2"/><path d="m19 6-1 14H6L5 6"/><path d="M10 11v5M14 11v5"/></svg></button></div>';
+    }
+    function statusMarkup(p) {
+      var style = getOccupancyStyle(p.occupancy_status || 'Available');
+      var reqs = openMaintenanceRequests.filter(function(r){return r.property_id===p.id;});
+      var requestMarkup = reqs.length
+        ? '<button type="button" class="sf-open-requests" data-action="open-requests" data-id="' + escapeHTML(p.id) + '">' + reqs.length + ' Open Request' + (reqs.length===1?'':'s') + '</button>'
         : '<span class="sf-no-open-request">No Open Request</span>';
-
-
-      return '<tr>' +
-
-        '<td><span class="sf-property-name">' +
-        escapeHTML(p.property_name) +
-        '</span></td>' +
-
-        '<td>' + escapeHTML(p.property_type) + '</td>' +
-        '<td><span class="sf-model-tag sf-model-' +
-        (p.operating_model === 'Leased' ? 'leased' :
-          p.operating_model === 'Company Owned' ? 'owned' : 'unclassified') +
-        '">' + escapeHTML(p.operating_model || 'Unclassified') + '</span></td>' +
-        '<td>' + escapeHTML(p.location) + '</td>' +
-        '<td>' + escapeHTML(p.property_group) + '</td>' +
-        '<td>' + escapeHTML(p.building) + '</td>' +
-        '<td>' + escapeHTML(p.apartment) + '</td>' +
-
-        '<td>' +
-        '<div style="display:flex;flex-direction:column;align-items:flex-start;gap:7px;">' +
-
-        '<span class="sf-tag sf-status-' +
-        operationalClass + '">' +
-        escapeHTML(p.status) +
-        '</span>' +
-
-        '<span style="' +
-        'display:inline-block;' +
-        'padding:5px 10px;' +
-        'border-radius:20px;' +
-        'font-size:11px;' +
-        'font-weight:600;' +
-        'background:' + occupancyStyle.background + ';' +
-        'color:' + occupancyStyle.color + ';' +
-        '">' +
-        escapeHTML(getOccupancyLabel(occupancy)) +
-        '</span>' +
-
-        '<span class="sf-cleaning-status">Housekeeping: ' + escapeHTML(p.cleaning_status || 'Dirty') + '</span>' +
-        requestMarkup +
-        '</div>' +
-        '</td>' +
-
-        '<td class="sf-actions">' +
-
-'<div class="sf-action-group">' +
-
-'<button type="button" class="sf-status-manage-btn" data-action="manage-status" data-id="' + escapeHTML(p.id) + '">Manage Status</button>' +
-'<button type="button" class="sf-action-btn sf-edit-btn" ' +
-'title="Edit Property" aria-label="Edit Property" ' +
-'data-action="edit" data-id="' +
-escapeHTML(p.id) + '">' +
-'<svg viewBox="0 0 24 24" aria-hidden="true">' +
-'<path d="M12 20h9"/>' +
-'<path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L9 17l-4 1 1-4Z"/>' +
-'</svg>' +
-'</button>' +
-
-'<button type="button" class="sf-action-btn sf-calendar-btn" ' +
-'title="Calendar Sync" aria-label="Calendar Sync" ' +
-'data-action="calendar-sync" data-id="' +
-escapeHTML(p.id) + '">' +
-'<svg viewBox="0 0 24 24" aria-hidden="true">' +
-'<rect x="3" y="5" width="18" height="16" rx="2"/>' +
-'<path d="M16 3v4M8 3v4M3 11h18"/>' +
-'<path d="m9 16 2 2 4-4"/>' +
-'</svg>' +
-'</button>' +
-
-'<button type="button" class="sf-action-btn sf-delete-btn" ' +
-'title="Delete Property" aria-label="Delete Property" ' +
-'data-action="delete" data-id="' +
-escapeHTML(p.id) + '">' +
-'<svg viewBox="0 0 24 24" aria-hidden="true">' +
-'<path d="M3 6h18M8 6V4h8v2"/>' +
-'<path d="m19 6-1 14H6L5 6"/>' +
-'<path d="M10 11v5M14 11v5"/>' +
-'</svg>' +
-'</button>' +
-
-'</div>' +
-
-'</td>' +
-
-        '</tr>';
+      return '<div class="sf-unit-statuses"><span class="sf-tag sf-status-' + getOperationalClass(p.status) + '">' + escapeHTML(p.status) + '</span>' +
+        '<span class="sf-unit-pill" style="background:' + style.background + ';color:' + style.color + '">' + escapeHTML(getOccupancyLabel(p.occupancy_status || 'Available')) + '</span>' +
+        '<span class="sf-cleaning-status">Housekeeping: ' + escapeHTML(p.cleaning_status || 'Dirty') + '</span>' + requestMarkup + '</div>';
+    }
+    rows.innerHTML = filtered.map(function(p) {
+      return '<tr><td><span class="sf-property-name">' + escapeHTML(p.property_name) + '</span></td><td>' + escapeHTML(p.property_type) +
+        '</td><td><span class="sf-model-tag sf-model-' + (p.operating_model==='Leased'?'leased':p.operating_model==='Company Owned'?'owned':'unclassified') + '">' +
+        escapeHTML(p.operating_model || 'Unclassified') + '</span></td><td>' + escapeHTML(p.location) + '</td><td>' + escapeHTML(p.property_group) +
+        '</td><td>' + escapeHTML(p.building) + '</td><td>' + escapeHTML(p.apartment) + '</td><td>' + statusMarkup(p) + '</td><td class="sf-actions">' + actionButtons(p) + '</td></tr>';
     }).join('');
-
-    var unclassified = properties.filter(function (p) {
-      return (p.operating_model || 'Unclassified') === 'Unclassified';
-    }).length;
-    var alert = get('sf-classification-alert');
-    var count = get('sf-unclassified-count');
+    if (grid) grid.innerHTML = filtered.map(function(p) {
+      return '<article class="sf-unit-card"><div class="sf-unit-card-head"><div><span class="sf-unit-type">' + escapeHTML(p.property_type) +
+        '</span><h3>' + escapeHTML(p.property_name) + '</h3></div><span class="sf-model-tag sf-model-' +
+        (p.operating_model==='Leased'?'leased':p.operating_model==='Company Owned'?'owned':'unclassified') + '">' + escapeHTML(p.operating_model || 'Unclassified') +
+        '</span></div><div class="sf-unit-card-location">' + escapeHTML(p.location || '—') + '</div><div class="sf-unit-card-details">' +
+        '<div><small>Group</small><strong>' + escapeHTML(p.property_group || '—') + '</strong></div><div><small>Building</small><strong>' + escapeHTML(p.building || '—') +
+        '</strong></div><div><small>Apartment</small><strong>' + escapeHTML(p.apartment || '—') + '</strong></div></div><div class="sf-unit-card-status">' +
+        statusMarkup(p) + '</div><div class="sf-unit-card-actions">' + actionButtons(p) + '</div></article>';
+    }).join('');
+    var unclassified = properties.filter(function(p){return (p.operating_model || 'Unclassified')==='Unclassified';}).length;
+    var alert = get('sf-classification-alert'), count = get('sf-unclassified-count');
     if (count) count.textContent = String(unclassified);
     if (alert) alert.hidden = unclassified === 0;
   }
@@ -1242,8 +1140,8 @@ if (copyBookingExportButton) {
     });
   }
 
-  if (rows) {
-    rows.addEventListener('click', function (event) {
+  if (root) {
+    root.addEventListener('click', function (event) {
       var button = event.target.closest(
         'button[data-action]'
       );
@@ -1289,6 +1187,25 @@ if (action === 'calendar-sync') {
   window.sfOpenCalendarSync(selectedProperty);
 }
 
+    });
+  }
+
+
+  var viewSwitch = root.querySelector('.sf-view-switch');
+  var listView = get('sf-units-list');
+  var gridView = get('sf-property-grid');
+  if (viewSwitch && listView && gridView) {
+    viewSwitch.addEventListener('click', function(event) {
+      var button = event.target.closest('button[data-view]');
+      if (!button) return;
+      var mode = button.getAttribute('data-view');
+      listView.classList.toggle('is-active', mode === 'list');
+      gridView.classList.toggle('is-active', mode === 'grid');
+      Array.prototype.forEach.call(viewSwitch.querySelectorAll('button[data-view]'), function(item) {
+        var active = item === button;
+        item.classList.toggle('is-active', active);
+        item.setAttribute('aria-pressed', active ? 'true' : 'false');
+      });
     });
   }
 
