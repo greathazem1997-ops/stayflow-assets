@@ -1569,16 +1569,33 @@ if (action === 'calendar-sync') {
   var listView = get('sf-units-list');
   var gridView = get('sf-property-grid');
   if (viewSwitch && listView && gridView) {
-    viewSwitch.addEventListener('click', function(event) {
-      var button = event.target.closest('button[data-view]');
-      if (!button) return;
+    var activateUnitsView = function(button) {
+      if (!button || !viewSwitch.contains(button)) return;
       var mode = button.getAttribute('data-view');
+      if (mode !== 'list' && mode !== 'grid') return;
       listView.classList.toggle('is-active', mode === 'list');
       gridView.classList.toggle('is-active', mode === 'grid');
       Array.prototype.forEach.call(viewSwitch.querySelectorAll('button[data-view]'), function(item) {
         var active = item === button;
         item.classList.toggle('is-active', active);
         item.setAttribute('aria-pressed', active ? 'true' : 'false');
+      });
+    };
+    Array.prototype.forEach.call(viewSwitch.querySelectorAll('button[data-view]'), function(button) {
+      var touchHandled = false;
+      button.addEventListener('pointerup', function(event) {
+        if (event.pointerType !== 'touch') return;
+        event.preventDefault();
+        touchHandled = true;
+        activateUnitsView(button);
+        window.setTimeout(function() { touchHandled = false; }, 500);
+      });
+      button.addEventListener('click', function(event) {
+        if (touchHandled) {
+          event.preventDefault();
+          return;
+        }
+        activateUnitsView(button);
       });
     });
   }
