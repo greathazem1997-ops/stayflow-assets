@@ -247,8 +247,10 @@ var occupancyCount = function (status) {
         '</td><td>' + escapeHTML(p.building) + '</td><td>' + escapeHTML(p.apartment) + '</td><td>' + statusMarkup(p) + '</td><td class="sf-actions">' + actionButtons(p) + '</td></tr>';
     }).join('');
     if (grid) grid.innerHTML = filtered.map(function(p) {
-      return '<article class="sf-unit-card"><div class="sf-unit-card-cover" aria-label="Unit cover photo">' +
-        (p.cover_photo_url ? '<img src="' + escapeHTML(p.cover_photo_url) + '" alt="' + escapeHTML(p.property_name) + ' cover photo" loading="lazy">' :
+      return '<article class="sf-unit-card"><div class="sf-unit-card-cover" data-card-gallery="' + escapeHTML(p.id) + '" aria-label="Unit photos">' +
+        (p.cover_photo_url ? '<img class="sf-card-cover-image" data-card-image="' + escapeHTML(p.id) + '" src="' + escapeHTML(p.cover_photo_url) + '" alt="' + escapeHTML(p.property_name) + ' photo" loading="lazy">' +
+          (p.gallery_photos && p.gallery_photos.length > 1 ? '<button type="button" class="sf-card-photo-arrow sf-card-photo-prev" data-photo-step="-1" data-property-id="' + escapeHTML(p.id) + '" aria-label="Previous photo">‹</button><button type="button" class="sf-card-photo-arrow sf-card-photo-next" data-photo-step="1" data-property-id="' + escapeHTML(p.id) + '" aria-label="Next photo">›</button><span class="sf-card-photo-count" data-photo-count="' + escapeHTML(p.id) + '">1 / ' + p.gallery_photos.length + '</span>' : '') +
+        '<button type="button" class="sf-card-photo-open" data-photo-open="' + escapeHTML(p.id) + '" aria-label="Open photo gallery"></button>' :
         '<div class="sf-cover-placeholder"><span class="sf-cover-icon" aria-hidden="true">▧</span><span>No cover photo</span></div>') +
         '</div><div class="sf-unit-card-head"><div><span class="sf-unit-type">' + escapeHTML(p.property_type) +
         '</span><h3>' + escapeHTML(p.property_name) + '</h3></div><span class="sf-model-tag sf-model-' +
@@ -477,22 +479,26 @@ var occupancyCount = function (status) {
     if (!propertyList.length) return;
     var ids = propertyList.map(function(p) { return p.id; });
     var mediaResult = await db.from('property_media')
-      .select('property_id,storage_path')
+      .select('id,property_id,storage_path,display_order,is_cover')
       .eq('company_id', profile.company_id)
-      .eq('is_cover', true)
-      .in('property_id', ids);
+      .in('property_id', ids)
+      .order('display_order', {ascending:true});
     if (mediaResult.error) {
-      console.warn('StayFlow property cover photos could not be loaded:', mediaResult.error);
+      console.warn('StayFlow property photos could not be loaded:', mediaResult.error);
       return;
     }
     var media = mediaResult.data || [];
     await Promise.all(media.map(async function(item) {
       var signed = await db.storage.from('property-media').createSignedUrl(item.storage_path, 3600);
-      if (!signed.error && signed.data && signed.data.signedUrl) {
-        var property = propertyList.find(function(p) { return p.id === item.property_id; });
-        if (property) property.cover_photo_url = signed.data.signedUrl;
-      }
+      if (!signed.error && signed.data && signed.data.signedUrl) item.signed_url = signed.data.signedUrl;
     }));
+    propertyList.forEach(function(property) {
+      var photos = media.filter(function(item) { return item.property_id === property.id && item.signed_url; });
+      photos.sort(function(a,b) { if (a.is_cover !== b.is_cover) return a.is_cover ? -1 : 1; return (a.display_order||0)-(b.display_order||0); });
+      property.gallery_photos = photos;
+      property.cover_photo_url = photos.length ? photos[0].signed_url : null;
+      property.card_photo_index = 0;
+    });
   }
 
 
@@ -1490,6 +1496,74 @@ if (action === 'calendar-sync') {
     });
   }
 
+
+  var activeGallery = null;
+  function showPropertyGallery(propertyId) {
+    var property = properties.find(function(p){return String(p.id)===String(propertyId);});
+    var photos = property && property.gallery_photos ? property.gallery_photos : [];
+    if (!photos.length) return;
+    var overlay = root.querySelector('.sf-property-gallery-overlay');
+    if (!overlay) {
+      overlay = document.createElement('div');
+      overlay.className = 'sf-property-gallery-overlay';
+      overlay.innerHTML = '<div class="sf-property-gallery-dialog" role="dialog" aria-modal="true" aria-label="Property photo gallery"><button type="button" class="sf-gallery-close" aria-label="Close gallery">×</button><button type="button" class="sf-gallery-nav sf-gallery-prev" aria-label="Previous photo">‹</button><img class="sf-gallery-image" alt="Property photo"><button type="button" class="sf-gallery-nav sf-gallery-next" aria-label="Next photo">›</button><div class="sf-gallery-caption"></div></div>';
+      root.appendChild(overlay);
+      overlay.addEventListener('click',function(e){if(e.target===overlay||e.target.closest('.sf-gallery-close'))overlay.classList.remove('is-open');});
+      overlay.querySelector('.sf-gallery-prev').addEventListener('click',function(){stepGallery(-1);});
+      overlay.querySelector('.sf-gallery-next').addEventListener('click',function(){stepGallery(1);});
+    }
+    activeGallery={property:property,index:property.card_photo_index||0};
+    renderGallery();
+    overlay.classList.add('is-open');
+  }
+  function renderGallery() {
+    if(!activeGallery)return;
+    var photos=activeGallery.property.gallery_photos, index=activeGallery.index;
+    var overlay=root.querySelector('.sf-property-gallery-overlay');
+    overlay.querySelector('.sf-gallery-image').src=photos[index].signed_url;
+    overlay.querySelector('.sf-gallery-image').alt=activeGallery.property.property_name+' photo '+(index+1);
+    overlay.querySelector('.sf-gallery-caption').textContent=activeGallery.property.property_name+' · '+(index+1)+' / '+photos.length;
+  }
+  function stepGallery(delta) {
+    if(!activeGallery)return;
+    var photos=activeGallery.property.gallery_photos;
+    activeGallery.index=(activeGallery.index+delta+photos.length)%photos.length;
+    renderGallery();
+  }
+  var cardGrid=get('sf-property-grid');
+  if(cardGrid){
+    cardGrid.addEventListener('click',function(e){
+      var step=e.target.closest('[data-photo-step]');
+      if(step){
+        e.preventDefault();e.stopPropagation();
+        var p=properties.find(function(x){return String(x.id)===String(step.getAttribute('data-property-id'));});
+        if(!p||!p.gallery_photos||p.gallery_photos.length<2)return;
+        p.card_photo_index=(p.card_photo_index+(Number(step.getAttribute('data-photo-step')))+p.gallery_photos.length)%p.gallery_photos.length;
+        var img=cardGrid.querySelector('[data-card-image="'+p.id+'"]');
+        var count=cardGrid.querySelector('[data-photo-count="'+p.id+'"]');
+        if(img)img.src=p.gallery_photos[p.card_photo_index].signed_url;
+        if(count)count.textContent=(p.card_photo_index+1)+' / '+p.gallery_photos.length;
+        return;
+      }
+      var open=e.target.closest('[data-photo-open]');
+      if(open){e.preventDefault();showPropertyGallery(open.getAttribute('data-photo-open'));}
+    });
+    var touchStartX=0,touchStartY=0,touchTarget=null;
+    cardGrid.addEventListener('touchstart',function(e){var cover=e.target.closest('[data-card-gallery]');if(!cover)return;touchTarget=cover;touchStartX=e.changedTouches[0].clientX;touchStartY=e.changedTouches[0].clientY;},{passive:true});
+    cardGrid.addEventListener('touchend',function(e){
+      if(!touchTarget)return;
+      var dx=e.changedTouches[0].clientX-touchStartX,dy=e.changedTouches[0].clientY-touchStartY;
+      var id=touchTarget.getAttribute('data-card-gallery');touchTarget=null;
+      if(Math.abs(dx)<40||Math.abs(dx)<Math.abs(dy))return;
+      var p=properties.find(function(x){return String(x.id)===String(id);});
+      if(!p||!p.gallery_photos||p.gallery_photos.length<2)return;
+      p.card_photo_index=(p.card_photo_index+(dx<0?1:-1)+p.gallery_photos.length)%p.gallery_photos.length;
+      var img=cardGrid.querySelector('[data-card-image="'+p.id+'"]'),count=cardGrid.querySelector('[data-photo-count="'+p.id+'"]');
+      if(img)img.src=p.gallery_photos[p.card_photo_index].signed_url;
+      if(count)count.textContent=(p.card_photo_index+1)+' / '+p.gallery_photos.length;
+    },{passive:true});
+  }
+  document.addEventListener('keydown',function(e){var overlay=root.querySelector('.sf-property-gallery-overlay.is-open');if(!overlay)return;if(e.key==='Escape')overlay.classList.remove('is-open');if(e.key==='ArrowLeft')stepGallery(1);if(e.key==='ArrowRight')stepGallery(-1);});
 
   var viewSwitch = root.querySelector('.sf-view-switch');
   var listView = get('sf-units-list');
