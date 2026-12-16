@@ -233,6 +233,25 @@
 
  </div>
 
+ <div id="sf-maintenance-permissions-modal" class="sf-emp-modal" aria-hidden="true">
+  <div class="sf-emp-modal-box">
+   <div class="sf-emp-modal-head">
+    <h2 id="sf-maintenance-permissions-title">Maintenance Status Permissions</h2>
+    <button type="button" class="sf-emp-modal-close" id="sf-maintenance-permissions-close" aria-label="Close">×</button>
+   </div>
+   <p class="sf-permission-intro">Choose independently which property statuses this employee may change. Changes remain subject to an open maintenance request assigned to this employee.</p>
+   <div class="sf-permission-list">
+    <label><input type="checkbox" id="sf-permission-operational"> Operational Status</label>
+    <label><input type="checkbox" id="sf-permission-occupancy"> Occupancy Status</label>
+    <label><input type="checkbox" id="sf-permission-cleaning"> Cleaning Status</label>
+   </div>
+   <div class="sf-emp-modal-actions">
+    <button type="button" class="sf-emp-secondary-btn" id="sf-maintenance-permissions-cancel">Cancel</button>
+    <button type="button" class="sf-emp-primary-btn" id="sf-maintenance-permissions-save">Save Permissions</button>
+   </div>
+  </div>
+ </div>
+
  <footer class="sf-dashboard-footer">
  © StayFlow. All rights reserved.
  </footer>
