@@ -17,6 +17,7 @@
   var notice = null;
   var rows = null;
   var editingEmployee = null;
+  var maintenancePermissionEmployee = null;
 
   function getElements() {
     modal = document.getElementById('sf-employee-modal');
@@ -524,8 +525,69 @@ function createEmployeeActions(employee) {
     td.appendChild(employeeDeleteButton);
   }
 
+  if ((isOwner || isAdmin) && employee.role === 'employee' &&
+      String(employee.department || '').trim().toLowerCase() === 'maintenance') {
+    var permissionButton = createActionButton('Status Permissions', 'sf-maintenance-permissions', '#46532E');
+    permissionButton.dataset.userId = employee.id;
+    td.appendChild(permissionButton);
+  }
+
   return td;
 }
+
+  async function openMaintenancePermissions(employee) {
+    if (!currentProfile || !['owner', 'admin'].includes(currentProfile.role) ||
+        employee.company_id !== currentProfile.company_id ||
+        employee.role !== 'employee' ||
+        String(employee.department || '').trim().toLowerCase() !== 'maintenance') {
+      showNotice('Only company Owner/Admin can manage permissions for Maintenance employees.', 'error');
+      return;
+    }
+    maintenancePermissionEmployee = employee;
+    var modal = document.getElementById('sf-maintenance-permissions-modal');
+    if (!modal) { showNotice('Permissions panel is missing from this page.', 'error'); return; }
+    document.getElementById('sf-maintenance-permissions-title').textContent =
+      'Status Permissions · ' + (employee.full_name || 'Employee');
+    ['operational','occupancy','cleaning'].forEach(function(key) {
+      document.getElementById('sf-permission-' + key).checked = false;
+    });
+    modal.classList.add('open');
+    try {
+      var result = await db.from('maintenance_employee_permissions')
+        .select('can_change_operational_status,can_change_occupancy_status,can_change_cleaning_status')
+        .eq('company_id', currentProfile.company_id).eq('employee_id', employee.id).maybeSingle();
+      if (result.error) throw result.error;
+      var row = result.data || {};
+      document.getElementById('sf-permission-operational').checked = row.can_change_operational_status === true;
+      document.getElementById('sf-permission-occupancy').checked = row.can_change_occupancy_status === true;
+      document.getElementById('sf-permission-cleaning').checked = row.can_change_cleaning_status === true;
+    } catch (error) {
+      modal.classList.remove('open');
+      showNotice(error.message || 'Could not load maintenance permissions.', 'error');
+    }
+  }
+
+  async function saveMaintenancePermissions() {
+    if (!maintenancePermissionEmployee || !currentProfile ||
+        !['owner', 'admin'].includes(currentProfile.role)) return;
+    var button = document.getElementById('sf-maintenance-permissions-save');
+    button.disabled = true; button.textContent = 'Saving...';
+    try {
+      var result = await db.rpc('sf_set_maintenance_employee_permissions', {
+        p_employee_id: maintenancePermissionEmployee.id,
+        p_can_change_operational_status: document.getElementById('sf-permission-operational').checked,
+        p_can_change_occupancy_status: document.getElementById('sf-permission-occupancy').checked,
+        p_can_change_cleaning_status: document.getElementById('sf-permission-cleaning').checked
+      });
+      if (result.error) throw result.error;
+      document.getElementById('sf-maintenance-permissions-modal').classList.remove('open');
+      showNotice('Maintenance status permissions saved.', 'success');
+    } catch (error) {
+      showNotice(error.message || 'Could not save permissions.', 'error');
+    } finally {
+      button.disabled = false; button.textContent = 'Save Permissions';
+    }
+  }
 
   function renderEmployees() {
     if (!rows) return;
@@ -1257,6 +1319,13 @@ async function updateEmployeeRole(userId, newRole, button) {
 
     if (rows) {
       rows.addEventListener('click', function (event) {
+        var permissionButton = event.target.closest('.sf-maintenance-permissions');
+        if (permissionButton) {
+          var permissionEmployee = employees.find(function(item) { return item.id === permissionButton.dataset.userId; });
+          if (permissionEmployee) openMaintenancePermissions(permissionEmployee);
+          return;
+        }
+
         var roleButton = event.target.closest('.sf-role-save');
 
         if (roleButton && !roleButton.disabled) {
@@ -1358,6 +1427,15 @@ async function updateEmployeeRole(userId, newRole, button) {
         }
       });
     }
+
+    ['sf-maintenance-permissions-close','sf-maintenance-permissions-cancel'].forEach(function(id) {
+      var closeButton = document.getElementById(id);
+      if (closeButton) closeButton.addEventListener('click', function() {
+        document.getElementById('sf-maintenance-permissions-modal').classList.remove('open');
+      });
+    });
+    var permissionSave = document.getElementById('sf-maintenance-permissions-save');
+    if (permissionSave) permissionSave.addEventListener('click', saveMaintenancePermissions);
 
     var searchInput = getInput('sf-employee-search');
 
