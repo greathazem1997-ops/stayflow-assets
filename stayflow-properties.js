@@ -183,8 +183,6 @@ var occupancyCount = function (status) {
     set('sf-villas', properties.filter(function (p) {
       return p.property_type === 'Villa';
     }).length);
-    set('sf-studios', properties.filter(function (p) { return p.property_type === 'Studio'; }).length);
-    set('sf-hotel-rooms', properties.filter(function (p) { return p.property_type === 'Hotel Room'; }).length);
 
     set('sf-active', count('Active'));
     set('sf-inactive', count('Inactive'));
@@ -509,6 +507,8 @@ var occupancyCount = function (status) {
     );
 
     if (title) title.textContent = 'Add New Property';
+    var detailsLink = get('sf-edit-details-link');
+    if (detailsLink) { detailsLink.hidden = true; detailsLink.href = '#'; }
 
     if (saveButton) {
       saveButton.disabled = false;
@@ -554,6 +554,8 @@ var occupancyCount = function (status) {
     if (!p) return;
 
     editingId = id;
+    var detailsLink = get('sf-edit-details-link');
+    if (detailsLink) { detailsLink.href = '/property-details?id=' + encodeURIComponent(id); detailsLink.hidden = false; }
 
     get('sf-name').value = p.property_name || '';
     get('sf-type').value = p.property_type || '';
