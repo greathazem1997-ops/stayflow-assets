@@ -178,6 +178,8 @@
  <option value="">Select Type</option>
  <option value="Apartment">Apartment</option>
  <option value="Villa">Villa</option>
+ <option value="Studio">Studio</option>
+ <option value="Hotel Room">Hotel Room</option>
  </select>
  </div>
 
@@ -220,7 +222,16 @@
   <p class="sf-field-hint">Leased units will need an active Company Lease contract before new bookings can be enabled. Contract linking is a separate next step.</p>
  </div>
 
+  <div class="sf-field full sf-photo-upload-field">
+  <label for="sf-property-photos">Property Photos (up to 30)</label>
+  <input id="sf-property-photos" type="file" accept="image/jpeg,image/png,image/webp" multiple>
+  <p class="sf-field-hint">Select all photos at once. The first selected photo becomes the Cover Photo. You can reorder photos later in Property Details. Images are compressed before upload.</p>
+  <div id="sf-photo-preview" class="sf-photo-preview" aria-live="polite">
+   <span class="sf-photo-empty">No photos selected yet.</span>
+  </div>
  </div>
+
+</div>
 
  <div class="sf-form-actions">
  <button type="button" class="sf-secondary" onclick="sfCloseModal()">Cancel</button>
