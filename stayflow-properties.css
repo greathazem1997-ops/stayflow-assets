@@ -1050,8 +1050,8 @@
 #sf-properties .sf-no-open-request { color:#858579; font-size:10px; }
 
 /* HYBRID UNITS VIEW — LIST / CARD SWITCH */
-#sf-properties .sf-view-switch{display:inline-flex;gap:4px;padding:4px;border:1px solid #E5E5DA;border-radius:10px;background:#F5F5EF;margin-bottom:14px}
-#sf-properties .sf-view-switch button{border:0;border-radius:7px;padding:8px 15px;background:transparent;color:#626750;font-size:12px;font-weight:700;cursor:pointer}
+#sf-properties .sf-view-switch{display:inline-flex;position:relative;z-index:20;gap:4px;padding:4px;border:1px solid #E5E5DA;border-radius:10px;background:#F5F5EF;margin-bottom:14px;pointer-events:auto;isolation:isolate}
+#sf-properties .sf-view-switch button{position:relative;z-index:21;flex:0 0 auto;min-height:38px;border:0;border-radius:7px;padding:8px 15px;background:transparent;color:#626750;font-size:12px;font-weight:700;cursor:pointer;pointer-events:auto;touch-action:manipulation}
 #sf-properties .sf-view-switch button.is-active{background:#59663A;color:#fff;box-shadow:0 2px 6px rgba(40,50,25,.14)}
 #sf-properties .sf-units-view{display:none}
 #sf-properties .sf-units-view.is-active{display:block}
