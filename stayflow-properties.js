@@ -183,6 +183,8 @@ var occupancyCount = function (status) {
     set('sf-villas', properties.filter(function (p) {
       return p.property_type === 'Villa';
     }).length);
+    set('sf-studios', properties.filter(function (p) { return p.property_type === 'Studio'; }).length);
+    set('sf-hotel-rooms', properties.filter(function (p) { return p.property_type === 'Hotel Room'; }).length);
 
     set('sf-active', count('Active'));
     set('sf-inactive', count('Inactive'));
@@ -225,6 +227,7 @@ var occupancyCount = function (status) {
     function actionButtons(p) {
       var id = escapeHTML(p.id);
       return '<div class="sf-action-group">' +
+        '<a class="sf-action-btn sf-details-link" title="Property Details" aria-label="Property Details" href="/property-details?id=' + encodeURIComponent(p.id) + '">Details</a>' +
         '<button type="button" class="sf-status-manage-btn" data-action="manage-status" data-id="' + id + '">Manage Status</button>' +
         '<button type="button" class="sf-action-btn sf-edit-btn" title="Edit Property" aria-label="Edit Property" data-action="edit" data-id="' + id + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L9 17l-4 1 1-4Z"/></svg></button>' +
         '<button type="button" class="sf-action-btn sf-calendar-btn" title="Calendar Sync" aria-label="Calendar Sync" data-action="calendar-sync" data-id="' + id + '"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/><path d="m9 16 2 2 4-4"/></svg></button>' +
