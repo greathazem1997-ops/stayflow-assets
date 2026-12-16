@@ -225,7 +225,6 @@ var occupancyCount = function (status) {
     function actionButtons(p) {
       var id = escapeHTML(p.id);
       return '<div class="sf-action-group">' +
-        '<a class="sf-action-btn sf-details-link" title="Property Details" aria-label="Property Details" href="/property-details?id=' + encodeURIComponent(p.id) + '">Details</a>' +
         '<button type="button" class="sf-status-manage-btn" data-action="manage-status" data-id="' + id + '">Manage Status</button>' +
         '<button type="button" class="sf-action-btn sf-edit-btn" title="Edit Property" aria-label="Edit Property" data-action="edit" data-id="' + id + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L9 17l-4 1 1-4Z"/></svg></button>' +
         '<button type="button" class="sf-action-btn sf-calendar-btn" title="Calendar Sync" aria-label="Calendar Sync" data-action="calendar-sync" data-id="' + id + '"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/><path d="m9 16 2 2 4-4"/></svg></button>' +
@@ -496,6 +495,106 @@ var occupancyCount = function (status) {
     }));
   }
 
+
+  var propertyFormBeds = [], propertyFormAmenities = [], existingPropertyPhotos = [], propertyFormPhotoUrls = [];
+  function switchPropertyTab(tab) {
+    root.querySelectorAll('[data-property-tab]').forEach(function(button) {
+      var active=button.getAttribute('data-property-tab')===tab;
+      button.classList.toggle('is-active',active);
+      button.setAttribute('aria-selected',active?'true':'false');
+    });
+    ['overview','details','photos','beds','location','activity'].forEach(function(name) {
+      var panel=get('sf-property-tab-'+name);
+      if(panel){panel.hidden=name!==tab;panel.classList.toggle('is-active',name===tab);}
+    });
+  }
+  function resetPropertyDetailFields(){
+    ['sf-detail-bedrooms','sf-detail-bathrooms','sf-detail-area','sf-detail-floor','sf-detail-description','sf-detail-notes','sf-detail-country','sf-detail-city','sf-detail-district','sf-detail-address','sf-detail-building','sf-detail-latitude','sf-detail-longitude'].forEach(function(id){var n=get(id);if(n)n.value=['sf-detail-bedrooms','sf-detail-bathrooms'].includes(id)?'0':'';});
+    propertyFormBeds=[];propertyFormAmenities=[];existingPropertyPhotos=[];propertyFormPhotoUrls=[];
+    var activity=get('sf-property-activity');if(activity)activity.innerHTML='<span class="sf-photo-empty">Save the property to view its recorded activity.</span>';
+    renderPropertyRecords([],[],[]);
+  }
+  function renderPropertyRecords(beds,amenities,photos){
+    var bedBox=get('sf-beds-list'),amenityBox=get('sf-amenities-list');
+    if(bedBox)bedBox.innerHTML=beds.length?beds.map(function(b,i){return '<div class="sf-detail-record"><span><strong>'+escapeHTML(b.bed_type)+'</strong> × '+b.quantity+(b.notes?' · '+escapeHTML(b.notes):'')+'</span><button type="button" data-remove-form-bed="'+(b.id||i)+'">Remove</button></div>';}).join(''):'<span class="sf-photo-empty">No beds added yet.</span>';
+    if(amenityBox)amenityBox.innerHTML=amenities.length?amenities.map(function(a,i){return '<div class="sf-detail-record"><span><strong>'+escapeHTML(a.amenity_name)+'</strong> · '+escapeHTML(a.category)+(a.notes?' · '+escapeHTML(a.notes):'')+'</span><button type="button" data-remove-form-amenity="'+(a.id||i)+'">Remove</button></div>';}).join(''):'<span class="sf-photo-empty">No amenities added yet.</span>';
+  }
+  async function loadPropertyFormDetails(id){
+    resetPropertyDetailFields();
+    var results=await Promise.all([
+      db.from('property_details').select('*').eq('property_id',id).eq('company_id',profile.company_id).maybeSingle(),
+      db.from('property_locations').select('*').eq('property_id',id).eq('company_id',profile.company_id).maybeSingle(),
+      db.from('property_beds').select('*').eq('property_id',id).eq('company_id',profile.company_id).order('created_at'),
+      db.from('property_amenities').select('*').eq('property_id',id).eq('company_id',profile.company_id).order('category'),
+      db.from('property_media').select('*').eq('property_id',id).eq('company_id',profile.company_id).order('display_order')
+    ]);
+    results.forEach(function(r){if(r.error)throw r.error;});
+    var d=results[0].data||{},l=results[1].data||{};
+    [['sf-detail-bedrooms',d.bedrooms],['sf-detail-bathrooms',d.bathrooms],['sf-detail-area',d.area_sqm],['sf-detail-floor',d.floor_number],['sf-detail-description',d.description],['sf-detail-notes',d.internal_notes],['sf-detail-country',l.country],['sf-detail-city',l.city],['sf-detail-district',l.district],['sf-detail-address',l.full_address],['sf-detail-building',l.building_details],['sf-detail-latitude',l.latitude],['sf-detail-longitude',l.longitude]].forEach(function(pair){var n=get(pair[0]);if(n)n.value=pair[1]==null?(['sf-detail-bedrooms','sf-detail-bathrooms'].includes(pair[0])?'0':''):pair[1];});
+    propertyFormBeds=results[2].data||[];propertyFormAmenities=results[3].data||[];existingPropertyPhotos=results[4].data||[];
+    await Promise.all(existingPropertyPhotos.map(async function(m){var signed=await db.storage.from('property-media').createSignedUrl(m.storage_path,3600);if(!signed.error)m.signed_url=signed.data.signedUrl;}));
+    renderPropertyRecords(propertyFormBeds,propertyFormAmenities,existingPropertyPhotos);
+    renderExistingPropertyPhotos(existingPropertyPhotos);
+    await loadPropertyFormActivity(id);
+  }
+  function renderExistingPropertyPhotos(items){
+    var box=get('sf-existing-photos');if(!box)return;
+    box.innerHTML=items.length?items.map(function(m,i){return '<div class="sf-existing-photo"><img src="'+escapeHTML(m.signed_url||'')+'" alt="Property photo"><small>'+(m.is_cover?'Cover Photo':'Photo '+(i+1))+'</small><div><button type="button" data-existing-cover="'+m.id+'" '+(m.is_cover?'disabled':'')+'>Cover</button><button type="button" data-existing-up="'+m.id+'" '+(i===0?'disabled':'')+'>↑</button><button type="button" data-existing-down="'+m.id+'" '+(i===items.length-1?'disabled':'')+'>↓</button><button type="button" data-existing-delete="'+m.id+'">Delete</button></div></div>';}).join(''):'<span class="sf-photo-empty">No saved photos yet.</span>';
+  }
+  async function loadPropertyFormActivity(id){
+    var box=get('sf-property-activity');if(!box)return;
+    var r=await db.from('property_status_audit_logs').select('status_type,old_value,new_value,change_source,created_at').eq('property_id',id).eq('company_id',profile.company_id).order('created_at',{ascending:false}).limit(30);
+    if(r.error)throw r.error;
+    var m=await db.from('maintenance_requests').select('title,status,created_at').eq('property_id',id).eq('company_id',profile.company_id).order('created_at',{ascending:false}).limit(20);
+    if(m.error)throw m.error;
+    var events=(r.data||[]).map(function(x){return {date:x.created_at,title:x.status_type.replace(/_/g,' ')+': '+x.old_value+' → '+x.new_value,source:x.change_source};}).concat((m.data||[]).map(function(x){return {date:x.created_at,title:'Maintenance: '+x.title+' · '+x.status};}));
+    events.sort(function(a,b){return new Date(b.date)-new Date(a.date);});
+    box.innerHTML=events.length?events.map(function(x){return '<div class="sf-property-activity-item"><strong>'+escapeHTML(x.title)+'</strong><br><small>'+new Date(x.date).toLocaleString()+(x.source?' · '+escapeHTML(x.source):'')+'</small></div>';}).join(''):'<span class="sf-photo-empty">No recorded activity yet.</span>';
+  }
+  async function savePropertyDetails(id){
+    var detail={property_id:id,company_id:profile.company_id,bedrooms:Number(get('sf-detail-bedrooms').value||0),bathrooms:Number(get('sf-detail-bathrooms').value||0),area_sqm:get('sf-detail-area').value===''?null:Number(get('sf-detail-area').value),floor_number:get('sf-detail-floor').value===''?null:Number(get('sf-detail-floor').value),description:get('sf-detail-description').value.trim()||null,internal_notes:get('sf-detail-notes').value.trim()||null};
+    var r=await db.from('property_details').upsert(detail,{onConflict:'property_id,company_id'});if(r.error)throw r.error;
+    var loc={property_id:id,company_id:profile.company_id,country:get('sf-detail-country').value.trim()||null,city:get('sf-detail-city').value.trim()||null,district:get('sf-detail-district').value.trim()||null,full_address:get('sf-detail-address').value.trim()||null,building_details:get('sf-detail-building').value.trim()||null,latitude:get('sf-detail-latitude').value===''?null:Number(get('sf-detail-latitude').value),longitude:get('sf-detail-longitude').value===''?null:Number(get('sf-detail-longitude').value)};
+    r=await db.from('property_locations').upsert(loc,{onConflict:'property_id,company_id'});if(r.error)throw r.error;
+    if(propertyFormBeds.length){r=await db.from('property_beds').upsert(propertyFormBeds.map(function(b){return {property_id:id,company_id:profile.company_id,bed_type:b.bed_type,quantity:b.quantity,notes:b.notes||null};}),{onConflict:'property_id,company_id,bed_type'});if(r.error)throw r.error;}
+    if(propertyFormAmenities.length){r=await db.from('property_amenities').upsert(propertyFormAmenities.map(function(a){return {property_id:id,company_id:profile.company_id,category:a.category,amenity_name:a.amenity_name,notes:a.notes||null};}),{onConflict:'property_id,company_id,category,amenity_name'});if(r.error)throw r.error;}
+  }
+  async function uploadAdditionalPropertyPhotos(id){
+    if(!selectedPropertyPhotos.length)return;
+    var count=existingPropertyPhotos.length+selectedPropertyPhotos.length;if(count>30)throw new Error('A property can have a maximum of 30 photos.');
+    var start=existingPropertyPhotos.reduce(function(max,m){return Math.max(max,m.display_order||0);},-1)+1;
+    var uploaded=[],records=[];
+    try{
+      for(var i=0;i<selectedPropertyPhotos.length;i++){
+        var original=selectedPropertyPhotos[i],compressed=await compressPropertyImage(original),ext=compressed.mime==='image/webp'?'webp':'jpg';
+        var token=window.crypto&&window.crypto.randomUUID?window.crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2);
+        var safe=original.name.replace(/\\.[^.]+$/,'').replace(/[^a-zA-Z0-9_-]+/g,'-').slice(0,50)||'photo';
+        var fileName=token+'-'+safe+'.'+ext,path=profile.company_id+'/'+id+'/'+fileName;
+        var up=await db.storage.from('property-media').upload(path,compressed.blob,{contentType:compressed.mime,upsert:false});if(up.error)throw up.error;
+        uploaded.push(path);records.push({property_id:id,company_id:profile.company_id,storage_path:path,file_name:fileName,mime_type:compressed.mime,file_size:compressed.blob.size,display_order:start+i,is_cover:existingPropertyPhotos.length===0&&i===0,uploaded_by:profile.id});
+      }
+      var ins=await db.from('property_media').insert(records);if(ins.error)throw ins.error;
+    }catch(e){if(uploaded.length)await db.storage.from('property-media').remove(uploaded);throw e;}
+  }
+  async function mutateExistingPhoto(id,action){
+    var item=existingPropertyPhotos.find(function(m){return String(m.id)===String(id);});if(!item)return;
+    if(action==='delete'){
+      if(!confirm('Delete this photo permanently?'))return;
+      var rm=await db.storage.from('property-media').remove([item.storage_path]);if(rm.error)throw rm.error;
+      var del=await db.from('property_media').delete().eq('id',id).eq('company_id',profile.company_id);if(del.error)throw del.error;
+      if(item.is_cover){var next=existingPropertyPhotos.find(function(m){return m.id!==id;});if(next){var cv=await db.from('property_media').update({is_cover:true}).eq('id',next.id).eq('company_id',profile.company_id);if(cv.error)throw cv.error;}}
+    }else if(action==='cover'){
+      var old=existingPropertyPhotos.find(function(m){return m.is_cover;});if(old){var off=await db.from('property_media').update({is_cover:false}).eq('id',old.id).eq('company_id',profile.company_id);if(off.error)throw off.error;}
+      var on=await db.from('property_media').update({is_cover:true}).eq('id',id).eq('company_id',profile.company_id);if(on.error)throw on.error;
+    }else{
+      var ordered=existingPropertyPhotos.slice().sort(function(a,b){return a.display_order-b.display_order;}),i=ordered.findIndex(function(m){return m.id===id;}),j=i+(action==='up'?-1:1);if(j<0||j>=ordered.length)return;
+      var a=ordered[i],b=ordered[j],tmp=999999;
+      var t=await db.from('property_media').update({display_order:tmp}).eq('id',a.id);if(t.error)throw t.error;
+      t=await db.from('property_media').update({display_order:a.display_order}).eq('id',b.id);if(t.error)throw t.error;
+      t=await db.from('property_media').update({display_order:b.display_order}).eq('id',a.id);if(t.error)throw t.error;
+    }
+    await loadPropertyFormDetails(editingId);
+  }
   function resetForm() {
     var form = get('sf-property-form');
 
@@ -509,8 +608,6 @@ var occupancyCount = function (status) {
     );
 
     if (title) title.textContent = 'Add New Property';
-    var detailsLink = get('sf-edit-details-link');
-    if (detailsLink) { detailsLink.hidden = true; detailsLink.href = '#'; }
 
     if (saveButton) {
       saveButton.disabled = false;
@@ -525,6 +622,10 @@ var occupancyCount = function (status) {
     var photoInput = get('sf-property-photos');
     if (photoInput) { photoInput.value = ''; photoInput.disabled = false; }
     renderPhotoPreview();
+    resetPropertyDetailFields();
+    switchPropertyTab('overview');
+    renderExistingPropertyPhotos([]);
+    renderPropertyRecords([], [], []);
   }
 
   window.sfOpenModal = function () {
@@ -556,8 +657,6 @@ var occupancyCount = function (status) {
     if (!p) return;
 
     editingId = id;
-    var detailsLink = get('sf-edit-details-link');
-    if (detailsLink) { detailsLink.href = '/property-details?id=' + encodeURIComponent(id); detailsLink.hidden = false; }
 
     get('sf-name').value = p.property_name || '';
     get('sf-type').value = p.property_type || '';
@@ -570,9 +669,8 @@ var occupancyCount = function (status) {
       p.operating_model || 'Unclassified';
     selectedPropertyPhotos = [];
     var photoInput = get('sf-property-photos');
-    if (photoInput) { photoInput.value = ''; photoInput.disabled = true; }
-    var photoPreview = get('sf-photo-preview');
-    if (photoPreview) photoPreview.innerHTML = '<span class="sf-photo-empty">Manage existing photos later in Property Details.</span>';
+    if (photoInput) { photoInput.value = ''; photoInput.disabled = false; }
+    loadPropertyFormDetails(id).catch(function(error){ notice('Could not load property details: '+error.message,'error','sf-notice'); });
 
     var title = root.querySelector(
       '#sf-add-modal .sf-modal-header h2'
@@ -587,6 +685,8 @@ var occupancyCount = function (status) {
     var box = get('sf-notice');
     if (box) box.style.display = 'none';
 
+    switchPropertyTab('overview');
+    switchPropertyTab('overview');
     get('sf-add-modal').classList.add('open');
   }
 
@@ -1236,6 +1336,7 @@ if (copyBookingExportButton) {
     }
 
     var wasEditing = !!editingId;
+    var savedPropertyId = editingId;
 
     try {
       var result;
@@ -1253,21 +1354,13 @@ if (copyBookingExportButton) {
           .insert(property)
           .select('id')
           .single();
-        if (!result.error) createdPropertyId = result.data.id;
+        if (!result.error) { createdPropertyId = result.data.id; savedPropertyId = createdPropertyId; }
       }
 
       if (result.error) throw result.error;
 
-      if (!wasEditing && selectedPropertyPhotos.length) {
-        try {
-          await uploadPropertyPhotos(createdPropertyId);
-        } catch (photoError) {
-          await db.from('properties').delete()
-            .eq('id', createdPropertyId)
-            .eq('company_id', profile.company_id);
-          throw new Error('Property and photo upload were rolled back: ' + (photoError.message || 'Photo upload failed.'));
-        }
-      }
+      await savePropertyDetails(savedPropertyId);
+      await uploadAdditionalPropertyPhotos(savedPropertyId);
 
       await loadProperties();
 
@@ -1299,7 +1392,12 @@ if (copyBookingExportButton) {
     }
   }
 
-  if (saveButton) {
+  root.querySelectorAll('[data-property-tab]').forEach(function(button){button.addEventListener('click',function(){switchPropertyTab(button.getAttribute('data-property-tab'));});});
+  function bindDetailAction(id,fn){var b=get(id);if(b)b.addEventListener('click',function(){try{fn();}catch(e){notice(e.message,'error','sf-notice');}});}
+  bindDetailAction('sf-add-bed',function(){var type=get('sf-bed-type').value,qty=Number(get('sf-bed-quantity').value),notes=get('sf-bed-notes').value.trim();if(!qty||qty<1)throw new Error('Enter a valid bed quantity.');var existing=propertyFormBeds.find(function(x){return x.bed_type===type;});if(existing){existing.quantity=qty;existing.notes=notes;}else propertyFormBeds.push({bed_type:type,quantity:qty,notes:notes});get('sf-bed-notes').value='';renderPropertyRecords(propertyFormBeds,propertyFormAmenities,existingPropertyPhotos);});
+  bindDetailAction('sf-add-amenity',function(){var name=get('sf-amenity-name').value.trim();if(!name)throw new Error('Enter an amenity name.');propertyFormAmenities.push({category:get('sf-amenity-category').value,amenity_name:name,notes:get('sf-amenity-notes').value.trim()});get('sf-amenity-name').value='';get('sf-amenity-notes').value='';renderPropertyRecords(propertyFormBeds,propertyFormAmenities,existingPropertyPhotos);});
+  root.addEventListener('click',function(event){var b=event.target.closest('button');if(!b)return;if(b.dataset.removeFormBed!==undefined){propertyFormBeds.splice(Number(b.dataset.removeFormBed),1);renderPropertyRecords(propertyFormBeds,propertyFormAmenities,existingPropertyPhotos);}if(b.dataset.removeFormAmenity!==undefined){propertyFormAmenities.splice(Number(b.dataset.removeFormAmenity),1);renderPropertyRecords(propertyFormBeds,propertyFormAmenities,existingPropertyPhotos);}var photoAction=b.dataset.existingCover?'cover':b.dataset.existingUp?'up':b.dataset.existingDown?'down':b.dataset.existingDelete?'delete':null;var photoId=b.dataset.existingCover||b.dataset.existingUp||b.dataset.existingDown||b.dataset.existingDelete;if(photoAction&&photoId)mutateExistingPhoto(photoId,photoAction).catch(function(e){notice(e.message,'error','sf-notice');});});
+    if (saveButton) {
     saveButton.addEventListener('click', function (event) {
       event.preventDefault();
       saveProperty();
