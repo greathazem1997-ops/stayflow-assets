@@ -4,7 +4,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@1,600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-platform-management.css?v=20261217-v12">
+  <link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-platform-management.css?v=20261217-v13">
   <aside class="sfpm-sidebar" id="sfpm-sidebar">
     <button class="sfpm-mobile-close" id="sfpm-mobile-close" aria-label="Close menu"><i data-lucide="x"></i></button>
     <nav class="sfpm-nav" aria-label="Platform navigation">
@@ -74,7 +74,7 @@
       <section class="sfpm-subscriptions-view" id="sfpm-subscriptions-view" hidden>
         <div class="sfpm-page-heading"><div><h1>Subscription Management</h1><p>Create customer billing checkouts and monitor subscription status.</p></div><button type="button" class="sfpm-sub-refresh" id="sfpm-sub-refresh">Refresh</button></div>
         <div class="sfpm-sub-note" id="sfpm-sub-note" hidden></div>
-        <article class="sfpm-panel sfpm-sub-create">
+<div class="sfpm-sub-admin-grid"><article class="sfpm-panel sfpm-sub-create"><div class="sfpm-panel-head"><h2>Create Billing Account</h2></div><div class="sfpm-sub-form"><label>Account Type<select id="sfpm-ba-type"><option value="company">Company</option><option value="personal">Personal</option></select></label><label>Company<select id="sfpm-ba-company"><option value="">Choose company</option></select></label><label>Account Owner<select id="sfpm-ba-owner"><option value="">Choose active user</option></select></label><div class="sfpm-sub-form-actions"><button type="button" class="sfpm-sub-create-btn" id="sfpm-ba-create">Create Billing Account</button></div></div><div id="sfpm-ba-result" class="sfpm-sub-result" hidden></div></article><article class="sfpm-panel sfpm-sub-create"><div class="sfpm-panel-head"><h2>Grant Free Subscription</h2><p>Zero-cost subscription; no fake payment is created.</p></div><div class="sfpm-sub-form"><label>Billing Account<select id="sfpm-free-account"></select></label><label>Plan<select id="sfpm-free-plan"></select></label><label>Duration (days)<input id="sfpm-free-days" type="number" min="1" max="3650" value="365"></label><label>Start Date<input id="sfpm-free-start" type="date"></label><label>Reason<textarea id="sfpm-free-reason" rows="2"></textarea></label><div class="sfpm-sub-form-actions"><button type="button" class="sfpm-sub-create-btn" id="sfpm-free-grant">Grant Free Subscription</button></div></div><div id="sfpm-free-result" class="sfpm-sub-result" hidden></div></article><article class="sfpm-panel sfpm-sub-create"><div class="sfpm-panel-head"><h2>Manage Members</h2></div><div class="sfpm-sub-form"><label>Billing Account<select id="sfpm-member-account"></select></label><label>Active User<select id="sfpm-member-user"></select></label><label>Role<select id="sfpm-member-role"><option value="member">Member</option><option value="billing_admin">Billing Admin</option><option value="owner">Owner</option></select></label><div class="sfpm-sub-form-actions"><button type="button" class="sfpm-sub-create-btn" id="sfpm-member-add">Add / Update Member</button><button type="button" id="sfpm-member-remove" class="sfpm-sub-secondary-btn">Remove Member</button></div></div></article></div>        <article class="sfpm-panel sfpm-sub-create">
           <div class="sfpm-panel-head"><div><h2>Create Subscription</h2><p>Creates a subscription checkout, invoice and pending payment. The subscription activates only after payment is verified.</p></div></div>
           <div class="sfpm-sub-form">
             <label>Billing Account<select id="sfpm-sub-account"><option value="">Loading accounts…</option></select></label>
@@ -87,7 +87,7 @@
         </article>
         <article class="sfpm-panel sfpm-sub-list">
           <div class="sfpm-panel-head"><h2>Subscriptions</h2><span id="sfpm-sub-count" class="sfpm-result-count">Loading…</span></div>
-          <div class="sfpm-sub-table-wrap"><table class="sfpm-sub-table"><thead><tr><th>Billing Account</th><th>Plan</th><th>Units</th><th>Cycle</th><th>Status</th><th>Period Start</th><th>Period End</th><th>Total</th></tr></thead><tbody id="sfpm-sub-rows"><tr><td colspan="8" class="sfpm-company-empty">Loading subscriptions…</td></tr></tbody></table></div>
+          <div class="sfpm-sub-table-wrap"><table class="sfpm-sub-table"><thead><tr><th>Billing Account</th><th>Plan</th><th>Units</th><th>Cycle</th><th>Status</th><th>Period Start</th><th>Period End</th><th>Total</th><th>Actions</th></tr></thead><tbody id="sfpm-sub-rows"><tr><td colspan="8" class="sfpm-company-empty">Loading subscriptions…</td></tr></tbody></table></div>
           <div id="sfpm-sub-mobile" class="sfpm-sub-mobile"></div>
         </article>
       </section>
@@ -102,4 +102,4 @@
   </div>
 </div>
 <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
-<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-platform-management.js?v=20261217-v10"></script>
+<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-platform-management.js?v=20261217-v11"></script>
