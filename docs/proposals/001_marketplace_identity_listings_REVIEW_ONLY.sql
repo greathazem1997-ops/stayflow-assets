@@ -68,6 +68,29 @@ create table public.listing_members (
 
 create index listing_members_user_idx on public.listing_members(user_id);
 
+-- Keep timestamps correct even when writes come from a client other than the UI.
+create or replace function public.marketplace_set_updated_at()
+returns trigger
+language plpgsql
+set search_path to ''
+as $function$
+begin
+  new.updated_at := now();
+  return new;
+end;
+$function$;
+
+-- Trigger functions are not exposed as callable application APIs.
+revoke all on function public.marketplace_set_updated_at() from public, anon, authenticated;
+
+create trigger marketplace_profiles_set_updated_at
+  before update on public.marketplace_profiles
+  for each row execute function public.marketplace_set_updated_at();
+
+create trigger marketplace_listings_set_updated_at
+  before update on public.marketplace_listings
+  for each row execute function public.marketplace_set_updated_at();
+
 alter table public.marketplace_profiles enable row level security;
 alter table public.marketplace_listings enable row level security;
 alter table public.listing_members enable row level security;
