@@ -27,6 +27,7 @@
       var group = button.getAttribute('data-group');
       var parent = button.closest('.sfpm-nav-group');
       parent.classList.toggle('open');
+      if (group === 'companies') showPlatformView('companies');
       icons();
     });
   });
