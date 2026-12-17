@@ -837,3 +837,19 @@ Pricing calculation rule:
 - The previously supplied annual EGP tier prices (Personal 5: EGP 5,000; Personal 10: EGP 10,000; Company 15–50: EGP 15,000–50,000; Unlimited: EGP 60,000) are the approved annual customer prices. The corresponding standard Monthly rates must be calculated consistently from the formula and then presented for confirmation before being published or charged.
 - Currency remains EGP. Rounding rules, taxes, payment fees, invoicing, refunds, proration, and payment-provider configuration remain subject to separate review.
 - No Production or Staging plan catalog, billing configuration, subscription record, database, or frontend changes are authorized by this pricing decision.
+
+
+### SaaS plan feature-inclusion policy (2026-12-17)
+
+The user confirmed that all Personal and Company SaaS subscription tiers include the full StayFlow SaaS feature set; there are no separately paid core SaaS modules/add-ons under the current plan design.
+
+Included features cover the full applicable StayFlow SaaS product, including (but not limited to):
+- Reservations and guest management
+- Financial Management and reporting
+- Housekeeping and Tasks
+- Maintenance
+- Property/unit management
+- Channel Manager and calendar synchronization
+- Other core SaaS modules made available to the account
+
+Plan differences are based on unit limits and subscription terms/pricing, not feature gating between core modules. Entitlements must still enforce each plan's unit limit and any explicitly defined operational quotas. This does not imply that Marketplace transaction commissions, payment processing fees, third-party provider charges, or future optional services are included in the SaaS subscription; those commercial policies remain separate and must be explicitly defined.
