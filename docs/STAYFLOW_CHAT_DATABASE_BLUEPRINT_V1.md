@@ -863,3 +863,30 @@ The user approved **unlimited employee/user seats across all Personal and Compan
 - Normal role-based access, company membership boundaries, and authorization rules still apply; unlimited seats do not grant elevated permissions.
 - Personal accounts may invite/manage additional users only through the supported account-sharing/co-host or team model once that model is defined; do not imply unrestricted cross-account access.
 - This policy concerns SaaS staff/user seats only. It does not change Marketplace guest account access, platform staff roles, or third-party service limits.
+
+
+### Multi-branch company structure (2026-12-17)
+
+The user approved allowing each Company account to create and manage multiple **Branches** within one company workspace.
+
+Approved product behavior:
+- A company may create multiple branches.
+- Each branch can have its own assigned units/properties and employees.
+- Company administrators can manage branch records, assign or move units between branches, and assign employees to one or more branches according to permissions.
+- Branch managers and branch employees should be supportable with branch-scoped access, so they can access only the branches and resources explicitly assigned to them.
+- Company Owner/Admin retains company-wide visibility and management, subject to the platform's approved authorization model.
+- Company data remains isolated from other companies; a branch is an organizational scope within its parent company, not a separate company or independent subscription identity.
+
+Subscription and entitlement rules:
+- The plan's active-unit limit applies to the **company's total active units across all its branches**, not separately to each branch.
+- Archived or inactive units do not count toward the active-unit limit, consistent with the approved subscription policy.
+- Unlimited employee/user seats remain included across all plans; branch assignment and role permissions do not create per-seat charges.
+- The data model must enforce that a branch, its units, and its employee assignments belong to the same company. Prevent cross-company branch/unit/employee assignment.
+- Branch creation itself does not consume a unit entitlement; only active managed units count.
+
+Implementation and audit requirements:
+- Branch-scoped authorization must be enforced server-side in RLS and trusted backend operations, not merely by filtering the UI.
+- Branch creation, edits, archival, unit assignment/movement, and employee assignment changes should be auditable.
+- Before implementation, inspect the existing Production properties/company relationships and employee/profile model to determine whether branch support can be added without breaking current company-wide workflows.
+- Existing company-wide dashboards/reports should continue to aggregate across all branches, with optional branch filters where appropriate.
+- This is an approved product/architecture decision only. No Production or Staging schema, data, permissions, or frontend changes are authorized.
