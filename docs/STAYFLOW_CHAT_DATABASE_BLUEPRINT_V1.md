@@ -737,8 +737,9 @@ No Production or Staging database, billing, or frontend changes are authorized b
 
 ### Subscription billing cycles (2026-12-17)
 
-The user approved three supported subscription billing/term options across the plan catalog:
+The user approved four supported subscription billing/term options across the plan catalog:
 - **Monthly** — recurring monthly subscription.
+- **Semiannual** — recurring every six months.
 - **Yearly** — annual subscription, with optional annual discount configured by plan/pricing policy.
 - **Custom** — administrator-defined term for approved special arrangements, trials, or negotiated contracts.
 
@@ -746,5 +747,5 @@ Design constraints:
 - Billing cycle/term is separate from plan identity (Basic, Professional, Enterprise, Personal).
 - Store the actual subscription start/end dates and renewal behavior; do not infer a custom term from a cycle label.
 - Custom terms must require an authorized actor, explicit dates, a reason, and an audit event.
-- Annual discounts, prices, auto-renewal, payment collection, trials, and failed-payment grace periods remain to be defined; approval of the cycle options does not authorize charging, refunds, or payment-provider integration.
+- Prices, semiannual/annual discounts, auto-renewal, payment collection, trials, and failed-payment grace periods remain to be defined; approval of the cycle options does not authorize charging, refunds, or payment-provider integration.
 - No Production or Staging schema, subscription, billing, or frontend changes are authorized by this decision.
