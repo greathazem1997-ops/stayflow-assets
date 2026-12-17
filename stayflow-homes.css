@@ -1,4 +1,5 @@
 /* StayFlow Homes — scoped to UID 21 page root */
+body.sf-homes-page .sf-header{display:none!important}
 #stayflow-homes{--olive:#59663A;--olive-dark:#46532E;--olive-darker:#39442A;--cream:#F7F4EC;--sage:#A5AE8B;--sage-light:#E9E8DC;--text:#3F4A2D;--muted:#6E7362;--white:#fff;--border:#E4E3D6;--shadow:0 8px 28px rgba(57,68,42,.08);font-family:Inter,Arial,sans-serif;color:var(--text);background:var(--cream);font-size:15px;line-height:1.6;width:100%;box-sizing:border-box}
 #stayflow-homes *{box-sizing:border-box}#stayflow-homes a{color:var(--olive);text-decoration:none}#stayflow-homes button,#stayflow-homes input,#stayflow-homes select{font:inherit}#stayflow-homes button{cursor:pointer}#stayflow-homes .sfhm-container{width:92%;max-width:1240px;margin:0 auto}
 #stayflow-homes .sfhm-header{position:sticky;top:0;z-index:100;background:var(--cream);border-bottom:1px solid var(--border)}
