@@ -699,3 +699,18 @@ The user approved a unified subscription catalog for companies, plus a separate 
 - The Individuals tab is an approved information-architecture decision; exact UI fields, billing mechanics, entitlement precedence, prices, and limits remain to be designed and verified.
 
 This is a product/architecture decision only. No Production or Staging database changes, subscription assignments, billing actions, or frontend deployment are authorized.
+
+
+### Personal-to-Company entitlement transition (2026-12-17)
+
+The user approved automatic entitlement switching when an individual with an active Personal subscription joins a company.
+
+- Once the user's company membership is active and the company subscription is eligible, the user's effective StayFlow access automatically switches to the company's subscribed plan.
+- Company entitlements take precedence over Personal entitlements while the user is an active member of that company.
+- The Personal subscription record and billing history must be preserved; joining a company must not silently delete or rewrite the Personal subscription.
+- The system must distinguish the effective access plan from the underlying subscription/billing records. UI should clearly show that the user is currently using the company's plan.
+- The transition must be enforced server-side and reflected consistently in feature access and usage limits, not only in the UI.
+- Whether Personal billing is paused, cancelled, credited, or continues during the company-plan period is not decided yet. Do not infer or implement a billing action until the user approves a specific policy.
+- The reverse transition—when the user leaves the company, or company membership/subscription becomes inactive—also requires an explicit rule for whether the Personal plan resumes automatically, access falls back to a free/basic state, or the user must subscribe again.
+
+This decision establishes entitlement precedence only. It does not authorize Production/Staging schema, billing, or frontend changes.
