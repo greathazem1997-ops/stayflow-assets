@@ -41,8 +41,10 @@
   function showPlatformView(view) {
     var overview = document.getElementById('sfpm-overview-view');
     var companiesView = document.getElementById('sfpm-companies-view');
+    var profileView = document.getElementById('sfpm-company-profile');
     if (overview) overview.hidden = view !== 'overview';
     if (companiesView) companiesView.hidden = view !== 'companies';
+    if (profileView) profileView.hidden = true;
     root.querySelectorAll('.sfpm-nav-item').forEach(function (item) { item.classList.remove('active'); });
     if (view === 'overview') {
       var dash = root.querySelector('.sfpm-nav-item[data-page="overview"]');
@@ -84,6 +86,83 @@
     var date = new Date(value);
     return isNaN(date.getTime()) ? '—' : date.toLocaleDateString(undefined, {year:'numeric',month:'short',day:'numeric'});
   }
+
+  var selectedCompany = null;
+  var selectedCompanyTab = 'overview';
+  function showCompanyProfile(companyId) {
+    selectedCompany = companyRowsCache.find(function (company) { return company.id === companyId; });
+    if (!selectedCompany) return;
+    document.getElementById('sfpm-overview-view').hidden = true;
+    document.getElementById('sfpm-companies-view').hidden = true;
+    document.getElementById('sfpm-company-profile').hidden = false;
+    selectedCompanyTab = 'overview';
+    document.getElementById('sfpm-profile-name').textContent = selectedCompany.name || 'Unnamed company';
+    document.getElementById('sfpm-profile-subtitle').textContent = selectedCompany.email || selectedCompany.phone || 'Company details and platform activity';
+    var status = document.getElementById('sfpm-profile-status');
+    status.textContent = selectedCompany.is_active ? 'Active' : 'Inactive';
+    status.className = 'sfpm-company-status ' + (selectedCompany.is_active ? 'active' : 'inactive');
+    root.querySelectorAll('[data-profile-tab]').forEach(function (button) { button.classList.toggle('active', button.dataset.profileTab === 'overview'); });
+    renderCompanyProfileTab();
+    closeMobile();
+    icons();
+  }
+  function profileTable(headers, rows) {
+    return '<div class="sfpm-profile-table-wrap"><table class="sfpm-profile-table"><thead><tr>'+headers.map(function(x){return '<th>'+safeText(x)+'</th>';}).join('')+'</tr></thead><tbody>'+(rows.length?rows.join(''):'<tr><td colspan="'+headers.length+'" class="sfpm-company-empty">No records found.</td></tr>')+'</tbody></table></div>';
+  }
+  async function renderCompanyProfileTab() {
+    if (!selectedCompany) return;
+    var content = document.getElementById('sfpm-profile-content');
+    content.innerHTML = '<div class="sfpm-profile-loading">Loading '+safeText(selectedCompany.name)+'…</div>';
+    try {
+      var db = await getClient();
+      if (selectedCompanyTab === 'overview') {
+        var [usersResult,propertiesResult] = await Promise.all([
+          db.from('profiles').select('id,full_name,role,is_active,phone,job_title,department,created_at').eq('company_id',selectedCompany.id),
+          db.from('properties').select('id,property_name,property_type,location,status,occupancy_status,created_at').eq('company_id',selectedCompany.id)
+        ]);
+        if (usersResult.error) throw usersResult.error;
+        if (propertiesResult.error) throw propertiesResult.error;
+        var users=usersResult.data||[], props=propertiesResult.data||[];
+        var activeProps=props.filter(function(p){return p.status==='Active';}).length;
+        content.innerHTML='<div class="sfpm-profile-kpis"><div class="sfpm-profile-kpi"><span>Total Users</span><strong>'+users.length+'</strong></div><div class="sfpm-profile-kpi"><span>Active Users</span><strong>'+users.filter(function(u){return u.is_active;}).length+'</strong></div><div class="sfpm-profile-kpi"><span>Total Properties</span><strong>'+props.length+'</strong></div><div class="sfpm-profile-kpi"><span>Active Properties</span><strong>'+activeProps+'</strong></div></div><div class="sfpm-profile-grid"><article class="sfpm-profile-card"><h2>Company Information</h2><div class="sfpm-profile-details"><div><span>Company Name</span><strong>'+safeText(selectedCompany.name||'—')+'</strong></div><div><span>Email</span><strong>'+safeText(selectedCompany.email||'—')+'</strong></div><div><span>Phone</span><strong>'+safeText(selectedCompany.phone||'—')+'</strong></div><div><span>Address</span><strong>'+safeText(selectedCompany.address||'—')+'</strong></div><div><span>Registration Date</span><strong>'+formatDate(selectedCompany.created_at)+'</strong></div><div><span>Company ID</span><strong>'+safeText(selectedCompany.id)+'</strong></div></div></article><article class="sfpm-profile-card"><h2>Account Summary</h2><div class="sfpm-profile-details"><div><span>Account Status</span><strong>'+ (selectedCompany.is_active?'Active':'Inactive')+'</strong></div><div><span>Active Users</span><strong>'+users.filter(function(u){return u.is_active;}).length+' / '+users.length+'</strong></div><div><span>Active Properties</span><strong>'+activeProps+' / '+props.length+'</strong></div><div><span>Subscription</span><strong>Not connected yet</strong></div></div></article></div>';
+      } else if (selectedCompanyTab === 'users') {
+        var ur=await db.from('profiles').select('full_name,role,is_active,phone,job_title,department,created_at').eq('company_id',selectedCompany.id).order('created_at',{ascending:false});
+        if(ur.error) throw ur.error;
+        content.innerHTML='<h2>Company Users</h2>'+profileTable(['Name','Job Title / Department','Role','Phone','Status'],(ur.data||[]).map(function(u){return '<tr><td><strong>'+safeText(u.full_name||'Unnamed user')+'</strong></td><td>'+safeText([u.job_title,u.department].filter(Boolean).join(' / ')||'—')+'</td><td>'+safeText(u.role||'—')+'</td><td>'+safeText(u.phone||'—')+'</td><td>'+ (u.is_active?'Active':'Inactive')+'</td></tr>';}));
+      } else if (selectedCompanyTab === 'properties') {
+        var pr=await db.from('properties').select('property_name,property_type,location,status,occupancy_status').eq('company_id',selectedCompany.id).order('property_name');
+        if(pr.error) throw pr.error;
+        content.innerHTML='<h2>Company Properties</h2>'+profileTable(['Property','Type','Location','Status','Occupancy'],(pr.data||[]).map(function(p){return '<tr><td><strong>'+safeText(p.property_name||'Unnamed property')+'</strong></td><td>'+safeText(p.property_type||'—')+'</td><td>'+safeText(p.location||'—')+'</td><td>'+safeText(p.status||'—')+'</td><td>'+safeText(p.occupancy_status||'—')+'</td></tr>';}));
+      } else {
+        var messages={
+          subscription:'Subscription information is not connected to a verified company subscription data source yet. No plan or billing values are being fabricated.',
+          activity:'A company-scoped activity log is not available in the current verified schema. This tab will remain read-only until an authoritative audit source is connected.',
+          branches:'Branch management data is not connected to a verified company branches table yet. No branch records are being assumed.'
+        };
+        content.innerHTML='<div class="sfpm-profile-note"><strong>'+({subscription:'Subscription',activity:'Activity Log',branches:'Branches'}[selectedCompanyTab])+'</strong><br>'+messages[selectedCompanyTab]+'</div>';
+      }
+    } catch(error) {
+      console.error('Company profile load error:',error);
+      content.innerHTML='<div class="sfpm-profile-note">Could not load this section: '+safeText(error.message||'Unknown error')+'. Check the browser console for details.</div>';
+    }
+    icons();
+  }
+  root.querySelectorAll('[data-profile-tab]').forEach(function(button){
+    button.addEventListener('click',function(){
+      selectedCompanyTab=button.dataset.profileTab;
+      root.querySelectorAll('[data-profile-tab]').forEach(function(tab){tab.classList.toggle('active',tab===button);});
+      renderCompanyProfileTab();
+    });
+  });
+  document.getElementById('sfpm-back-companies').addEventListener('click',function(){
+    document.getElementById('sfpm-company-profile').hidden=true;
+    document.getElementById('sfpm-companies-view').hidden=false;
+    renderCompaniesView();
+  });
+  root.addEventListener('click',function(event){
+    var target=event.target.closest('[data-company-id]');
+    if(target) showCompanyProfile(target.getAttribute('data-company-id'));
+  });
   function renderCompaniesView() {
     var query = (document.getElementById('sfpm-company-search').value || '').trim().toLowerCase();
     var status = document.getElementById('sfpm-company-status').value;
@@ -101,10 +180,10 @@
       return;
     }
     rows.innerHTML = filtered.map(function (company) {
-      return '<tr><td><span class="sfpm-company-name">' + safeText(company.name || 'Unnamed company') + '</span><span class="sfpm-company-meta">ID: ' + safeText(company.id.slice(0,8)) + '…</span></td><td><div class="sfpm-company-contact"><span>' + safeText(company.email || '—') + '</span><span>' + safeText(company.phone || '—') + '</span></div></td><td>' + company.total_users + ' <span class="sfpm-company-meta">(' + company.active_users + ' active)</span></td><td>' + company.active_properties + ' <span class="sfpm-company-meta">of ' + company.total_properties + ' total</span></td><td>' + formatDate(company.created_at) + '</td><td><span class="sfpm-company-status ' + (company.is_active ? 'active' : 'inactive') + '">' + (company.is_active ? 'Active' : 'Inactive') + '</span></td></tr>';
+      return '<tr data-company-id="'+safeText(company.id)+'" tabindex="0" role="button" aria-label="Open '+safeText(company.name||'company')+' profile"><td><span class="sfpm-company-name">' + safeText(company.name || 'Unnamed company') + '</span><span class="sfpm-company-meta">ID: ' + safeText(company.id.slice(0,8)) + '…</span></td><td><div class="sfpm-company-contact"><span>' + safeText(company.email || '—') + '</span><span>' + safeText(company.phone || '—') + '</span></div></td><td>' + company.total_users + ' <span class="sfpm-company-meta">(' + company.active_users + ' active)</span></td><td>' + company.active_properties + ' <span class="sfpm-company-meta">of ' + company.total_properties + ' total</span></td><td>' + formatDate(company.created_at) + '</td><td><span class="sfpm-company-status ' + (company.is_active ? 'active' : 'inactive') + '">' + (company.is_active ? 'Active' : 'Inactive') + '</span></td></tr>';
     }).join('');
     mobile.innerHTML = filtered.map(function (company) {
-      return '<article class="sfpm-company-mobile-card"><div class="sfpm-company-mobile-head"><div><strong class="sfpm-company-name">' + safeText(company.name || 'Unnamed company') + '</strong><span class="sfpm-company-meta">' + safeText(company.email || company.phone || 'No contact details') + '</span></div><span class="sfpm-company-status ' + (company.is_active ? 'active' : 'inactive') + '">' + (company.is_active ? 'Active' : 'Inactive') + '</span></div><div class="sfpm-company-mobile-grid"><div><span>Total users</span><strong>' + company.total_users + ' (' + company.active_users + ' active)</strong></div><div><span>Active properties</span><strong>' + company.active_properties + ' / ' + company.total_properties + '</strong></div><div><span>Registered</span><strong>' + formatDate(company.created_at) + '</strong></div><div><span>Company ID</span><strong>' + safeText(company.id.slice(0,8)) + '…</strong></div></div></article>';
+      return '<article class="sfpm-company-mobile-card" data-company-id="'+safeText(company.id)+'" role="button" tabindex="0"><div class="sfpm-company-mobile-head"><div><strong class="sfpm-company-name">' + safeText(company.name || 'Unnamed company') + '</strong><span class="sfpm-company-meta">' + safeText(company.email || company.phone || 'No contact details') + '</span></div><span class="sfpm-company-status ' + (company.is_active ? 'active' : 'inactive') + '">' + (company.is_active ? 'Active' : 'Inactive') + '</span></div><div class="sfpm-company-mobile-grid"><div><span>Total users</span><strong>' + company.total_users + ' (' + company.active_users + ' active)</strong></div><div><span>Active properties</span><strong>' + company.active_properties + ' / ' + company.total_properties + '</strong></div><div><span>Registered</span><strong>' + formatDate(company.created_at) + '</strong></div><div><span>Company ID</span><strong>' + safeText(company.id.slice(0,8)) + '…</strong></div></div></article>';
     }).join('');
   }
   async function loadCompaniesView() {
