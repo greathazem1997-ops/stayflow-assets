@@ -11,8 +11,10 @@
 --
 -- Proposed permission catalog key:
 -- ('marketplace', 'publish') / display label 'Publish to Homes'
--- Add only through existing permission administration workflow after checking
--- uniqueness constraints, permission-grant RPC and ADR-001.
+-- Not currently present in Production permission_catalog (read-only inspection).
+-- Add it to the existing Employee Permissions UI and existing permission_catalog /
+-- company_user_permissions flow; do not create a parallel permission system.
+-- Check uniqueness constraints, permission-grant RPC and ADR-001 before implementation.
 --
 -- Conceptual tables (pseudo-DDL; intentionally incomplete and non-executable):
 --
@@ -97,13 +99,28 @@
 --   require profile.role in ('owner','admin')
 --       OR (
 --         profile.role = 'employee'
---         AND normalized(profile.department) IN ('reservations','front desk')
+--         AND normalized(profile.department) = 'reservations'
 --         AND active permission_catalog row exists for
 --             module_key='marketplace', action_key='publish'
 --         AND company_user_permissions.is_allowed = true
+--         AND caller has existing Properties access to linked_property_id
 --       )
 --   require linked property belongs to same company and is eligible
+--   Owner/Admin still must pass company and property ownership/eligibility checks
 --   persist listing under Company Host identity, never caller user id
+--
+-- Linked property publication lifecycle (approved product rule):
+--   properties.status = 'Inactive' OR 'Maintenance' => pause linked listing
+--   properties.status = 'Active' => property becomes eligible, but do not auto-republish;
+--     require an authorized host/company member to resume (reactivation behavior pending confirmation)
+--   Never delete listing, revisions, or property data when auto-pausing.
+--
+-- Guest-facing Housekeeping display mapping:
+--   internal housekeeping status 'Clean' => public label 'Clean & Ready'
+--   internal housekeeping status 'Dirty' => public label 'Preparing for Your Stay'
+--   Expose only the derived public label; never expose internal notes, task details,
+--   staff names, or operational metadata. Housekeeping status does not override
+--   the property Active/Inactive/Maintenance publication gate.
 --
 -- Security requirements:
 --   * RLS on every exposed marketplace table.
