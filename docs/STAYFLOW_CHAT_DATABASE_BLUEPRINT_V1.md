@@ -714,3 +714,22 @@ The user approved automatic entitlement switching when an individual with an act
 - The reverse transition—when the user leaves the company, or company membership/subscription becomes inactive—also requires an explicit rule for whether the Personal plan resumes automatically, access falls back to a free/basic state, or the user must subscribe again.
 
 This decision establishes entitlement precedence only. It does not authorize Production/Staging schema, billing, or frontend changes.
+
+
+### Company departure / subscription expiry fallback (2026-12-17)
+
+The user confirmed the fallback behavior when a user stops receiving company-plan entitlements:
+
+- If the user leaves the company, or the company subscription becomes inactive/expired, the system automatically checks the user's preserved Personal subscription.
+- If the Personal subscription is still active and within its validity period, effective entitlements automatically revert to the Personal plan.
+- If no valid Personal subscription exists, the account falls back to the Free / No Active Subscription state, with only the free-tier access and limits if a free tier is defined.
+- This transition changes effective entitlements; it does not delete historical company membership, Personal subscription, invoices, or payment records.
+- The transition must be server-enforced, auditable, and consistent across all feature gates and usage limits.
+- Billing behavior (refunds, prorations, credits, or cancellation) remains separate and must follow an explicitly approved billing policy.
+
+This completes the approved entitlement precedence rule:
+1. Active eligible company membership + active eligible company subscription => use company plan.
+2. Otherwise, valid active Personal subscription => use Personal plan.
+3. Otherwise => Free / No Active Subscription (subject to defined free-tier policy).
+
+No Production or Staging database, billing, or frontend changes are authorized by this decision.
