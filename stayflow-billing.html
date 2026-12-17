@@ -31,7 +31,7 @@
       <button class="sfb-modal-close" type="button" data-close-modal aria-label="Close">×</button>
       <span class="sfb-eyebrow">BANK TRANSFER</span><h2 id="sfb-modal-title">Submit payment proof</h2>
       <div id="sfb-selected-invoice" class="sfb-selected-invoice"></div>
-      <form id="sfb-transfer-form" novalidate>
+      <div id="sfb-transfer-form">
         <input type="hidden" id="sfb-payment-id">
         <label>Sender name<input id="sfb-sender" required minlength="2" maxlength="160" autocomplete="name"></label>
         <label>Bank name <span class="sfb-optional">Optional</span><input id="sfb-bank" maxlength="120"></label>
@@ -40,7 +40,7 @@
         <label>Transferred amount (EGP)<input id="sfb-amount" type="number" min="0.01" step="0.01" required></label>
         <label>Proof of payment <span class="sfb-optional">PDF, JPG, PNG or WEBP · Max 10 MB</span><input id="sfb-proof" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" required></label>
         <p class="sfb-form-hint">The amount must exactly match the invoice. Your subscription will only activate after the Platform Owner verifies the transfer.</p>
-        <div class="sfb-form-actions"><button type="button" class="sfb-secondary" data-close-modal>Cancel</button><button type="submit" class="sfb-primary" id="sfb-submit">Submit for review</button></div>
+        <div class="sfb-form-actions"><button type="button" class="sfb-secondary" data-close-modal>Cancel</button><button type="button" class="sfb-primary" id="sfb-submit">Submit for review</button></div>
       </form>
     </section>
   </div>
