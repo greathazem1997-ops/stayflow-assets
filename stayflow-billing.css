@@ -1,0 +1,49 @@
+#sf-billing-app{--olive:#59663a;--cream:#f7f4ec;--ink:#2f3528;--muted:#77796e;font-family:"DM Sans",Arial,sans-serif;color:var(--ink);background:var(--cream);min-height:100vh}
+#sf-billing-app *{box-sizing:border-box}#sf-billing-app button,#sf-billing-app input,#sf-billing-app select{font:inherit}
+#sf-billing-app .sfb-header{height:72px;background:#fffdf8;border-bottom:1px solid #e6e1d6;display:flex;align-items:center;justify-content:space-between;padding:0 max(22px,calc((100% - 1440px)/2))}
+#sf-billing-app .sfb-brand{display:flex;align-items:center;gap:11px;text-decoration:none;color:var(--ink);font-weight:800;font-size:16px}
+#sf-billing-app .sfb-brand small{display:block;color:#858579;font-size:10px;font-weight:600;margin-top:3px}
+#sf-billing-app .sfb-mark{width:38px;height:38px;display:grid;place-items:center;background:var(--olive);color:white;border-radius:11px;font-family:Georgia,serif;font-size:23px}
+#sf-billing-app .sfb-back{font-size:12px;font-weight:700;color:var(--olive);text-decoration:none}
+#sf-billing-app .sfb-main{max-width:1440px;margin:auto;padding:34px 24px 60px}
+#sf-billing-app .sfb-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin-bottom:22px}
+#sf-billing-app .sfb-eyebrow{font-size:10px;letter-spacing:1.5px;font-weight:800;color:#858875}
+#sf-billing-app h1{font-size:30px;letter-spacing:-.7px;margin:7px 0;color:#303629}
+#sf-billing-app .sfb-heading p,#sf-billing-app .sfb-panel-head p{font-size:12px;color:var(--muted);margin:0}
+#sf-billing-app .sfb-account-picker{display:grid;gap:6px;min-width:240px;font-size:11px;font-weight:700;color:#77796e}
+#sf-billing-app select,#sf-billing-app input{border:1px solid #ded9ce;border-radius:9px;background:#fffdf8;color:var(--ink);padding:11px 12px;min-width:0}
+#sf-billing-app .sfb-account-picker select{height:43px}
+#sf-billing-app .sfb-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:18px}
+#sf-billing-app .sfb-stats article{background:#fffdf8;border:1px solid #e4dfd4;border-radius:14px;padding:18px 20px;display:grid;gap:9px}
+#sf-billing-app .sfb-stats span{font-size:11px;font-weight:700;color:#77796e}
+#sf-billing-app .sfb-stats strong{font-size:25px;color:#303629}
+#sf-billing-app .sfb-panel{background:#fffdf8;border:1px solid #e4dfd4;border-radius:15px;padding:20px;margin:0 0 17px}
+#sf-billing-app .sfb-panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+#sf-billing-app .sfb-panel-head h2{font-size:16px;margin:0 0 5px}
+#sf-billing-app .sfb-refresh,#sf-billing-app .sfb-secondary{border:1px solid #dcd8ca;background:#fffdf8;color:var(--olive);padding:9px 13px;border-radius:9px;font-size:11px;font-weight:800;cursor:pointer}
+#sf-billing-app .sfb-table-wrap{width:100%;overflow:auto}
+#sf-billing-app table{width:100%;border-collapse:collapse;min-width:760px;text-align:left}
+#sf-billing-app th{background:#f2f0e8;color:#707166;font-size:10px;padding:12px;white-space:nowrap}
+#sf-billing-app td{padding:13px 12px;border-bottom:1px solid #eeeae1;font-size:11px;vertical-align:middle}
+#sf-billing-app .sfb-empty{text-align:center;color:#858579;padding:26px}
+#sf-billing-app .sfb-status{display:inline-flex;padding:5px 9px;border-radius:30px;font-size:10px;font-weight:800;background:#f1eee4;color:#767568}
+#sf-billing-app .sfb-status.submitted{background:#fff1d8;color:#8b6218}#sf-billing-app .sfb-status.approved{background:#e8f1e2;color:#426b35}#sf-billing-app .sfb-status.rejected{background:#f5e9e5;color:#9a4a3b}
+#sf-billing-app .sfb-action{border:0;background:var(--olive);color:#fff;border-radius:8px;padding:8px 11px;font-size:10px;font-weight:800;cursor:pointer;white-space:nowrap}
+#sf-billing-app .sfb-action:disabled{opacity:.45;cursor:not-allowed}
+#sf-billing-app .sfb-invoice-cards{display:none}
+#sf-billing-app .sfb-message{padding:12px 14px;border-radius:10px;margin-bottom:15px;font-size:12px;background:#eef3e8;color:#3e5b2e}
+#sf-billing-app .sfb-message.error{background:#fff0ed;color:#913d32}
+#sf-billing-app .sfb-modal[hidden]{display:none!important}#sf-billing-app .sfb-modal{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;padding:18px}
+#sf-billing-app .sfb-modal-backdrop{position:absolute;inset:0;background:rgba(24,29,20,.55)}
+#sf-billing-app .sfb-modal-card{position:relative;width:min(560px,100%);max-height:92vh;overflow:auto;background:#fffdf8;border-radius:17px;padding:25px;box-shadow:0 20px 70px #0003}
+#sf-billing-app .sfb-modal-card h2{font-size:22px;margin:7px 0 12px}
+#sf-billing-app .sfb-modal-close{position:absolute;right:15px;top:12px;border:0;background:transparent;font-size:27px;color:#777;cursor:pointer}
+#sf-billing-app .sfb-selected-invoice{background:#f2f0e8;padding:12px;border-radius:9px;font-size:12px;margin-bottom:16px}
+#sf-billing-app form{display:grid;gap:12px}#sf-billing-app form label{display:grid;gap:6px;font-size:11px;font-weight:800;color:#626457}
+#sf-billing-app form input{width:100%;font-size:12px}
+#sf-billing-app .sfb-optional{font-size:9px;font-weight:500;color:#96968b}
+#sf-billing-app .sfb-form-hint{font-size:10px;line-height:1.55;color:#77796e;background:#f4f2eb;padding:10px;border-radius:8px;margin:0}
+#sf-billing-app .sfb-form-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:4px}
+#sf-billing-app .sfb-primary{border:0;background:var(--olive);color:white;border-radius:9px;padding:11px 16px;font-size:11px;font-weight:800;cursor:pointer}
+#sf-billing-app .sfb-primary:disabled{opacity:.55;cursor:wait}
+@media(max-width:700px){#sf-billing-app .sfb-header{height:62px;padding:0 15px}#sf-billing-app .sfb-main{padding:23px 14px 40px}#sf-billing-app .sfb-heading{align-items:stretch;flex-direction:column}#sf-billing-app h1{font-size:24px}#sf-billing-app .sfb-account-picker{min-width:0;width:100%}#sf-billing-app .sfb-stats{gap:8px}#sf-billing-app .sfb-stats article{padding:13px 10px;gap:7px}#sf-billing-app .sfb-stats span{font-size:9px}#sf-billing-app .sfb-stats strong{font-size:18px;overflow-wrap:anywhere}#sf-billing-app .sfb-panel{padding:14px 11px}#sf-billing-app .sfb-panel-head h2{font-size:14px}#sf-billing-app .sfb-table-wrap{display:none}#sf-billing-app .sfb-invoice-cards{display:grid;gap:9px}#sf-billing-app .sfb-mobile-card{border:1px solid #e8e3d8;border-radius:11px;padding:12px;display:grid;gap:8px}#sf-billing-app .sfb-mobile-card strong{font-size:12px}#sf-billing-app .sfb-mobile-meta{font-size:10px;color:#77796e;display:flex;justify-content:space-between;gap:8px}#sf-billing-app .sfb-modal-card{padding:21px 16px}}
