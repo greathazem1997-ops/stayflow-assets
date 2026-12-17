@@ -42,19 +42,25 @@
     var overview = document.getElementById('sfpm-overview-view');
     var companiesView = document.getElementById('sfpm-companies-view');
     var profileView = document.getElementById('sfpm-company-profile');
+    var bankTransferView = document.getElementById('sfpm-bt-view');
     if (overview) overview.hidden = view !== 'overview';
     if (companiesView) companiesView.hidden = view !== 'companies';
     if (profileView) profileView.hidden = true;
+    if (bankTransferView) bankTransferView.hidden = view !== 'bank-transfers';
     root.querySelectorAll('.sfpm-nav-item').forEach(function (item) { item.classList.remove('active'); });
     if (view === 'overview') {
       var dash = root.querySelector('.sfpm-nav-item[data-page="overview"]');
       if (dash) dash.classList.add('active');
-    } else {
+    } else if (view === 'companies') {
       var parent = root.querySelector('[data-group="companies"]');
       if (parent) parent.classList.add('active');
+    } else if (view === 'bank-transfers') {
+      var group = root.querySelector('[data-group="bookings"]');
+      if (group) group.classList.add('active');
     }
     closeMobile();
     if (view === 'companies') loadCompaniesView();
+    if (view === 'bank-transfers') loadBankTransfers();
     icons();
   }
   root.querySelectorAll('.sfpm-nav-item[data-page="overview"]').forEach(function (button) {
@@ -62,6 +68,9 @@
   });
   root.querySelectorAll('.sfpm-subnav button[data-page="companies-list"]').forEach(function (button) {
     button.addEventListener('click', function () { showPlatformView('companies'); });
+  });
+  root.querySelectorAll('.sfpm-subnav button[data-page="bank-transfer-reviews"]').forEach(function(button){
+    button.addEventListener('click',function(){showPlatformView('bank-transfers');});
   });
   root.querySelectorAll('.sfpm-subnav button:not([data-page])').forEach(function (button) {
     button.addEventListener('click', function () {
@@ -270,6 +279,65 @@
     window.StayFlowSupabase = client;
     return client;
   }
+
+
+  var btIsOwner = false;
+  function btMoney(value,currency){return new Intl.NumberFormat('en-EG',{style:'currency',currency:(currency||'EGP').trim(),maximumFractionDigits:2}).format(Number(value||0));}
+  async function loadBankTransfers(){
+    var rows=document.getElementById('sfpm-bt-rows'),mobile=document.getElementById('sfpm-bt-mobile');
+    if(!rows)return;
+    rows.innerHTML='<tr><td colspan="8" class="sfpm-company-empty">Loading bank transfer submissions…</td></tr>';
+    try{
+      var db=await getClient();
+      var ownerResult=await db.rpc('sf_billing_is_platform_owner');
+      if(ownerResult.error)throw ownerResult.error;
+      btIsOwner=ownerResult.data===true;
+      var result=await db.from('bank_transfer_submissions')
+        .select('id,billing_account_id,invoice_id,payment_id,sender_name,bank_name,transfer_reference,transfer_date,claimed_amount,currency,proof_storage_path,created_at')
+        .eq('status','submitted').order('created_at',{ascending:true});
+      if(result.error)throw result.error;
+      var submissions=result.data||[];
+      document.getElementById('sfpm-bt-count').textContent=submissions.length;
+      var note=document.getElementById('sfpm-bt-access-note');
+      note.hidden=btIsOwner;
+      note.textContent=btIsOwner?'':'Read-only access. Only Platform Owner can open proofs and approve or reject transfers.';
+      if(!submissions.length){rows.innerHTML='<tr><td colspan="8" class="sfpm-company-empty">No bank transfers are awaiting review.</td></tr>';mobile.innerHTML='';return;}
+      var accountIds=[...new Set(submissions.map(function(s){return s.billing_account_id;}))];
+      var invoiceIds=[...new Set(submissions.map(function(s){return s.invoice_id;}).filter(Boolean))];
+      var [accountsResult,invoicesResult]=await Promise.all([
+        db.from('billing_accounts').select('id,account_name').in('id',accountIds),
+        invoiceIds.length?db.from('invoices').select('id,invoice_number').in('id',invoiceIds):Promise.resolve({data:[],error:null})
+      ]);
+      if(accountsResult.error)throw accountsResult.error;if(invoicesResult.error)throw invoicesResult.error;
+      var accountMap={},invoiceMap={};
+      (accountsResult.data||[]).forEach(function(a){accountMap[a.id]=a.account_name;});
+      (invoicesResult.data||[]).forEach(function(i){invoiceMap[i.id]=i.invoice_number;});
+      var cards=[];
+      for(var i=0;i<submissions.length;i++){
+        var s=submissions[i],proofUrl='';
+        if(btIsOwner){
+          var signed=await db.storage.from('billing-payment-proofs').createSignedUrl(s.proof_storage_path,300);
+          if(!signed.error&&signed.data)proofUrl=signed.data.signedUrl;
+        }
+        var proof=proofUrl?'<a class="sfpm-bt-proof" href="'+safeText(proofUrl)+'" target="_blank" rel="noopener">View proof</a>':'<span class="sfpm-bt-muted">Owner access required</span>';
+        var actions=btIsOwner?'<button class="sfpm-bt-approve" data-bt-approve="'+safeText(s.id)+'">Approve</button><button class="sfpm-bt-reject" data-bt-reject="'+safeText(s.id)+'">Reject</button>':'<span class="sfpm-bt-muted">View only</span>';
+        cards.push({s:s,account:accountMap[s.billing_account_id]||'Billing account',invoice:invoiceMap[s.invoice_id]||'—',proof:proof,actions:actions});
+      }
+      rows.innerHTML=cards.map(function(x){var s=x.s;return '<tr><td><strong>'+safeText(x.account)+'</strong></td><td>'+safeText(x.invoice)+'</td><td>'+safeText(s.sender_name)+'</td><td>'+safeText(s.transfer_reference)+'</td><td>'+formatDate(s.transfer_date)+'</td><td>'+btMoney(s.claimed_amount,s.currency)+'</td><td>'+x.proof+'</td><td><div class="sfpm-bt-actions">'+x.actions+'</div></td></tr>';}).join('');
+      mobile.innerHTML=cards.map(function(x){var s=x.s;return '<article class="sfpm-bt-card"><div><strong>'+safeText(x.account)+'</strong><span>'+safeText(x.invoice)+'</span></div><p>Sender: '+safeText(s.sender_name)+'</p><p>Reference: '+safeText(s.transfer_reference)+'</p><p>Date: '+formatDate(s.transfer_date)+' · '+btMoney(s.claimed_amount,s.currency)+'</p><div class="sfpm-bt-card-actions">'+x.proof+x.actions+'</div></article>';}).join('');
+      root.querySelectorAll('[data-bt-approve]').forEach(function(button){button.addEventListener('click',async function(){
+        if(!window.confirm('Confirm that the bank transfer has been verified and the exact amount has reached the StayFlow bank account?'))return;
+        button.disabled=true;try{var r=await db.rpc('sf_billing_approve_bank_transfer',{p_submission_id:button.dataset.btApprove,p_review_notes:'Verified by Platform Owner'});if(r.error)throw r.error;window.alert('Transfer approved and subscription payment processed.');loadBankTransfers();}catch(e){window.alert(e.message||'Approval failed.');button.disabled=false;}
+      });});
+      root.querySelectorAll('[data-bt-reject]').forEach(function(button){button.addEventListener('click',async function(){
+        var reason=window.prompt('Enter the reason for rejecting this bank transfer:');if(!reason||reason.trim().length<3)return;
+        button.disabled=true;try{var r=await db.rpc('sf_billing_reject_bank_transfer',{p_submission_id:button.dataset.btReject,p_review_notes:reason.trim()});if(r.error)throw r.error;window.alert('Transfer rejected. The customer can submit a corrected proof.');loadBankTransfers();}catch(e){window.alert(e.message||'Rejection failed.');button.disabled=false;}
+      });});
+      icons();
+    }catch(error){console.error('Bank transfer review error:',error);rows.innerHTML='<tr><td colspan="8" class="sfpm-company-empty">Could not load transfers: '+safeText(error.message||'Unknown error')+'</td></tr>';mobile.textContent='Could not load bank transfers.';}
+  }
+  var btRefresh=document.getElementById('sfpm-bt-refresh');
+  if(btRefresh)btRefresh.addEventListener('click',loadBankTransfers);
 
   async function authorize() {
     try {
