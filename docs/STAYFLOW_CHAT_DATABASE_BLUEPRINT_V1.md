@@ -469,3 +469,44 @@ This document does not:
 The first review-only SQL proposal is available at `docs/proposals/001_marketplace_identity_listings_REVIEW_ONLY.sql`. It is not approved for execution. The listing status model must include `pending_review`; a Host may submit a listing for first-time review but cannot publish it directly. First publication and material revisions to a published listing require a privileged StayFlow moderation workflow with server-side authorization and audit history. The approved initial field-level classification is documented in Section 5.1: routine edits include pricing changes (even substantial ones), calendar availability, minor text corrections, contact details, check-in/out instructions, and accurate non-misleading additional photos; material edits include location, accommodation type, bedroom/bathroom count, guest capacity, material area changes, core amenities, materially changed descriptions/photos, and Host/ownership identity. The currently published revision must remain live while a material revision is pending or rejected. The revision model, immutable moderation audit, transactional approval workflow, concurrency checks, and field-level enforcement are specified in Section 5.1. Their concrete SQL and security implementation still require separate review before executable migration approval. Before converting the proposal into a canonical migration, resolve the review checklist and test it on a disposable Supabase branch. The current Production schema, constraints, grants, RLS policies, and helper functions were re-checked during preparation.
 
 **No migration should be run against Production without a separate, explicit approval after the SQL and test plan have been reviewed.**
+
+
+## 14. StayFlow platform staff role governance
+
+The approved governance decision is **Platform Owner only** for granting and revoking platform staff permissions.
+
+### Roles and separation of duties
+
+- **Platform Owner:** the sole authority permitted to grant, change, or revoke platform-level staff roles. This authority must not be inferred from a company Owner/Admin role.
+- **Platform Admin:** performs platform administration within explicitly granted capabilities, but cannot grant or revoke platform staff roles.
+- **Marketplace Moderator:** reviews first-time listing submissions and material listing revisions; may approve, reject, or request changes only through the trusted moderation workflow.
+- **Support Agent:** handles support cases only in queues to which the agent has been explicitly assigned.
+- Additional platform roles may be introduced only through a reviewed schema and permission change; they must not implicitly inherit role-management authority.
+
+### Grant/revoke controls
+
+1. Only the authenticated, active Platform Owner may grant, change, or revoke platform staff roles.
+2. Platform Admin, Marketplace Moderator, Support Agent, SaaS company Owner/Admin, and ordinary employees must not be able to grant or revoke platform staff roles.
+3. Role assignment must use a trusted server-side function. Never accept a client-supplied role or actor identity as authorization evidence.
+4. Enforce separation of duties: a Platform Owner cannot use ordinary role-management flows to grant themselves broader privileges or bypass any separately defined account recovery procedure.
+5. Revocation must take effect for subsequent database, Storage, Realtime, moderation, and support actions. Existing sessions or cached UI state must not preserve revoked authorization.
+6. If no active Platform Owner is available, role recovery must use a separately documented, audited break-glass procedure outside ordinary Platform Admin permissions. The exact recovery mechanism remains a security design item and must not be improvised in application code.
+
+### Immutable platform role audit
+
+Create a dedicated append-only audit record for every successful grant, change, and revocation. At minimum record:
+
+- target user ID;
+- actor user ID;
+- previous role/permissions and new role/permissions;
+- action type;
+- timestamp;
+- reason or administrative ticket/reference where available.
+
+Application roles must not be able to update or delete these audit records. Only the trusted role-management function may insert them, transactionally with the permission change. The existing `platform_role_audit_logs` table was found to record company employee role changes; it must not be assumed to be a complete audit trail for platform staff role grants/revocations. Design a separate platform-staff role audit structure or explicitly extend the existing model only after reviewing its grants, RLS, and semantics.
+
+### Authorization verification before implementation
+
+The current Production review did not identify a documented in-app process for granting or revoking `is_platform_admin`. Sensitive profile flags were not writable by ordinary authenticated users, and the reviewed employee-role function does not manage platform roles. Before implementation, verify the authoritative Platform Owner identity and the secure bootstrap/recovery path. Do not assume that an existing `is_platform_admin` flag by itself defines the Platform Owner role.
+
+This section records an approved product/security decision; it does not authorize SQL execution or any Production/Staging change.
