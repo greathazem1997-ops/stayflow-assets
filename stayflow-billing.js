@@ -67,8 +67,8 @@ function openPayment(invoiceId){
  el('sfb-transfer-form').reset();el('sfb-payment-id').value=payment.id;el('sfb-amount').value=Number(payment.amount).toFixed(2);el('sfb-date').value=new Date().toISOString().slice(0,10);
  modal(true);
 }
-el('sfb-transfer-form').addEventListener('submit',async function(event){
- event.preventDefault();var button=el('sfb-submit');button.disabled=true;button.textContent='Uploading proof…';
+el('sfb-submit').addEventListener('click',async function(){
+ var button=el('sfb-submit');button.disabled=true;button.textContent='Uploading proof…';
  try{
   var paymentId=el('sfb-payment-id').value,file=el('sfb-proof').files[0];
   var sender=el('sfb-sender').value.trim(),reference=el('sfb-reference').value.trim(),transferDate=el('sfb-date').value,amount=Number(el('sfb-amount').value);
