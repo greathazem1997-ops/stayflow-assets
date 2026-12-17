@@ -33,18 +33,18 @@
       <div id="sfb-selected-invoice" class="sfb-selected-invoice"></div>
       <div id="sfb-transfer-form">
         <input type="hidden" id="sfb-payment-id">
-        <label>Sender name<input id="sfb-sender" required minlength="2" maxlength="160" autocomplete="name"></label>
+        <label>Sender name<input id="sfb-sender" minlength="2" maxlength="160" autocomplete="name"></label>
         <label>Bank name <span class="sfb-optional">Optional</span><input id="sfb-bank" maxlength="120"></label>
-        <label>Transfer reference / transaction number<input id="sfb-reference" required minlength="3" maxlength="160"></label>
-        <label>Transfer date<input id="sfb-date" type="date" required></label>
-        <label>Transferred amount (EGP)<input id="sfb-amount" type="number" min="0.01" step="0.01" required></label>
-        <label>Proof of payment <span class="sfb-optional">PDF, JPG, PNG or WEBP · Max 10 MB</span><input id="sfb-proof" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" required></label>
+        <label>Transfer reference / transaction number<input id="sfb-reference" minlength="3" maxlength="160"></label>
+        <label>Transfer date<input id="sfb-date" type="date"></label>
+        <label>Transferred amount (EGP)<input id="sfb-amount" type="number" min="0.01" step="0.01"></label>
+        <label>Proof of payment <span class="sfb-optional">PDF, JPG, PNG or WEBP · Max 10 MB</span><input id="sfb-proof" type="file" accept="image/jpeg,image/png,image/webp,application/pdf"></label>
         <p class="sfb-form-hint">The amount must exactly match the invoice. Your subscription will only activate after the Platform Owner verifies the transfer.</p>
         <div class="sfb-form-actions"><button type="button" class="sfb-secondary" data-close-modal>Cancel</button><button type="button" class="sfb-primary" id="sfb-submit">Submit for review</button></div>
       </form>
     </section>
   </div>
 </div>
-<link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-billing.css?v=20261217-v3">
+<link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-billing.css?v=20261217-v4">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-billing.js?v=20261217-v3"></script>
+<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-billing.js?v=20261217-v4"></script>
