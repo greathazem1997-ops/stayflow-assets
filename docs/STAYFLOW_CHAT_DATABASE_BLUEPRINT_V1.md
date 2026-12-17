@@ -477,8 +477,9 @@ The approved governance decision is **Platform Owner only** for granting and rev
 
 ### Roles and separation of duties
 
-- **Platform Owner:** the sole authority permitted to grant, change, or revoke platform-level staff roles. This authority must not be inferred from a company Owner/Admin role.
-- **Platform Admin:** performs platform administration within explicitly granted capabilities, but cannot grant or revoke platform staff roles.
+- **Platform Owner:** the single designated authority permitted to grant, change, or revoke platform-level staff roles. The existing `is_platform_admin` flag represents platform access, but by itself must not grant role-management authority to every account carrying that flag. The role-management capability is restricted to the designated Platform Owner identity.
+- **Platform Super Admin:** performs broad platform administration and operational oversight, but cannot grant, change, or revoke Platform Owner, Platform Super Admin, or any other platform staff role. This role is distinct from the existing company-scoped `is_super_admin` flag.
+- **Platform Admin:** may perform only the explicitly granted platform administration capabilities; cannot grant or revoke platform staff roles.
 - **Marketplace Moderator:** reviews first-time listing submissions and material listing revisions; may approve, reject, or request changes only through the trusted moderation workflow.
 - **Support Agent:** handles support cases only in queues to which the agent has been explicitly assigned.
 - Additional platform roles may be introduced only through a reviewed schema and permission change; they must not implicitly inherit role-management authority.
@@ -486,7 +487,7 @@ The approved governance decision is **Platform Owner only** for granting and rev
 ### Grant/revoke controls
 
 1. Only the authenticated, active Platform Owner may grant, change, or revoke platform staff roles.
-2. Platform Admin, Marketplace Moderator, Support Agent, SaaS company Owner/Admin, and ordinary employees must not be able to grant or revoke platform staff roles.
+2. Platform Super Admin, Platform Admin, Marketplace Moderator, Support Agent, SaaS company Owner/Admin, and ordinary employees must not be able to grant or revoke platform staff roles.
 3. Role assignment must use a trusted server-side function. Never accept a client-supplied role or actor identity as authorization evidence.
 4. Enforce separation of duties: a Platform Owner cannot use ordinary role-management flows to grant themselves broader privileges or bypass any separately defined account recovery procedure.
 5. Revocation must take effect for subsequent database, Storage, Realtime, moderation, and support actions. Existing sessions or cached UI state must not preserve revoked authorization.
@@ -507,20 +508,30 @@ Application roles must not be able to update or delete these audit records. Only
 
 ### Authorization verification before implementation
 
-The current Production review did not identify a documented in-app process for granting or revoking `is_platform_admin`. Sensitive profile flags were not writable by ordinary authenticated users, and the reviewed employee-role function does not manage platform roles. Before implementation, verify the authoritative Platform Owner identity and the secure bootstrap/recovery path. Do not assume that an existing `is_platform_admin` flag by itself defines the Platform Owner role.
+The current Production review did not identify a documented in-app process for granting or revoking `is_platform_admin`. Sensitive profile flags were not writable by ordinary authenticated users, and the reviewed employee-role function does not manage platform roles. Before implementation, enforce the designated Platform Owner identity and secure bootstrap/recovery path. The existing `is_platform_admin` flag is a platform-access indicator shared by more than one account; it must not by itself confer the exclusive role-management capability.
 
 This section records an approved product/security decision; it does not authorize SQL execution or any Production/Staging change.
 
 
 ### Designated initial Platform Owner (pending secure bootstrap)
 
-The user selected the first account from the two previously reviewed Platform Admin accounts as the intended initial Platform Owner:
+The user designated the first account from the two previously reviewed Platform Admin accounts as the Platform Owner:
 
 - Intended account: `mohamedhazem1297@gmail.com`
-- This is a designation decision for the target architecture only. It does **not** prove that the account currently has a Platform Owner role, and it does not change any current Production permission.
-- Before implementation, verify the exact Supabase Auth user ID and active account status, then design and review a one-time, auditable bootstrap that establishes this account as the sole Platform Owner.
-- Do not promote the account by editing a profile flag through an ad hoc SQL statement, and do not demote or otherwise modify the other existing Platform Admin account as part of this documentation step.
+- The user clarified that the existing Platform Admin account is the Platform Owner. For the target architecture, this account is the sole authority for platform staff role grants and revocations. The designation does not change any current Production permission.
+- The existing `is_platform_admin` flag remains the general platform-access indicator; the exclusive role-management capability must be bound securely to this designated account, not granted to all users with that flag.
+- Before implementation, verify the exact Supabase Auth user ID and active account status, then design and review a one-time, auditable bootstrap that establishes the exclusive role-management capability.
+- Do not promote the account by editing a profile flag through an ad hoc SQL statement.
 - Any actual grant, revocation, or migration requires a separate reviewed execution plan and explicit user approval.
+
+### Designated Platform Super Admin
+
+The user approved assigning the second previously reviewed account, `badrbahaa940@gmail.com`, the **Platform Super Admin** role.
+
+- This account may perform broad platform administration and operational oversight.
+- It must not grant, change, or revoke Platform Owner, Platform Super Admin, or any other platform staff role.
+- This is a target-role decision only. It does not modify the account's current Production flags or permissions.
+- The new platform-level role must be implemented separately from the existing company-scoped `is_super_admin` flag. The role assignment and all permission checks require reviewed schema, RLS, function grants, and audit design before any execution.
 
 
 ### Read-only verification of the designated account
