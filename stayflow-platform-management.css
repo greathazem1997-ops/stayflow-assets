@@ -86,3 +86,28 @@
 #sf-platform-app .sfpm-company-table tbody tr[data-company-id]:hover{background:#f5f4ed}
 #sf-platform-app .sfpm-company-table tbody tr[data-company-id]:focus-visible,
 #sf-platform-app .sfpm-company-mobile-card[data-company-id]:focus-visible{outline:2px solid #59663a;outline-offset:-2px}
+
+/* Billing transfer review */
+#sf-platform-app .sfpm-bt-view{padding:25px 22px 30px;max-width:1800px;margin:0 auto}
+#sf-platform-app .sfpm-bt-view[hidden]{display:none!important}
+#sf-platform-app .sfpm-bt-refresh{display:inline-flex;align-items:center;gap:8px;border:1px solid #dcd8ca;background:#fffdf8;color:#59663a;border-radius:9px;padding:10px 13px;font-size:12px;font-weight:800;cursor:pointer}
+#sf-platform-app .sfpm-bt-refresh svg{width:16px;height:16px}
+#sf-platform-app .sfpm-bt-stats{display:grid;grid-template-columns:minmax(180px,260px);margin:18px 0}
+#sf-platform-app .sfpm-bt-stats article{background:#fffdf8;border:1px solid #e2ddd2;border-radius:14px;padding:16px 18px;display:grid;gap:7px}
+#sf-platform-app .sfpm-bt-stats span{font-size:11px;color:#77786e;font-weight:700}
+#sf-platform-app .sfpm-bt-stats strong{font-size:26px;color:#303629}
+#sf-platform-app .sfpm-bt-note{background:#f3f0e5;border:1px solid #e2dccb;border-radius:10px;padding:12px 14px;color:#6f684f;font-size:12px}
+#sf-platform-app .sfpm-bt-note[hidden]{display:none}
+#sf-platform-app .sfpm-bt-panel{padding:0;overflow:hidden}
+#sf-platform-app .sfpm-bt-table-wrap{width:100%;overflow-x:auto}
+#sf-platform-app .sfpm-bt-table{width:100%;min-width:1000px;border-collapse:collapse;text-align:left}
+#sf-platform-app .sfpm-bt-table th{padding:13px 11px;background:#f3f1e9;color:#6b6c62;font-size:10px;white-space:nowrap}
+#sf-platform-app .sfpm-bt-table td{padding:13px 11px;border-bottom:1px solid #ece8df;font-size:11px;vertical-align:middle}
+#sf-platform-app .sfpm-bt-actions{display:flex;gap:6px}
+#sf-platform-app .sfpm-bt-approve,#sf-platform-app .sfpm-bt-reject{border:0;border-radius:7px;padding:7px 9px;font-size:10px;font-weight:800;cursor:pointer;white-space:nowrap}
+#sf-platform-app .sfpm-bt-approve{background:#59663a;color:#fff}
+#sf-platform-app .sfpm-bt-reject{background:#f5e9e5;color:#9a4a3b}
+#sf-platform-app .sfpm-bt-proof{color:#59663a;font-weight:800;text-decoration:underline;white-space:nowrap}
+#sf-platform-app .sfpm-bt-muted{color:#8b8b80;font-size:10px}
+#sf-platform-app .sfpm-bt-mobile{display:none}
+@media(max-width:700px){#sf-platform-app .sfpm-bt-view{padding:20px 14px 26px}#sf-platform-app .sfpm-bt-view .sfpm-page-heading{align-items:stretch;flex-direction:column}#sf-platform-app .sfpm-bt-refresh{align-self:flex-start}#sf-platform-app .sfpm-bt-table-wrap{display:none}#sf-platform-app .sfpm-bt-mobile{display:grid;gap:10px;padding:12px}#sf-platform-app .sfpm-bt-card{border:1px solid #e5e0d5;border-radius:12px;background:#fffdf8;padding:13px;display:grid;gap:8px}#sf-platform-app .sfpm-bt-card>div:first-child{display:flex;justify-content:space-between;gap:8px}#sf-platform-app .sfpm-bt-card strong{font-size:12px}#sf-platform-app .sfpm-bt-card span,#sf-platform-app .sfpm-bt-card p{font-size:10px;color:#77786e;margin:0;overflow-wrap:anywhere}#sf-platform-app .sfpm-bt-card-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}}
