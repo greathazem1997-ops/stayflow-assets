@@ -133,13 +133,20 @@
         var pr=await db.from('properties').select('property_name,property_type,location,status,occupancy_status').eq('company_id',selectedCompany.id).order('property_name');
         if(pr.error) throw pr.error;
         content.innerHTML='<h2>Company Properties</h2>'+profileTable(['Property','Type','Location','Status','Occupancy'],(pr.data||[]).map(function(p){return '<tr><td><strong>'+safeText(p.property_name||'Unnamed property')+'</strong></td><td>'+safeText(p.property_type||'—')+'</td><td>'+safeText(p.location||'—')+'</td><td>'+safeText(p.status||'—')+'</td><td>'+safeText(p.occupancy_status||'—')+'</td></tr>';}));
+      } else if (selectedCompanyTab === 'activity') {
+        var activityResult=await db.functions.invoke('platform-company-activity',{body:{company_id:selectedCompany.id}});
+        if(activityResult.error) throw activityResult.error;
+        var events=activityResult.data&&activityResult.data.events||[];
+        content.innerHTML='<div class="sfpm-activity-toolbar"><div><h2>Company Activity</h2><p>'+events.length+' recent events · newest first</p></div><button type="button" class="sfpm-activity-refresh" id="sfpm-activity-refresh"><i data-lucide="refresh-cw"></i> Refresh</button></div>' +
+          (events.length?'<div class="sfpm-activity-list">'+events.map(function(e){return '<article class="sfpm-activity-item"><div class="sfpm-activity-icon"><i data-lucide="'+(e.source==='Maintenance'?'wrench':e.source==='Housekeeping'?'sparkles':e.source==='Expenses'?'wallet':e.source==='Properties'?'house':e.source==='Departments'?'users':e.source==='Calendar sync'?'calendar-sync':'shield-check')+'"></i></div><div class="sfpm-activity-main"><div class="sfpm-activity-top"><strong>'+safeText(e.action)+'</strong><span>'+formatDate(e.occurred_at)+'</span></div><div class="sfpm-activity-meta">'+safeText(e.source)+' · '+safeText(e.actor_name||'System')+'</div><div class="sfpm-activity-details">'+safeText(e.details||'')+'</div></div></article>';}).join('')+'</div>':'<div class="sfpm-profile-note">No activity records were found for this company yet.</div>');
+        var refresh=document.getElementById('sfpm-activity-refresh');
+        if(refresh) refresh.addEventListener('click',renderCompanyProfileTab);
       } else {
         var messages={
-          subscription:'Subscription information is not connected to a verified company subscription data source yet. No plan or billing values are being fabricated.',
-          activity:'A company-scoped activity log is not available in the current verified schema. This tab will remain read-only until an authoritative audit source is connected.',
-          branches:'Branch management data is not connected to a verified company branches table yet. No branch records are being assumed.'
+          subscription:'Subscription management will be connected after the company plans, billing cycles and payment records are implemented.',
+          branches:'Branch management will be connected after the company branch structure and branch-level access rules are implemented.'
         };
-        content.innerHTML='<div class="sfpm-profile-note"><strong>'+({subscription:'Subscription',activity:'Activity Log',branches:'Branches'}[selectedCompanyTab])+'</strong><br>'+messages[selectedCompanyTab]+'</div>';
+        content.innerHTML='<div class="sfpm-profile-note"><strong>'+({subscription:'Subscription',branches:'Branches'}[selectedCompanyTab])+'</strong><br>'+messages[selectedCompanyTab]+'</div>';
       }
     } catch(error) {
       console.error('Company profile load error:',error);
