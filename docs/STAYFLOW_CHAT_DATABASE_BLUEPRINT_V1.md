@@ -930,3 +930,24 @@ Behavior and boundaries:
 - Changes to branch settings must be auditable.
 - Validate email, phone, address, coordinates, and operating-hour ranges; support branches with different time zones in the data model if companies may operate internationally.
 - This is an approved product/UI/data-design decision only. No Production or Staging schema, data, permission, or frontend changes are authorized.
+
+
+### Branch-level dashboards and company-wide aggregation (2026-12-17)
+
+The user approved a dedicated Dashboard for each branch, alongside the overall Company Dashboard.
+
+Branch Dashboard:
+- Show branch-scoped reservations/bookings, income/revenue, occupancy, and expenses.
+- All metrics and underlying records must be filtered by the selected branch using trusted server-side scope, not client-only filters.
+- Respect each user's branch assignments and permissions; company Owner/Admin can see company-wide and branch-level views, while branch staff see only authorized branches.
+- Provide the same applicable date-range filtering as the company dashboard, subject to metric definitions and data availability.
+
+Company Dashboard:
+- Continue to show consolidated company-wide metrics aggregated across all branches.
+- Allow authorized company users to compare or filter by individual branch.
+- Ensure totals do not double-count records when combining branch and company views.
+
+Financial integrity:
+- Distinguish booking value, cash collected, recognized revenue, expenses, and net profit; do not label them interchangeably.
+- Define the branch attribution rules for reservations, payments, and expenses before implementation, especially for cross-branch stays or centrally paid expenses.
+- This is an approved product/architecture decision only. No Production or Staging schema, data, permissions, or frontend changes are authorized.
