@@ -29,3 +29,35 @@
 #sf-platform-app .sfpm-company-mobile-list{display:none}
 @media(max-width:900px){#sf-platform-app .sfpm-company-stats{grid-template-columns:repeat(2,minmax(0,1fr))}#sf-platform-app .sfpm-companies-view{padding:20px 15px 25px}#sf-platform-app .sfpm-company-toolbar{width:100%}#sf-platform-app .sfpm-page-heading:has(.sfpm-company-toolbar){align-items:stretch;flex-direction:column}}
 @media(max-width:600px){#sf-platform-app .sfpm-company-toolbar{flex-direction:column;align-items:stretch}#sf-platform-app .sfpm-company-search{min-width:0;width:100%}#sf-platform-app #sfpm-company-status{width:100%}#sf-platform-app .sfpm-company-table-wrap{display:none}#sf-platform-app .sfpm-company-mobile-list{display:grid;gap:10px}#sf-platform-app .sfpm-company-mobile-card{border:1px solid #e5e0d5;border-radius:12px;background:#fffdf8;padding:14px;display:grid;gap:10px}#sf-platform-app .sfpm-company-mobile-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}#sf-platform-app .sfpm-company-mobile-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}#sf-platform-app .sfpm-company-mobile-grid span{display:block;color:#858579;font-size:10px;margin-bottom:3px}#sf-platform-app .sfpm-company-mobile-grid strong{font-size:12px}#sf-platform-app .sfpm-company-stats article{min-height:96px;padding:14px}#sf-platform-app .sfpm-company-stats article strong{font-size:23px}}
+
+/* Company profile */
+#sf-platform-app .sfpm-company-profile{padding:22px 22px 34px;max-width:1800px;margin:0 auto}
+#sf-platform-app .sfpm-company-profile[hidden]{display:none!important}
+#sf-platform-app .sfpm-back-companies{border:0;background:transparent;color:#687448;display:inline-flex;align-items:center;gap:8px;font:700 12px inherit;padding:5px 0 18px;cursor:pointer}
+#sf-platform-app .sfpm-back-companies svg{width:17px;height:17px}
+#sf-platform-app .sfpm-profile-heading{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:20px}
+#sf-platform-app .sfpm-profile-eyebrow{font-size:10px;font-weight:800;letter-spacing:1.3px;color:#858875;margin-bottom:6px}
+#sf-platform-app .sfpm-profile-heading h1{font-size:27px;margin:0;color:#292d25}
+#sf-platform-app .sfpm-profile-heading p{font-size:13px;color:#77786e;margin:6px 0 0}
+#sf-platform-app .sfpm-profile-tabs{display:flex;gap:5px;overflow-x:auto;border-bottom:1px solid #dfdbd0;margin-bottom:18px}
+#sf-platform-app .sfpm-profile-tabs button{display:inline-flex;align-items:center;gap:7px;white-space:nowrap;padding:12px 13px;border:0;border-bottom:3px solid transparent;background:transparent;color:#747568;font:700 12px inherit;cursor:pointer}
+#sf-platform-app .sfpm-profile-tabs button svg{width:16px;height:16px}
+#sf-platform-app .sfpm-profile-tabs button.active{color:#59663a;border-bottom-color:#59663a}
+#sf-platform-app .sfpm-profile-content{min-height:230px}
+#sf-platform-app .sfpm-profile-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+#sf-platform-app .sfpm-profile-kpi,#sf-platform-app .sfpm-profile-card{background:#fffdf8;border:1px solid #e2ddd2;border-radius:14px;padding:17px}
+#sf-platform-app .sfpm-profile-kpi span{display:block;color:#77786e;font-size:11px;font-weight:700}
+#sf-platform-app .sfpm-profile-kpi strong{display:block;font-size:25px;margin-top:7px;color:#303629}
+#sf-platform-app .sfpm-profile-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:14px}
+#sf-platform-app .sfpm-profile-card h2{font-size:15px;margin:0 0 15px}
+#sf-platform-app .sfpm-profile-details{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+#sf-platform-app .sfpm-profile-details div span{display:block;color:#858579;font-size:10px;margin-bottom:4px}
+#sf-platform-app .sfpm-profile-details div strong{font-size:12px;overflow-wrap:anywhere}
+#sf-platform-app .sfpm-profile-table-wrap{overflow-x:auto;background:#fffdf8;border:1px solid #e2ddd2;border-radius:14px}
+#sf-platform-app .sfpm-profile-table{width:100%;border-collapse:collapse;min-width:600px;text-align:left}
+#sf-platform-app .sfpm-profile-table th{background:#f3f1e9;color:#707166;font-size:11px;padding:12px}
+#sf-platform-app .sfpm-profile-table td{border-bottom:1px solid #ece8df;padding:13px 12px;font-size:12px}
+#sf-platform-app .sfpm-profile-note{background:#f5f3eb;border:1px solid #e4dfd3;border-radius:12px;padding:18px;color:#65675c;font-size:13px;line-height:1.6}
+#sf-platform-app .sfpm-profile-loading{padding:30px;text-align:center;color:#818174;font-size:13px}
+@media(max-width:900px){#sf-platform-app .sfpm-profile-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}#sf-platform-app .sfpm-profile-grid{grid-template-columns:1fr}}
+@media(max-width:600px){#sf-platform-app .sfpm-company-profile{padding:18px 14px 26px}#sf-platform-app .sfpm-profile-heading h1{font-size:22px}#sf-platform-app .sfpm-profile-tabs button{padding:11px 9px;font-size:11px}#sf-platform-app .sfpm-profile-details{grid-template-columns:1fr 1fr}#sf-platform-app .sfpm-profile-kpi{padding:13px}#sf-platform-app .sfpm-profile-kpi strong{font-size:22px}}
