@@ -234,13 +234,15 @@ grant execute on function public.platform_revoke_staff_role(uuid, text) to authe
 rollback;
 
 -- REVIEW BLOCKERS / REQUIRED BEFORE EXECUTION:
--- 1. Current is_platform_admin RLS usage was enumerated: it grants platform-wide
---    access on companies, profiles, tasks, task_comments, housekeeping_tasks,
---    housekeeping_task_photos, maintenance_requests, maintenance_request_photos,
---    maintenance_request_activity, and company-lease tables (where several
---    policies explicitly exclude platform admins from company-scoped mutations).
---    Confirm the intended access matrix for Platform Owner vs Platform Super Admin.
---    This proposal preserves the existing shared is_platform_admin behavior.
+-- 1. APPROVED ACCESS MODEL (product decision, 2026-12-17): preserve the current
+--    shared is_platform_admin operational access for both Platform Owner and
+--    Platform Super Admin. This includes the existing platform-wide RLS access
+--    on companies, profiles, tasks, task_comments, housekeeping, and maintenance.
+--    Existing company-lease policies continue to exclude platform admins from
+--    the company-scoped INSERT/UPDATE/DELETE operations they currently restrict.
+--    Do not add financial write privileges or loosen those existing restrictions.
+--    The only privilege difference between these two platform roles is platform
+--    staff role governance: Platform Owner alone may grant/revoke staff roles.
 -- 2. Review SECURITY DEFINER ownership, function ACLs, RLS behavior, and whether
 --    helper functions can be safely called from policies. Current is_platform_admin()
 --    is owned by postgres, uses an empty search_path, and has EXECUTE granted to
