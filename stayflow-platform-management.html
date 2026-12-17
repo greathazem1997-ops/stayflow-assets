@@ -1,4 +1,6 @@
 <div id="sf-platform-app">
+  <header class="sfpm-globalbar"><div class="sfpm-global-brand"><span class="sfpm-global-script">StayFlow</span><span class="sfpm-global-divider"></span><strong>Platform Management</strong></div><div class="sfpm-top-actions"><button class="sfpm-icon-btn sfpm-notification" aria-label="Notifications"><i data-lucide="bell"></i><b>3</b></button><button class="sfpm-icon-btn" aria-label="Help"><i data-lucide="circle-help"></i></button><div class="sfpm-profile"><span class="sfpm-avatar">U</span><strong id="sfpm-role-label">Platform Admin</strong><i data-lucide="chevron-down"></i></div></div></header>
+  <div class="sfpm-shell">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@1,600&display=swap" rel="stylesheet">
@@ -20,11 +22,7 @@
   </aside>
   <div class="sfpm-scrim" id="sfpm-scrim"></div>
   <main class="sfpm-main">
-    <header class="sfpm-topbar">
-      <button class="sfpm-icon-btn sfpm-menu-btn" id="sfpm-menu-toggle" aria-label="Toggle navigation"><i data-lucide="menu"></i></button>
-      <div class="sfpm-top-title">Platform Management</div>
-      <div class="sfpm-top-actions"><button class="sfpm-icon-btn sfpm-notification" aria-label="Notifications"><i data-lucide="bell"></i><b>3</b></button><button class="sfpm-icon-btn" aria-label="Help"><i data-lucide="circle-help"></i></button><div class="sfpm-profile"><span class="sfpm-avatar">U</span><strong id="sfpm-role-label">Platform Owner</strong><i data-lucide="chevron-down"></i></div></div>
-    </header>
+    <header class="sfpm-topbar"><button class="sfpm-icon-btn sfpm-menu-btn" id="sfpm-menu-toggle" aria-label="Toggle navigation"><i data-lucide="menu"></i></button></header>
     <section class="sfpm-content">
       <div class="sfpm-page-heading"><div><h1>Platform Management Dashboard</h1><p>Oversee the StayFlow platform: companies, marketplace, bookings, revenue, and operations.</p></div><label class="sfpm-period"><i data-lucide="calendar-days"></i><select id="sfpm-period"><option value="30">Last 30 Days</option><option value="today">Today</option><option value="yesterday">Yesterday</option><option value="7">Last 7 Days</option><option value="month">This Month</option><option value="lastmonth">Last Month</option><option value="year">This Year</option><option value="custom">Custom Range</option></select><i data-lucide="chevron-down"></i></label></div>
       <div class="sfpm-demo-note"><i data-lucide="info"></i> Dashboard preview — figures are illustrative until live data sources are connected.</div>
@@ -45,6 +43,7 @@
       </section>
     </section>
   </main>
+  </div>
 </div>
 <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
 <script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-platform-management.js?v=20261217-v1"></script>
