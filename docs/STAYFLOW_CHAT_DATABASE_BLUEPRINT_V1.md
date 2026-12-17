@@ -547,3 +547,30 @@ A read-only query against the Production project verified the selected account:
 Important: these are the account's existing Production attributes, not a Platform Owner designation. The current schema does not yet establish a separate, authoritative Platform Owner role. Do not interpret `is_super_admin` (company-scoped) as Platform Owner, and do not treat `is_platform_admin` as proof of Platform Owner authority.
 
 This verification was read-only. No profile fields, roles, grants, policies, or database objects were changed. The next design task is to define the dedicated Platform Owner authority and one-time bootstrap/recovery path, including how to ensure exactly one active Platform Owner and how to prevent ordinary Platform Admins from changing that authority.
+
+
+### Production permission review — 2026-12-17 (read-only)
+
+The following facts were verified against Production without changing data or permissions:
+
+- Both designated accounts are active and currently have `profiles.is_platform_admin = true`.
+- `badrbahaa940@gmail.com` has Auth user ID `0b894ccc-cf98-4711-a046-4175500393fa`; `mohamedhazem1297@gmail.com` has Auth user ID `45ab1815-6566-4543-bf2e-1b3cc545116c`.
+- The existing `is_platform_admin()` helper returns true for any active profile with `is_platform_admin = true`; it does not distinguish Platform Owner from other platform administrators.
+- Existing platform-wide RLS policies on `profiles` and `companies` use `is_platform_admin()`. Therefore both accounts currently receive those existing platform-wide capabilities.
+- `platform_admin_update_employee_role(uuid,text)` is executable by authenticated users who pass its internal `is_platform_admin` check. It changes company employee roles only (admin/employee), not platform staff roles. This behavior is retained as a separate company-employee administration capability.
+- `platform_staff_role_audit` does not currently exist. Existing `platform_role_audit_logs` records company employee role changes and is not sufficient for platform staff role governance.
+- Both `profiles` and `platform_role_audit_logs` have RLS enabled. Browser users have profile SELECT access; platform role assignment writes are not available through ordinary authenticated table grants.
+
+### Role implementation proposal
+
+A review-only SQL design has been added at:
+
+`docs/proposals/002_platform_staff_roles_REVIEW_ONLY.sql`
+
+It proposes a distinct platform staff role assignment registry and append-only audit trail, while preserving `profiles.is_platform_admin` as the existing platform-access indicator for compatibility. The exclusive Platform Owner grant/revoke capability is checked against the designated role assignment, not merely the shared `is_platform_admin` flag.
+
+The proposed initial identities are:
+- Platform Owner: `45ab1815-6566-4543-bf2e-1b3cc545116c`.
+- Platform Super Admin: `0b894ccc-cf98-4711-a046-4175500393fa`.
+
+The SQL draft intentionally contains no bootstrap inserts and ends with `ROLLBACK`. It is not an executable or approved migration. Before execution, the open security items listed in that draft must be resolved, especially Platform Owner transfer/recovery, platform role read access for the management UI, and whether current platform-wide RLS access should remain shared by all accounts with `is_platform_admin = true`.
