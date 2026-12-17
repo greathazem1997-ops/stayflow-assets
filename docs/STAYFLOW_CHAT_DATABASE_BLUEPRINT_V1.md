@@ -672,3 +672,30 @@ The user additionally approved the following Company Profile capabilities for Pl
 - The approved company-user lifecycle and subscription capabilities apply to Platform Owner and Platform Super Admin, subject to the safeguards above.
 - These capabilities do not grant either role authority to manage StayFlow platform staff roles; that remains exclusive to Platform Owner.
 - This is a product and UI scope decision only. No Production or Staging database, permissions, subscription records, billing integration, or frontend code has been changed.
+
+
+### Platform Management — unified plans and Personal accounts (2026-12-17)
+
+The user approved a unified subscription catalog for companies, plus a separate Personal plan for individual customers. The Platform Management application must include a dedicated **Individuals** tab/section, separate from **Companies**.
+
+**Plan catalog**
+- Company plans are standardized across companies, initially including Basic, Professional, and Enterprise.
+- A separate Personal plan is available to individual users who subscribe without belonging to a company account.
+- Plans must be data-driven from a central plan catalog, not hardcoded labels in the UI.
+- Each plan should define its billing cycle/pricing (when configured), entitlements, usage limits, feature access, and active/retired availability.
+- Platform administrators may assign/change a company's plan and manage subscription state subject to audited authorization.
+- Do not assume the final prices, limits, billing cycles, or payment provider are decided; these require a separate product decision and Production schema/integration audit.
+
+**Individuals section**
+- Provide a dedicated Individuals tab in Platform Management, distinct from the Companies list.
+- The section should support searching and viewing individual accounts, their Personal plan/subscription status, account status, usage/entitlements, and relevant activity or payment history when supported by verified data.
+- Authorized platform administrators should be able to manage an individual's Personal subscription (plan/status/dates/entitlements) under the same server-side authorization, validation, and audit requirements as company subscriptions.
+- Define individual account lifecycle and Personal-plan eligibility separately from company membership. An individual may later join or create a company; the data model must preserve the canonical Auth identity and historical subscription records and explicitly define how Personal entitlements interact with company entitlements.
+- Do not treat SaaS operational guest records as individual Marketplace/Auth customer accounts. Reuse the canonical `auth.users` identity and the reviewed profile model; audit the existing schema before selecting the exact account/profile tables.
+
+**Navigation direction**
+- Add **Individuals** as a first-class Platform Management navigation item alongside **Companies**.
+- Company subscription administration remains inside Company Profile; Personal subscription administration belongs inside the Individual Profile.
+- The Individuals tab is an approved information-architecture decision; exact UI fields, billing mechanics, entitlement precedence, prices, and limits remain to be designed and verified.
+
+This is a product/architecture decision only. No Production or Staging database changes, subscription assignments, billing actions, or frontend deployment are authorized.
