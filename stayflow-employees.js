@@ -11,6 +11,8 @@
   var companies = [];
   var employees = [];
   var departmentLoadToken = 0;
+  var editingDepartmentId = null;
+  var departmentManagerCompanyId = '';
   var employeeCurrentPage = 1;
   var employeePageSize = 8;
   var companySelect = null;
@@ -1278,6 +1280,169 @@ async function updateEmployeeRole(userId, newRole, button) {
     }
   }
 
+  function getDepartmentManagerCompanyId() {
+    if (currentProfile && currentProfile.is_platform_admin === true) {
+      var selector = getInput('sf-department-company');
+      return selector ? selector.value : '';
+    }
+    return currentProfile ? currentProfile.company_id : '';
+  }
+
+  function resetDepartmentEditor() {
+    editingDepartmentId = null;
+    var nameInput = getInput('sf-department-name');
+    var save = getInput('sf-department-save');
+    var cancel = getInput('sf-department-cancel-edit');
+    if (nameInput) nameInput.value = '';
+    if (save) save.textContent = '＋ Add Department';
+    if (cancel) cancel.style.display = 'none';
+  }
+
+  async function loadDepartmentManager() {
+    var companyId = getDepartmentManagerCompanyId();
+    var list = getInput('sf-department-list');
+    if (!list) return;
+
+    departmentManagerCompanyId = companyId;
+    resetDepartmentEditor();
+
+    if (!companyId) {
+      list.innerHTML = '<div class="sf-empty">Select a company to load departments.</div>';
+      return;
+    }
+
+    list.innerHTML = '<div class="sf-empty">Loading departments...</div>';
+    var result = await db.from('employee_departments')
+      .select('id, name, is_active')
+      .eq('company_id', companyId)
+      .order('name', { ascending: true });
+
+    if (result.error) throw result.error;
+    list.innerHTML = '';
+
+    (result.data || []).forEach(function (department) {
+      var row = document.createElement('div');
+      row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 12px;border:1px solid #E5E5DC;border-radius:8px;background:#fff;';
+
+      var info = document.createElement('div');
+      info.style.cssText = 'min-width:0;display:flex;flex-direction:column;gap:3px;';
+      var name = document.createElement('strong');
+      name.textContent = department.name;
+      name.style.cssText = 'font-size:12px;color:#303328;';
+      var status = document.createElement('span');
+      status.textContent = department.is_active ? 'Active' : 'Inactive';
+      status.style.cssText = 'font-size:10px;color:' + (department.is_active ? '#59663A' : '#9A6A42') + ';';
+      info.appendChild(name);
+      info.appendChild(status);
+
+      var actions = document.createElement('div');
+      actions.style.cssText = 'display:flex;gap:6px;flex-shrink:0;';
+      var edit = document.createElement('button');
+      edit.type = 'button';
+      edit.className = 'sf-emp-secondary-btn';
+      edit.textContent = 'Edit';
+      edit.dataset.departmentAction = 'edit';
+      edit.dataset.departmentId = department.id;
+      var toggle = document.createElement('button');
+      toggle.type = 'button';
+      toggle.className = 'sf-emp-secondary-btn';
+      toggle.textContent = department.is_active ? 'Deactivate' : 'Activate';
+      toggle.dataset.departmentAction = 'toggle';
+      toggle.dataset.departmentId = department.id;
+      toggle.dataset.isActive = department.is_active ? 'true' : 'false';
+      actions.appendChild(edit);
+      actions.appendChild(toggle);
+      row.appendChild(info);
+      row.appendChild(actions);
+      list.appendChild(row);
+    });
+
+    if (!result.data || !result.data.length) {
+      list.innerHTML = '<div class="sf-empty">No departments found.</div>';
+    }
+  }
+
+  async function saveDepartment() {
+    var companyId = getDepartmentManagerCompanyId();
+    var name = getValue('sf-department-name');
+    var save = getInput('sf-department-save');
+    if (!companyId) {
+      showNotice('Please select a company.', 'error');
+      return;
+    }
+    if (!name) {
+      showNotice('Enter a department name.', 'error');
+      return;
+    }
+
+    if (save) { save.disabled = true; save.textContent = 'Saving...'; }
+    try {
+      await invokeFunction('manage-employee-departments', {
+        action: editingDepartmentId ? 'rename' : 'create',
+        company_id: companyId,
+        department_id: editingDepartmentId,
+        name: name
+      });
+      resetDepartmentEditor();
+      await loadDepartmentManager();
+      await loadDepartments(companyId, '');
+      showNotice(editingDepartmentId ? 'Department updated.' : 'Department added.', 'success');
+    } catch (error) {
+      showNotice(error.message || 'Could not save department.', 'error');
+    } finally {
+      if (save) { save.disabled = false; save.textContent = editingDepartmentId ? 'Save Changes' : '＋ Add Department'; }
+    }
+  }
+
+  async function toggleDepartment(departmentId, isActive, button) {
+    var actionText = isActive ? 'deactivate' : 'activate';
+    if (!window.confirm('Are you sure you want to ' + actionText + ' this department?')) return;
+    if (button) { button.disabled = true; button.textContent = 'Updating...'; }
+    try {
+      await invokeFunction('manage-employee-departments', {
+        action: 'set_active',
+        company_id: departmentManagerCompanyId,
+        department_id: departmentId,
+        is_active: !isActive
+      });
+      await loadDepartmentManager();
+      await loadDepartments(departmentManagerCompanyId, '');
+      showNotice('Department status updated.', 'success');
+    } catch (error) {
+      showNotice(error.message || 'Could not update department.', 'error');
+    } finally {
+      if (button) button.disabled = false;
+    }
+  }
+
+  function openDepartmentManager() {
+    var modal = getInput('sf-departments-modal');
+    if (!modal) return;
+    var companyField = getInput('sf-department-company-field');
+    var companySelect = getInput('sf-department-company');
+
+    if (currentProfile && currentProfile.is_platform_admin === true) {
+      if (companyField) companyField.style.display = '';
+      if (companySelect) {
+        companySelect.innerHTML = '<option value="">Select a company</option>';
+        companies.filter(function (company) { return company.is_active === true; }).forEach(function (company) {
+          var option = document.createElement('option');
+          option.value = company.id;
+          option.textContent = company.name;
+          companySelect.appendChild(option);
+        });
+        companySelect.value = getInput('sf-employee-company-filter')?.value || '';
+      }
+    } else if (companyField) {
+      companyField.style.display = 'none';
+    }
+
+    modal.classList.add('open');
+    loadDepartmentManager().catch(function (error) {
+      showNotice(error.message || 'Could not load departments.', 'error');
+    });
+  }
+
   async function initialize() {
     getElements();
 
@@ -1475,6 +1640,53 @@ async function updateEmployeeRole(userId, newRole, button) {
     });
     var permissionSave = document.getElementById('sf-maintenance-permissions-save');
     if (permissionSave) permissionSave.addEventListener('click', saveMaintenancePermissions);
+
+    var manageDepartmentsButton = getInput('sf-manage-departments-btn');
+    if (manageDepartmentsButton) manageDepartmentsButton.addEventListener('click', openDepartmentManager);
+
+    var departmentsModal = getInput('sf-departments-modal');
+    if (departmentsModal) departmentsModal.addEventListener('click', function (event) {
+      if (event.target === departmentsModal) departmentsModal.classList.remove('open');
+    });
+
+    ['sf-departments-close'].forEach(function (id) {
+      var button = getInput(id);
+      if (button) button.addEventListener('click', function () {
+        if (departmentsModal) departmentsModal.classList.remove('open');
+      });
+    });
+
+    var departmentSave = getInput('sf-department-save');
+    if (departmentSave) departmentSave.addEventListener('click', saveDepartment);
+
+    var departmentCancel = getInput('sf-department-cancel-edit');
+    if (departmentCancel) departmentCancel.addEventListener('click', resetDepartmentEditor);
+
+    var departmentCompany = getInput('sf-department-company');
+    if (departmentCompany) departmentCompany.addEventListener('change', function () {
+      loadDepartmentManager().catch(function (error) { showNotice(error.message || 'Could not load departments.', 'error'); });
+    });
+
+    var departmentList = getInput('sf-department-list');
+    if (departmentList) departmentList.addEventListener('click', function (event) {
+      var button = event.target.closest('[data-department-action]');
+      if (!button) return;
+      var id = button.dataset.departmentId;
+      if (button.dataset.departmentAction === 'edit') {
+        var rowName = button.closest('div').parentElement.querySelector('strong');
+        editingDepartmentId = id;
+        var input = getInput('sf-department-name');
+        var save = getInput('sf-department-save');
+        var cancel = getInput('sf-department-cancel-edit');
+        if (input) { input.value = rowName ? rowName.textContent : ''; input.focus(); }
+        if (save) save.textContent = 'Save Changes';
+        if (cancel) cancel.style.display = '';
+        return;
+      }
+      if (button.dataset.departmentAction === 'toggle') {
+        toggleDepartment(id, button.dataset.isActive === 'true', button);
+      }
+    });
 
     var searchInput = getInput('sf-employee-search');
 
