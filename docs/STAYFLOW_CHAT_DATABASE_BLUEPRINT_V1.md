@@ -574,3 +574,16 @@ The proposed initial identities are:
 - Platform Super Admin: `0b894ccc-cf98-4711-a046-4175500393fa`.
 
 The SQL draft intentionally contains no bootstrap inserts and ends with `ROLLBACK`. It is not an executable or approved migration. Before execution, the open security items listed in that draft must be resolved, especially Platform Owner transfer/recovery, platform role read access for the management UI, and whether current platform-wide RLS access should remain shared by all accounts with `is_platform_admin = true`.
+
+
+### RLS scope review — 2026-12-17 (read-only)
+
+The existing `is_platform_admin()` gate appears in RLS policies on 13 tables: `companies`, `profiles`, `tasks`, `task_comments`, `housekeeping_tasks`, `housekeeping_task_photos`, `maintenance_requests`, `maintenance_request_photos`, `maintenance_request_activity`, `company_lease_contracts`, `company_lease_documents`, `company_lease_installments`, and `company_lease_payment_transactions`.
+
+Important distinctions:
+- Both currently active platform accounts pass the same `is_platform_admin()` test. Existing RLS therefore does not distinguish Platform Owner from Platform Super Admin.
+- Company-lease policies contain explicit conditions excluding platform admins from several company-scoped INSERT/UPDATE/DELETE operations; do not summarize the current access as unrestricted financial write access.
+- Other policies grant platform-wide operational access to companies, profiles, tasks, housekeeping, and maintenance data.
+- `is_platform_admin()` is owned by `postgres`, SECURITY DEFINER, uses an empty search path, and currently has EXECUTE granted to PUBLIC. It returns only a boolean, but its ACL should be reviewed and likely narrowed to authenticated/service_role after confirming all callers.
+
+The current design proposal preserves the shared existing platform-access gate for compatibility, while making the exclusive Platform Owner role-management capability a separate protected assignment. Before a final executable migration, the access matrix for Platform Owner vs Platform Super Admin must be explicitly signed off, and each affected RLS policy must be tested.
