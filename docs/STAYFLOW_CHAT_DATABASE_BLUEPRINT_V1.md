@@ -796,3 +796,16 @@ The user approved the following rules:
 - Existing unit records and their historical data must be preserved; deactivation is not deletion or archiving.
 - The exact deterministic selection rule for which excess units are deactivated, notification/confirmation behavior, and reactivation behavior after a later upgrade must be defined before implementation.
 - No Production or Staging schema, subscription, unit status, billing, or frontend changes are authorized by these decisions.
+
+
+### Unit selection for subscription downgrade (2026-12-17)
+
+The user selected **company-admin manual selection** for downgrade handling:
+- Before a downgrade is applied, an authorized company manager must select which active units will be deactivated so the remaining active-unit count is within the new plan limit.
+- The downgrade must not automatically choose units based on creation date or usage.
+- Show the current active-unit count, target plan limit, and exact number of units that must be deactivated before confirmation.
+- Do not apply the downgrade until the required selection is complete and the manager confirms.
+- Selected units are deactivated, not deleted or archived; preserve records and history.
+- If the company manager cancels or does not complete the selection, the downgrade remains unapplied.
+- Enforce the limit server-side and revalidate the active-unit count and selected unit statuses atomically at confirmation to prevent race conditions.
+- Define separately whether Platform Owner/Platform Super Admin may perform an override, with an audit reason; no override capability is approved by this decision.
