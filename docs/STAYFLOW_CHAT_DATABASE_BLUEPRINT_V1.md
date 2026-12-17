@@ -1,0 +1,367 @@
+# StayFlow Chat — Database Blueprint V1
+
+**Status:** Design draft — not approved for database execution  
+**Prepared:** 2026-12-17  
+**Repository:** `stayflow-accounting-engine`  
+**Production impact:** None. This document does not authorize or perform any database change.
+
+## 1. Objective
+
+Design one shared messaging foundation for StayFlow while keeping SaaS company conversations, Marketplace conversations, and support workflows strictly isolated by authorization scope.
+
+The system must support:
+
+1. Internal employee-to-employee chat inside one SaaS company.
+2. Guest-to-Host conversations in the Marketplace, including pre-booking inquiries.
+3. AI-first support for all StayFlow users, with an explicit human handoff.
+4. Separate Company Management and StayFlow Platform Management support queues.
+
+## 2. Decisions confirmed
+
+| Area | Decision |
+|---|---|
+| User identity | One Supabase Auth identity per person; use `auth.users.id` as the canonical user ID. |
+| Guest access | Marketplace guests must log in before messaging. |
+| Internal chat access | All employees/users with valid membership in the same company may message one another. |
+| Internal privacy | Owner/Admin do not automatically gain access to private employee conversations. |
+| AI Support audience | All user groups: SaaS employees, Marketplace Hosts, and Guests. |
+| Human escalation | Both Company Management and StayFlow Platform Management, selected by issue ownership and authorization. |
+| Marketplace roles | A user may be both Host and Guest using the same Auth account. |
+| Production safety | Audit and design first. No Production migration or data mutation without separate explicit approval. |
+
+## 3. Existing-system findings and constraints
+
+The read-only Production review found an existing SaaS identity and company model including `profiles`, `companies`, `properties`, `reservations`, `guests`, and related operational tables.
+
+Important distinctions:
+
+- `profiles.id` is the existing application identity associated with Supabase Auth. Chat should reference the canonical Auth user ID, not `employees.id`.
+- `employees` is an operational HR table and must not be treated as the identity directory or required for every user.
+- The existing `guests` table is part of the SaaS operational guest/reservation workflow. It is not the Marketplace login identity model.
+- The reviewed Production schema did not contain a ready Marketplace listing/host/co-host model or Chat tables.
+- Existing notifications are company-oriented and rely on company context. They should not be reused as a universal notification model for Marketplace guests and other cross-scope users.
+- Existing SaaS `reservations` must not be assumed to represent Marketplace bookings. Marketplace booking schema and its relationship to conversations must be designed separately.
+- Existing authorization patterns and the StayFlow default-deny security model must be respected. The exact current policies and helper functions must be revalidated before writing executable migrations.
+
+These are audit observations, not permission to alter the existing objects.
+
+## 4. Logical architecture
+
+```text
+                         Supabase Auth
+                         auth.users.id
+                               |
+                 +-------------+-------------+
+                 |                           |
+          SaaS identity                 Marketplace identity
+       profiles / companies          marketplace_profiles
+       company membership            listings / listing_members
+                 |                           |
+                 +-------------+-------------+
+                               |
+                       Shared Chat Engine
+             conversations / participants / messages
+                  attachments / reads / settings
+                               |
+                     Support workflow layer
+               support cases / assignments / queues
+                               |
+              +----------------+----------------+
+              |                                 |
+       Company Management              Platform Management
+```
+
+A shared message engine does not mean shared visibility. Every conversation has a scope and every read/write must be authorized against that scope.
+
+## 5. Proposed data model
+
+Names below are proposed names for new objects. They are not claims that these tables already exist.
+
+### 5.1 Marketplace identity and listing access
+
+#### `marketplace_profiles`
+
+Marketplace-facing profile data keyed by `user_id`, referencing `auth.users(id)`.
+
+Suggested fields:
+
+- `user_id` — primary key and Auth user reference.
+- `display_name`
+- `avatar_path`
+- `phone` — only if needed and subject to privacy rules.
+- `created_at`, `updated_at`
+
+A user can act as a Guest or Host based on their relationship to a listing and conversation. Do not create separate Auth identities for Host and Guest roles.
+
+#### `marketplace_listings`
+
+Marketplace listing records.
+
+Suggested fields:
+
+- `id`
+- `host_user_id`
+- `source_property_id` — nullable reference to an existing SaaS property only when a host intentionally links that property.
+- `title`, `description`, `status`
+- `created_at`, `updated_at`
+
+Standalone Marketplace listings must be possible for hosts who do not use the SaaS property-management product. If a listing is linked to a SaaS property, define a single source of truth and synchronization rules before implementation; do not silently duplicate editable property data.
+
+#### `listing_members`
+
+Listing-level Host/Co-host membership and access.
+
+Suggested fields:
+
+- `listing_id`
+- `user_id`
+- `member_role` — e.g. Host or Co-host.
+- `can_view_conversations`
+- `can_reply_to_conversations`
+- `created_at`
+
+A Co-host may only access conversations for listings where they have explicit permission. Permissions must be checked server-side and in RLS; client-side hiding is not authorization.
+
+### 5.2 Shared Chat Engine
+
+#### `chat_conversations`
+
+Suggested fields:
+
+- `id`
+- `scope` — constrained to `internal`, `marketplace`, or `support`.
+- `conversation_type` — e.g. `direct` or `group`.
+- `company_id` — required for internal conversations; otherwise nullable.
+- `listing_id` — required for Marketplace listing conversations; otherwise nullable.
+- `created_by`
+- `subject` — optional.
+- `last_message_at`
+- `created_at`, `updated_at`
+
+Add database constraints so a conversation cannot carry contradictory scope references. Support-specific context should be represented deliberately, not by overloading `company_id` or `listing_id`.
+
+#### `chat_participants`
+
+Suggested fields:
+
+- `conversation_id`
+- `user_id`
+- `participant_role`
+- `joined_at`
+- `last_read_at`
+- `muted_at` — optional.
+
+Use a unique constraint on `(conversation_id, user_id)`. Participant membership alone is not sufficient for all scopes: authorization must also validate company membership or listing membership and current permissions.
+
+#### `chat_messages`
+
+Suggested fields:
+
+- `id`
+- `conversation_id`
+- `sender_kind` — `user`, `ai`, or `system`.
+- `sender_user_id` — required for user messages; null for AI/system messages.
+- `body`
+- `message_type` — e.g. text, attachment, system event.
+- `reply_to_message_id` — optional.
+- `created_at`, `edited_at`, `deleted_at`
+
+Enforce valid sender combinations with database constraints. Preserve an audit trail for edits/deletions according to the product's retention policy.
+
+#### `chat_attachments`
+
+Suggested fields:
+
+- `id`
+- `message_id`
+- `conversation_id`
+- `storage_path`
+- `file_name`
+- `mime_type`
+- `file_size`
+- `uploaded_by`
+- `created_at`
+
+Files must be stored in a private Storage bucket. Access should be granted only after checking conversation access; use short-lived signed URLs where appropriate.
+
+#### `chat_message_reads`
+
+Per-user read receipts, with a unique key on `(message_id, user_id)`. This can be used for group conversations and reliable unread counts.
+
+#### `chat_user_settings`
+
+Per-user preferences such as notification settings, sound preference, and availability indicators. Do not store sensitive presence details unnecessarily.
+
+#### `chat_notifications`
+
+A user-scoped notification table independent of company context.
+
+Suggested fields:
+
+- `id`
+- `user_id`
+- `conversation_id`
+- `message_id` — nullable.
+- `notification_type`
+- `read_at`
+- `created_at`
+
+This avoids forcing Marketplace users and guests into the existing company-bound notifications model.
+
+### 5.3 Marketplace booking association
+
+Do not attach Marketplace chat to the existing SaaS `reservations` table by assumption.
+
+Once the Marketplace booking schema is designed, add a dedicated association such as `chat_conversation_booking_links` with explicit foreign keys to the Marketplace booking entity. A conversation can begin before a booking exists and later be associated with the resulting booking.
+
+### 5.4 Support workflow
+
+#### `support_cases`
+
+Suggested fields:
+
+- `id`
+- `conversation_id`
+- `requester_user_id`
+- `scope` — company or platform.
+- `company_id` — required only for company-owned cases.
+- `category`, `priority`, `status`
+- `subject`
+- `created_at`, `updated_at`, `closed_at`
+
+#### `support_departments`
+
+Defines support queues such as Company Management and StayFlow Platform Management. Queue membership and permissions must be explicit.
+
+#### `support_assignments`
+
+Tracks the assigned authorized agent/team, assignment time, and assignment history.
+
+#### `support_internal_notes`
+
+Private staff-only notes, never exposed to the requester or ordinary conversation participants.
+
+#### `support_ai_events`
+
+Records AI classification, proposed routing, handoff, and relevant outcomes. Avoid storing unnecessary sensitive prompt content.
+
+#### `support_knowledge_base`
+
+Stores approved support content with scope-aware access rules. Retrieval must never expose one company's private data to another company or to Marketplace users.
+
+#### `support_agent_memberships` (or equivalent)
+
+Explicitly grants a user access to a support queue and defines whether they may view, reply, assign, or close cases. Do not infer platform-support access from ordinary SaaS Owner/Admin roles.
+
+## 6. Authorization matrix
+
+| Conversation scope | Who may view/reply |
+|---|---|
+| Internal | Participants who are valid members of the same company. |
+| Marketplace | Guest, listing Host, and Co-hosts with explicit listing conversation permissions. |
+| Company Support | Requester and explicitly authorized agents for that company queue. |
+| Platform Support | Requester and explicitly authorized StayFlow platform agents. |
+| AI Support | The requesting user and the AI service operating within narrowly scoped permissions. |
+
+Additional rules:
+
+- Owner/Admin status does not automatically grant access to private Internal direct messages.
+- A user must not gain access by guessing or receiving a conversation UUID.
+- Never trust a client-supplied `user_id`, `company_id`, role, or listing permission as proof of authorization.
+- Validate `auth.uid()` and all relevant membership/permission records on every read and write.
+- Prevent cross-company access even when a caller belongs to another company with the same role.
+- Realtime subscriptions and Storage downloads must enforce equivalent authorization, not just table queries.
+- Support staff access is separate from normal company management permissions.
+
+## 7. Realtime and message delivery
+
+Recommended approach:
+
+- PostgreSQL remains the durable source of truth for messages.
+- Supabase Realtime private Broadcast is used for low-latency message events.
+- Presence is optional and should be used only for online/typing indicators.
+- Private Realtime channel authorization must validate the same conversation access rules.
+- Do not assume Realtime tables are already published or correctly protected; verify the actual project configuration and test it before enabling the feature.
+
+Message creation should be performed through a controlled database function or Edge Function where necessary to validate membership, apply rate limits, create notifications, and emit events consistently.
+
+## 8. AI Support behavior and boundaries
+
+AI Support is available to all user groups, but its tools and knowledge retrieval must be scope-aware.
+
+Suggested routing:
+
+| Issue type | Destination |
+|---|---|
+| Company property operations, housekeeping, maintenance, or company-specific workflow | Company Management queue |
+| StayFlow platform bug, account/platform access, subscription, or Marketplace platform issue | StayFlow Platform Management queue |
+| Guest–Host dispute requiring platform intervention | StayFlow Platform Management queue |
+| Unclear issue | Ask a clarifying question; if still unresolved, route to Platform Support |
+
+The user may request a human at any time.
+
+AI must not have unrestricted database access. Use narrowly scoped server-side tools. Sensitive actions such as payments, permission changes, booking changes, or destructive operations require explicit user approval and appropriate authorization.
+
+## 9. Security and operational requirements
+
+1. Enable RLS on all user-facing Chat and Marketplace tables.
+2. Start with default-deny policies and add only the minimum required policies.
+3. Review table grants separately from RLS; RLS does not replace correct GRANT/REVOKE configuration.
+4. Keep privileged service credentials out of browser code.
+5. Use private Storage and private Realtime channels.
+6. Apply message and attachment size limits, MIME validation, and rate limits.
+7. Define retention, deletion, export, and abuse-reporting policies before launch.
+8. Add indexes for conversation timelines, participant lookups, unread counts, and support queues.
+9. Add audit logging for support access and administrative actions.
+10. Test negative cases, especially cross-company and unauthorized co-host access.
+
+## 10. Suggested implementation sequence
+
+| Phase | Deliverable | Gate |
+|---|---|---|
+| 0 | Confirm Marketplace listing and booking ownership model; inspect exact existing schema and authorization helpers | Design review |
+| 1 | Marketplace identity/listing/member schema, only if not already implemented elsewhere | Migration review |
+| 2 | Chat core tables and constraints | Schema review |
+| 3 | RLS, grants, and authorization tests | Security review |
+| 4 | Private Storage and Realtime authorization | Integration/security tests |
+| 5 | Support cases, queues, assignments, and internal notes | Workflow review |
+| 6 | AI Support integration and scoped knowledge retrieval | AI/security review |
+| 7 | Notifications, unread counts, and user preferences | UX/integration review |
+
+Do not create duplicate Marketplace listing tables if a separate Marketplace implementation is introduced before these migrations. Reconcile the schema first.
+
+## 11. Required test plan before release
+
+- Same-company employee can start and use an internal conversation.
+- Employee from another company cannot list, read, subscribe to, or send to that conversation.
+- Company Owner/Admin cannot read a private conversation unless they are a participant.
+- Guest can contact a Host only after login.
+- Host can access conversations for their own listings only.
+- Co-host with view-only permission cannot send messages.
+- Co-host without conversation permission cannot read or subscribe to the conversation.
+- Guest cannot access another guest's conversation or attachments.
+- Requester can see their own support case but not staff-only notes.
+- Company support agent cannot see another company's support cases.
+- Company support agent cannot see platform-only cases unless explicitly authorized.
+- Platform agent access is limited to the platform support queue.
+- Unauthorized users cannot subscribe to private Realtime channels.
+- Storage object paths cannot be used to bypass conversation authorization.
+- AI cannot retrieve another company's private records.
+- Message creation, notifications, and realtime event behavior remain consistent under retries and concurrent sends.
+
+## 12. Explicit non-goals for this blueprint
+
+This document does not:
+
+- Execute SQL or create database objects.
+- Change Production or Staging.
+- Modify existing SaaS reservation, guest, notification, or authorization tables.
+- Decide the full Marketplace booking schema.
+- Grant Owner/Admin access to private internal messages.
+- Authorize AI to perform financial or other sensitive mutations.
+
+## 13. Next step
+
+After this blueprint is reviewed, prepare a first migration proposal in a separate file. Before writing SQL, re-check the current schema, constraints, grants, RLS policies, and helper functions to avoid naming collisions or weakening the existing StayFlow authorization model.
+
+**No migration should be run against Production without a separate, explicit approval after the SQL and test plan have been reviewed.**
