@@ -27,8 +27,9 @@ The system must support:
 | AI Support audience | All user groups: SaaS employees, Marketplace Hosts, and Guests. |
 | Human escalation | Both Company Management and StayFlow Platform Management, selected by issue ownership and authorization. |
 | Marketplace roles | A user may be both Host and Guest using the same Auth account. |
+| First-time listing publication | A Host's first publication of each listing requires StayFlow approval. After approval, the listing may be published; StayFlow retains the ability to pause or archive it. |
 | Production safety | Audit and design first. No Production migration or data mutation without separate explicit approval. |
-| Host account deletion | A Host account with owned listings cannot be deleted until ownership is transferred or the listings are archived. |
+| Host account deletion | A Host account with owned listings cannot be closed/deleted until ownership is transferred or the listings are archived; preserve historical ownership records. |
 
 ## 3. Existing-system findings and constraints
 
@@ -103,7 +104,8 @@ Suggested fields:
 - `id`
 - `host_user_id`
 - `source_property_id` — nullable reference to an existing SaaS property only when a host intentionally links that property.
-- `title`, `description`, `status`
+- `title`, `description`, `status` (`draft`, `pending_review`, `published`, `paused`, `archived`)
+- First publication must pass a StayFlow moderation/approval workflow. Hosts may submit a draft for review but must never be able to set `published` directly. Subsequent edits to an already published listing need a separately defined moderation rule; until approved, the live version should not be overwritten.
 - `created_at`, `updated_at`
 
 Standalone Marketplace listings must be possible for hosts who do not use the SaaS property-management product. If a listing is linked to a SaaS property, define a single source of truth and synchronization rules before implementation; do not silently duplicate editable property data.
@@ -363,6 +365,6 @@ This document does not:
 
 ## 13. Next step
 
-The first review-only SQL proposal is available at `docs/proposals/001_marketplace_identity_listings_REVIEW_ONLY.sql`. It is not approved for execution. Before converting it into a canonical migration, resolve the review checklist and test it on a disposable Supabase branch. The current Production schema, constraints, grants, RLS policies, and helper functions were re-checked during preparation.
+The first review-only SQL proposal is available at `docs/proposals/001_marketplace_identity_listings_REVIEW_ONLY.sql`. It is not approved for execution. The listing status model must include `pending_review`; a Host may submit a listing for first-time review but cannot publish it directly. A privileged StayFlow moderation workflow must approve publication, with server-side authorization and audit history. Before converting the proposal into a canonical migration, resolve the review checklist and test it on a disposable Supabase branch. The current Production schema, constraints, grants, RLS policies, and helper functions were re-checked during preparation.
 
 **No migration should be run against Production without a separate, explicit approval after the SQL and test plan have been reviewed.**
