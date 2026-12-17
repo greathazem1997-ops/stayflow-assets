@@ -1366,6 +1366,8 @@ async function updateEmployeeRole(userId, newRole, button) {
     var companyId = getDepartmentManagerCompanyId();
     var name = getValue('sf-department-name');
     var save = getInput('sf-department-save');
+    var wasEditing = !!editingDepartmentId;
+    var targetDepartmentId = editingDepartmentId;
     if (!companyId) {
       showNotice('Please select a company.', 'error');
       return;
@@ -1378,15 +1380,15 @@ async function updateEmployeeRole(userId, newRole, button) {
     if (save) { save.disabled = true; save.textContent = 'Saving...'; }
     try {
       await invokeFunction('manage-employee-departments', {
-        action: editingDepartmentId ? 'rename' : 'create',
+        action: wasEditing ? 'rename' : 'create',
         company_id: companyId,
-        department_id: editingDepartmentId,
+        department_id: targetDepartmentId,
         name: name
       });
       resetDepartmentEditor();
       await loadDepartmentManager();
       await loadDepartments(companyId, '');
-      showNotice(editingDepartmentId ? 'Department updated.' : 'Department added.', 'success');
+      showNotice(wasEditing ? 'Department updated.' : 'Department added.', 'success');
     } catch (error) {
       showNotice(error.message || 'Could not save department.', 'error');
     } finally {
