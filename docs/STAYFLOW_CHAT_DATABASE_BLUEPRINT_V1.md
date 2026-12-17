@@ -951,3 +951,18 @@ Financial integrity:
 - Distinguish booking value, cash collected, recognized revenue, expenses, and net profit; do not label them interchangeably.
 - Define the branch attribution rules for reservations, payments, and expenses before implementation, especially for cross-branch stays or centrally paid expenses.
 - This is an approved product/architecture decision only. No Production or Staging schema, data, permissions, or frontend changes are authorized.
+
+
+### Multi-branch employee membership and per-branch permissions (2026-12-17)
+
+The user approved allowing an employee to be assigned to more than one branch within the same company, with permissions configurable independently for each branch.
+
+Approved behavior:
+- One employee identity/membership can be assigned to multiple branches under the same parent company.
+- Each branch assignment has its own role and/or explicit permission set; a user may be a Branch Manager in one branch and a Branch Employee or have narrower permissions in another.
+- Access is limited to the branches explicitly assigned to that employee and the permissions granted for each branch.
+- Company Owner/Admin retains company-wide administration according to the existing authorization model.
+- Removing an employee's assignment from one branch must not automatically remove their assignments to other branches or delete their canonical user identity.
+- Enforce that employee and branch belong to the same company; prevent cross-company assignment.
+- Branch assignment and permission changes must be server-authorized and auditable. RLS/backend checks must validate the specific branch assignment for every protected operation.
+- This is an approved product/architecture decision only. No Production or Staging schema, data, permission, or frontend changes are authorized.
