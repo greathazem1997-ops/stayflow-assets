@@ -988,3 +988,35 @@ Approved model:
 - No payment gateway or external bank integration is implied by this approval; this is internal ledger/account transfer functionality.
 
 This is an approved product/architecture decision only. No Production or Staging schema, data, permission, or frontend changes are authorized.
+
+
+### Company-wide Departments and Employee Department selection (2026-12-17)
+
+The user approved a company-wide Departments model, separate from Branch assignments.
+
+Approved behavior:
+- Departments belong to the company and can serve multiple branches.
+- A department is not duplicated per branch; employees in the same department may be assigned to different branches.
+- Initial suggested department catalog:
+  - Management
+  - Finance & Accounting
+  - Reservations
+  - Housekeeping
+  - Maintenance
+  - Front Office
+  - Sales & Marketing
+  - Human Resources
+  - Customer Support
+- Companies may add, rename, deactivate, and manage their own additional departments.
+- Department is an organizational classification; Branch is the employee's operational scope; Job Title describes the employee's position; Role/Permissions govern what the employee may do. These concepts must remain distinct.
+- Employee may be associated with one department initially; do not assume multiple-department membership unless separately approved.
+
+Employees page UI requirement:
+- In the Add Employee and Edit Employee interfaces, Department must be selected from a dropdown/select populated from the company's department catalog.
+- Department must NOT be a free-text input.
+- Include an explicit “Manage Departments” workflow for authorized company managers to create/manage department options; changes to the catalog should then appear in the employee dropdown.
+- Handle companies with no configured departments gracefully (authorized setup prompt / create department flow), rather than silently reverting to free text.
+- Validate department belongs to the employee's company on the server; enforce company scoping and audit department assignments/changes.
+- Preserve existing employees' department data during migration; map legacy free-text values carefully, with unresolved values reviewed rather than discarded.
+
+This is an approved product/UI/data-design decision only. No Production or Staging schema, data, permission, or frontend changes are authorized.
