@@ -255,3 +255,43 @@ rollback;
 --    assignments, unauthorized actors, concurrent grants, and revocation.
 -- 6. Review whether existing platform-wide RLS policies using is_platform_admin()
 --    should continue to apply to Platform Super Admin and Platform Admin.
+
+
+-- ADDITIONAL SECURITY REVIEW FINDINGS — 2026-12-17
+-- BLOCKER A: Revoking a platform_staff_role_assignments row does NOT revoke
+-- existing operational platform access. Current RLS policies still authorize
+-- via profiles.is_platform_admin. A revoked Platform Super Admin would therefore
+-- continue to access the existing 13-table platform RLS surface. Design one
+-- atomic, owner-authorized offboarding operation that revokes the staff role
+-- AND disables/removes platform access, with safeguards against disabling the
+-- sole active Platform Owner. Alternatively migrate all platform-wide RLS
+-- policies to the new role registry before enabling role revocation.
+--
+-- BLOCKER B: platform_grant_staff_role currently requires the target to already
+-- have profiles.is_platform_admin=true. It therefore cannot onboard a new
+-- platform staff member by itself. Define a single controlled onboarding flow
+-- that grants the required platform access and role assignment atomically,
+-- validates the target identity, and writes an append-only audit event.
+--
+-- BLOCKER C: Define behavior when the Platform Owner account is inactive,
+-- deleted, or loses is_platform_admin. Current helper checks both registry
+-- assignment and profile flags; if either becomes false, owner-only operations
+-- become unavailable. A tested break-glass/transfer procedure is required
+-- before production deployment.
+--
+-- BLOCKER D: The audit table is protected from browser-role writes, but its
+-- append-only guarantee must be enforced against every application execution
+-- path and privileged function. Explicitly revoke UPDATE/DELETE/TRUNCATE from
+-- all non-owner application roles; ensure no SECURITY DEFINER routine can
+-- alter or delete audit rows. Consider immutable event triggers as defense in
+-- depth, and test with authenticated, service_role, and migration-owner contexts.
+--
+-- BLOCKER E: SECURITY DEFINER functions need an explicit, verified owner and
+-- reviewed ACLs. Empty search_path alone is insufficient: schema-qualify all
+-- non-pg_catalog objects (including auth.uid where appropriate), set function
+-- ownership deliberately, and test execution under real authenticated JWTs.
+--
+-- BLOCKER F: Add transaction/concurrency tests for owner uniqueness, duplicate
+-- role assignment, grant/revoke races, stale revocation requests, and audit
+-- consistency. The partial unique indexes protect duplicates but do not replace
+-- end-to-end transactional and authorization tests.
