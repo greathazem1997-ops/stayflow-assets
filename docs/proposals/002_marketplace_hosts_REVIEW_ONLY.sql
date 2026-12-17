@@ -96,7 +96,8 @@
 --   profile := active public.profiles row for caller
 --   company := active public.companies row for profile.company_id
 --   require profile.company_id = listing_host.company_id
---   require profile.role in ('owner','admin')
+--   require profile.is_active = true AND company.is_active = true
+--   require profile.role IN ('owner','admin')
 --       OR (
 --         profile.role = 'employee'
 --         AND normalized(profile.department) = 'reservations'
@@ -106,13 +107,17 @@
 --         AND caller has existing Properties access to linked_property_id
 --       )
 --   require linked property belongs to same company and is eligible
---   Owner/Admin still must pass company and property ownership/eligibility checks
+--   Owner/Admin still must pass company and property ownership/eligibility checks;
+--   they do not need the dedicated Employee marketplace.publish permission.
 --   persist listing under Company Host identity, never caller user id
 --
 -- Linked property publication lifecycle (approved product rule):
 --   properties.status = 'Inactive' OR 'Maintenance' => pause linked listing
---   properties.status = 'Active' => property becomes eligible, but do not auto-republish;
---     require an authorized host/company member to resume (reactivation behavior pending confirmation)
+--   properties.status = 'Active' => automatically restore the listing's prior eligible
+--     published state if it was published/approved before the automatic pause and the
+--     Host/company remains eligible.
+--   Do not auto-publish drafts, pending-review, archived, or listings manually paused
+--     before the property-status pause.
 --   Never delete listing, revisions, or property data when auto-pausing.
 --
 -- Guest-facing Housekeeping display mapping:
