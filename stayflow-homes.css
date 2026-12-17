@@ -48,3 +48,21 @@ body.sf-homes-page .sf-header{display:none!important}
 #stayflow-homes .sfhm-footer{background:#303923;color:#e8e8dc;padding:22px 0}#stayflow-homes .sfhm-footer .sfhm-container{display:flex;justify-content:space-between;gap:15px;align-items:center;font-size:12px}#stayflow-homes .sfhm-footer a{color:white;font-weight:800}
 @media(max-width:1000px){#stayflow-homes .sfhm-header-inner{grid-template-columns:1fr auto}#stayflow-homes .sfhm-nav{grid-column:1/-1;grid-row:2;justify-content:center;padding:0 0 13px}#stayflow-homes .sfhm-search-panel{grid-template-columns:1fr 1fr}#stayflow-homes .sfhm-search-btn{grid-column:1/-1}#stayflow-homes .sfhm-host-grid{grid-template-columns:1fr}}
 @media(max-width:680px){#stayflow-homes .sfhm-header-inner{min-height:68px;grid-template-columns:1fr auto auto;gap:12px}#stayflow-homes .sfhm-logo img{width:120px}#stayflow-homes .sfhm-menu-toggle{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border:1px solid var(--border);background:white;border-radius:9px;color:var(--olive)}#stayflow-homes .sfhm-nav{display:none;grid-column:1/-1;grid-row:2;flex-direction:column;align-items:stretch;padding:5px 0 14px;gap:0}#stayflow-homes .sfhm-nav.is-open{display:flex}#stayflow-homes .sfhm-nav a{padding:10px;border-bottom:1px solid var(--border)}#stayflow-homes .sfhm-nav a.is-active:after{display:none}#stayflow-homes .sfhm-host-link{font-size:11px;padding:9px 11px}#stayflow-homes .sfhm-search-panel{grid-template-columns:1fr 1fr;padding:13px}#stayflow-homes .sfhm-field:first-child{grid-column:1/-1}#stayflow-homes .sfhm-search-btn{grid-column:1/-1}#stayflow-homes .sfhm-discovery{padding-top:30px;padding-bottom:45px}#stayflow-homes .sfhm-categories{gap:17px;padding-top:20px}#stayflow-homes .sfhm-toolbar{align-items:flex-start;flex-direction:column}#stayflow-homes .sfhm-filter-chips{flex-wrap:nowrap;max-width:100%;overflow-x:auto;padding-bottom:5px}#stayflow-homes .sfhm-view-switch{align-self:flex-end}#stayflow-homes .sfhm-results-head{align-items:flex-start}#stayflow-homes .sfhm-host-options{grid-template-columns:1fr}#stayflow-homes .sfhm-host-options p{min-height:0}#stayflow-homes .sfhm-footer .sfhm-container{flex-wrap:wrap}}
+
+
+/* Destination discovery carousel */
+#stayflow-homes .sfhm-destinations{padding-top:22px;padding-bottom:8px}
+#stayflow-homes .sfhm-destinations-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:13px}
+#stayflow-homes .sfhm-destinations-heading h2{font-size:20px;line-height:1.25;color:#292d25;margin:0;font-weight:800}
+#stayflow-homes .sfhm-destination-arrows{display:flex;gap:7px}
+#stayflow-homes .sfhm-destination-arrows button{width:34px;height:34px;border:1px solid var(--border);border-radius:50%;background:#fff;color:var(--text);font-size:23px;line-height:1}
+#stayflow-homes .sfhm-destination-arrows button:disabled{opacity:.35;cursor:default}
+#stayflow-homes .sfhm-destination-track{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;padding:2px 1px 12px;scrollbar-width:none}
+#stayflow-homes .sfhm-destination-track::-webkit-scrollbar{display:none}
+#stayflow-homes .sfhm-destination-card{flex:0 0 118px;min-width:0;padding:0;border:0;background:transparent;text-align:left;color:var(--text);scroll-snap-align:start}
+#stayflow-homes .sfhm-destination-card img{display:block;width:118px;height:112px;object-fit:cover;border-radius:19px;background:var(--sage-light);margin-bottom:7px}
+#stayflow-homes .sfhm-destination-name{display:block;font-size:13px;line-height:1.25;font-weight:750;color:#252a21;padding:0 3px}
+#stayflow-homes .sfhm-destination-desc{display:block;font-size:11px;line-height:1.3;color:var(--muted);padding:2px 3px 0}
+#stayflow-homes .sfhm-destination-card:hover img{filter:brightness(.94)}
+#stayflow-homes .sfhm-destination-card:focus-visible{outline:2px solid var(--olive);outline-offset:4px;border-radius:10px}
+@media(max-width:680px){#stayflow-homes .sfhm-destinations{padding-top:18px}#stayflow-homes .sfhm-destination-card{flex-basis:108px}#stayflow-homes .sfhm-destination-card img{width:108px;height:104px}#stayflow-homes .sfhm-destinations-heading h2{font-size:18px}}
