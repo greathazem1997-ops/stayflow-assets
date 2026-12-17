@@ -28,6 +28,7 @@ The system must support:
 | Human escalation | Both Company Management and StayFlow Platform Management, selected by issue ownership and authorization. |
 | Marketplace roles | A user may be both Host and Guest using the same Auth account. |
 | Production safety | Audit and design first. No Production migration or data mutation without separate explicit approval. |
+| Host account deletion | A Host account with owned listings cannot be deleted until ownership is transferred or the listings are archived. |
 
 ## 3. Existing-system findings and constraints
 
