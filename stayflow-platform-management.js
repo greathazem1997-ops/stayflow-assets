@@ -170,6 +170,25 @@
     var target=event.target.closest('[data-company-id]');
     if(target) showCompanyProfile(target.getAttribute('data-company-id'));
   });
+  var companyRowsElement = document.getElementById('sfpm-company-rows');
+  var companyMobileElement = document.getElementById('sfpm-company-mobile-list');
+  function openCompanyFromEvent(event) {
+    var card = event.target.closest('[data-company-id]');
+    if (!card) return;
+    showCompanyProfile(card.getAttribute('data-company-id'));
+  }
+  if (companyRowsElement) {
+    companyRowsElement.addEventListener('click', openCompanyFromEvent);
+    companyRowsElement.addEventListener('keydown', function(event) {
+      if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openCompanyFromEvent(event); }
+    });
+  }
+  if (companyMobileElement) {
+    companyMobileElement.addEventListener('click', openCompanyFromEvent);
+    companyMobileElement.addEventListener('keydown', function(event) {
+      if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openCompanyFromEvent(event); }
+    });
+  }
   function renderCompaniesView() {
     var query = (document.getElementById('sfpm-company-search').value || '').trim().toLowerCase();
     var status = document.getElementById('sfpm-company-status').value;
