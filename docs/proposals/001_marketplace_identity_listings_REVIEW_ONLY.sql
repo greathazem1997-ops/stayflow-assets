@@ -24,6 +24,13 @@
 --     authorized StayFlow moderation workflow.
 --   - After publication, routine edits may go live immediately; material edits
 --     require StayFlow review and must not overwrite the currently published version.
+--   - Approved routine-edit examples: typo/formatting/minor non-substantive text fixes,
+--     any pricing changes (even substantial), calendar availability, contact details,
+--     ordinary check-in/out instructions, and accurate additional photos of the same unit.
+--   - Material-edit examples requiring review: address/location/map pin, accommodation
+--     type, bedroom/bathroom count, guest capacity, material floor-area change, core
+--     amenities, materially changed description or primary photos, and Host/ownership
+--     identity changes.
 --     A listing revision/version model and field-level materiality rules are required.
 --   - Co-host permissions are stored now but will be enforced by the Chat migration.
 --
