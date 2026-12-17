@@ -43,10 +43,12 @@
     var companiesView = document.getElementById('sfpm-companies-view');
     var profileView = document.getElementById('sfpm-company-profile');
     var bankTransferView = document.getElementById('sfpm-bt-view');
+    var subscriptionsView = document.getElementById('sfpm-subscriptions-view');
     if (overview) overview.hidden = view !== 'overview';
     if (companiesView) companiesView.hidden = view !== 'companies';
     if (profileView) profileView.hidden = true;
     if (bankTransferView) bankTransferView.hidden = view !== 'bank-transfers';
+    if (subscriptionsView) subscriptionsView.hidden = view !== 'subscriptions';
     root.querySelectorAll('.sfpm-nav-item').forEach(function (item) { item.classList.remove('active'); });
     if (view === 'overview') {
       var dash = root.querySelector('.sfpm-nav-item[data-page="overview"]');
@@ -54,6 +56,9 @@
     } else if (view === 'companies') {
       var parent = root.querySelector('[data-group="companies"]');
       if (parent) parent.classList.add('active');
+    } else if (view === 'subscriptions') {
+      var sg = root.querySelector('[data-group="companies"]');
+      if (sg) sg.classList.add('active');
     } else if (view === 'bank-transfers') {
       var group = root.querySelector('[data-group="bookings"]');
       if (group) group.classList.add('active');
@@ -61,6 +66,7 @@
     closeMobile();
     if (view === 'companies') loadCompaniesView();
     if (view === 'bank-transfers') loadBankTransfers();
+    if (view === 'subscriptions') loadSubscriptions();
     icons();
   }
   root.querySelectorAll('.sfpm-nav-item[data-page="overview"]').forEach(function (button) {
@@ -71,6 +77,9 @@
   });
   root.querySelectorAll('.sfpm-subnav button[data-page="bank-transfer-reviews"]').forEach(function(button){
     button.addEventListener('click',function(){showPlatformView('bank-transfers');});
+  });
+  root.querySelectorAll('.sfpm-subnav button[data-page="subscription-management"]').forEach(function(button){
+    button.addEventListener('click',function(){showPlatformView('subscriptions');});
   });
   root.querySelectorAll('.sfpm-subnav button:not([data-page])').forEach(function (button) {
     button.addEventListener('click', function () {
@@ -338,6 +347,70 @@
   }
   var btRefresh=document.getElementById('sfpm-bt-refresh');
   if(btRefresh)btRefresh.addEventListener('click',loadBankTransfers);
+
+
+  var subscriptionData={accounts:[],plans:[],methods:[]};
+  function subMoney(v){return new Intl.NumberFormat('en-EG',{style:'currency',currency:'EGP',maximumFractionDigits:2}).format(Number(v||0));}
+  async function loadSubscriptions(){
+    var rows=document.getElementById('sfpm-sub-rows');
+    rows.innerHTML='<tr><td colspan="8" class="sfpm-company-empty">Loading subscriptions…</td></tr>';
+    try{
+      var db=await getClient();
+      var owner=await db.rpc('sf_billing_is_platform_owner');
+      if(owner.error)throw owner.error;
+      if(owner.data!==true){
+        document.getElementById('sfpm-sub-note').hidden=false;
+        document.getElementById('sfpm-sub-note').textContent='Read-only access. Only Platform Owner can create subscription checkouts.';
+        document.getElementById('sfpm-sub-create-btn').disabled=true;
+      }else{
+        document.getElementById('sfpm-sub-note').hidden=true;
+        document.getElementById('sfpm-sub-create-btn').disabled=false;
+      }
+      var results=await Promise.all([
+        db.from('billing_accounts').select('id,account_name,account_type').eq('status','active').order('account_name'),
+        db.from('subscription_plans').select('id,plan_code,plan_name,account_type,min_units,max_units,is_unlimited').eq('is_active',true).order('display_order'),
+        db.from('payment_methods').select('id,method_code,display_name').eq('is_active',true).eq('is_customer_visible',true).order('display_order'),
+        db.from('subscriptions').select('id,billing_account_id,plan_id,status,unit_count,billing_cycle,starts_at,current_period_start,current_period_end,total_snapshot,currency').order('created_at',{ascending:false}).limit(200)
+      ]);
+      results.forEach(function(x){if(x.error)throw x.error;});
+      subscriptionData.accounts=results[0].data||[];subscriptionData.plans=results[1].data||[];subscriptionData.methods=results[2].data||[];
+      var accountSelect=document.getElementById('sfpm-sub-account');
+      accountSelect.innerHTML='<option value="">Choose billing account</option>'+subscriptionData.accounts.map(function(a){return '<option value="'+safeText(a.id)+'">'+safeText(a.account_name)+' · '+safeText(a.account_type)+'</option>';}).join('');
+      document.getElementById('sfpm-sub-method').innerHTML='<option value="">Choose payment method</option>'+subscriptionData.methods.map(function(m){return '<option value="'+safeText(m.id)+'">'+safeText(m.display_name)+'</option>';}).join('');
+      var accountMap={},planMap={};
+      subscriptionData.accounts.forEach(function(a){accountMap[a.id]=a.account_name;});
+      subscriptionData.plans.forEach(function(p){planMap[p.id]=p.plan_name;});
+      var subs=results[3].data||[];
+      document.getElementById('sfpm-sub-count').textContent=subs.length+' records';
+      rows.innerHTML=subs.length?subs.map(function(s){return '<tr><td>'+safeText(accountMap[s.billing_account_id]||'—')+'</td><td>'+safeText(planMap[s.plan_id]||'—')+'</td><td>'+safeText(s.unit_count==null?'Unlimited':s.unit_count)+'</td><td>'+safeText(s.billing_cycle)+'</td><td><span class="sfpm-sub-status">'+safeText(s.status)+'</span></td><td>'+formatDate(s.current_period_start||s.starts_at)+'</td><td>'+formatDate(s.current_period_end)+'</td><td>'+subMoney(s.total_snapshot)+'</td></tr>';}).join(''):'<tr><td colspan="8" class="sfpm-company-empty">No subscriptions have been created.</td></tr>';
+      document.getElementById('sfpm-sub-mobile').innerHTML=subs.map(function(s){return '<article class="sfpm-sub-card"><strong>'+safeText(accountMap[s.billing_account_id]||'Billing account')+'</strong><span>'+safeText(planMap[s.plan_id]||'Plan')+' · '+safeText(s.billing_cycle)+'</span><span>Status: '+safeText(s.status)+' · '+subMoney(s.total_snapshot)+'</span><span>'+formatDate(s.current_period_start||s.starts_at)+' – '+formatDate(s.current_period_end)+'</span></article>';}).join('');
+      refreshSubscriptionPlans();
+    }catch(e){console.error('Subscription management load error:',e);rows.innerHTML='<tr><td colspan="8" class="sfpm-company-empty">Could not load subscriptions: '+safeText(e.message||'Unknown error')+'</td></tr>';}
+  }
+  function refreshSubscriptionPlans(){
+    var account=subscriptionData.accounts.find(function(a){return a.id===document.getElementById('sfpm-sub-account').value;});
+    var plans=subscriptionData.plans.filter(function(p){return account&&p.account_type===account.account_type;});
+    document.getElementById('sfpm-sub-plan').innerHTML='<option value="">Choose plan</option>'+plans.map(function(p){return '<option value="'+safeText(p.id)+'">'+safeText(p.plan_name)+' ('+p.min_units+'–'+(p.max_units==null?'Unlimited':p.max_units)+' units)</option>';}).join('');
+  }
+  document.getElementById('sfpm-sub-account').addEventListener('change',refreshSubscriptionPlans);
+  document.getElementById('sfpm-sub-create-btn').addEventListener('click',async function(){
+    var btn=this,accountId=document.getElementById('sfpm-sub-account').value,planId=document.getElementById('sfpm-sub-plan').value,cycle=document.getElementById('sfpm-sub-cycle').value,methodId=document.getElementById('sfpm-sub-method').value;
+    if(!accountId||!planId||!methodId){window.alert('Choose a billing account, plan, billing cycle and payment method.');return;}
+    if(!window.confirm('Create a subscription checkout, invoice and pending payment for this billing account? The subscription will not activate until payment is verified.'))return;
+    btn.disabled=true;btn.textContent='Creating…';
+    try{
+      var db=await getClient();
+      var result=await db.rpc('sf_billing_create_subscription_checkout',{p_billing_account_id:accountId,p_plan_id:planId,p_billing_cycle:cycle,p_payment_method_id:methodId,p_idempotency_key:'platform-'+crypto.randomUUID()});
+      if(result.error)throw result.error;
+      var data=result.data||{};
+      document.getElementById('sfpm-sub-result').hidden=false;
+      document.getElementById('sfpm-sub-result').textContent='Checkout created. Subscription: '+(data.subscription_id||'—')+' · Invoice: '+(data.invoice_number||data.invoice_id||'—')+' · Total: '+subMoney(data.total_amount||data.total);
+      await loadSubscriptions();
+    }catch(e){window.alert(e.message||'Could not create subscription checkout.');}
+    finally{btn.disabled=false;btn.textContent='Create Subscription Checkout';}
+  });
+  var subRefresh=document.getElementById('sfpm-sub-refresh');
+  if(subRefresh)subRefresh.addEventListener('click',loadSubscriptions);
 
   async function authorize() {
     try {
