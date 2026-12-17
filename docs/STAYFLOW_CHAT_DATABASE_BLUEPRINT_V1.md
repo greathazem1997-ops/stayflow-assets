@@ -644,3 +644,31 @@ Scope and safeguards:
 - Existing `platform_admin_update_employee_role(p_target_user_id, p_new_role)` currently permits only `admin` and `employee` changes for eligible company-linked users and excludes targets flagged as super/platform admins. Its actual authorization, company scoping, audit behavior, and UI suitability must be revalidated before reuse; do not assume it fully implements this approved design.
 
 This is an approved target-product and UI access decision only. It does not authorize any Production or Staging database changes, permission changes, or frontend deployment.
+
+
+### Company Profile — user lifecycle and subscription administration (2026-12-17)
+
+The user additionally approved the following Company Profile capabilities for Platform Owner and Platform Super Admin:
+
+**Company user lifecycle**
+- View and review company user accounts.
+- Change eligible company employee roles within the permitted company-role set.
+- Deactivate a company user and reactivate a previously deactivated user.
+- User deactivation/reactivation must be performed through a server-authorized, auditable workflow; do not rely on hiding or disabling controls in the UI.
+- The implementation must define the exact account-state semantics before migration: whether deactivation updates the canonical `profiles.is_active`, an employment/membership status, or both. Preserve Auth identity and historical records; do not delete the Auth user or operational history as a substitute for deactivation.
+- Prevent unauthorized self-deactivation/reactivation and prevent changes that would remove the last authorized company Owner without a deliberate recovery/transfer flow.
+- Company user deactivation must not be confused with disabling the company itself or revoking StayFlow platform staff access.
+
+**Company subscription administration**
+- Company Profile must include a Subscription section that lets authorized platform administrators review and manage the company's subscription.
+- At minimum, the target design must support viewing the subscribed plan, subscription status, start/renewal/end dates, billing cycle, included limits/entitlements, and relevant payment/invoice history when those records exist.
+- The management workflow must be designed to support changing the plan, changing subscription status (including activation, suspension, and cancellation where supported), and adjusting subscription dates or entitlements only under explicit platform policy.
+- Plan changes must update the effective entitlements/limits consistently across the SaaS product; the UI must not merely change a displayed plan label.
+- Subscription actions must be server-authorized, validated against the plan catalog and billing rules, and recorded in an immutable or append-only administrative audit trail with actor, company, previous value, new value, timestamp, and reason.
+- Do not assume a payment gateway, invoice ledger, plan catalog, or subscription schema exists in Production. These must be audited before implementation. Do not invent payment status or claim that subscription billing can be processed until the relevant integration and data model are verified.
+- Define whether Platform Super Admin may perform every subscription action or whether sensitive commercial actions (for example, manual price overrides, credits, refunds, or write-offs) require a narrower capability. The current approval covers subscription management in principle, not unreviewed financial mutation powers.
+
+**Access boundary and execution status**
+- The approved company-user lifecycle and subscription capabilities apply to Platform Owner and Platform Super Admin, subject to the safeguards above.
+- These capabilities do not grant either role authority to manage StayFlow platform staff roles; that remains exclusive to Platform Owner.
+- This is a product and UI scope decision only. No Production or Staging database, permissions, subscription records, billing integration, or frontend code has been changed.
