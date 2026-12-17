@@ -749,3 +749,29 @@ Design constraints:
 - Custom terms must require an authorized actor, explicit dates, a reason, and an audit event.
 - Prices, semiannual/annual discounts, auto-renewal, payment collection, trials, and failed-payment grace periods remain to be defined; approval of the cycle options does not authorize charging, refunds, or payment-provider integration.
 - No Production or Staging schema, subscription, billing, or frontend changes are authorized by this decision.
+
+
+### Subscription renewal grace period and approved annual pricing tiers (2026-12-17)
+
+The user approved a **7-calendar-day grace period** after a recurring subscription payment fails before the subscription is suspended for non-payment. The final billing workflow must define retry attempts, notifications, grace-period start/end timestamps, timezone handling, and the exact suspension behavior. During grace, whether full access remains or is limited must be explicitly defined before implementation. Custom subscriptions remain non-auto-renewing unless separately authorized.
+
+The user provided the following **annual prices in EGP** and unit limits:
+
+**Personal plans**
+- Personal 5: up to 5 units — EGP 5,000 per year.
+- Personal 10: up to 10 units — EGP 10,000 per year.
+
+**Company plans**
+- Company plans start at 15 units — EGP 15,000 per year.
+- Additional tiers follow the same EGP 1,000 per year per additional unit, in one-unit increments, through 50 units — EGP 50,000 per year.
+- Unlimited: unlimited units — EGP 60,000 per year.
+
+Pricing model notes:
+- Treat these as annual list prices supplied by the user, not verified live billing configuration.
+- The phrase “and so on” is interpreted as company tiers from 15 through 50 units, each adding one unit and EGP 1,000 to the annual price. Confirm before publishing the catalog or charging customers.
+- The plan catalog must store each tier's maximum unit allowance and annual price as structured data, not infer access from display labels.
+- Define what counts as a billable/managed unit, and how archived, inactive, duplicate, or temporarily disabled units count toward limits, before enforcing limits.
+- Define over-limit behavior when a company upgrades/downgrades, and when an account has more units than its new plan allows. Do not automatically delete or deactivate units.
+- Monthly and Semiannual prices are not yet specified; do not assume simple pro-rating or discounts. Yearly prices above are the only approved prices at this stage.
+- Currency is EGP. Taxes, payment fees, invoicing, refunds, proration, and payment-provider integration remain to be specified.
+- The 7-day grace-period approval and the annual price/limit proposal are product decisions only. No Production or Staging schema, plan catalog, subscription records, billing configuration, or frontend has been changed.
