@@ -521,3 +521,18 @@ The user selected the first account from the two previously reviewed Platform Ad
 - Before implementation, verify the exact Supabase Auth user ID and active account status, then design and review a one-time, auditable bootstrap that establishes this account as the sole Platform Owner.
 - Do not promote the account by editing a profile flag through an ad hoc SQL statement, and do not demote or otherwise modify the other existing Platform Admin account as part of this documentation step.
 - Any actual grant, revocation, or migration requires a separate reviewed execution plan and explicit user approval.
+
+
+### Read-only verification of the designated account
+
+A read-only query against the Production project verified the selected account:
+
+- Email: `mohamedhazem1297@gmail.com`
+- Supabase Auth user ID: `45ab1815-6566-4543-bf2e-1b3cc545116c`
+- Auth account: present; `deleted_at` is null.
+- Profile: `is_active = true`.
+- Existing flags at the time of verification: `is_platform_admin = true`, `is_super_admin = true`, `role = 'owner'`, with a company association.
+
+Important: these are the account's existing Production attributes, not a Platform Owner designation. The current schema does not yet establish a separate, authoritative Platform Owner role. Do not interpret `is_super_admin` (company-scoped) as Platform Owner, and do not treat `is_platform_admin` as proof of Platform Owner authority.
+
+This verification was read-only. No profile fields, roles, grants, policies, or database objects were changed. The next design task is to define the dedicated Platform Owner authority and one-time bootstrap/recovery path, including how to ensure exactly one active Platform Owner and how to prevent ordinary Platform Admins from changing that authority.
