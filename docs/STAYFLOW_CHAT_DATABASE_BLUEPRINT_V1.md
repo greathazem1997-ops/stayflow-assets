@@ -809,3 +809,14 @@ The user selected **company-admin manual selection** for downgrade handling:
 - If the company manager cancels or does not complete the selection, the downgrade remains unapplied.
 - Enforce the limit server-side and revalidate the active-unit count and selected unit statuses atomically at confirmation to prevent race conditions.
 - Define separately whether Platform Owner/Platform Super Admin may perform an override, with an audit reason; no override capability is approved by this decision.
+
+
+### Platform-admin downgrade override (2026-12-17)
+
+The user approved an administrative override for **Platform Owner and Platform Super Admin**:
+- Either role may, when necessary, perform the unit deactivation required to bring a company within its downgraded plan limit, on the company's behalf.
+- This is an exception to the normal flow where a company manager selects the units.
+- Every override must require a mandatory reason and create an append-only audit event recording the actor, company, affected units, prior and resulting statuses, plan/limit context, timestamp, and reason.
+- The operation must be server-authorized, revalidate the plan limit and unit states atomically, and preserve all unit records and history.
+- This approval is limited to downgrade-related unit-limit enforcement; it does not grant general authority to edit company property data or bypass unrelated plan entitlements.
+- No Production or Staging database, unit status, subscription, billing, or frontend changes are authorized by this decision.
