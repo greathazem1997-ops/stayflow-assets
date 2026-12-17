@@ -4,12 +4,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@1,600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-platform-management.css?v=20261217-v6">
+  <link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-platform-management.css?v=20261217-v7">
   <aside class="sfpm-sidebar" id="sfpm-sidebar">
     <button class="sfpm-mobile-close" id="sfpm-mobile-close" aria-label="Close menu"><i data-lucide="x"></i></button>
     <nav class="sfpm-nav" aria-label="Platform navigation">
       <button class="sfpm-nav-item active" data-page="overview"><i data-lucide="layout-dashboard"></i><span>Dashboard</span></button>
-      <div class="sfpm-nav-group"><button class="sfpm-nav-item" data-group="companies"><i data-lucide="building-2"></i><span>Companies &amp; SaaS</span><i data-lucide="chevron-down" class="sfpm-chevron"></i></button><div class="sfpm-subnav" data-subnav="companies"><button>All Companies</button><button>Company Subscriptions</button><button>Company Users</button><button>Branches</button><button>Individuals</button></div></div>
+      <div class="sfpm-nav-group"><button class="sfpm-nav-item" data-group="companies"><i data-lucide="building-2"></i><span>Companies &amp; SaaS</span><i data-lucide="chevron-down" class="sfpm-chevron"></i></button><div class="sfpm-subnav" data-subnav="companies"><button data-page="companies-list">All Companies</button><button>Company Subscriptions</button><button>Company Users</button><button>Branches</button><button>Individuals</button></div></div>
       <div class="sfpm-nav-group"><button class="sfpm-nav-item" data-group="marketplace"><i data-lucide="store"></i><span>Marketplace</span><i data-lucide="chevron-down" class="sfpm-chevron"></i></button><div class="sfpm-subnav" data-subnav="marketplace"><button>All Listings</button><button>Hosts</button><button>Guests</button><button>Listing Moderation</button><button>Categories &amp; Amenities</button><button>Co-hosts</button></div></div>
       <div class="sfpm-nav-group"><button class="sfpm-nav-item" data-group="bookings"><i data-lucide="calendar-days"></i><span>Bookings &amp; Revenue</span><i data-lucide="chevron-down" class="sfpm-chevron"></i></button><div class="sfpm-subnav" data-subnav="bookings"><button>All Bookings</button><button>Payments</button><button>Refunds &amp; Disputes</button><button>Platform Commissions</button><button>Payouts to Hosts</button><button>Financial Reports</button></div></div>
       <div class="sfpm-nav-group"><button class="sfpm-nav-item" data-group="operations"><i data-lucide="layers-3"></i><span>Operations</span><i data-lucide="chevron-down" class="sfpm-chevron"></i></button><div class="sfpm-subnav" data-subnav="operations"><button>Support Inbox</button><button>Internal Chat</button><button>Maintenance Requests</button><button>System Health</button><button>Audit Logs</button></div></div>
@@ -23,6 +23,7 @@
   <main class="sfpm-main">
     <header class="sfpm-topbar"><button class="sfpm-icon-btn sfpm-menu-btn" id="sfpm-menu-toggle" aria-label="Toggle navigation"><i data-lucide="menu"></i></button></header>
     <section class="sfpm-content">
+      <div class="sfpm-overview-view" id="sfpm-overview-view">
       <div class="sfpm-page-heading"><div><h1>Platform Management Dashboard</h1><p>Oversee the StayFlow platform: companies, marketplace, bookings, revenue, and operations.</p></div><label class="sfpm-period"><i data-lucide="calendar-days"></i><select id="sfpm-period"><option value="30">Last 30 Days</option><option value="today">Today</option><option value="yesterday">Yesterday</option><option value="7">Last 7 Days</option><option value="month">This Month</option><option value="lastmonth">Last Month</option><option value="year">This Year</option><option value="custom">Custom Range</option></select><i data-lucide="chevron-down"></i></label></div>
       <div class="sfpm-demo-note"><i data-lucide="info"></i> Dashboard preview — figures are illustrative until live data sources are connected.</div>
       <section class="sfpm-kpis" aria-label="Platform key metrics">
@@ -40,9 +41,25 @@
         <article class="sfpm-panel sfpm-quick-panel"><div class="sfpm-panel-head"><h2><i data-lucide="zap"></i>Quick Actions</h2></div><div class="sfpm-quick-actions"><button><i data-lucide="building-2"></i><span>Add Company</span></button><button><i data-lucide="house-plus"></i><span>Add Listing</span></button><button><i data-lucide="user-round-plus"></i><span>Add Host</span></button><button><i data-lucide="calendar-plus"></i><span>View Bookings</span></button><button><i data-lucide="chart-no-axes-column-increasing"></i><span>View Reports</span></button></div></article>
         <article class="sfpm-panel sfpm-activity-panel"><div class="sfpm-panel-head"><h2><i data-lucide="list"></i>Recent Platform Activity</h2><button class="sfpm-link-btn" id="sfpm-view-all">View All</button></div><div class="sfpm-activity-list"><div><i data-lucide="building-2"></i><span>New company registered: Lava Hotel Apartments</span><time>2 hours ago</time></div><div><i data-lucide="house"></i><span>Listing submitted for approval: Madinaty Apartment</span><time>3 hours ago</time></div><div><i data-lucide="calendar-days"></i><span>New booking: #BK-10457 (Marketplace)</span><time>4 hours ago</time></div><div><i data-lucide="layers"></i><span>New SaaS subscription: Pro Plan – Heights Properties</span><time>6 hours ago</time></div></div></article>
       </section>
+      </div>
+
+      <section class="sfpm-companies-view" id="sfpm-companies-view" hidden>
+        <div class="sfpm-page-heading"><div><h1>Companies &amp; SaaS</h1><p>Manage companies registered on the StayFlow platform.</p></div><div class="sfpm-company-toolbar"><label class="sfpm-company-search"><i data-lucide="search"></i><input id="sfpm-company-search" type="search" placeholder="Search company, email or phone"></label><select id="sfpm-company-status" aria-label="Filter by status"><option value="all">All Companies</option><option value="active">Active</option><option value="inactive">Inactive</option></select></div></div>
+        <div class="sfpm-company-stats">
+          <article><span>Total Companies</span><strong id="sfpm-comp-total">—</strong><i data-lucide="building-2"></i></article>
+          <article><span>Active Companies</span><strong id="sfpm-comp-active">—</strong><i data-lucide="check-circle-2"></i></article>
+          <article><span>Inactive Companies</span><strong id="sfpm-comp-inactive">—</strong><i data-lucide="pause-circle"></i></article>
+          <article><span>Active Properties</span><strong id="sfpm-comp-properties">—</strong><i data-lucide="house"></i></article>
+        </div>
+        <article class="sfpm-panel sfpm-companies-panel">
+          <div class="sfpm-panel-head"><h2><i data-lucide="list"></i>All Companies</h2><span class="sfpm-result-count" id="sfpm-company-result-count">Loading…</span></div>
+          <div class="sfpm-company-table-wrap"><table class="sfpm-company-table"><thead><tr><th>Company</th><th>Contact</th><th>Users</th><th>Active Properties</th><th>Registered</th><th>Status</th></tr></thead><tbody id="sfpm-company-rows"><tr><td colspan="6" class="sfpm-company-empty">Loading companies…</td></tr></tbody></table></div>
+          <div class="sfpm-company-mobile-list" id="sfpm-company-mobile-list"></div>
+        </article>
+      </section>
     </section>
   </main>
   </div>
 </div>
 <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
-<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-platform-management.js?v=20261217-v2"></script>
+<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-platform-management.js?v=20261217-v3"></script>
