@@ -966,3 +966,25 @@ Approved behavior:
 - Enforce that employee and branch belong to the same company; prevent cross-company assignment.
 - Branch assignment and permission changes must be server-authorized and auditable. RLS/backend checks must validate the specific branch assignment for every protected operation.
 - This is an approved product/architecture decision only. No Production or Staging schema, data, permission, or frontend changes are authorized.
+
+
+### Centralized company accounting with branch-level cash management and inter-branch transfers (2026-12-17)
+
+The user approved the recommended financial structure:
+**Centralized Accounting + Branch-Level Cash Management**, including transfers between branch cash accounts.
+
+Approved model:
+- Accounting and financial reporting remain centralized at the company level, with a consolidated company ledger and company-wide reports.
+- Each branch may have its own cash boxes and financial accounts, while the company may also maintain central/head-office accounts.
+- Branch dashboards and reports show the transactions and balances attributable to that branch; authorized company management can view consolidated results and filter by branch.
+- Central/company-level expenses may be allocated to one or more branches using explicit allocation records/rules. Allocation must not duplicate the original expense or inflate company-wide totals.
+- Support transfers between cash boxes/accounts belonging to branches of the same company.
+- A transfer records a linked source-side outflow and destination-side inflow, with amount, currency, source account, destination account, initiating user, timestamps, status, and reference/reason.
+- Internal transfers are not revenue or expenses and must be excluded from income/expense totals and profit calculations.
+- Transfers must be company-scoped; prevent transfers across companies and prevent invalid or unauthorized source/destination accounts.
+- Require a controlled approval workflow according to company policy and user permissions; record both initiation and approval/rejection in an immutable audit trail. Do not assume that every employee can approve their own transfer.
+- Define transfer statuses and posting semantics before implementation (e.g. draft/pending approval/approved/posted/rejected/cancelled), including atomic posting and reversal/correction rules. Never silently delete posted financial history.
+- Validate available balance and prevent duplicate posting, concurrent overspending, currency mismatch, and partial source/destination posting.
+- No payment gateway or external bank integration is implied by this approval; this is internal ledger/account transfer functionality.
+
+This is an approved product/architecture decision only. No Production or Staging schema, data, permission, or frontend changes are authorized.
