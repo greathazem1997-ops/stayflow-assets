@@ -890,3 +890,22 @@ Implementation and audit requirements:
 - Before implementation, inspect the existing Production properties/company relationships and employee/profile model to determine whether branch support can be added without breaking current company-wide workflows.
 - Existing company-wide dashboards/reports should continue to aggregate across all branches, with optional branch filters where appropriate.
 - This is an approved product/architecture decision only. No Production or Staging schema, data, permissions, or frontend changes are authorized.
+
+
+### Platform Management — Company Profile Branches tab (2026-12-17)
+
+The user approved adding a dedicated **Branches** tab to each Company Profile in the standalone Platform Management application.
+
+Approved UI scope:
+- List all branches belonging to the selected company.
+- Show per-branch unit counts and employee counts.
+- Open a branch detail view for authorized management.
+- Support branch creation, editing, and archival through the authorized workflow.
+- Support viewing and managing unit assignments and employee assignments according to the approved branch-scoped permission model.
+- Company-level totals and reports continue to aggregate across branches.
+
+Authorization and safety:
+- Platform Owner and Platform Super Admin can administer company branches from Platform Management, subject to server-side authorization and audit requirements.
+- Other platform roles see branch information and actions only where explicitly granted.
+- Branches remain scoped to their parent company; no cross-company assignments.
+- This is a UI/product scope approval only. Do not implement frontend, routing, SQL, schema, permission, or Production/Staging changes without the required separate review and execution approval.
