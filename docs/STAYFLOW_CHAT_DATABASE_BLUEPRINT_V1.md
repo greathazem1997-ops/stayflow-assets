@@ -2,7 +2,7 @@
 
 **Status:** Design draft — not approved for database execution  
 **Prepared:** 2026-12-17  
-**Repository:** `stayflow-accounting-engine`  
+**Repository:** `stayflow-assets`  
 **Production impact:** None. This document does not authorize or perform any database change.
 
 ## 1. Objective
@@ -362,6 +362,6 @@ This document does not:
 
 ## 13. Next step
 
-After this blueprint is reviewed, prepare a first migration proposal in a separate file. Before writing SQL, re-check the current schema, constraints, grants, RLS policies, and helper functions to avoid naming collisions or weakening the existing StayFlow authorization model.
+The first review-only SQL proposal is available at `docs/proposals/001_marketplace_identity_listings_REVIEW_ONLY.sql`. It is not approved for execution. Before converting it into a canonical migration, resolve the review checklist and test it on a disposable Supabase branch. The current Production schema, constraints, grants, RLS policies, and helper functions were re-checked during preparation.
 
 **No migration should be run against Production without a separate, explicit approval after the SQL and test plan have been reviewed.**
