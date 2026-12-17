@@ -162,7 +162,10 @@
 
  <div class="sf-emp-header">
   <div class="sf-emp-heading"><div class="sf-emp-heading-icon">♙</div><div><h1 class="sf-emp-title">Employees</h1><p>View and manage employee accounts, roles and permissions.</p></div></div>
-  <button type="button" class="sf-emp-primary-btn" onclick="sfOpenEmployeeModal()">＋ Add Employee</button>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;">
+   <button type="button" class="sf-emp-secondary-btn" id="sf-manage-departments-btn">Manage Departments</button>
+   <button type="button" class="sf-emp-primary-btn" onclick="sfOpenEmployeeModal()">＋ Add Employee</button>
+  </div>
  </div>
  <div id="sf-employee-notice" class="sf-emp-notice" style="display:none;"></div>
  <div class="sf-emp-stats">
@@ -250,6 +253,33 @@
  </div>
 
 
+ <div id="sf-departments-modal" class="sf-emp-modal" aria-hidden="true">
+  <div class="sf-emp-modal-box">
+   <div class="sf-emp-modal-head">
+    <h2>Manage Departments</h2>
+    <button type="button" class="sf-emp-modal-close" id="sf-departments-close" aria-label="Close">×</button>
+   </div>
+   <div class="sf-emp-field full" id="sf-department-company-field" style="display:none;margin-bottom:14px;">
+    <label for="sf-department-company">Company</label>
+    <select id="sf-department-company"><option value="">Select a company</option></select>
+   </div>
+   <div class="sf-emp-field full">
+    <label for="sf-department-name">Department Name</label>
+    <input type="text" id="sf-department-name" maxlength="80" placeholder="Enter department name">
+   </div>
+   <div class="sf-emp-modal-actions" style="margin-top:12px;padding-top:0;border:0;">
+    <button type="button" class="sf-emp-secondary-btn" id="sf-department-cancel-edit" style="display:none;">Cancel Edit</button>
+    <button type="button" class="sf-emp-primary-btn" id="sf-department-save">＋ Add Department</button>
+   </div>
+   <div style="margin-top:20px;">
+    <h3 style="font-size:13px;color:#46532E;margin:0 0 10px;">Company Departments</h3>
+    <div id="sf-department-list" style="display:grid;gap:8px;">
+     <div class="sf-empty">Select a company to load departments.</div>
+    </div>
+   </div>
+  </div>
+ </div>
+
  <div id="sf-maintenance-permissions-modal" class="sf-emp-modal" aria-hidden="true">
   <div class="sf-emp-modal-box">
    <div class="sf-emp-modal-head">
@@ -283,4 +313,4 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-employees.js?v=20261217-department-dropdown-v1"></script>
+<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-employees.js?v=20261217-department-manager-v1"></script>
