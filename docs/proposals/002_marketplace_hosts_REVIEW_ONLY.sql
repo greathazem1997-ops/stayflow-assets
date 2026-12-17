@@ -1,0 +1,120 @@
+-- REVIEW-ONLY LOGICAL SQL — NOT EXECUTABLE AND NOT APPROVED FOR ANY DATABASE
+-- StayFlow Homes Marketplace: Host / Co-host / Company Host / Listings foundation
+-- This is a design reference, not a migration. Reconcile names, constraints, grants,
+-- RLS and helper functions with ADR-001 and the verified production schema.
+--
+-- Existing SaaS integration observed in Production:
+-- companies(id, name, is_active, ...)
+-- profiles(id, company_id, role, is_active, department, ...)
+-- permission_catalog(module_key, action_key, display_name, description, is_active, ...)
+-- company_user_permissions(company_id, user_id, permission_id, is_allowed, granted_by, ...)
+--
+-- Proposed permission catalog key:
+-- ('marketplace', 'publish') / display label 'Publish to Homes'
+-- Add only through existing permission administration workflow after checking
+-- uniqueness constraints, permission-grant RPC and ADR-001.
+--
+-- Conceptual tables (pseudo-DDL; intentionally incomplete and non-executable):
+--
+-- marketplace_hosts
+--   id uuid primary key
+--   host_type text check in ('individual','company')
+--   owner_user_id uuid null references auth.users(id)
+--   company_id uuid null references public.companies(id)
+--   status text check in ('active','suspended','closed')
+--   created_at timestamptz
+--   updated_at timestamptz
+--   CHECK exactly one of owner_user_id/company_id is non-null
+--   UNIQUE(company_id) WHERE host_type='company'
+--   UNIQUE(owner_user_id) WHERE host_type='individual'
+--
+-- marketplace_host_members
+--   host_id uuid references marketplace_hosts(id)
+--   user_id uuid references auth.users(id)
+--   member_role text check in ('owner','co_host')
+--   membership_status text check in ('active','revoked')
+--   permissions jsonb -- server validates fixed permission allowlist
+--   created_at timestamptz
+--   UNIQUE(host_id,user_id)
+--   Host-level membership only; do not use listing-level co-host membership.
+--
+-- marketplace_host_invitations
+--   id uuid primary key
+--   host_id uuid references marketplace_hosts(id)
+--   email_normalized text
+--   token_hash text -- never store raw invitation token
+--   permissions jsonb
+--   status text check in ('pending','accepted','expired','revoked')
+--   expires_at timestamptz
+--   invited_by uuid references auth.users(id)
+--   accepted_by uuid references auth.users(id)
+--   accepted_at timestamptz
+--   UNIQUE(host_id,email_normalized) for pending invitations
+--   Capacity operations must serialize concurrent invite/accept requests.
+--   Individual capacity: active co-hosts + unexpired pending invites <= 4.
+--
+-- marketplace_listings
+--   id uuid primary key
+--   host_id uuid references marketplace_hosts(id)
+--   linked_property_id uuid null references public.properties(id)
+--   status text check in ('draft','pending_review','published','paused','archived')
+--   marketplace_only_fields jsonb
+--   current_published_revision_id uuid null
+--   created_at timestamptz
+--   updated_at timestamptz
+--   Linked property's company must match Company Host's company.
+--   host_id is immutable to host-side clients.
+--
+-- marketplace_listing_revisions
+--   id uuid primary key
+--   listing_id uuid references marketplace_listings(id)
+--   revision_number bigint
+--   snapshot jsonb
+--   change_class text check in ('initial','routine','material')
+--   review_status text check in ('pending','approved','rejected','superseded')
+--   submitted_by uuid references auth.users(id)
+--   reviewed_by uuid null references auth.users(id)
+--   reviewed_at timestamptz null
+--   base_published_revision_id uuid null
+--   UNIQUE(listing_id,revision_number)
+--   Snapshot immutable after creation; revision allocation concurrency-safe.
+--
+-- marketplace_moderation_events
+--   id uuid primary key
+--   listing_id uuid references marketplace_listings(id)
+--   revision_id uuid null references marketplace_listing_revisions(id)
+--   event_type text
+--   actor_user_id uuid references auth.users(id)
+--   reason text
+--   created_at timestamptz
+--   Append-only for application roles; no client UPDATE/DELETE.
+--
+-- Server-side Company Host publish authorization (pseudocode):
+--   caller := auth.uid()
+--   profile := active public.profiles row for caller
+--   company := active public.companies row for profile.company_id
+--   require profile.company_id = listing_host.company_id
+--   require profile.role in ('owner','admin')
+--       OR (
+--         profile.role = 'employee'
+--         AND normalized(profile.department) IN ('reservations','front desk')
+--         AND active permission_catalog row exists for
+--             module_key='marketplace', action_key='publish'
+--         AND company_user_permissions.is_allowed = true
+--       )
+--   require linked property belongs to same company and is eligible
+--   persist listing under Company Host identity, never caller user id
+--
+-- Security requirements:
+--   * RLS on every exposed marketplace table.
+--   * No anon access to raw SaaS property tables.
+--   * Public reads only from approved public-safe listing snapshots/view.
+--   * Host clients cannot write published status, moderation metadata,
+--     current_published_revision_id, or moderation events.
+--   * Moderator workflow is server-side, transactional, and follows ADR-001.
+--   * SECURITY DEFINER, if genuinely required, uses fixed empty search_path,
+--     fully-qualified names, explicit auth checks and explicit EXECUTE grants;
+--     revoke default PUBLIC execute. Prefer SECURITY INVOKER where possible.
+--   * Do not modify existing Properties RLS as part of this foundation.
+--
+-- No DDL, grants, policies, functions, triggers, or data changes have been executed.
