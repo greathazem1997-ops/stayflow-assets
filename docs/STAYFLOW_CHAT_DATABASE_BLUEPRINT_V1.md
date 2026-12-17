@@ -775,3 +775,24 @@ Pricing model notes:
 - Monthly and Semiannual prices are not yet specified; do not assume simple pro-rating or discounts. Yearly prices above are the only approved prices at this stage.
 - Currency is EGP. Taxes, payment fees, invoicing, refunds, proration, and payment-provider integration remain to be specified.
 - The 7-day grace-period approval and the annual price/limit proposal are product decisions only. No Production or Staging schema, plan catalog, subscription records, billing configuration, or frontend has been changed.
+
+
+### Subscription pricing and unit-limit enforcement decisions (2026-12-17)
+
+The user approved the following rules:
+
+**Billing discounts**
+- Monthly and Semiannual billing must not receive the annual-payment discount.
+- The annual prices previously specified are the discounted annual list prices.
+- Exact Monthly and Semiannual price points, and the percentage/amount of the annual discount relative to shorter billing cycles, remain to be specified. Do not calculate or publish those prices until the discount policy is approved.
+
+**Billable unit counting**
+- Only active units count toward a Personal or Company plan's unit limit.
+- Archived units do not count toward the limit.
+- The implementation must use the authoritative unit status from the backend; client-side labels or filters must not determine entitlement counts.
+
+**Downgrade below current active-unit count**
+- If a plan downgrade leaves the account with more active units than its new limit, the system must automatically deactivate the excess units and prevent creation/activation of additional units until the active count is within the plan limit.
+- Existing unit records and their historical data must be preserved; deactivation is not deletion or archiving.
+- The exact deterministic selection rule for which excess units are deactivated, notification/confirmation behavior, and reactivation behavior after a later upgrade must be defined before implementation.
+- No Production or Staging schema, subscription, unit status, billing, or frontend changes are authorized by these decisions.
