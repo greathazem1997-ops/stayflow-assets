@@ -1,0 +1,105 @@
+-- =====================================================================
+-- REVIEW ONLY — NOT AN EXECUTABLE MIGRATION
+-- Property Access Assignment for StayFlow
+-- Production project inspected read-only: lgqqdtbctaabhvokztmh
+--
+-- IMPORTANT:
+-- This file is a design worksheet, intentionally comments-only.
+-- Do not run it in Supabase SQL Editor or CLI.
+-- Exact table constraints, helper implementation, policy replacement,
+-- grants, function updates, backfill and rollback require separate review.
+-- =====================================================================
+
+-- CONFIRMED DESIGN
+--
+-- A) Central mapping table: public.property_employee_access
+--    id            uuid primary key
+--    company_id    uuid not null
+--    property_id   uuid not null
+--    user_id       uuid not null references public.profiles(id)
+--    granted_by    uuid not null references public.profiles(id)
+--    created_at    timestamptz not null default now()
+--    revoked_at    timestamptz null
+--
+-- B) Integrity:
+--    * property_id + company_id must reference the same company property.
+--    * user_id + company_id must reference an active company profile.
+--    * granted_by must be an active Owner/Admin of that company.
+--    * Unique active mapping for (company_id, property_id, user_id).
+--    * Indexes support user->properties and property->users lookups.
+--    * Revoke/history should be auditable.
+--
+-- C) Access helper:
+--    public.user_can_access_property(p_company_id uuid, p_property_id uuid)
+--    * SECURITY DEFINER, fixed safe search_path, explicit schema qualification.
+--    * Deny by default.
+--    * Confirm active profile + active company + exact property/company match.
+--    * Owner/Admin company-wide access.
+--    * Employee access only with active mapping.
+--    * Do not infer access from department or task assignment.
+--
+-- D) Manager assignment endpoint:
+--    * Only active Owner/Admin may grant/revoke.
+--    * Validate profile and property belong to current company.
+--    * Do not accept company_id from an untrusted client as authority.
+--    * Record grantor, timestamps and revocation.
+--
+-- E) POLICY REPLACEMENT PLAN — NOT SQL TO RUN:
+--    Replace (do not merely supplement) current company-wide permissive
+--    policies on properties, property_details, property_locations,
+--    property_media, property_amenities and property_beds with policies
+--    that combine company boundary AND user_can_access_property(...).
+--
+--    Reservations and all child records must be updated together:
+--    reservation_payment_transactions, reservation_security_deposits,
+--    reservation_deposit_transactions, reservation_extensions, and
+--    reservation_channel_links. Check access through parent reservation
+--    and its property, preserving company/parent consistency checks.
+--
+--    Maintenance:
+--    maintenance_requests, maintenance_request_activity,
+--    maintenance_request_photos must keep existing manager / Maintenance
+--    department / assigned-technician restrictions AND add the property
+--    access requirement. Property assignment alone is not sufficient.
+--
+--    Tasks:
+--    tasks, task_comments, housekeeping_tasks, housekeeping_task_photos,
+--    housekeeping_task_activity must retain assigned-task restrictions
+--    AND add property access where task.property_id is not null.
+--
+-- F) Separate classifications; do not blanket-apply property helper:
+--    expenses, long_term_contracts, company_lease_contracts,
+--    subscription_items, calendar_connections, calendar_sync_logs,
+--    property_status_audit_logs. Their finance, billing, integration,
+--    audit and system access rules need dedicated review.
+--
+-- G) SECURITY DEFINER function review required:
+--    sf_create_reservation_with_initial_payment
+--    checkin_reservation
+--    sf_extend_reservation
+--    sf_change_property_status
+--    sf_maintenance_close_request
+--    sf_housekeeping_close_task
+--    sf_exp_create_expense / sf_exp_update_expense / sf_exp_get_expenses
+--    sf_fin_property_performance_v2
+--    occupancy and housekeeping/reservation helper functions.
+--    Each caller-facing function must authorize the caller against the
+--    target property before reading or mutating records. System triggers
+--    and service-role jobs must be handled separately.
+--
+-- H) Homes publication remains separate:
+--    Employee requires Reservations department + explicit marketplace.publish
+--    permission + active property assignment + Active property status.
+--
+-- I) Rollout decision required before enforcement:
+--    Do not assume all existing employees should retain access to all
+--    company properties. Choose and test an explicit assignment backfill
+--    plan to avoid unexpectedly hiding existing operational data.
+--
+-- J) Test matrix:
+--    Owner, Admin, assigned employee, unassigned employee, Maintenance
+--    employee assigned/unassigned to request, Reservations employee with
+--    and without marketplace.publish, inactive employee, inactive company,
+--    cross-company identifiers, and service-role/system execution.
+--
+-- No production writes or schema changes have been made.
