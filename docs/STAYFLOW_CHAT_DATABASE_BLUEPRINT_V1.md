@@ -587,3 +587,16 @@ Important distinctions:
 - `is_platform_admin()` is owned by `postgres`, SECURITY DEFINER, uses an empty search path, and currently has EXECUTE granted to PUBLIC. It returns only a boolean, but its ACL should be reviewed and likely narrowed to authenticated/service_role after confirming all callers.
 
 The current design proposal preserves the shared existing platform-access gate for compatibility, while making the exclusive Platform Owner role-management capability a separate protected assignment. Before a final executable migration, the access matrix for Platform Owner vs Platform Super Admin must be explicitly signed off, and each affected RLS policy must be tested.
+
+
+### Approved Platform Owner / Platform Super Admin access boundary — 2026-12-17
+
+The user approved preserving the existing shared `is_platform_admin()` operational access for both Platform Owner and Platform Super Admin.
+
+- Both roles retain the current platform-wide operational access represented by existing RLS policies on companies, profiles, tasks, task comments, housekeeping, and maintenance.
+- Existing company-lease policies continue to restrict platform admins from the company-scoped INSERT/UPDATE/DELETE operations they currently exclude. These restrictions must not be loosened.
+- Neither role receives additional financial mutation privileges as part of this role design.
+- The sole privilege distinction between Platform Owner and Platform Super Admin is platform staff role governance: only Platform Owner may grant, change, or revoke platform staff roles.
+- The company-scoped `profiles.is_super_admin` remains separate and is not used as the platform role.
+
+This is an approved access-model decision for the target design. It does not authorize applying the review-only SQL to Production or Staging.
