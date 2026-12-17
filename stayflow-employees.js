@@ -10,6 +10,7 @@
   var currentProfile = null;
   var companies = [];
   var employees = [];
+  var departmentLoadToken = 0;
   var employeeCurrentPage = 1;
   var employeePageSize = 8;
   var companySelect = null;
@@ -95,6 +96,12 @@
     placeholder.textContent = 'Select a company';
 
     companySelect.appendChild(placeholder);
+    companySelect.addEventListener('change', function () {
+      loadDepartments(companySelect.value, '').catch(function (error) {
+        console.error('Load departments error:', error);
+        showNotice(error.message || 'Could not load departments.', 'error');
+      });
+    });
     field.appendChild(label);
     field.appendChild(companySelect);
 
@@ -152,6 +159,68 @@
         companySelect.appendChild(option);
       });
     }
+  }
+
+  async function loadDepartments(companyId, selectedName) {
+    var select = getInput('sf-employee-department');
+    if (!select) return;
+
+    var requestToken = ++departmentLoadToken;
+    select.disabled = true;
+    select.innerHTML = '';
+
+    var placeholder = document.createElement('option');
+    placeholder.value = '';
+    placeholder.textContent = companyId ? 'Loading departments...' : 'Select a company first';
+    select.appendChild(placeholder);
+
+    if (!companyId) {
+      select.disabled = true;
+      return;
+    }
+
+    var result = await db
+      .from('employee_departments')
+      .select('id, name')
+      .eq('company_id', companyId)
+      .eq('is_active', true)
+      .order('name', { ascending: true });
+
+    if (requestToken !== departmentLoadToken) return;
+    if (result.error) throw result.error;
+
+    var rows = result.data || [];
+    select.innerHTML = '';
+
+    var emptyOption = document.createElement('option');
+    emptyOption.value = '';
+    emptyOption.textContent = 'Select department';
+    select.appendChild(emptyOption);
+
+    rows.forEach(function (department) {
+      var option = document.createElement('option');
+      option.value = department.name;
+      option.textContent = department.name;
+      select.appendChild(option);
+    });
+
+    // Keep a legacy profile value visible while editing, without adding it
+    // to the company's department catalog or changing existing employee data.
+    if (selectedName && !rows.some(function (item) { return item.name === selectedName; })) {
+      var legacyOption = document.createElement('option');
+      legacyOption.value = selectedName;
+      legacyOption.textContent = selectedName + ' (existing value)';
+      legacyOption.selected = true;
+      select.appendChild(legacyOption);
+    } else if (selectedName) {
+      select.value = selectedName;
+    }
+
+    if (!rows.length && !selectedName) {
+      emptyOption.textContent = 'No departments configured';
+    }
+
+    select.disabled = false;
   }
 
   function updateStats() {
@@ -943,6 +1012,14 @@ async function updateEmployeeRole(userId, newRole, button) {
     setModalMode('add');
     modal.classList.add('open');
 
+    var addCompanyId = currentProfile && currentProfile.is_platform_admin === true
+      ? (companySelect ? companySelect.value : '')
+      : (currentProfile ? currentProfile.company_id : '');
+    loadDepartments(addCompanyId, '').catch(function (error) {
+      console.error('Load departments error:', error);
+      showNotice(error.message || 'Could not load departments.', 'error');
+    });
+
     var nameInput = getInput('sf-employee-name');
     if (nameInput) nameInput.focus();
   }
@@ -970,6 +1047,11 @@ async function updateEmployeeRole(userId, newRole, button) {
     if (companySelect) {
       companySelect.value = employee.company_id || '';
     }
+
+    loadDepartments(employee.company_id, employee.department || '').catch(function (error) {
+      console.error('Load departments error:', error);
+      showNotice(error.message || 'Could not load departments.', 'error');
+    });
 
     setModalMode('edit');
     modal.classList.add('open');
@@ -1240,6 +1322,9 @@ async function updateEmployeeRole(userId, newRole, button) {
     }
 
     await loadCompanies();
+    if (currentProfile.is_platform_admin !== true) {
+      await loadDepartments(currentProfile.company_id, '');
+    }
     await loadEmployees();
 
     console.log('Employees: Initialization completed.');
