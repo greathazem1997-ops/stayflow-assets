@@ -79,3 +79,10 @@
 #sf-platform-app .sfpm-activity-meta{margin-top:5px}
 #sf-platform-app .sfpm-activity-details{font-size:11px;color:#737468;margin-top:7px;overflow-wrap:anywhere;line-height:1.5}
 @media(max-width:600px){#sf-platform-app .sfpm-activity-item{padding:11px;gap:9px}#sf-platform-app .sfpm-activity-top{display:block}#sf-platform-app .sfpm-activity-top span{display:block;margin-top:4px}}
+
+/* Make company rows visibly interactive */
+#sf-platform-app .sfpm-company-table tbody tr[data-company-id],
+#sf-platform-app .sfpm-company-mobile-card[data-company-id]{cursor:pointer}
+#sf-platform-app .sfpm-company-table tbody tr[data-company-id]:hover{background:#f5f4ed}
+#sf-platform-app .sfpm-company-table tbody tr[data-company-id]:focus-visible,
+#sf-platform-app .sfpm-company-mobile-card[data-company-id]:focus-visible{outline:2px solid #59663a;outline-offset:-2px}
