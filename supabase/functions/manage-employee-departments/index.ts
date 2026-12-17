@@ -57,6 +57,20 @@ async function manageEmployeeDepartments(req: Request, ctx: any) {
       return Response.json({ error: "Company not found or inactive." }, { status: 400 });
     }
 
+    async function writeAudit(actionName: string, departmentId: string, oldValues: unknown, newValues: unknown) {
+      const { error } = await ctx.supabaseAdmin
+        .from("employee_department_audit_logs")
+        .insert({
+          company_id: companyId,
+          department_id: departmentId,
+          actor_user_id: userId,
+          action: actionName,
+          old_values: oldValues,
+          new_values: newValues
+        });
+      if (error) throw error;
+    }
+
     if (action === "create") {
       const name = typeof body.name === "string" ? body.name.trim().replace(/\s+/g, " ") : "";
       if (!name) return Response.json({ error: "Department name is required." }, { status: 400 });
@@ -71,6 +85,12 @@ async function manageEmployeeDepartments(req: Request, ctx: any) {
       if (error) {
         if (error.code === "23505") return Response.json({ error: "A department with this name already exists." }, { status: 409 });
         throw error;
+      }
+      try {
+        await writeAudit("created", data.id, null, { name: data.name, is_active: data.is_active });
+      } catch (auditError) {
+        await ctx.supabaseAdmin.from("employee_departments").delete().eq("id", data.id).eq("company_id", companyId);
+        throw auditError;
       }
       return Response.json({ success: true, department: data });
     }
@@ -121,6 +141,14 @@ async function manageEmployeeDepartments(req: Request, ctx: any) {
         throw profilesError;
       }
 
+      try {
+        await writeAudit("renamed", departmentId, { name: department.name }, { name: renamed.name });
+      } catch (auditError) {
+        await ctx.supabaseAdmin.from("profiles").update({ department: department.name }).eq("company_id", companyId).eq("department", name);
+        await ctx.supabaseAdmin.from("employee_departments").update({ name: department.name, updated_at: new Date().toISOString() }).eq("id", departmentId).eq("company_id", companyId);
+        throw auditError;
+      }
+
       return Response.json({ success: true, department: renamed });
     }
 
@@ -151,6 +179,16 @@ async function manageEmployeeDepartments(req: Request, ctx: any) {
         .maybeSingle();
 
       if (updateError) throw updateError;
+      try {
+        await writeAudit(isActive ? "activated" : "deactivated", departmentId,
+          { name: department.name, is_active: department.is_active },
+          { name: updated.name, is_active: updated.is_active });
+      } catch (auditError) {
+        await ctx.supabaseAdmin.from("employee_departments")
+          .update({ is_active: department.is_active, updated_at: new Date().toISOString() })
+          .eq("id", departmentId).eq("company_id", companyId);
+        throw auditError;
+      }
       return Response.json({ success: true, department: updated });
     }
 
