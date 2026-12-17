@@ -28,6 +28,7 @@ The system must support:
 | Human escalation | Both Company Management and StayFlow Platform Management, selected by issue ownership and authorization. |
 | Marketplace roles | A user may be both Host and Guest using the same Auth account. |
 | First-time listing publication | A Host's first publication of each listing requires StayFlow approval. After approval, the listing may be published; StayFlow retains the ability to pause or archive it. |
+| Changes after publication | Only material changes require StayFlow review. Routine edits may go live immediately. A submitted material revision must not replace the currently published version until approved. |
 | Production safety | Audit and design first. No Production migration or data mutation without separate explicit approval. |
 | Host account deletion | A Host account with owned listings cannot be closed/deleted until ownership is transferred or the listings are archived; preserve historical ownership records. |
 
@@ -109,6 +110,18 @@ Suggested fields:
 - `created_at`, `updated_at`
 
 Standalone Marketplace listings must be possible for hosts who do not use the SaaS property-management product. If a listing is linked to a SaaS property, define a single source of truth and synchronization rules before implementation; do not silently duplicate editable property data.
+
+#### Listing change and moderation policy
+
+The moderation workflow applies to the listing's first publication and to material changes after publication.
+
+- **Routine edits** may be applied directly to the live listing without StayFlow review. Examples include correcting a typo, fixing formatting, or making a minor wording clarification that does not change the offer.
+- **Material changes** must be submitted as a new revision and approved by StayFlow before becoming public. Examples include changing the property's location, accommodation type, bedroom/bathroom count, guest capacity, core amenities that materially affect the offer, or replacing/editing photos in a way that materially changes the represented property.
+- The currently approved listing version remains visible while a material revision is pending or rejected.
+- A rejected revision does not alter the currently published version. The Host may revise and resubmit it.
+- StayFlow moderation decisions must be server-authorized and recorded in an audit history, including reviewer, decision, timestamp, and reason.
+- Do not implement material edits by overwriting the live listing row and then trying to restore it on rejection. Use a version/revision model (for example, a listing revisions table plus a pointer or snapshot for the currently published revision).
+- The exact boundary for borderline changes should be enforced by a documented field-level classification, not by trusting a client-provided "routine/material" flag.
 
 #### `listing_members`
 
@@ -365,6 +378,6 @@ This document does not:
 
 ## 13. Next step
 
-The first review-only SQL proposal is available at `docs/proposals/001_marketplace_identity_listings_REVIEW_ONLY.sql`. It is not approved for execution. The listing status model must include `pending_review`; a Host may submit a listing for first-time review but cannot publish it directly. A privileged StayFlow moderation workflow must approve publication, with server-side authorization and audit history. Before converting the proposal into a canonical migration, resolve the review checklist and test it on a disposable Supabase branch. The current Production schema, constraints, grants, RLS policies, and helper functions were re-checked during preparation.
+The first review-only SQL proposal is available at `docs/proposals/001_marketplace_identity_listings_REVIEW_ONLY.sql`. It is not approved for execution. The listing status model must include `pending_review`; a Host may submit a listing for first-time review but cannot publish it directly. First publication and material revisions to a published listing require a privileged StayFlow moderation workflow with server-side authorization and audit history. Routine edits may go live immediately. The currently published revision must remain live while a material revision is pending or rejected. The revision model and field-level materiality classification must be designed before executable migration approval. Before converting the proposal into a canonical migration, resolve the review checklist and test it on a disposable Supabase branch. The current Production schema, constraints, grants, RLS policies, and helper functions were re-checked during preparation.
 
 **No migration should be run against Production without a separate, explicit approval after the SQL and test plan have been reviewed.**
