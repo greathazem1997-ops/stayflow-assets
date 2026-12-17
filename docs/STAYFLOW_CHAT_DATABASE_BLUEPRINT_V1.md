@@ -146,6 +146,71 @@ The moderation workflow applies to every listing's first publication and to mate
 - Classification must be enforced server-side using the changed fields and trusted state. Never trust a client-provided "routine/material" flag.
 - The classification above is the initial product rule. Any field not explicitly listed must be assessed by whether it changes a material fact or the nature of the offer; ambiguous cases should be routed for StayFlow review.
 
+
+#### Listing revisions and moderation audit
+
+Use immutable listing snapshots so a pending edit can never overwrite the public version.
+
+**Proposed marketplace_listing_revisions**
+
+- id — UUID primary key.
+- listing_id — parent listing.
+- revision_number — monotonically increasing per listing; unique with listing_id.
+- revision_data — complete, validated snapshot of the guest-visible listing fields for this revision (including title, description, location, accommodation type, rooms, bathrooms, capacity, area, amenities, photos, and other approved listing attributes).
+- change_class — initial_submission, routine, or material; assigned by trusted server-side comparison, never accepted as authoritative from the browser.
+- status — draft, pending_review, approved, rejected, or superseded.
+- base_published_revision_id — the published revision against which a material change was prepared, when applicable.
+- submitted_by, submitted_at
+- reviewed_by, reviewed_at, review_reason
+- created_at
+
+A submitted revision is immutable. If a Host needs to correct a pending or rejected submission, create a new draft/revision linked to the same listing; do not rewrite the submitted snapshot or its review history.
+
+**Changes to marketplace_listings**
+
+Keep the listing's operational lifecycle separate from revision review:
+
+- status — draft, pending_review, published, paused, or archived.
+- current_published_revision_id — nullable pointer to the snapshot currently visible to guests.
+- next_revision_number — server-managed counter or equivalent safe sequence mechanism.
+- host_user_id — ownership remains on the listing record.
+
+Do not use status='pending_review' for a material edit to an already published listing. In that case, the listing remains published and its current_published_revision_id continues pointing to the old approved snapshot while the new revision has status='pending_review'. For a first-time submission, there is no published snapshot yet, so the listing can be pending_review.
+
+**Proposed listing_moderation_events**
+
+Append-only audit history with:
+
+- id, listing_id, revision_id
+- event_type — submission, approval, rejection, changes requested, pause, archive, or restore.
+- actor_user_id
+- reason / moderator note
+- created_at
+- Optional structured metadata for the field-level decision, without storing unnecessary personal data.
+
+Application roles must not be able to update or delete audit rows. Events should be written by trusted server-side functions in the same transaction as the state change. The exact StayFlow moderator authorization check must use the project's verified platform-admin permission model; do not assume an Owner/Admin role is sufficient.
+
+**Server-side workflow**
+
+1. Host edits a draft. On submit, the server validates the complete snapshot and compares it with the current approved snapshot.
+2. For a first listing submission, create an initial_submission revision in pending_review; the listing remains unpublished.
+3. For an existing listing, routine-only changes create an automatically approved revision and atomically advance current_published_revision_id.
+4. If any material field changes, create a material revision in pending_review; leave the current published pointer and listing status unchanged.
+5. An authorized StayFlow moderator approves or rejects the exact submitted revision. Approval atomically marks it approved, advances the published pointer, updates listing lifecycle status when appropriate, and appends an audit event. Rejection marks only that revision rejected and appends an audit event; the old public pointer remains unchanged.
+6. A material revision must be rechecked against its base_published_revision_id at approval time. If the live version changed since submission, require rebase/resubmission rather than silently applying a stale snapshot.
+7. Hosts cannot directly set listing lifecycle status to published, alter the current published pointer, change revision status, or write moderation events.
+
+**Transaction and concurrency safeguards**
+
+- Use one trusted database function/Edge Function boundary for submission and another for moderation decisions; keep authorization and state changes atomic.
+- Prevent two simultaneous submissions from allocating the same revision number.
+- Prevent approval of a revision that is not pending, belongs to another listing, or has a stale base version.
+- Approval/rejection must be idempotent or safely reject repeated decisions.
+- Validate the snapshot schema and field types server-side; do not treat arbitrary JSON as publishable listing content.
+- Public Marketplace reads must resolve only through current_published_revision_id for listings with status='published'.
+
+This is a logical design only. The concrete SQL, foreign-key cycle handling, function privileges, RLS policies, and moderator identity check remain subject to a separate schema/security review.
+
 #### `listing_members`
 
 Listing-level Host/Co-host membership and access.
@@ -401,6 +466,6 @@ This document does not:
 
 ## 13. Next step
 
-The first review-only SQL proposal is available at `docs/proposals/001_marketplace_identity_listings_REVIEW_ONLY.sql`. It is not approved for execution. The listing status model must include `pending_review`; a Host may submit a listing for first-time review but cannot publish it directly. First publication and material revisions to a published listing require a privileged StayFlow moderation workflow with server-side authorization and audit history. The approved initial field-level classification is documented in Section 5.1: routine edits include pricing changes (even substantial ones), calendar availability, minor text corrections, contact details, check-in/out instructions, and accurate non-misleading additional photos; material edits include location, accommodation type, bedroom/bathroom count, guest capacity, material area changes, core amenities, materially changed descriptions/photos, and Host/ownership identity. The currently published revision must remain live while a material revision is pending or rejected. The revision model and field-level enforcement must be designed before executable migration approval. Before converting the proposal into a canonical migration, resolve the review checklist and test it on a disposable Supabase branch. The current Production schema, constraints, grants, RLS policies, and helper functions were re-checked during preparation.
+The first review-only SQL proposal is available at `docs/proposals/001_marketplace_identity_listings_REVIEW_ONLY.sql`. It is not approved for execution. The listing status model must include `pending_review`; a Host may submit a listing for first-time review but cannot publish it directly. First publication and material revisions to a published listing require a privileged StayFlow moderation workflow with server-side authorization and audit history. The approved initial field-level classification is documented in Section 5.1: routine edits include pricing changes (even substantial ones), calendar availability, minor text corrections, contact details, check-in/out instructions, and accurate non-misleading additional photos; material edits include location, accommodation type, bedroom/bathroom count, guest capacity, material area changes, core amenities, materially changed descriptions/photos, and Host/ownership identity. The currently published revision must remain live while a material revision is pending or rejected. The revision model, immutable moderation audit, transactional approval workflow, concurrency checks, and field-level enforcement are specified in Section 5.1. Their concrete SQL and security implementation still require separate review before executable migration approval. Before converting the proposal into a canonical migration, resolve the review checklist and test it on a disposable Supabase branch. The current Production schema, constraints, grants, RLS policies, and helper functions were re-checked during preparation.
 
 **No migration should be run against Production without a separate, explicit approval after the SQL and test plan have been reviewed.**
