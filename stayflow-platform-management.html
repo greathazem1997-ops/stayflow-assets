@@ -4,12 +4,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@1,600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-platform-management.css?v=20261217-v11">
+  <link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-platform-management.css?v=20261217-v12">
   <aside class="sfpm-sidebar" id="sfpm-sidebar">
     <button class="sfpm-mobile-close" id="sfpm-mobile-close" aria-label="Close menu"><i data-lucide="x"></i></button>
     <nav class="sfpm-nav" aria-label="Platform navigation">
       <button class="sfpm-nav-item active" data-page="overview"><i data-lucide="layout-dashboard"></i><span>Dashboard</span></button>
-      <div class="sfpm-nav-group"><button class="sfpm-nav-item" data-group="companies"><i data-lucide="building-2"></i><span>Companies &amp; SaaS</span><i data-lucide="chevron-down" class="sfpm-chevron"></i></button><div class="sfpm-subnav" data-subnav="companies"><button data-page="companies-list">All Companies</button><button>Company Subscriptions</button><button>Company Users</button><button>Branches</button><button>Individuals</button></div></div>
+      <div class="sfpm-nav-group"><button class="sfpm-nav-item" data-group="companies"><i data-lucide="building-2"></i><span>Companies &amp; SaaS</span><i data-lucide="chevron-down" class="sfpm-chevron"></i></button><div class="sfpm-subnav" data-subnav="companies"><button data-page="companies-list">All Companies</button><button data-page="subscription-management">Subscription Management</button><button>Company Users</button><button>Branches</button><button>Individuals</button></div></div>
       <div class="sfpm-nav-group"><button class="sfpm-nav-item" data-group="marketplace"><i data-lucide="store"></i><span>Marketplace</span><i data-lucide="chevron-down" class="sfpm-chevron"></i></button><div class="sfpm-subnav" data-subnav="marketplace"><button>All Listings</button><button>Hosts</button><button>Guests</button><button>Listing Moderation</button><button>Categories &amp; Amenities</button><button>Co-hosts</button></div></div>
       <div class="sfpm-nav-group"><button class="sfpm-nav-item" data-group="bookings"><i data-lucide="calendar-days"></i><span>Bookings &amp; Revenue</span><i data-lucide="chevron-down" class="sfpm-chevron"></i></button><div class="sfpm-subnav" data-subnav="bookings"><button>All Bookings</button><button>Payments</button><button data-page="bank-transfer-reviews">Bank Transfer Reviews</button><button>Refunds &amp; Disputes</button><button>Platform Commissions</button><button>Payouts to Hosts</button><button>Financial Reports</button></div></div>
       <div class="sfpm-nav-group"><button class="sfpm-nav-item" data-group="operations"><i data-lucide="layers-3"></i><span>Operations</span><i data-lucide="chevron-down" class="sfpm-chevron"></i></button><div class="sfpm-subnav" data-subnav="operations"><button>Support Inbox</button><button>Internal Chat</button><button>Maintenance Requests</button><button>System Health</button><button>Audit Logs</button></div></div>
@@ -71,6 +71,26 @@
         </nav>
         <div class="sfpm-profile-content" id="sfpm-profile-content"><div class="sfpm-company-empty">Loading company profile…</div></div>
       </section>
+      <section class="sfpm-subscriptions-view" id="sfpm-subscriptions-view" hidden>
+        <div class="sfpm-page-heading"><div><h1>Subscription Management</h1><p>Create customer billing checkouts and monitor subscription status.</p></div><button type="button" class="sfpm-sub-refresh" id="sfpm-sub-refresh">Refresh</button></div>
+        <div class="sfpm-sub-note" id="sfpm-sub-note" hidden></div>
+        <article class="sfpm-panel sfpm-sub-create">
+          <div class="sfpm-panel-head"><div><h2>Create Subscription</h2><p>Creates a subscription checkout, invoice and pending payment. The subscription activates only after payment is verified.</p></div></div>
+          <div class="sfpm-sub-form">
+            <label>Billing Account<select id="sfpm-sub-account"><option value="">Loading accounts…</option></select></label>
+            <label>Plan<select id="sfpm-sub-plan"><option value="">Select billing account first</option></select></label>
+            <label>Billing Cycle<select id="sfpm-sub-cycle"><option value="monthly">Monthly</option><option value="semiannual">Semiannual</option><option value="annual">Annual</option></select></label>
+            <label>Payment Method<select id="sfpm-sub-method"><option value="">Loading methods…</option></select></label>
+            <div class="sfpm-sub-form-actions"><button type="button" class="sfpm-sub-create-btn" id="sfpm-sub-create-btn">Create Subscription Checkout</button></div>
+          </div>
+          <div id="sfpm-sub-result" class="sfpm-sub-result" hidden></div>
+        </article>
+        <article class="sfpm-panel sfpm-sub-list">
+          <div class="sfpm-panel-head"><h2>Subscriptions</h2><span id="sfpm-sub-count" class="sfpm-result-count">Loading…</span></div>
+          <div class="sfpm-sub-table-wrap"><table class="sfpm-sub-table"><thead><tr><th>Billing Account</th><th>Plan</th><th>Units</th><th>Cycle</th><th>Status</th><th>Period Start</th><th>Period End</th><th>Total</th></tr></thead><tbody id="sfpm-sub-rows"><tr><td colspan="8" class="sfpm-company-empty">Loading subscriptions…</td></tr></tbody></table></div>
+          <div id="sfpm-sub-mobile" class="sfpm-sub-mobile"></div>
+        </article>
+      </section>
       <section class="sfpm-bt-view" id="sfpm-bt-view" hidden>
         <div class="sfpm-page-heading"><div><h1>Bank Transfer Reviews</h1><p>Review customer transfer submissions and approve or reject proofs.</p></div><button type="button" class="sfpm-bt-refresh" id="sfpm-bt-refresh"><i data-lucide="refresh-cw"></i> Refresh</button></div>
         <div class="sfpm-bt-note" id="sfpm-bt-access-note" hidden></div>
@@ -82,4 +102,4 @@
   </div>
 </div>
 <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
-<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-platform-management.js?v=20261217-v9"></script>
+<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-platform-management.js?v=20261217-v10"></script>
