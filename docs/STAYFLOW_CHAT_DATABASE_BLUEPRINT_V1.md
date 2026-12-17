@@ -614,3 +614,17 @@ A further review of `002_platform_staff_roles_REVIEW_ONLY.sql` identified blocke
 6. **Concurrency and transaction tests are required.** Cover unique Owner enforcement, duplicate assignments, concurrent grant/revoke, stale requests, and atomic audit consistency.
 
 These findings are documented in the review-only SQL proposal. No Production or Staging SQL has been executed and no database permissions or role assignments have been changed.
+
+
+### Platform Management application shell decision — 2026-12-17
+
+The user confirmed that StayFlow Platform Management must be a fully independent page/application shell, not a role-switched view inside the existing SaaS dashboard.
+
+Architecture direction:
+- Separate Platform Management route/entry point, navigation sidebar, layout, and page-level assets.
+- Reuse the existing Supabase Auth identity and backend; do not create a second authentication system.
+- Enforce platform access and per-section capabilities server-side through reviewed authorization helpers/RLS/Edge Functions. Hiding navigation items is not authorization.
+- Keep Company Management inside the company SaaS context and Platform Management in the platform context.
+- Initial sections: Platform Overview, Companies, Platform Staff & Roles, Marketplace Moderation, Support Center, Security & Audit, and Platform Analytics.
+- The UI must reflect the approved role governance: Platform Owner alone manages platform staff role assignments; Platform Super Admin retains approved operational access but cannot manage platform staff roles.
+- This is an architecture/UI decision only. No frontend implementation, routing, SQL, or Production/Staging changes are authorized by this note.
