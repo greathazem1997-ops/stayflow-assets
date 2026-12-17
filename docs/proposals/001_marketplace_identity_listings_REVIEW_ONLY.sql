@@ -21,9 +21,19 @@
 --   - Published listing data is publicly readable; draft/pending_review/paused/archived listings
 --     are readable only by their host.
 --   - A Host cannot publish a listing directly. First publication requires an
---     authorized StayFlow moderation workflow; approval/audit implementation is
---     intentionally deferred to a dedicated moderation migration.
+--     authorized StayFlow moderation workflow.
+--   - After publication, routine edits may go live immediately; material edits
+--     require StayFlow review and must not overwrite the currently published version.
+--     A listing revision/version model and field-level materiality rules are required.
 --   - Co-host permissions are stored now but will be enforced by the Chat migration.
+--
+-- IMPORTANT REVIEW BLOCKER:
+--   The host UPDATE policy below is intentionally an incomplete draft and currently
+--   permits a Host to change status to 'published'. DO NOT EXECUTE this proposal.
+--   Before approval, redesign it with server-enforced moderation and listing revisions:
+--   routine edits may update the live version; material edits create a pending revision;
+--   only an authorized StayFlow moderator can publish the revision. The current live
+--   version must remain visible until that approval.
 --   - Hard deletion of listings is intentionally not exposed; archive instead.
 --   - Auth-user deletion for a listing host must be handled by an account-transfer/
 --     archive workflow because marketplace_listings.host_user_id uses ON DELETE RESTRICT.
@@ -189,8 +199,13 @@ commit;
 
 -- REVIEW CHECKLIST BEFORE THIS DRAFT CAN BECOME A REAL MIGRATION:
 -- [ ] Confirm marketplace account deletion / listing ownership-transfer workflow.
--- [ ] Implement and test first-publication approval by StayFlow; Host must not be able to set status='published'.
--- [ ] Define moderation behavior for edits to already-published listings.
+-- [ ] Replace the incomplete Host UPDATE policy; Host must not be able to set status='published'.
+-- [ ] Implement and test first-publication approval by StayFlow.
+-- [ ] Add a listing revision/version model for material edits to published listings.
+-- [ ] Define and enforce field-level classification of routine versus material edits.
+-- [ ] Ensure routine edits can go live immediately without allowing a Host to bypass material-change review.
+-- [ ] Ensure the currently published version remains live while a material revision is pending or rejected.
+-- [ ] Implement moderator authorization and immutable approval/rejection audit history.
 -- [ ] Confirm public listing fields and publication moderation requirements.
 -- [ ] Confirm whether co-hosts need listing content access or only conversation access.
 -- [ ] Confirm how SaaS properties may be linked without cross-company data leakage.
