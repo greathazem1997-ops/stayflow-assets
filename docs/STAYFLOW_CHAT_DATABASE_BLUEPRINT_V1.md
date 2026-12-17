@@ -853,3 +853,13 @@ Included features cover the full applicable StayFlow SaaS product, including (bu
 - Other core SaaS modules made available to the account
 
 Plan differences are based on unit limits and subscription terms/pricing, not feature gating between core modules. Entitlements must still enforce each plan's unit limit and any explicitly defined operational quotas. This does not imply that Marketplace transaction commissions, payment processing fees, third-party provider charges, or future optional services are included in the SaaS subscription; those commercial policies remain separate and must be explicitly defined.
+
+
+### Employee/user seat limits across SaaS plans (2026-12-17)
+
+The user approved **unlimited employee/user seats across all Personal and Company subscription tiers**.
+- No per-employee or per-seat subscription charge.
+- Plan limits are based on active managed units, not the number of employees/users.
+- Normal role-based access, company membership boundaries, and authorization rules still apply; unlimited seats do not grant elevated permissions.
+- Personal accounts may invite/manage additional users only through the supported account-sharing/co-host or team model once that model is defined; do not imply unrestricted cross-account access.
+- This policy concerns SaaS staff/user seats only. It does not change Marketplace guest account access, platform staff roles, or third-party service limits.
