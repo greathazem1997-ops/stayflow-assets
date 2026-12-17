@@ -89,7 +89,7 @@
         return;
       }
       var roleLabel = document.getElementById('sfpm-role-label');
-      if (roleLabel) roleLabel.textContent = p.is_super_admin === true ? 'Platform Super Admin' : 'Platform Owner';
+      if (roleLabel) roleLabel.textContent = 'Platform Admin';
       root.classList.add('sfpm-authorized');
     } catch (error) {
       console.error('Platform Management authorization error:', error);
