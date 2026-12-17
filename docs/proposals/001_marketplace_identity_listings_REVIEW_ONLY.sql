@@ -44,6 +44,24 @@
 --   - Hard deletion of listings is intentionally not exposed; archive instead.
 --   - Auth-user deletion for a listing host must be handled by an account-transfer/
 --     archive workflow because marketplace_listings.host_user_id uses ON DELETE RESTRICT.
+--
+-- REVISION / MODERATION DESIGN (NOT IMPLEMENTED IN THIS DRAFT):
+--   - Add marketplace_listing_revisions with immutable, complete listing snapshots,
+--     per-listing revision numbers, server-assigned change_class, revision status,
+--     base_published_revision_id, submitter and reviewer metadata.
+--   - Add current_published_revision_id to marketplace_listings. Public reads resolve
+--     only to this approved snapshot. For a material edit to a live listing, keep the
+--     listing status='published' and leave this pointer unchanged while review is pending.
+--     For first publication, no published pointer exists and listing status is pending_review.
+--   - Routine-only edits create an auto-approved snapshot and atomically advance the
+--     published pointer. Material edits create pending snapshots and require moderation.
+--   - Add append-only listing_moderation_events for submit/approve/reject/changes-requested/
+--     pause/archive/restore, with actor, reason, revision and timestamp. Deny app update/delete.
+--   - Moderator approval/rejection must use a privileged server-side workflow, verify the
+--     project's actual platform-admin authorization model, validate the pending revision
+--     and base revision, then update revision status + published pointer + audit event in
+--     one transaction. Host must never write the published pointer or moderation events.
+--   - This revision model and its RLS/functions are intentionally not implemented below.
 
 begin;
 
@@ -208,10 +226,14 @@ commit;
 -- [ ] Confirm marketplace account deletion / listing ownership-transfer workflow.
 -- [ ] Replace the incomplete Host UPDATE policy; Host must not be able to set status='published'.
 -- [ ] Implement and test first-publication approval by StayFlow.
--- [ ] Add a listing revision/version model for material edits to published listings.
+-- [ ] Add immutable marketplace_listing_revisions snapshots and current_published_revision_id.
+-- [ ] Add append-only listing_moderation_events with app UPDATE/DELETE denied.
+-- [ ] Implement transactional submit, auto-approve-routine, moderator-approve and reject workflows.
+-- [ ] Verify the exact platform-admin authorization model before granting moderation capability.
 -- [ ] Define and enforce field-level classification of routine versus material edits.
 -- [ ] Ensure routine edits can go live immediately without allowing a Host to bypass material-change review.
--- [ ] Ensure the currently published version remains live while a material revision is pending or rejected.
+-- [ ] Ensure a published listing stays status='published' and its current published pointer remains unchanged while a material revision is pending or rejected.
+-- [ ] Add stale-base/revision conflict handling, concurrent revision-number allocation, and idempotent moderation tests.
 -- [ ] Implement moderator authorization and immutable approval/rejection audit history.
 -- [ ] Confirm public listing fields and publication moderation requirements.
 -- [ ] Confirm whether co-hosts need listing content access or only conversation access.
