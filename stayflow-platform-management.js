@@ -369,7 +369,7 @@
       var results=await Promise.all([
         db.from('billing_accounts').select('id,account_name,account_type').eq('status','active').order('account_name'),
         db.from('subscription_plans').select('id,plan_code,plan_name,account_type,min_units,max_units,is_unlimited').eq('is_active',true).order('display_order'),
-        db.from('payment_methods').select('id,method_code,display_name').eq('is_active',true).eq('is_customer_visible',true).order('display_order'),
+        db.from('payment_methods').select('id,method_code,display_name,method_type').eq('is_active',true).eq('is_customer_visible',true).neq('method_type','wallet').order('display_order'),
         db.from('subscriptions').select('id,billing_account_id,plan_id,status,unit_count,billing_cycle,starts_at,current_period_start,current_period_end,total_snapshot,currency').order('created_at',{ascending:false}).limit(200)
       ]);
       results.forEach(function(x){if(x.error)throw x.error;});
@@ -389,7 +389,7 @@
   }
   function refreshSubscriptionPlans(){
     var account=subscriptionData.accounts.find(function(a){return a.id===document.getElementById('sfpm-sub-account').value;});
-    var plans=subscriptionData.plans.filter(function(p){return account&&p.account_type===account.account_type;});
+    var plans=subscriptionData.plans.filter(function(p){return account&&(account.account_type==='personal'?p.account_type==='personal':['company','enterprise'].includes(p.account_type));});
     document.getElementById('sfpm-sub-plan').innerHTML='<option value="">Choose plan</option>'+plans.map(function(p){return '<option value="'+safeText(p.id)+'">'+safeText(p.plan_name)+' ('+p.min_units+'–'+(p.max_units==null?'Unlimited':p.max_units)+' units)</option>';}).join('');
   }
   document.getElementById('sfpm-sub-account').addEventListener('change',refreshSubscriptionPlans);
