@@ -909,3 +909,24 @@ Authorization and safety:
 - Other platform roles see branch information and actions only where explicitly granted.
 - Branches remain scoped to their parent company; no cross-company assignments.
 - This is a UI/product scope approval only. Do not implement frontend, routing, SQL, schema, permission, or Production/Staging changes without the required separate review and execution approval.
+
+
+### Branch-level independent settings (2026-12-17)
+
+The user approved independent settings for each company branch.
+
+Each branch should support its own:
+- Branch name.
+- Full address and location/map coordinates.
+- Contact phone number.
+- Contact email address.
+- Operating hours, including day-specific opening/closing times and closed days.
+- Room for future branch-specific contact and operational settings without duplicating company identity or subscription ownership.
+
+Behavior and boundaries:
+- Branch contact/location/operating-hour settings are independent and do not overwrite the parent company's legal/billing identity or company-wide contact details.
+- Branch settings should be available in Company Profile > Branches and in the branch detail/edit view.
+- Branch-level data visibility and editing remain governed by branch/company permissions and server-side authorization.
+- Changes to branch settings must be auditable.
+- Validate email, phone, address, coordinates, and operating-hour ranges; support branches with different time zones in the data model if companies may operate internationally.
+- This is an approved product/UI/data-design decision only. No Production or Staging schema, data, permission, or frontend changes are authorized.
