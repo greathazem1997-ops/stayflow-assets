@@ -113,15 +113,38 @@ Standalone Marketplace listings must be possible for hosts who do not use the Sa
 
 #### Listing change and moderation policy
 
-The moderation workflow applies to the listing's first publication and to material changes after publication.
+The moderation workflow applies to every listing's first publication and to material changes after publication. The following field-level classification is the approved product rule for the initial implementation.
 
-- **Routine edits** may be applied directly to the live listing without StayFlow review. Examples include correcting a typo, fixing formatting, or making a minor wording clarification that does not change the offer.
-- **Material changes** must be submitted as a new revision and approved by StayFlow before becoming public. Examples include changing the property's location, accommodation type, bedroom/bathroom count, guest capacity, core amenities that materially affect the offer, or replacing/editing photos in a way that materially changes the represented property.
+**Routine edits — may go live immediately without StayFlow approval**
+
+- Correct spelling, punctuation, formatting, and minor wording that does not change the actual offer.
+- Change nightly/weekly prices, discounts, seasonal rates, and pricing rules. Price changes remain routine even when the amount changes substantially.
+- Update calendar availability.
+- Update contact details and ordinary check-in/check-out instructions.
+- Add photos that accurately represent the same unit and do not materially change how the property is represented.
+- Make other minor clarifications that do not alter a factual feature or the nature of the accommodation.
+
+**Material edits — must be submitted as a new revision and approved by StayFlow**
+
+- Change the property's address, location, or map position.
+- Change accommodation type (for example, Apartment, Villa, or Hotel).
+- Change the number of bedrooms or bathrooms.
+- Change the maximum guest capacity.
+- Materially change the declared floor area/size.
+- Add or remove a core amenity that materially affects the offer, such as a swimming pool or parking.
+- Rewrite the description in a way that changes the nature of the offer or a material fact about the property.
+- Replace or edit primary photos in a way that materially changes the represented unit or could mislead guests about its actual condition/features.
+- Change ownership or the identity of the listing's Host.
+
+**Revision behavior and enforcement**
+
 - The currently approved listing version remains visible while a material revision is pending or rejected.
 - A rejected revision does not alter the currently published version. The Host may revise and resubmit it.
+- A first-time listing still requires StayFlow approval before it can be published.
 - StayFlow moderation decisions must be server-authorized and recorded in an audit history, including reviewer, decision, timestamp, and reason.
 - Do not implement material edits by overwriting the live listing row and then trying to restore it on rejection. Use a version/revision model (for example, a listing revisions table plus a pointer or snapshot for the currently published revision).
-- The exact boundary for borderline changes should be enforced by a documented field-level classification, not by trusting a client-provided "routine/material" flag.
+- Classification must be enforced server-side using the changed fields and trusted state. Never trust a client-provided "routine/material" flag.
+- The classification above is the initial product rule. Any field not explicitly listed must be assessed by whether it changes a material fact or the nature of the offer; ambiguous cases should be routed for StayFlow review.
 
 #### `listing_members`
 
@@ -378,6 +401,6 @@ This document does not:
 
 ## 13. Next step
 
-The first review-only SQL proposal is available at `docs/proposals/001_marketplace_identity_listings_REVIEW_ONLY.sql`. It is not approved for execution. The listing status model must include `pending_review`; a Host may submit a listing for first-time review but cannot publish it directly. First publication and material revisions to a published listing require a privileged StayFlow moderation workflow with server-side authorization and audit history. Routine edits may go live immediately. The currently published revision must remain live while a material revision is pending or rejected. The revision model and field-level materiality classification must be designed before executable migration approval. Before converting the proposal into a canonical migration, resolve the review checklist and test it on a disposable Supabase branch. The current Production schema, constraints, grants, RLS policies, and helper functions were re-checked during preparation.
+The first review-only SQL proposal is available at `docs/proposals/001_marketplace_identity_listings_REVIEW_ONLY.sql`. It is not approved for execution. The listing status model must include `pending_review`; a Host may submit a listing for first-time review but cannot publish it directly. First publication and material revisions to a published listing require a privileged StayFlow moderation workflow with server-side authorization and audit history. The approved initial field-level classification is documented in Section 5.1: routine edits include pricing changes (even substantial ones), calendar availability, minor text corrections, contact details, check-in/out instructions, and accurate non-misleading additional photos; material edits include location, accommodation type, bedroom/bathroom count, guest capacity, material area changes, core amenities, materially changed descriptions/photos, and Host/ownership identity. The currently published revision must remain live while a material revision is pending or rejected. The revision model and field-level enforcement must be designed before executable migration approval. Before converting the proposal into a canonical migration, resolve the review checklist and test it on a disposable Supabase branch. The current Production schema, constraints, grants, RLS policies, and helper functions were re-checked during preparation.
 
 **No migration should be run against Production without a separate, explicit approval after the SQL and test plan have been reviewed.**
