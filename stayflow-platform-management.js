@@ -373,7 +373,7 @@
         db.from('subscriptions').select('id,billing_account_id,plan_id,status,unit_count,billing_cycle,starts_at,current_period_start,current_period_end,total_snapshot,currency').order('created_at',{ascending:false}).limit(200)
       ]);
       results.forEach(function(x){if(x.error)throw x.error;});
-      subscriptionData.accounts=results[0].data||[];subscriptionData.plans=results[1].data||[];subscriptionData.methods=results[2].data||[];await loadBillingAdminOptions();fillBillingAdminAccounts();
+      subscriptionData.accounts=results[0].data||[];subscriptionData.plans=results[1].data||[];subscriptionData.methods=results[2].data||[];if(owner.data===true)await loadBillingAdminOptions();fillBillingAdminAccounts();
       var accountSelect=document.getElementById('sfpm-sub-account');
       accountSelect.innerHTML='<option value="">Choose billing account</option>'+subscriptionData.accounts.map(function(a){return '<option value="'+safeText(a.id)+'">'+safeText(a.account_name)+' · '+safeText(a.account_type)+'</option>';}).join('');
       document.getElementById('sfpm-sub-method').innerHTML='<option value="">Choose payment method</option>'+subscriptionData.methods.map(function(m){return '<option value="'+safeText(m.id)+'">'+safeText(m.display_name)+'</option>';}).join('');
