@@ -64,7 +64,7 @@ function openPayment(invoiceId){
  el('sfb-selected-invoice').textContent=invoice.invoice_number+' · Amount due: '+money(Math.max(0,Number(invoice.total_amount)-Number(invoice.amount_paid||0)),invoice.currency);
  el('sfb-amount').value=(Number(payment.amount)).toFixed(2);
  el('sfb-date').value=new Date().toISOString().slice(0,10);
- el('sfb-transfer-form').reset();el('sfb-payment-id').value=payment.id;el('sfb-amount').value=Number(payment.amount).toFixed(2);el('sfb-date').value=new Date().toISOString().slice(0,10);
+ el('sfb-sender').value='';el('sfb-bank').value='';el('sfb-reference').value='';el('sfb-proof').value='';el('sfb-payment-id').value=payment.id;el('sfb-amount').value=Number(payment.amount).toFixed(2);el('sfb-date').value=new Date().toISOString().slice(0,10);
  modal(true);
 }
 el('sfb-submit').addEventListener('click',async function(){
