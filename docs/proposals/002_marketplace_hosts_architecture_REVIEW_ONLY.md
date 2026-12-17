@@ -18,7 +18,7 @@ Support Individual Hosts and Company Hosts in one marketplace without duplicatin
 - Exactly one Company Host per SaaS company, provisioned automatically.
 - Existing active SaaS profiles are the company members; do not copy them into a second roster.
 - Owner/Admin may publish.
-- An active Employee in Reservations or Front Desk is eligible only when explicitly granted the dedicated Marketplace Publish permission.
+- An active Employee in the Reservations department only is eligible to publish, and only when explicitly granted the dedicated Marketplace Publish permission.
 - Employees in other departments do not receive this permission by default.
 - Department is an eligibility gate, not authorization by itself. The explicit permission grant is required.
 - Pending/inactive profiles and inactive companies cannot publish.
@@ -33,15 +33,16 @@ Read-only inspection confirmed:
 - current_user_company_id() requires an active profile and active company.
 - can_manage_company_users() currently authorizes active owner/admin only.
 
-Proposed permission key: module_key='marketplace', action_key='publish', display label “Publish to Homes”. Before implementation, verify permission uniqueness constraints, existing permission administration UI/RPC, and ADR-001 grant patterns.
+Proposed permission key: module_key='marketplace', action_key='publish', display label “Publish to Homes”. It must be added to the existing Employee Permissions interface and use the existing permission_catalog / company_user_permissions mechanism; do not create a parallel permission system. It is not currently present in permission_catalog (read-only Production query). Before implementation, verify permission uniqueness constraints, existing permission administration UI/RPC, and ADR-001 grant patterns.
 
 The server-side publish check must validate atomically:
 1. Authenticated caller and active profile.
 2. Active company and Company Host.
 3. Caller belongs to the listing's company.
-4. Caller is Owner/Admin OR is Employee in Reservations/Front Desk with an explicit allowed marketplace.publish permission.
-5. Linked property belongs to the same company and is eligible.
-6. Listing remains owned by Company Host, never by the employee who clicked Publish.
+4. Caller is Owner/Admin OR is an active Employee whose normalized department is Reservations and who has an explicit allowed marketplace.publish permission.
+5. For an Employee publisher, the linked property must also be within the exact set of properties that employee is authorized to access under the existing Properties permissions/access rules. Do not infer property access from department or company membership alone.
+6. Linked property belongs to the same company and is eligible.
+7. Listing remains owned by Company Host, never by the employee who clicked Publish.
 
 Do not rely on browser-side checks or department-only checks. Do not modify Properties RLS as a shortcut.
 
@@ -67,7 +68,9 @@ Enforce permissions server-side. No permission may allow a co-host to grant perm
 - Marketplace-only fields (nightly price, stay rules, public marketing fields) remain on marketplace listing/revision.
 - Marketplace editor must not silently overwrite SaaS-owned facts.
 - Public output excludes company_id, internal_notes, internal group/building/apartment references, and other internal fields.
-- Recommended eligibility: Active property may be published; Inactive or Maintenance auto-pauses public display without deleting listing/property. Confirm before implementation.
+- Only Active properties may be published. A linked property changing to Inactive or Maintenance automatically pauses its Homes listing; the listing and its data remain intact.
+- When the property becomes Active again, do not silently republish it; require an authorized host/company member to resume it (pending confirmation of this reactivation behavior).
+- The guest-facing listing may show a sanitized Housekeeping readiness label: Clean maps to “Clean & Ready”; Dirty maps to “Preparing for Your Stay”. Never expose internal housekeeping notes, task details, or operational metadata. The housekeeping state is informational and does not itself override the listing's Active/Inactive/Maintenance publication gate.
 - First publication requires StayFlow review. Pausing never deletes source data.
 
 ## 6. Moderation and revisions
@@ -104,21 +107,22 @@ Exact normalization, constraints, indexes, FK delete behavior, RLS and function 
 - Existing account invite never creates duplicate identity.
 - Co-host cannot elevate permissions, transfer ownership, or manage host membership.
 - Employee cannot publish across company boundaries.
-- Reservations/Front Desk employee without explicit grant cannot publish.
-- Employee in another department cannot publish, even if a grant is mistakenly present.
+- Reservations employee without explicit grant cannot publish.
+- Employee in any other department cannot publish, even if a grant is mistakenly present.
+- Reservations employee cannot publish a property outside their existing Properties access scope.
 - Inactive employee/company cannot publish.
 - Employee publication creates listing owned by Company Host.
 - Anonymous users see only approved public-safe snapshots.
 - Host cannot self-approve or write moderation state/published pointer.
 - Material edit cannot replace live revision before approval.
-- Inactive/Maintenance property is not publicly bookable if auto-pause rule is adopted.
+- Inactive/Maintenance property automatically pauses its listing and is not publicly bookable.
+- Clean/Dirty maps only to the approved guest-facing housekeeping labels; internal notes and tasks never leak.
 
 ## 10. Open decisions before implementation
-1. Confirm Active-only property eligibility and auto-pause behavior for Inactive/Maintenance.
-2. Confirm whether Publish permission is granted through existing company permissions UI or a dedicated settings screen.
-3. Confirm whether an employee may publish every company property or only properties accessible under existing Properties permissions.
-4. Confirm public visibility behavior when a company is deactivated or subscription suspended.
-5. Confirm separate permission gates for reservations, guest data, reports and payout data.
+1. Confirm whether a listing should remain paused or may be manually resumed after its linked property returns from Inactive/Maintenance to Active.
+2. Confirm public visibility behavior when a company is deactivated or subscription suspended.
+3. Confirm separate permission gates for reservations, guest data, reports and payout data.
+4. Inspect and reuse the exact existing Properties access rules before implementing the employee property-scope check.
 
 ## 11. Change boundary
 Design artifact only. No SQL has been executed, no migration has been created/applied, and no production data or application files have been changed.
