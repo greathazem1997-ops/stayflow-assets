@@ -628,3 +628,19 @@ Architecture direction:
 - Initial sections: Platform Overview, Companies, Platform Staff & Roles, Marketplace Moderation, Support Center, Security & Audit, and Platform Analytics.
 - The UI must reflect the approved role governance: Platform Owner alone manages platform staff role assignments; Platform Super Admin retains approved operational access but cannot manage platform staff roles.
 - This is an architecture/UI decision only. No frontend implementation, routing, SQL, or Production/Staging changes are authorized by this note.
+
+
+### Company Profile — company user administration access decision (2026-12-17)
+
+The user approved that both Platform Owner and Platform Super Admin may open company user accounts, review their details, and modify company employee roles from the independent Platform Management application.
+
+Scope and safeguards:
+- Both roles may view company user profiles and relevant company employment details needed for administration.
+- Both roles may change company employee roles only within the existing permitted company-role set and through a server-authorized operation.
+- This capability does not grant either role authority to assign, change, or revoke StayFlow platform staff roles.
+- Platform Owner remains the sole authority for Platform Owner, Platform Super Admin, Platform Admin, Marketplace Moderator, and Support Agent role assignments.
+- Company-scoped `profiles.is_super_admin` must not be confused with Platform Super Admin.
+- The Company Profile page should expose user management as a dedicated section/tab, with role changes auditable and protected against self-escalation or privilege escalation.
+- Existing `platform_admin_update_employee_role(p_target_user_id, p_new_role)` currently permits only `admin` and `employee` changes for eligible company-linked users and excludes targets flagged as super/platform admins. Its actual authorization, company scoping, audit behavior, and UI suitability must be revalidated before reuse; do not assume it fully implements this approved design.
+
+This is an approved target-product and UI access decision only. It does not authorize any Production or Staging database changes, permission changes, or frontend deployment.
