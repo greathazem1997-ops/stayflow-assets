@@ -1,0 +1,358 @@
+<div id="sf-companies">
+
+<style>
+#sf-companies {
+ --olive:#59663A;
+ --cream:#F7F4EC;
+ --sage:#A5AE8B;
+ --dark:#292B25;
+ --white:#fff;
+ font-family:Arial,sans-serif;
+ color:var(--dark);
+ background:var(--cream);
+ min-height:100vh;
+ padding:25px;
+ box-sizing:border-box;
+}
+#sf-companies * {box-sizing:border-box}
+#sf-companies .sf-top {
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ gap:15px;
+ flex-wrap:wrap;
+ margin-bottom:25px;
+}
+#sf-companies h1 {
+ font-size:27px;
+ margin:0 0 7px;
+}
+#sf-companies .sf-subtitle {
+ color:#777;
+ font-size:13px;
+}
+#sf-companies button {
+ border:0;
+ cursor:pointer;
+ font-family:inherit;
+ border-radius:7px;
+ padding:11px 17px;
+ font-weight:600;
+}
+#sf-companies .sf-primary {
+ background:var(--olive);
+ color:white;
+}
+#sf-companies .sf-secondary {
+ background:#e8e7df;
+ color:var(--dark);
+}
+#sf-companies .sf-stats {
+ display:grid;
+ grid-template-columns:repeat(3,minmax(0,1fr));
+ gap:15px;
+ margin-bottom:25px;
+}
+#sf-companies .sf-stat {
+ background:white;
+ border:1px solid #e9e6dc;
+ border-radius:12px;
+ padding:20px;
+}
+#sf-companies .sf-stat-label {
+ color:#777;
+ font-size:13px;
+}
+#sf-companies .sf-stat-value {
+ font-size:27px;
+ font-weight:700;
+ margin-top:10px;
+ color:var(--olive);
+}
+#sf-companies .sf-panel {
+ background:white;
+ border:1px solid #e9e6dc;
+ border-radius:12px;
+ padding:20px;
+}
+#sf-companies .sf-panel-head {
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ gap:12px;
+ flex-wrap:wrap;
+ margin-bottom:18px;
+}
+#sf-companies .sf-panel-head h2 {
+ font-size:18px;
+ margin:0;
+}
+#sf-companies .sf-search {
+ width:280px;
+ max-width:100%;
+ padding:11px 13px;
+ border:1px solid #ddd;
+ border-radius:7px;
+ font-size:13px;
+}
+#sf-companies .sf-table-wrap {
+ width:100%;
+ overflow-x:auto;
+}
+#sf-companies table {
+ width:100%;
+ min-width:850px;
+ border-collapse:collapse;
+ text-align:left;
+}
+#sf-companies th {
+ background:#f7f6f1;
+ color:#666;
+ font-size:12px;
+ padding:14px 12px;
+ white-space:nowrap;
+}
+#sf-companies td {
+ padding:14px 12px;
+ border-bottom:1px solid #eee;
+ font-size:13px;
+}
+#sf-companies .sf-company-name {
+ font-weight:700;
+}
+#sf-companies .sf-status {
+ display:inline-block;
+ padding:5px 10px;
+ border-radius:20px;
+ font-size:11px;
+ font-weight:700;
+}
+#sf-companies .sf-active {
+ background:#e8f2e5;
+ color:#38633a;
+}
+#sf-companies .sf-inactive {
+ background:#f8e9e7;
+ color:#9a4037;
+}
+#sf-companies .sf-edit-btn {
+ background:#edf0e7;
+ color:var(--olive);
+ padding:7px 10px;
+ margin-right:5px;
+}
+#sf-companies .sf-toggle-btn {
+ background:#f1eee5;
+ color:#555;
+ padding:7px 10px;
+}
+#sf-companies .sf-notice {
+ display:none;
+ padding:12px 15px;
+ margin-bottom:15px;
+ border-radius:7px;
+ font-size:13px;
+}
+#sf-companies .sf-notice.success {
+ background:#e8f2e5;
+ color:#38633a;
+}
+#sf-companies .sf-notice.error {
+ background:#f8e9e7;
+ color:#9a4037;
+}
+#sf-companies .sf-empty {
+ text-align:center;
+ padding:35px 15px;
+ color:#888;
+}
+#sf-companies .sf-modal {
+ display:none;
+ position:fixed;
+ inset:0;
+ z-index:99999;
+ background:rgba(0,0,0,.55);
+ align-items:center;
+ justify-content:center;
+ padding:15px;
+}
+#sf-companies .sf-modal.open {
+ display:flex;
+}
+#sf-companies .sf-modal-box {
+ background:white;
+ width:100%;
+ max-width:550px;
+ max-height:90vh;
+ overflow-y:auto;
+ border-radius:13px;
+ padding:24px;
+}
+#sf-companies .sf-modal-head {
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ margin-bottom:20px;
+}
+#sf-companies .sf-modal-head h2 {
+ margin:0;
+ font-size:20px;
+}
+#sf-companies .sf-close {
+ background:#eee;
+ color:#555;
+ padding:7px 11px;
+}
+#sf-companies .sf-field {
+ margin-bottom:15px;
+}
+#sf-companies .sf-field label {
+ display:block;
+ font-size:13px;
+ font-weight:600;
+ margin-bottom:7px;
+}
+#sf-companies .sf-field input,
+#sf-companies .sf-field textarea {
+ width:100%;
+ padding:11px 12px;
+ border:1px solid #ddd;
+ border-radius:7px;
+ font-size:14px;
+ font-family:inherit;
+}
+#sf-companies .sf-field textarea {
+ min-height:75px;
+ resize:vertical;
+}
+#sf-companies .sf-modal-actions {
+ display:flex;
+ justify-content:flex-end;
+ gap:10px;
+ margin-top:20px;
+}
+@media(max-width:700px) {
+ #sf-companies {padding:15px}
+ #sf-companies .sf-stats {
+ grid-template-columns:repeat(2,minmax(0,1fr));
+ }
+ #sf-companies h1 {font-size:22px}
+ #sf-companies .sf-stat {padding:15px}
+}
+@media(max-width:420px) {
+ #sf-companies .sf-stats {
+ grid-template-columns:1fr 1fr;
+ gap:9px;
+ }
+ #sf-companies .sf-stat-value {font-size:23px}
+}
+</style>
+
+<div class="sf-top">
+ <div>
+ <h1>Companies Management</h1>
+ <div class="sf-subtitle">
+ Manage companies registered on StayFlow
+ </div>
+ </div>
+ <button type="button" class="sf-primary" onclick="sfOpenCompanyModal()">
+ + Add Company
+ </button>
+</div>
+
+<div id="sf-company-notice" class="sf-notice"><br></div>
+
+<div class="sf-stats">
+ <div class="sf-stat">
+ <div class="sf-stat-label">Total Companies</div>
+ <div class="sf-stat-value" id="sf-comp-total">—</div>
+ </div>
+ <div class="sf-stat">
+ <div class="sf-stat-label">Active Companies</div>
+ <div class="sf-stat-value" id="sf-comp-active">—</div>
+ </div>
+ <div class="sf-stat">
+ <div class="sf-stat-label">Inactive Companies</div>
+ <div class="sf-stat-value" id="sf-comp-inactive">—</div>
+ </div>
+</div>
+
+<div class="sf-panel">
+ <div class="sf-panel-head">
+ <h2>Companies List</h2>
+ <input type="search" id="sf-company-search" class="sf-search" placeholder="Search companies...">
+ </div>
+
+ <div class="sf-table-wrap">
+ <table>
+ <thead>
+ <tr>
+ <th>Company Name</th>
+ <th>Email</th>
+ <th>Phone</th>
+ <th>Address</th>
+ <th>Status</th>
+ <th>Actions</th>
+ </tr>
+ </thead>
+ <tbody id="sf-company-rows">
+ <tr>
+ <td colspan="6">
+ <div class="sf-empty">Loading companies...</div>
+ </td>
+ </tr>
+ </tbody>
+ </table>
+ </div>
+</div>
+
+<!-- Add / Edit Company Modal -->
+<div class="sf-modal" id="sf-company-modal">
+ <div class="sf-modal-box">
+
+ <div class="sf-modal-head">
+ <h2 id="sf-company-modal-title">Add New Company</h2>
+ <button type="button" class="sf-close" onclick="sfCloseCompanyModal()">✕</button>
+ </div>
+
+ 
+
+ <div class="sf-field">
+ <label for="sf-company-name">Company Name *</label>
+ <input id="sf-company-name" type="text" maxlength="150" required="">
+ </div>
+
+ <div class="sf-field">
+ <label for="sf-company-email">Email</label>
+ <input id="sf-company-email" type="email" maxlength="200">
+ </div>
+
+ <div class="sf-field">
+ <label for="sf-company-phone">Phone</label>
+ <input id="sf-company-phone" type="text" maxlength="40">
+ </div>
+
+ <div class="sf-field">
+ <label for="sf-company-address">Address</label>
+ <textarea id="sf-company-address" maxlength="500"></textarea>
+ </div>
+
+ <div class="sf-field">
+ <label for="sf-company-logo">Logo URL (Optional)</label>
+ <input id="sf-company-logo" type="url" maxlength="1000" placeholder="https://example.com/logo.png">
+ </div>
+
+ <div class="sf-modal-actions">
+ <button type="button" class="sf-secondary" onclick="sfCloseCompanyModal()">Cancel</button>
+
+ <button type="submit" class="sf-primary" id="sf-company-save">Add Company</button>
+ </div>
+
+ 
+
+ </div>
+</div>
+
+</div>
+
+<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-companies.js"></script>
