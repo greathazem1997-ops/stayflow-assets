@@ -452,7 +452,8 @@
     var a=document.getElementById('sfpm-member-account').value,u=document.getElementById('sfpm-member-user').value;if(!a||!u){alert('Choose account and user.');return;}if(!confirm('Remove this member?'))return;
     try{var db=await getClient();var r=await db.rpc('sf_billing_admin_manage_member',{p_billing_account_id:a,p_user_id:u,p_member_role:'member',p_operation:'remove'});if(r.error)throw r.error;alert('Member removed.');}catch(e){alert(e.message||'Member removal failed.');}
   });
-\n  async function authorize() {
+
+  async function authorize() {
     try {
       var db = await getClient();
       var result = await db.auth.getSession();
