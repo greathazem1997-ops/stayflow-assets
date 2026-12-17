@@ -11,7 +11,7 @@
       <button class="sfpm-nav-item active" data-page="overview"><i data-lucide="layout-dashboard"></i><span>Dashboard</span></button>
       <div class="sfpm-nav-group"><button class="sfpm-nav-item" data-group="companies"><i data-lucide="building-2"></i><span>Companies &amp; SaaS</span><i data-lucide="chevron-down" class="sfpm-chevron"></i></button><div class="sfpm-subnav" data-subnav="companies"><button data-page="companies-list">All Companies</button><button>Company Subscriptions</button><button>Company Users</button><button>Branches</button><button>Individuals</button></div></div>
       <div class="sfpm-nav-group"><button class="sfpm-nav-item" data-group="marketplace"><i data-lucide="store"></i><span>Marketplace</span><i data-lucide="chevron-down" class="sfpm-chevron"></i></button><div class="sfpm-subnav" data-subnav="marketplace"><button>All Listings</button><button>Hosts</button><button>Guests</button><button>Listing Moderation</button><button>Categories &amp; Amenities</button><button>Co-hosts</button></div></div>
-      <div class="sfpm-nav-group"><button class="sfpm-nav-item" data-group="bookings"><i data-lucide="calendar-days"></i><span>Bookings &amp; Revenue</span><i data-lucide="chevron-down" class="sfpm-chevron"></i></button><div class="sfpm-subnav" data-subnav="bookings"><button>All Bookings</button><button>Payments</button><button>Refunds &amp; Disputes</button><button>Platform Commissions</button><button>Payouts to Hosts</button><button>Financial Reports</button></div></div>
+      <div class="sfpm-nav-group"><button class="sfpm-nav-item" data-group="bookings"><i data-lucide="calendar-days"></i><span>Bookings &amp; Revenue</span><i data-lucide="chevron-down" class="sfpm-chevron"></i></button><div class="sfpm-subnav" data-subnav="bookings"><button>All Bookings</button><button>Payments</button><button data-page="bank-transfer-reviews">Bank Transfer Reviews</button><button>Refunds &amp; Disputes</button><button>Platform Commissions</button><button>Payouts to Hosts</button><button>Financial Reports</button></div></div>
       <div class="sfpm-nav-group"><button class="sfpm-nav-item" data-group="operations"><i data-lucide="layers-3"></i><span>Operations</span><i data-lucide="chevron-down" class="sfpm-chevron"></i></button><div class="sfpm-subnav" data-subnav="operations"><button>Support Inbox</button><button>Internal Chat</button><button>Maintenance Requests</button><button>System Health</button><button>Audit Logs</button></div></div>
       <div class="sfpm-nav-group"><button class="sfpm-nav-item" data-group="growth"><i data-lucide="chart-no-axes-combined"></i><span>Growth &amp; Analytics</span><i data-lucide="chevron-down" class="sfpm-chevron"></i></button><div class="sfpm-subnav" data-subnav="growth"><button>Acquisition</button><button>User Growth</button><button>Marketplace Performance</button><button>SaaS Performance</button><button>Revenue Analytics</button><button>Reports &amp; Exports</button></div></div>
       <div class="sfpm-nav-group"><button class="sfpm-nav-item" data-group="staff"><i data-lucide="users"></i><span>Platform Staff &amp; Roles</span><i data-lucide="chevron-down" class="sfpm-chevron"></i></button><div class="sfpm-subnav" data-subnav="staff"><button>Platform Staff</button><button>Role Management</button><button>Access Control</button><button>Staff Activity</button></div></div>
@@ -70,7 +70,14 @@
           <button data-profile-tab="branches"><i data-lucide="git-branch"></i> Branches</button>
         </nav>
         <div class="sfpm-profile-content" id="sfpm-profile-content"><div class="sfpm-company-empty">Loading company profile…</div></div>
-      </section>    </section>
+      </section>
+      <section class="sfpm-bt-view" id="sfpm-bt-view" hidden>
+        <div class="sfpm-page-heading"><div><h1>Bank Transfer Reviews</h1><p>Review customer transfer submissions and approve or reject proofs.</p></div><button type="button" class="sfpm-bt-refresh" id="sfpm-bt-refresh"><i data-lucide="refresh-cw"></i> Refresh</button></div>
+        <div class="sfpm-bt-note" id="sfpm-bt-access-note" hidden></div>
+        <div class="sfpm-bt-stats"><article><span>Awaiting review</span><strong id="sfpm-bt-count">—</strong></article></div>
+        <div class="sfpm-panel sfpm-bt-panel"><div class="sfpm-bt-table-wrap"><table class="sfpm-bt-table"><thead><tr><th>Billing Account</th><th>Invoice</th><th>Sender</th><th>Transfer Reference</th><th>Date</th><th>Amount</th><th>Proof</th><th>Actions</th></tr></thead><tbody id="sfpm-bt-rows"><tr><td colspan="8" class="sfpm-company-empty">Loading submissions…</td></tr></tbody></table></div><div id="sfpm-bt-mobile" class="sfpm-bt-mobile"></div></div>
+      </section>
+    </section>
   </main>
   </div>
 </div>
