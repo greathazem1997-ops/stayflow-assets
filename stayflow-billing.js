@@ -70,16 +70,22 @@ function openPayment(invoiceId){
 el('sfb-transfer-form').addEventListener('submit',async function(event){
  event.preventDefault();var button=el('sfb-submit');button.disabled=true;button.textContent='Uploading proof…';
  try{
-  var paymentId=el('sfb-payment-id').value,file=el('sfb-proof').files[0];if(!file)throw new Error('Choose a proof file.');
+  var paymentId=el('sfb-payment-id').value,file=el('sfb-proof').files[0];
+  var sender=el('sfb-sender').value.trim(),reference=el('sfb-reference').value.trim(),transferDate=el('sfb-date').value,amount=Number(el('sfb-amount').value);
+  if(!sender||sender.length<2)throw new Error('Enter the sender name (at least 2 characters).');
+  if(!reference||reference.length<3)throw new Error('Enter a valid transfer reference (at least 3 characters).');
+  if(!transferDate)throw new Error('Choose the transfer date.');
+  if(!Number.isFinite(amount)||amount<=0)throw new Error('Enter a valid transferred amount.');
+  if(!file)throw new Error('Choose a proof file.');
   var allowed=['image/jpeg','image/png','image/webp','application/pdf'];if(!allowed.includes(file.type))throw new Error('Unsupported file type.');
   if(file.size>10*1024*1024)throw new Error('File exceeds the 10 MB limit.');
   var safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,'_').slice(-100),path=currentAccount.id+'/'+paymentId+'/'+crypto.randomUUID()+'-'+safeName;
   var upload=await db.storage.from(BUCKET).upload(path,file,{upsert:false,contentType:file.type});if(upload.error)throw upload.error;
   button.textContent='Submitting…';
   var result=await db.rpc('sf_billing_submit_bank_transfer',{
-   p_payment_id:paymentId,p_sender_name:el('sfb-sender').value.trim(),
-   p_bank_name:el('sfb-bank').value.trim()||null,p_transfer_reference:el('sfb-reference').value.trim(),
-   p_transfer_date:el('sfb-date').value,p_claimed_amount:Number(el('sfb-amount').value),
+   p_payment_id:paymentId,p_sender_name:sender,
+   p_bank_name:el('sfb-bank').value.trim()||null,p_transfer_reference:reference,
+   p_transfer_date:transferDate,p_claimed_amount:amount,
    p_proof_storage_path:path
   });if(result.error)throw result.error;
   closeModal();show('Bank transfer submitted successfully. It is awaiting Platform Owner review.',false);await loadAccount(currentAccount.id);
