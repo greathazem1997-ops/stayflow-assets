@@ -510,3 +510,14 @@ Application roles must not be able to update or delete these audit records. Only
 The current Production review did not identify a documented in-app process for granting or revoking `is_platform_admin`. Sensitive profile flags were not writable by ordinary authenticated users, and the reviewed employee-role function does not manage platform roles. Before implementation, verify the authoritative Platform Owner identity and the secure bootstrap/recovery path. Do not assume that an existing `is_platform_admin` flag by itself defines the Platform Owner role.
 
 This section records an approved product/security decision; it does not authorize SQL execution or any Production/Staging change.
+
+
+### Designated initial Platform Owner (pending secure bootstrap)
+
+The user selected the first account from the two previously reviewed Platform Admin accounts as the intended initial Platform Owner:
+
+- Intended account: `mohamedhazem1297@gmail.com`
+- This is a designation decision for the target architecture only. It does **not** prove that the account currently has a Platform Owner role, and it does not change any current Production permission.
+- Before implementation, verify the exact Supabase Auth user ID and active account status, then design and review a one-time, auditable bootstrap that establishes this account as the sole Platform Owner.
+- Do not promote the account by editing a profile flag through an ad hoc SQL statement, and do not demote or otherwise modify the other existing Platform Admin account as part of this documentation step.
+- Any actual grant, revocation, or migration requires a separate reviewed execution plan and explicit user approval.
