@@ -1,0 +1,50 @@
+<div id="sf-billing-app">
+  <header class="sfb-header">
+    <a class="sfb-brand" href="/dashboard"><span class="sfb-mark">S</span><span>StayFlow <small>Billing &amp; Payments</small></span></a>
+    <a class="sfb-back" href="/dashboard">Back to Dashboard</a>
+  </header>
+  <main class="sfb-main">
+    <section class="sfb-heading">
+      <div><span class="sfb-eyebrow">ACCOUNT MANAGEMENT</span><h1>Billing &amp; Payments</h1><p>Manage subscription invoices and submit bank transfer confirmations.</p></div>
+      <label class="sfb-account-picker"><span>Billing account</span><select id="sfb-account"><option value="">Loading accounts…</option></select></label>
+    </section>
+    <div id="sfb-message" class="sfb-message" role="status" hidden></div>
+    <section class="sfb-stats" aria-label="Billing summary">
+      <article><span>Outstanding invoices</span><strong id="sfb-outstanding-count">—</strong></article>
+      <article><span>Pending bank transfers</span><strong id="sfb-pending-count">—</strong></article>
+      <article><span>Current balance due</span><strong id="sfb-due-total">—</strong></article>
+    </section>
+    <section class="sfb-panel">
+      <div class="sfb-panel-head"><div><h2>Invoices requiring payment</h2><p>Select an invoice to submit its bank transfer details.</p></div><button type="button" class="sfb-refresh" id="sfb-refresh">Refresh</button></div>
+      <div class="sfb-table-wrap"><table><thead><tr><th>Invoice</th><th>Issued</th><th>Due date</th><th>Amount due</th><th>Status</th><th></th></tr></thead><tbody id="sfb-invoice-rows"><tr><td colspan="6" class="sfb-empty">Loading invoices…</td></tr></tbody></table></div>
+      <div id="sfb-invoice-cards" class="sfb-invoice-cards"></div>
+    </section>
+    <section class="sfb-panel">
+      <div class="sfb-panel-head"><div><h2>Bank transfer submissions</h2><p>Track submitted proofs and review outcomes.</p></div></div>
+      <div class="sfb-table-wrap"><table><thead><tr><th>Submitted</th><th>Transfer reference</th><th>Amount</th><th>Invoice</th><th>Status</th><th>Review notes</th></tr></thead><tbody id="sfb-transfer-rows"><tr><td colspan="6" class="sfb-empty">Loading submissions…</td></tr></tbody></table></div>
+      <div id="sfb-transfer-cards" class="sfb-invoice-cards"></div>
+    </section>
+  </main>
+  <div class="sfb-modal" id="sfb-modal" hidden>
+    <div class="sfb-modal-backdrop" data-close-modal></div>
+    <section class="sfb-modal-card" role="dialog" aria-modal="true" aria-labelledby="sfb-modal-title">
+      <button class="sfb-modal-close" type="button" data-close-modal aria-label="Close">×</button>
+      <span class="sfb-eyebrow">BANK TRANSFER</span><h2 id="sfb-modal-title">Submit payment proof</h2>
+      <div id="sfb-selected-invoice" class="sfb-selected-invoice"></div>
+      <form id="sfb-transfer-form">
+        <input type="hidden" id="sfb-payment-id">
+        <label>Sender name<input id="sfb-sender" required minlength="2" maxlength="160" autocomplete="name"></label>
+        <label>Bank name <span class="sfb-optional">Optional</span><input id="sfb-bank" maxlength="120"></label>
+        <label>Transfer reference / transaction number<input id="sfb-reference" required minlength="3" maxlength="160"></label>
+        <label>Transfer date<input id="sfb-date" type="date" required></label>
+        <label>Transferred amount (EGP)<input id="sfb-amount" type="number" min="0.01" step="0.01" required></label>
+        <label>Proof of payment <span class="sfb-optional">PDF, JPG, PNG or WEBP · Max 10 MB</span><input id="sfb-proof" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" required></label>
+        <p class="sfb-form-hint">The amount must exactly match the invoice. Your subscription will only activate after the Platform Owner verifies the transfer.</p>
+        <div class="sfb-form-actions"><button type="button" class="sfb-secondary" data-close-modal>Cancel</button><button type="submit" class="sfb-primary" id="sfb-submit">Submit for review</button></div>
+      </form>
+    </section>
+  </div>
+</div>
+<link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-billing.css?v=20261217-v1">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-billing.js?v=20261217-v1"></script>
