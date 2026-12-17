@@ -18,8 +18,11 @@
 -- Security assumptions:
 --   - auth.users.id is the canonical identity.
 --   - SaaS profiles/employees are not required for Marketplace-only users.
---   - Published listing data is publicly readable; draft/paused/archived listings
+--   - Published listing data is publicly readable; draft/pending_review/paused/archived listings
 --     are readable only by their host.
+--   - A Host cannot publish a listing directly. First publication requires an
+--     authorized StayFlow moderation workflow; approval/audit implementation is
+--     intentionally deferred to a dedicated moderation migration.
 --   - Co-host permissions are stored now but will be enforced by the Chat migration.
 --   - Hard deletion of listings is intentionally not exposed; archive instead.
 --   - Auth-user deletion for a listing host must be handled by an account-transfer/
@@ -42,7 +45,7 @@ create table public.marketplace_listings (
   description text,
   location_text text,
   status text not null default 'draft'
-    check (status in ('draft', 'published', 'paused', 'archived')),
+    check (status in ('draft', 'pending_review', 'published', 'paused', 'archived')),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -186,6 +189,8 @@ commit;
 
 -- REVIEW CHECKLIST BEFORE THIS DRAFT CAN BECOME A REAL MIGRATION:
 -- [ ] Confirm marketplace account deletion / listing ownership-transfer workflow.
+-- [ ] Implement and test first-publication approval by StayFlow; Host must not be able to set status='published'.
+-- [ ] Define moderation behavior for edits to already-published listings.
 -- [ ] Confirm public listing fields and publication moderation requirements.
 -- [ ] Confirm whether co-hosts need listing content access or only conversation access.
 -- [ ] Confirm how SaaS properties may be linked without cross-company data leakage.
