@@ -3,6 +3,7 @@
   var root=document.getElementById('stayflow-homes');
   if(!root||root.dataset.initialized==='1')return;
   root.dataset.initialized='1';
+  document.body.classList.add('sf-homes-page');
   var nav=root.querySelector('#sfhm-nav'),toggle=root.querySelector('.sfhm-menu-toggle');
   if(toggle&&nav)toggle.addEventListener('click',function(){var open=nav.classList.toggle('is-open');toggle.setAttribute('aria-expanded',open?'true':'false');toggle.textContent=open?'✕':'☰';});
   var checkin=root.querySelector('#sfhm-checkin'),checkout=root.querySelector('#sfhm-checkout'),destination=root.querySelector('#sfhm-destination'),message=root.querySelector('#sfhm-search-message');
