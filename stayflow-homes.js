@@ -13,6 +13,31 @@
     if(checkin.value&&checkout.value&&checkout.value<=checkin.value){message.textContent='Check-out must be after check-in.';checkout.focus();return;}
     message.textContent='Search criteria are ready. Live listing search will be connected after the marketplace data source is implemented.';
   });
+
+  var destinationTrack=root.querySelector('#sfhm-destination-track');
+  var prevDest=root.querySelector('#sfhm-dest-prev'),nextDest=root.querySelector('#sfhm-dest-next');
+  function updateDestinationArrows(){
+    if(!destinationTrack)return;
+    if(prevDest)prevDest.disabled=destinationTrack.scrollLeft<=4;
+    if(nextDest)nextDest.disabled=destinationTrack.scrollLeft+destinationTrack.clientWidth>=destinationTrack.scrollWidth-4;
+  }
+  if(destinationTrack){
+    if(prevDest)prevDest.addEventListener('click',function(){destinationTrack.scrollBy({left:-destinationTrack.clientWidth*.8,behavior:'smooth'});});
+    if(nextDest)nextDest.addEventListener('click',function(){destinationTrack.scrollBy({left:destinationTrack.clientWidth*.8,behavior:'smooth'});});
+    destinationTrack.addEventListener('scroll',updateDestinationArrows,{passive:true});
+    window.addEventListener('resize',updateDestinationArrows);
+    updateDestinationArrows();
+    root.querySelectorAll('[data-destination]').forEach(function(card){
+      card.addEventListener('click',function(){
+        var place=card.getAttribute('data-destination');
+        if(destination){destination.value=place;destination.focus();}
+        if(message)message.textContent=place+' selected. Add your dates and guests, then search.';
+        var searchArea=root.querySelector('.sfhm-search-area');
+        if(searchArea)searchArea.scrollIntoView({behavior:'smooth',block:'start'});
+      });
+    });
+  }
+
   root.querySelectorAll('[data-category]').forEach(function(btn){btn.addEventListener('click',function(){root.querySelectorAll('[data-category]').forEach(function(x){x.classList.remove('is-selected');});btn.classList.add('is-selected');});});
   root.querySelectorAll('[data-quick-filter]').forEach(function(btn){btn.addEventListener('click',function(){btn.classList.toggle('is-selected');});});
   var empty=root.querySelector('#sfhm-empty-state'),map=root.querySelector('#sfhm-map-placeholder'),results=root.querySelector('#sfhm-listing-results');
