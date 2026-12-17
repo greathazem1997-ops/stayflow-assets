@@ -600,3 +600,17 @@ The user approved preserving the existing shared `is_platform_admin()` operation
 - The company-scoped `profiles.is_super_admin` remains separate and is not used as the platform role.
 
 This is an approved access-model decision for the target design. It does not authorize applying the review-only SQL to Production or Staging.
+
+
+### Platform staff role SQL security review — additional blockers (2026-12-17)
+
+A further review of `002_platform_staff_roles_REVIEW_ONLY.sql` identified blockers that must be resolved before a deployable migration is prepared:
+
+1. **Revocation does not remove operational access.** Existing RLS policies authorize through `profiles.is_platform_admin`. Revoking a staff-role assignment alone leaves that flag enabled and therefore leaves the user's existing platform-wide access intact. Implement atomic offboarding that revokes the role and disables platform access, with sole-Owner safeguards, or migrate all relevant policies to the new role registry first.
+2. **Onboarding is incomplete.** The grant function requires the target to already have `is_platform_admin=true`; it cannot onboard a new platform staff account. Design one owner-authorized, atomic onboarding workflow that grants platform access, creates the role assignment, and writes the audit event.
+3. **Owner recovery is a deployment blocker.** If the sole Owner becomes inactive, deleted, or loses platform access, owner-only operations become unavailable. A tested break-glass and transfer procedure is required.
+4. **Audit immutability needs enforcement and tests.** Browser roles have no direct write grants, but all privileged execution paths must be reviewed to ensure audit events cannot be updated, deleted, or truncated.
+5. **SECURITY DEFINER ownership and ACLs need explicit verification.** Empty `search_path` is not sufficient by itself. Function ownership, schema qualification, execute grants, and behavior under authenticated JWTs must be deliberately reviewed.
+6. **Concurrency and transaction tests are required.** Cover unique Owner enforcement, duplicate assignments, concurrent grant/revoke, stale requests, and atomic audit consistency.
+
+These findings are documented in the review-only SQL proposal. No Production or Staging SQL has been executed and no database permissions or role assignments have been changed.
