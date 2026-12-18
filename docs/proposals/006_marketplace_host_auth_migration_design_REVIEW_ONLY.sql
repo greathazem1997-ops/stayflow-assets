@@ -1,0 +1,89 @@
+-- Marketplace Host Auth Migration Design v1
+-- REVIEW ONLY — NOT A MIGRATION — DO NOT EXECUTE
+-- See docs/proposals/006_marketplace_host_auth_migration_design_REVIEW_ONLY.md
+--
+-- This file is intentionally non-executable. It records DDL shape and
+-- security requirements. Exact DDL/RPCs require a reviewed implementation
+-- after permission UI compatibility and test fixtures are ready.
+
+-- 1) Permission catalog extension (must preserve existing rows):
+--    Existing CHECK constraints currently restrict module_key to the SaaS
+--    modules and action_key to view/create/edit/delete/manage.
+--    Proposed migration: replace ONLY those two CHECK constraints with
+--    equivalent constraints plus 'marketplace' and 'publish'.
+--    Add one catalog row for marketplace/publish using ON CONFLICT
+--    (module_key, action_key) DO UPDATE only if its description/display
+--    values are deliberately standardized. Do not grant it automatically.
+
+-- 2) marketplace_hosts:
+--    id uuid PK DEFAULT gen_random_uuid()
+--    host_type text CHECK IN ('individual','company')
+--    owner_user_id uuid REFERENCES auth.users(id) ON DELETE RESTRICT
+--    company_id uuid REFERENCES public.companies(id) ON DELETE RESTRICT
+--    account_status text CHECK IN ('pending','active','suspended','closed')
+--    verification_status text CHECK IN
+--      ('not_submitted','pending','verified','rejected','expired')
+--    CHECK:
+--      individual => owner_user_id IS NOT NULL AND company_id IS NULL
+--      company    => company_id IS NOT NULL
+--    Partial unique indexes:
+--      UNIQUE(owner_user_id) WHERE host_type='individual'
+--      UNIQUE(company_id) WHERE host_type='company'
+
+-- 3) marketplace_host_memberships:
+--    id uuid PK DEFAULT gen_random_uuid()
+--    host_id uuid FK marketplace_hosts(id) ON DELETE RESTRICT
+--    user_id uuid FK auth.users(id) ON DELETE RESTRICT
+--    membership_role CHECK IN ('owner','company_operator','co_host')
+--    membership_status CHECK IN ('invited','active','suspended','revoked')
+--    invited_by uuid FK auth.users(id)
+--    accepted_at timestamptz
+--    UNIQUE(host_id,user_id)
+--    No maximum count; no blanket listing access from Host membership.
+
+-- 4) company_property_assignments:
+--    id uuid PK DEFAULT gen_random_uuid()
+--    company_id uuid FK companies(id)
+--    property_id uuid FK properties(id)
+--    user_id uuid FK profiles(id)
+--    assignment_status CHECK IN ('active','revoked')
+--    assigned_by uuid FK profiles(id)
+--    assigned_at/revoked_at/created_at timestamptz
+--    No composite FK to (properties.id,company_id) or
+--    (profiles.id,company_id), because those unique keys do not exist.
+--    A BEFORE INSERT/UPDATE trigger or narrow RPC must validate:
+--      properties.id = NEW.property_id AND properties.company_id = NEW.company_id
+--      profiles.id = NEW.user_id AND profiles.company_id = NEW.company_id
+--      assigning actor is authorized to assign within NEW.company_id.
+--    Partial unique index on (company_id,property_id,user_id)
+--      WHERE assignment_status='active'.
+
+-- 5) Employee eligibility is a server-side predicate only:
+--    auth.uid() -> active profiles row -> active company
+--    -> employees(profile_id,company_id,status='Active')
+--    -> employee_employment_records(employee_id,company_id,
+--       status='Active', department_id)
+--    -> employee_departments(id,company_id,is_active,name='Reservations')
+--    -> company_user_permissions(user_id,company_id,
+--       marketplace/publish permission_id,is_allowed=true)
+--    -> company_property_assignments(active, exact property)
+--    -> properties(company_id exact, status='Active').
+--    HR tables have RLS; do not grant broad direct access to Host browser.
+--    Production HR tables currently contain zero rows; test with fixtures.
+
+-- 6) Security requirements:
+--    RLS enabled on every new public table.
+--    Deny-by-default policies; no anon access.
+--    No direct browser writes to host ownership, verification, membership,
+--    permission grants, or property assignments.
+--    Narrow authorization functions derive auth.uid() internally.
+--    Prefer private/non-exposed schema for SECURITY DEFINER helpers.
+--    If SECURITY DEFINER is used: SET search_path='', fully qualify all
+--    references, reject NULL auth.uid(), revoke EXECUTE FROM PUBLIC/anon,
+--    grant only to authenticated where required, and audit calls/changes.
+--    Do not build a generic arbitrary-user/company authorization RPC.
+--    Existing SaaS RLS and stayflow-auth.js remain unchanged.
+
+-- 7) Listing-level Co-host permissions are deferred until the canonical
+--    marketplace_listings table exists. Unlimited membership means no
+--    artificial count cap, not unrestricted access.
