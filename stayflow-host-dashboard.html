@@ -1,0 +1,111 @@
+<!-- StayFlow Host Dashboard — Phase 1: Workspace Shell -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StayFlow Host Dashboard</title>
+<link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-host-dashboard.css?v=1">
+
+<div id="sf-host-dashboard" class="sfh-app">
+  <aside class="sfh-sidebar" id="sfh-sidebar" aria-label="Host navigation">
+    <div class="sfh-brand">
+      <a href="/" class="sfh-brand-mark">STAYFLOW</a>
+      <span>HOST WORKSPACE</span>
+    </div>
+    <div class="sfh-account-chip">
+      <span class="sfh-avatar" id="sfh-avatar">H</span>
+      <span class="sfh-account-meta"><strong id="sfh-account-name">Host Account</strong><small id="sfh-account-type">Marketplace host</small></span>
+    </div>
+    <nav class="sfh-nav">
+      <button class="sfh-nav-link is-active" type="button" data-panel="overview"><span>⌂</span>Overview</button>
+      <div class="sfh-nav-label">HOST MANAGEMENT</div>
+      <button class="sfh-nav-link" type="button" data-panel="bookings"><span>▣</span>Bookings</button>
+      <button class="sfh-nav-link" type="button" data-panel="calendar"><span>▦</span>Calendar</button>
+      <button class="sfh-nav-link" type="button" data-panel="listings"><span>⌂</span>My Listings</button>
+      <button class="sfh-nav-link" type="button" data-panel="pricing"><span>◷</span>Pricing &amp; Availability</button>
+      <div class="sfh-nav-label">PERFORMANCE</div>
+      <button class="sfh-nav-link" type="button" data-panel="earnings"><span>¤</span>Earnings &amp; Payouts</button>
+      <button class="sfh-nav-link" type="button" data-panel="reviews"><span>☆</span>Reviews &amp; Reputation</button>
+      <button class="sfh-nav-link" type="button" data-panel="messages"><span>✉</span>Messages</button>
+      <button class="sfh-nav-link" type="button" data-panel="notifications"><span>♧</span>Notifications</button>
+      <div class="sfh-nav-label">ACCOUNT</div>
+      <button class="sfh-nav-link" type="button" data-panel="settings"><span>⚙</span>Profile &amp; Settings</button>
+      <button class="sfh-nav-link" type="button" data-panel="support"><span>?</span>Help &amp; Support</button>
+    </nav>
+    <div class="sfh-sidebar-bottom">
+      <div class="sfh-secure-note"><span class="sfh-secure-dot"></span>Secure Host Workspace</div>
+      <button class="sfh-logout" id="sfh-logout" type="button">↪ <span>Sign out</span></button>
+    </div>
+  </aside>
+
+  <div class="sfh-mobile-overlay" id="sfh-overlay"></div>
+  <div class="sfh-main-wrap">
+    <header class="sfh-topbar">
+      <button class="sfh-menu-toggle" id="sfh-menu-toggle" type="button" aria-label="Open navigation" aria-expanded="false">☰</button>
+      <a href="/" class="sfh-topbar-logo"><img src="https://stayflow.do.am/logo.png" alt="StayFlow"></a>
+      <div class="sfh-topbar-right">
+        <span class="sfh-session-status"><i></i> Account session</span>
+        <span class="sfh-topbar-email" id="sfh-user-email">Checking account…</span>
+      </div>
+    </header>
+
+    <main class="sfh-main">
+      <div class="sfh-notice" id="sfh-notice" role="status" aria-live="polite" hidden></div>
+
+      <section class="sfh-panel is-visible" id="sfh-panel-overview" data-panel-view="overview">
+        <div class="sfh-page-heading">
+          <div><span class="sfh-eyebrow">HOST WORKSPACE</span><h1>Overview</h1><p>Your listings, bookings and host performance in one place.</p></div>
+          <div class="sfh-heading-actions"><button class="sfh-btn sfh-btn-primary" type="button" data-open-panel="listings">＋ Add a Listing</button></div>
+        </div>
+
+        <div class="sfh-filter-bar">
+          <label>REPORTING PERIOD
+            <select id="sfh-period" disabled><option>Last 30 Days</option><option>Today</option><option>Yesterday</option><option>Last 7 Days</option><option>This Month</option><option>Last Month</option><option>Custom</option></select>
+          </label>
+          <label>LISTING
+            <select id="sfh-listing-filter" disabled><option>All Listings</option></select>
+          </label>
+          <span class="sfh-filter-note">Filters activate when Host data is connected.</span>
+        </div>
+
+        <div class="sfh-kpi-grid">
+          <article class="sfh-kpi-card sfh-kpi-featured"><div class="sfh-kpi-top"><span>Active Listings</span><b>⌂</b></div><strong>—</strong><small>Published and available listings</small></article>
+          <article class="sfh-kpi-card"><div class="sfh-kpi-top"><span>Total Bookings</span><b>▣</b></div><strong>—</strong><small>Bookings in selected period</small></article>
+          <article class="sfh-kpi-card"><div class="sfh-kpi-top"><span>Total Earnings</span><b>¤</b></div><strong>—</strong><small>After platform commission and fees</small></article>
+          <article class="sfh-kpi-card"><div class="sfh-kpi-top"><span>Pending Requests</span><b>◷</b></div><strong>—</strong><small>Awaiting your response</small></article>
+          <article class="sfh-kpi-card"><div class="sfh-kpi-top"><span>Available Balance</span><b>↗</b></div><strong>—</strong><small>Eligible for payout</small></article>
+          <article class="sfh-kpi-card"><div class="sfh-kpi-top"><span>Average Rating</span><b>☆</b></div><strong>—</strong><small>Based on published reviews</small></article>
+        </div>
+
+        <div class="sfh-content-grid">
+          <section class="sfh-card sfh-wide-card">
+            <div class="sfh-card-heading"><div><h2>Booking Overview</h2><p>Upcoming arrivals, departures and current stays</p></div><button class="sfh-text-action" type="button" data-open-panel="bookings">View bookings →</button></div>
+            <div class="sfh-empty-state"><span class="sfh-empty-icon">▣</span><strong>Booking data is not connected yet</strong><p>Booking information will appear here after the Host booking services are implemented.</p></div>
+          </section>
+          <section class="sfh-card">
+            <div class="sfh-card-heading"><div><h2>Listing Performance</h2><p>Performance by listing</p></div><button class="sfh-text-action" type="button" data-open-panel="listings">View listings →</button></div>
+            <div class="sfh-empty-state sfh-empty-compact"><span class="sfh-empty-icon">⌂</span><strong>No listing data yet</strong><p>Your listing performance will appear here.</p></div>
+          </section>
+          <section class="sfh-card">
+            <div class="sfh-card-heading"><div><h2>Recent Activity</h2><p>Latest updates across your Host account</p></div></div>
+            <div class="sfh-empty-state sfh-empty-compact"><span class="sfh-empty-icon">↻</span><strong>Activity will appear here</strong><p>Bookings, messages, reviews and payout updates will be listed here.</p></div>
+          </section>
+        </div>
+      </section>
+
+      <section class="sfh-panel" id="sfh-panel-bookings" data-panel-view="bookings"><div class="sfh-page-heading"><div><span class="sfh-eyebrow">HOST MANAGEMENT</span><h1>Bookings</h1><p>Manage upcoming, current and completed stays.</p></div></div><div class="sfh-module-placeholder"><span>▣</span><h2>Bookings module</h2><p>This workspace is prepared. Booking lists, requests, modifications and check-in/check-out actions will be connected in the next implementation phase.</p></div></section>
+      <section class="sfh-panel" id="sfh-panel-calendar" data-panel-view="calendar"><div class="sfh-page-heading"><div><span class="sfh-eyebrow">HOST MANAGEMENT</span><h1>Calendar</h1><p>Manage availability across your listings and connected channels.</p></div></div><div class="sfh-module-placeholder"><span>▦</span><h2>Unified calendar</h2><p>Calendar data and inventory controls will be connected to StayFlow’s central availability system.</p></div></section>
+      <section class="sfh-panel" id="sfh-panel-listings" data-panel-view="listings"><div class="sfh-page-heading"><div><span class="sfh-eyebrow">HOST MANAGEMENT</span><h1>My Listings</h1><p>Create, edit and manage your marketplace listings.</p></div><div class="sfh-heading-actions"><button class="sfh-btn sfh-btn-primary" type="button" id="sfh-create-listing">＋ Create Listing</button></div></div><div class="sfh-module-placeholder"><span>⌂</span><h2>Listing management</h2><p>The approved nine-step Create Listing flow will be connected here. Drafts, review status and published listings will be loaded from the marketplace database.</p></div></section>
+      <section class="sfh-panel" id="sfh-panel-pricing" data-panel-view="pricing"><div class="sfh-page-heading"><div><span class="sfh-eyebrow">HOST MANAGEMENT</span><h1>Pricing &amp; Availability</h1><p>Control nightly rates, stay rules and availability for each listing.</p></div></div><div class="sfh-module-placeholder"><span>◷</span><h2>Pricing and availability</h2><p>Listing-level pricing, seasonal rates, stay restrictions and manual date blocking will be connected here.</p></div></section>
+      <section class="sfh-panel" id="sfh-panel-earnings" data-panel-view="earnings"><div class="sfh-page-heading"><div><span class="sfh-eyebrow">PERFORMANCE</span><h1>Earnings &amp; Payouts</h1><p>Track earnings, balances, payout history and payout settings.</p></div></div><div class="sfh-module-placeholder"><span>¤</span><h2>Earnings and payouts</h2><p>Financial figures will be sourced from confirmed payment and payout transactions only.</p></div></section>
+      <section class="sfh-panel" id="sfh-panel-reviews" data-panel-view="reviews"><div class="sfh-page-heading"><div><span class="sfh-eyebrow">PERFORMANCE</span><h1>Reviews &amp; Reputation</h1><p>Manage listing reviews, host feedback and guest reviews.</p></div></div><div class="sfh-module-placeholder"><span>☆</span><h2>Reviews and reputation</h2><p>Only eligible reviews linked to completed bookings will appear here.</p></div></section>
+      <section class="sfh-panel" id="sfh-panel-messages" data-panel-view="messages"><div class="sfh-page-heading"><div><span class="sfh-eyebrow">PERFORMANCE</span><h1>Messages</h1><p>Communicate with guests and manage booking conversations.</p></div></div><div class="sfh-module-placeholder"><span>✉</span><h2>Marketplace messaging</h2><p>Marketplace conversations will remain isolated from Internal SaaS Chat and StayFlow Support.</p></div></section>
+      <section class="sfh-panel" id="sfh-panel-notifications" data-panel-view="notifications"><div class="sfh-page-heading"><div><span class="sfh-eyebrow">PERFORMANCE</span><h1>Notifications</h1><p>Stay up to date with bookings, messages, reviews and payouts.</p></div></div><div class="sfh-module-placeholder"><span>♧</span><h2>Host notifications</h2><p>In-app, push and email preferences will use the existing StayFlow notification infrastructure.</p></div></section>
+      <section class="sfh-panel" id="sfh-panel-settings" data-panel-view="settings"><div class="sfh-page-heading"><div><span class="sfh-eyebrow">ACCOUNT</span><h1>Profile &amp; Settings</h1><p>Manage your Host profile, security, permissions and preferences.</p></div></div><div class="sfh-module-placeholder"><span>⚙</span><h2>Host settings</h2><p>Profile, verification, co-host permissions, language and notification preferences will be connected here.</p></div></section>
+      <section class="sfh-panel" id="sfh-panel-support" data-panel-view="support"><div class="sfh-page-heading"><div><span class="sfh-eyebrow">ACCOUNT</span><h1>Help &amp; Support</h1><p>Get help with listings, bookings, verification and payouts.</p></div></div><div class="sfh-module-placeholder"><span>?</span><h2>StayFlow Support</h2><p>Support tickets and conversations will connect to the dedicated StayFlow Support system.</p></div></section>
+
+      <footer class="sfh-footer"><span>STAYFLOW HOST WORKSPACE</span><span>Olive Green · Cream White</span></footer>
+    </main>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-host-dashboard.js?v=1"></script>
