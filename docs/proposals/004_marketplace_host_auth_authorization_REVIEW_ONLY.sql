@@ -1,0 +1,102 @@
+-- StayFlow Marketplace Host Authorization
+-- REVIEW ONLY — NOT A MIGRATION — DO NOT EXECUTE
+-- This draft is intentionally limited to identity/membership and company property assignment.
+-- Listing-level permission tables are deferred until marketplace_listings exists.
+
+-- Proposed table: marketplace_hosts
+-- host_type = 'individual' | 'company'
+-- Individual: owner_user_id required, company_id NULL
+-- Company: company_id required, owner_user_id may identify the primary account contact
+--
+-- CREATE TABLE public.marketplace_hosts (
+--   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+--   host_type text NOT NULL CHECK (host_type IN ('individual','company')),
+--   owner_user_id uuid REFERENCES auth.users(id) ON DELETE RESTRICT,
+--   company_id uuid REFERENCES public.companies(id) ON DELETE RESTRICT,
+--   account_status text NOT NULL DEFAULT 'pending'
+--     CHECK (account_status IN ('pending','active','suspended','closed')),
+--   verification_status text NOT NULL DEFAULT 'not_submitted'
+--     CHECK (verification_status IN ('not_submitted','pending','verified','rejected','expired')),
+--   created_at timestamptz NOT NULL DEFAULT now(),
+--   updated_at timestamptz NOT NULL DEFAULT now(),
+--   CHECK (
+--     (host_type = 'individual' AND owner_user_id IS NOT NULL AND company_id IS NULL)
+--     OR
+--     (host_type = 'company' AND company_id IS NOT NULL)
+--   )
+-- );
+--
+-- CREATE UNIQUE INDEX marketplace_hosts_one_individual_per_user
+--   ON public.marketplace_hosts(owner_user_id)
+--   WHERE host_type = 'individual';
+--
+-- CREATE UNIQUE INDEX marketplace_hosts_one_per_company
+--   ON public.marketplace_hosts(company_id)
+--   WHERE host_type = 'company';
+
+-- Proposed table: marketplace_host_memberships
+-- Membership is Host-scoped only. It does not grant access to every listing.
+--
+-- CREATE TABLE public.marketplace_host_memberships (
+--   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+--   host_id uuid NOT NULL REFERENCES public.marketplace_hosts(id) ON DELETE RESTRICT,
+--   user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE RESTRICT,
+--   membership_role text NOT NULL
+--     CHECK (membership_role IN ('owner','company_operator','co_host')),
+--   membership_status text NOT NULL DEFAULT 'invited'
+--     CHECK (membership_status IN ('invited','active','suspended','revoked')),
+--   invited_by uuid REFERENCES auth.users(id) ON DELETE RESTRICT,
+--   accepted_at timestamptz,
+--   created_at timestamptz NOT NULL DEFAULT now(),
+--   updated_at timestamptz NOT NULL DEFAULT now(),
+--   UNIQUE (host_id, user_id)
+-- );
+--
+-- No maximum member count is defined. Invitation token hashing/expiry belongs
+-- in a separate invitation workflow and must not store raw tokens.
+
+-- Proposed table: company_property_assignments
+-- This fills a verified gap: no general property assignment table was found.
+-- Do not reuse maintenance_employee_permissions for this purpose.
+--
+-- CREATE TABLE public.company_property_assignments (
+--   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+--   company_id uuid NOT NULL REFERENCES public.companies(id) ON DELETE RESTRICT,
+--   property_id uuid NOT NULL,
+--   user_id uuid NOT NULL,
+--   assignment_status text NOT NULL DEFAULT 'active'
+--     CHECK (assignment_status IN ('active','revoked')),
+--   assigned_by uuid NOT NULL REFERENCES auth.users(id) ON DELETE RESTRICT,
+--   assigned_at timestamptz NOT NULL DEFAULT now(),
+--   revoked_at timestamptz,
+--   created_at timestamptz NOT NULL DEFAULT now(),
+--   FOREIGN KEY (property_id, company_id)
+--     REFERENCES public.properties(id, company_id) ON DELETE RESTRICT,
+--   FOREIGN KEY (user_id, company_id)
+--     REFERENCES public.profiles(id, company_id) ON DELETE RESTRICT
+-- );
+--
+-- Before enabling the composite FKs above, verify that the referenced unique
+-- constraints exist on properties(id, company_id) and profiles(id, company_id).
+-- If absent, add safe unique constraints only after duplicate/null audits.
+--
+-- CREATE UNIQUE INDEX company_property_assignments_one_active
+--   ON public.company_property_assignments(company_id, property_id, user_id)
+--   WHERE assignment_status = 'active';
+
+-- Authorization policy requirements (not executable policy definitions):
+-- 1. RLS enabled on all new tables; no anon access.
+-- 2. Users may read only their own membership/host context.
+-- 3. Host owners/company managers may manage memberships only within their Host.
+-- 4. Company employee eligibility requires active profiles row, active company,
+--    existing explicit marketplace.publish permission, active HR employment,
+--    Reservations department, active property assignment, and Active property.
+-- 5. Employee department join is not yet confirmed; do not implement until schema
+--    inspection identifies the authoritative relation.
+-- 6. SECURITY DEFINER helpers must set a fixed search_path, derive auth.uid()
+--    internally, validate all company/host relationships, and receive explicit
+--    EXECUTE grants. Never rely on client-supplied IDs as authorization.
+-- 7. Listing permissions are deferred until marketplace_listings exists.
+-- 8. Add audit events for membership, assignment, verification, and status changes.
+--
+-- Existing SaaS profiles policies and stayflow-auth.js must remain unchanged.
