@@ -70,15 +70,17 @@
 --   assigned_at timestamptz NOT NULL DEFAULT now(),
 --   revoked_at timestamptz,
 --   created_at timestamptz NOT NULL DEFAULT now(),
---   FOREIGN KEY (property_id, company_id)
---     REFERENCES public.properties(id, company_id) ON DELETE RESTRICT,
---   FOREIGN KEY (user_id, company_id)
---     REFERENCES public.profiles(id, company_id) ON DELETE RESTRICT
+--   property_id uuid NOT NULL REFERENCES public.properties(id) ON DELETE RESTRICT,
+--   user_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE RESTRICT,
+--   -- company_id separately references companies(id).
+--   -- A BEFORE INSERT/UPDATE trigger or tightly scoped RPC MUST verify that
+--   -- properties.company_id = NEW.company_id and profiles.company_id = NEW.company_id.
 -- );
 --
--- Before enabling the composite FKs above, verify that the referenced unique
--- constraints exist on properties(id, company_id) and profiles(id, company_id).
--- If absent, add safe unique constraints only after duplicate/null audits.
+-- IMPORTANT: properties and profiles currently have only PRIMARY KEY(id);
+-- neither has a UNIQUE(id, company_id) constraint. Do not create composite
+-- foreign keys to those column pairs without separately reviewing new unique
+-- constraints and their effect on existing data.
 --
 -- CREATE UNIQUE INDEX company_property_assignments_one_active
 --   ON public.company_property_assignments(company_id, property_id, user_id)
@@ -100,3 +102,13 @@
 -- 8. Add audit events for membership, assignment, verification, and status changes.
 --
 -- Existing SaaS profiles policies and stayflow-auth.js must remain unchanged.
+
+
+-- Verified schema note (2026-12-18; read-only Production inspection):
+-- employee_employment_records.department_id references employee_departments.id
+-- together with company_id; employee_id references employees.id with company_id.
+-- employees.profile_id links to profiles.id.
+-- employee_employment_records and employees currently contain zero rows.
+-- permission_catalog currently has no marketplace.publish permission.
+-- Validate HR status conventions with populated/test data before implementing
+-- the employee eligibility function. No Production change made.
