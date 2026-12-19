@@ -157,3 +157,47 @@ body.sf-homes-page .sf-header{display:none!important}
 @media(min-width:761px) and (max-width:1099px){
  .hv-market-grid.hv-market-carousel .hv-market-card,#stayflow-homes .sfhm-listing-results.hv-market-carousel .hv-market-card{flex-basis:calc((100% - 42px)/4);width:calc((100% - 42px)/4)}
 }
+
+
+/* Hostavation listing cards — destination-tile visual style */
+.hv-market-grid.hv-market-carousel .hv-market-card,
+#stayflow-homes .sfhm-listing-results.hv-market-carousel .hv-market-card{
+  flex-shrink:0;overflow:visible;background:transparent;border:0;border-radius:0;
+  box-shadow:none;color:#252a21;
+}
+.hv-market-grid.hv-market-carousel .hv-market-photo,
+#stayflow-homes .sfhm-listing-results.hv-market-carousel .hv-market-photo{
+  width:100%;height:auto;aspect-ratio:1/0.96;overflow:hidden;border-radius:18px;
+  background:#e9e8dc;margin:0 0 7px;
+}
+.hv-market-grid.hv-market-carousel .hv-market-photo img,
+#stayflow-homes .sfhm-listing-results.hv-market-carousel .hv-market-photo img{
+  width:100%;height:100%;object-fit:cover;transition:transform .25s ease;
+}
+.hv-market-grid.hv-market-carousel .hv-market-card:hover .hv-market-photo img,
+#stayflow-homes .sfhm-listing-results.hv-market-carousel .hv-market-card:hover .hv-market-photo img{transform:scale(1.025)}
+.hv-market-grid.hv-market-carousel .hv-market-body,
+#stayflow-homes .sfhm-listing-results.hv-market-carousel .hv-market-body{padding:0 2px 2px}
+.hv-market-grid.hv-market-carousel .hv-market-body h3,
+#stayflow-homes .sfhm-listing-results.hv-market-carousel .hv-market-body h3{
+  margin:0;font-size:13px;line-height:1.3;font-weight:750;color:#252a21;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.hv-market-grid.hv-market-carousel .hv-market-location,
+.hv-market-grid.hv-market-carousel .hv-market-meta,
+.hv-market-grid.hv-market-carousel .hv-market-host,
+#stayflow-homes .sfhm-listing-results.hv-market-carousel .hv-market-location,
+#stayflow-homes .sfhm-listing-results.hv-market-carousel .hv-market-meta,
+#stayflow-homes .sfhm-listing-results.hv-market-carousel .hv-market-host{display:none}
+.hv-market-grid.hv-market-carousel .hv-market-price,
+#stayflow-homes .sfhm-listing-results.hv-market-carousel .hv-market-price{
+  margin:2px 0 0;font-size:11px;line-height:1.35;color:#737568;font-weight:500;
+}
+.hv-market-grid.hv-market-carousel .hv-market-price strong,
+#stayflow-homes .sfhm-listing-results.hv-market-carousel .hv-market-price strong{
+  font-size:12px;color:#737568;font-weight:600;
+}
+@media(max-width:600px){
+ .hv-market-grid.hv-market-carousel .hv-market-photo,
+ #stayflow-homes .sfhm-listing-results.hv-market-carousel .hv-market-photo{aspect-ratio:1/0.96;height:auto}
+}
