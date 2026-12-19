@@ -496,11 +496,45 @@
       if(count)count.textContent=String(items.length);
       if(!items.length){list.innerHTML='<div class="sfpm-company-empty">There are no listings awaiting review.</div>';return;}
       list.innerHTML=items.map(function(x){
-        var d=x.listing_data||{}, photos=Array.isArray(d.photos)?d.photos:[];
-        var details=Object.keys(d).filter(function(k){return k!=='photos';}).map(function(k){return '<div><span>'+safeText(k.replace(/_/g,' '))+'</span><strong>'+safeText(typeof d[k]==='object'?JSON.stringify(d[k]):modValue(d[k]))+'</strong></div>';}).join('');
-        var photoHtml=photos.length?photos.map(function(p,i){var path=typeof p==='string'?p:(p.storage_path||p.path||p.url||'');return '<span class="sfpm-mod-photo">Photo '+(i+1)+': '+safeText(path)+'</span>';}).join(''):'<span class="sfpm-mod-muted">No photo metadata found.</span>';
-        return '<article class="sfpm-mod-card" data-listing-id="'+safeText(x.id)+'"><div class="sfpm-mod-card-head"><div><h2>'+safeText(x.title||'Untitled listing')+'</h2><p>Submitted '+safeText(formatDate(x.submitted_at||x.created_at))+' · '+safeText(x.listing_currency||'')+'</p><small>Listing ID: '+safeText(x.id)+'</small></div><span class="sfpm-mod-status">Pending review</span></div><div class="sfpm-mod-details">'+details+'</div><div class="sfpm-mod-photos"><strong>Photos ('+photos.length+')</strong>'+photoHtml+'</div><div class="sfpm-mod-actions"><button type="button" class="sfpm-mod-approve" data-mod-approve="'+safeText(x.id)+'">Approve &amp; Publish</button><button type="button" class="sfpm-mod-reject" data-mod-reject="'+safeText(x.id)+'">Reject</button></div></article>';
+        var d=x.listing_data||{};
+        if(typeof d==='string'){try{d=JSON.parse(d);}catch(e){d={};}}
+        var basic=d.basic_information||{}, pricing=d.pricing||{}, location=d.location||{}, pd=d.property_details||{}, availability=d.availability||{}, rules=d.house_rules||{};
+        var photos=Array.isArray(d.photos)?d.photos:[];
+        var money=function(v){return v==null||v===''?'—':Number(v).toLocaleString()+' '+safeText(pricing.currency||x.listing_currency||'');};
+        var field=function(label,value){return '<div class="sfpm-mod-field"><span>'+safeText(label)+'</span><strong>'+safeText(value==null||value===''?'—':String(value))+'</strong></div>';};
+        var amenities=Array.isArray(d.amenities)?d.amenities:[];
+        var photoHtml=photos.length?'<div class="sfpm-mod-gallery">'+photos.map(function(p,i){
+          var path=typeof p==='string'?p:(p.path||p.storage_path||'');
+          return '<div class="sfpm-mod-gallery-item" data-photo-path="'+safeText(path)+'"><div class="sfpm-mod-image-placeholder">Loading photo '+(i+1)+'…</div><span>Photo '+(i+1)+'</span></div>';
+        }).join('')+'</div>':'<div class="sfpm-mod-empty">No photos were submitted.</div>';
+        var html='<article class="sfpm-mod-card" data-listing-id="'+safeText(x.id)+'">'+
+          '<div class="sfpm-mod-card-head"><div><div class="sfpm-mod-eyebrow">Marketplace listing submission</div><h2>'+safeText(basic.title||x.title||'Untitled listing')+'</h2><p>'+safeText([location.neighborhood,location.city,location.country].filter(Boolean).join(', ')||'Location not provided')+'</p><small>Submitted '+safeText(formatDate(x.submitted_at||x.created_at))+' · ID: '+safeText(x.id)+'</small></div><span class="sfpm-mod-status">Pending review</span></div>'+
+          '<div class="sfpm-mod-hero-facts"><div><span>Nightly price</span><strong>'+money(pricing.nightly_price)+'</strong></div><div><span>Bedrooms</span><strong>'+safeText(basic.bedrooms==null?'—':basic.bedrooms)+'</strong></div><div><span>Bathrooms</span><strong>'+safeText(basic.bathrooms==null?'—':basic.bathrooms)+'</strong></div><div><span>Guests</span><strong>'+safeText(basic.maximum_guests==null?'—':basic.maximum_guests)+'</strong></div></div>'+
+          '<section class="sfpm-mod-section"><h3>Property photos</h3>'+photoHtml+'</section>'+
+          '<section class="sfpm-mod-section"><h3>Pricing</h3><div class="sfpm-mod-fields">'+field('Nightly price',money(pricing.nightly_price))+field('Weekend price',money(pricing.weekend_price))+field('Cleaning fee',money(pricing.cleaning_fee))+field('Extra guest fee',money(pricing.extra_guest_fee))+field('Security deposit',money(pricing.security_deposit))+field('Weekly discount',pricing.weekly_discount_percent==null?'—':pricing.weekly_discount_percent+'%')+field('Monthly discount',pricing.monthly_discount_percent==null?'—':pricing.monthly_discount_percent+'%')+'</div></section>'+
+          '<section class="sfpm-mod-section"><h3>Property details</h3><div class="sfpm-mod-fields">'+field('Property type',basic.property_type)+field('Accommodation',basic.accommodation_type)+field('Area',pd.property_size_sqm==null?'—':pd.property_size_sqm+' m²')+field('Bedrooms',basic.bedrooms)+field('Bathrooms',basic.bathrooms)+field('Beds',basic.beds)+field('Kitchens',pd.kitchens)+field('Living rooms',pd.living_rooms)+field('Floor',pd.floor_number)+field('Building floors',pd.total_floors)+field('Private entrance',pd.private_entrance?'Yes':'No')+field('Elevator',pd.elevator_available?'Available':'Not available')+'</div>'+
+          (basic.short_description?'<p class="sfpm-mod-description">'+safeText(basic.short_description)+'</p>':'')+'</section>'+
+          '<section class="sfpm-mod-section"><h3>Location</h3><div class="sfpm-mod-fields">'+field('Country',location.country)+field('City',location.city)+field('Neighborhood',location.neighborhood)+field('Street address',location.street_address)+field('Postal code',location.postal_code)+field('Nearby landmark',location.nearby_landmark)+'</div></section>'+
+          '<section class="sfpm-mod-section"><h3>Amenities <span>'+amenities.length+'</span></h3><div class="sfpm-mod-tags">'+(amenities.length?amenities.map(function(a){return '<span>'+safeText(a)+'</span>';}).join(''):'<em>None provided</em>')+'</div></section>'+
+          '<section class="sfpm-mod-section"><h3>Availability & booking</h3><div class="sfpm-mod-fields">'+field('Minimum nights',availability.minimum_nights)+field('Maximum nights',availability.maximum_nights)+field('Advance booking',availability.advance_booking)+field('Booking mode',x.booking_mode||'—')+'</div></section>'+
+          '<section class="sfpm-mod-section"><h3>House rules</h3><div class="sfpm-mod-fields">'+field('Check-in',rules.checkin_time)+field('Check-out',rules.checkout_time)+field('Pets',rules.pets_allowed?'Allowed':'Not allowed')+field('Parties',rules.parties_allowed?'Allowed':'Not allowed')+field('Smoking',rules.smoking_allowed?'Allowed':'Not allowed')+field('Children',rules.children_allowed?'Allowed':'Not allowed')+field('Visitors',rules.visitors_allowed?'Allowed':'Not allowed')+field('Quiet hours',rules.quiet_hours_enabled?(rules.quiet_hours_start+' – '+rules.quiet_hours_end):'Not enabled')+'</div>'+(rules.additional_rules?'<p class="sfpm-mod-description">'+safeText(rules.additional_rules)+'</p>':'')+'</section>'+
+          '<div class="sfpm-mod-actions"><button type="button" class="sfpm-mod-approve" data-mod-approve="'+safeText(x.id)+'">Approve &amp; Publish</button><button type="button" class="sfpm-mod-reject" data-mod-reject="'+safeText(x.id)+'">Reject</button></div></article>';
+        return html;
       }).join('');
+      var cards=Array.prototype.slice.call(list.querySelectorAll('.sfpm-mod-card'));
+      await Promise.all(cards.map(async function(card){
+        var paths=Array.prototype.slice.call(card.querySelectorAll('[data-photo-path]'));
+        await Promise.all(paths.map(async function(item){
+          var path=item.getAttribute('data-photo-path');
+          if(!path){item.innerHTML='<div class="sfpm-mod-image-placeholder">Photo unavailable</div><span>'+item.lastElementChild.textContent+'</span>';return;}
+          try{
+            var signed=await db.storage.from('marketplace-listing-media').createSignedUrl(path,3600);
+            if(signed.error||!signed.data||!signed.data.signedUrl)throw signed.error||new Error('No signed URL');
+            var label=item.lastElementChild.textContent;
+            item.innerHTML='<img src="'+safeText(signed.data.signedUrl)+'" alt="'+safeText(label)+'" loading="lazy"><span>'+safeText(label)+'</span>';
+          }catch(e){item.innerHTML='<div class="sfpm-mod-image-placeholder">Could not load image</div><span>Photo</span>';}
+        }));
+      }));
       list.querySelectorAll('[data-mod-approve]').forEach(function(b){b.addEventListener('click',async function(){
         var id=b.getAttribute('data-mod-approve');if(!confirm('Approve this listing and publish it on the marketplace?'))return;
         b.disabled=true;try{var db=await getClient();var r=await db.rpc('hv_approve_marketplace_listing',{p_listing_id:id});if(r.error)throw r.error;alert('Listing approved and published.');await loadListingModeration();}catch(e){alert(e.message||'Approval failed.');b.disabled=false;}
