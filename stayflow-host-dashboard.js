@@ -7,7 +7,6 @@
 
   var PROJECT_URL = 'https://lgqqdtbctaabhvokztmh.supabase.co';
   var PUBLISHABLE_KEY = 'sb_publishable_nPws8wXK9aHSvI9b2oHl6Q_6yGLpFkh';
-  var client = null;
 
   function showNotice(message) {
     var notice = root.querySelector('#sfh-notice');
@@ -26,13 +25,13 @@
       return Promise.resolve(window.StayFlowSupabase);
     }
     if (!window.supabase || typeof window.supabase.createClient !== 'function') {
-      return Promise.reject(new Error('The StayFlow authentication service could not be loaded.'));
+      return Promise.reject(new Error('The Hostavation authentication service could not be loaded.'));
     }
-    client = window.supabase.createClient(PROJECT_URL, PUBLISHABLE_KEY, {
+    var created = window.supabase.createClient(PROJECT_URL, PUBLISHABLE_KEY, {
       auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
     });
-    window.StayFlowSupabase = client;
-    return Promise.resolve(client);
+    window.StayFlowSupabase = created;
+    return Promise.resolve(created);
   }
 
   function setAccount(session) {
@@ -105,7 +104,7 @@
       if (result.error) throw result.error;
       window.location.replace('/login');
     } catch (error) {
-      console.error('StayFlow Host sign-out error:', error);
+      console.error('Hostavation Host sign-out error:', error);
       showNotice(error.message || 'Unable to sign out. Please try again.');
       logout.disabled = false;
     }
@@ -113,7 +112,7 @@
 
   var createListing = root.querySelector('#sfh-create-listing');
   if (createListing) createListing.addEventListener('click', function () {
-    showNotice('The approved nine-step Create Listing flow will be connected after the Marketplace listing data model and permissions are implemented.');
+    showNotice('The Create Listing flow will be connected after the listing workflow and permissions are finalized.');
   });
 
   async function initialize() {
@@ -127,18 +126,17 @@
         return;
       }
 
+      // Marketplace Host authorization is independent of SaaS employee/company roles.
+      // The database RLS policy only allows the signed-in user to read their own row.
       var hostAccess = await authClient
-        .from('account_signup_requests')
-        .select('account_type, status')
+        .from('marketplace_host_accounts')
+        .select('user_id, host_type, status')
         .eq('user_id', session.user.id)
         .maybeSingle();
 
       if (hostAccess.error) throw hostAccess.error;
-      if (!hostAccess.data ||
-          hostAccess.data.account_type !== 'individual_host' ||
-          hostAccess.data.status !== 'registered') {
-        await authClient.auth.signOut({ scope: 'local' });
-        window.location.replace('/login');
+      if (!hostAccess.data || hostAccess.data.status !== 'active') {
+        showNotice('Your Marketplace Host account is not active yet. If you believe this is an error, contact Hostavation Support.');
         return;
       }
 
@@ -147,9 +145,12 @@
         if (!nextSession) window.location.replace('/login');
         else setAccount(nextSession);
       });
-      showNotice('Host workspace shell is ready. Marketplace identity, host authorization and live data are not connected yet; no listing or financial data is being exposed in this phase.');
+
+      root.dataset.hostType = hostAccess.data.host_type;
+      root.dataset.hostAuthorized = '1';
+      showNotice('Host account verified. Your Host workspace is ready; dashboard sections will be connected to authorized Marketplace data in the next phase.');
     } catch (error) {
-      console.error('StayFlow Host Dashboard initialization error:', error);
+      console.error('Hostavation Host Dashboard initialization error:', error);
       showNotice(error.message || 'Unable to initialize the Host workspace.');
     }
   }
