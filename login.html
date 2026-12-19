@@ -63,6 +63,9 @@
    </div>
    <div id="ha-auth-signup" aria-hidden="true">
     <p class="ha-path-intro">Choose how you want to use Hostavation. You can continue with the registration path that matches your needs.</p>
+    <button type="button" class="ha-signup-path" data-path="guest-marketplace">
+     <span class="ha-path-icon" aria-hidden="true">♙</span><span class="ha-path-text"><strong>Guest · Marketplace Only</strong><small>Book stays, save favourite properties, contact hosts, and manage your reservations without a host or SaaS workspace.</small></span>
+    </button>
     <button type="button" class="ha-signup-path" data-path="individual-marketplace">
      <span class="ha-path-icon" aria-hidden="true">⌂</span><span class="ha-path-text"><strong>Individual · Marketplace Only</strong><small>Host your property and manage guest bookings without a SaaS workspace.</small></span>
     </button>
@@ -104,6 +107,7 @@
  Array.prototype.forEach.call(root.querySelectorAll('.ha-signup-path'),function(button){
   button.addEventListener('click',function(){
    var labels={
+    'guest-marketplace':'Guest – Marketplace Only',
     'individual-marketplace':'Individual – Marketplace Only',
     'individual-saas':'Individual – SaaS + Marketplace',
     'company-saas':'Company – SaaS + Marketplace'
