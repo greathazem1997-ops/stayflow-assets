@@ -158,6 +158,29 @@
     };
   }
 
+  function readLocation() {
+    return {
+      country: fieldValue('sfh-location-country'),
+      city: fieldValue('sfh-location-city'),
+      neighborhood: fieldValue('sfh-location-neighborhood'),
+      street_address: fieldValue('sfh-location-address'),
+      postal_code: fieldValue('sfh-location-postal'),
+      nearby_landmark: fieldValue('sfh-location-landmark'),
+      latitude: fieldValue('sfh-location-latitude') === '' ? null : Number(fieldValue('sfh-location-latitude')),
+      longitude: fieldValue('sfh-location-longitude') === '' ? null : Number(fieldValue('sfh-location-longitude'))
+    };
+  }
+
+  function validateLocation(data) {
+    if (!data.country || !data.city || !data.neighborhood || !data.street_address) {
+      return 'Complete the country, city, area and street address.';
+    }
+    if ((data.latitude === null) !== (data.longitude === null)) return 'Enter both map coordinates or leave both empty.';
+    if (data.latitude !== null && (!Number.isFinite(data.latitude) || data.latitude < -90 || data.latitude > 90)) return 'Latitude must be between -90 and 90.';
+    if (data.longitude !== null && (!Number.isFinite(data.longitude) || data.longitude < -180 || data.longitude > 180)) return 'Longitude must be between -180 and 180.';
+    return '';
+  }
+
   function validateBasicInformation(data) {
     if (!data.title || !data.property_type || !data.accommodation_type || !data.short_description) {
       return 'Complete the title, property type, accommodation type and short description.';
@@ -211,6 +234,7 @@
     data = data || {};
     var basic = data.basic_information || {};
     var details = data.property_details || {};
+    var location = data.location || {};
     var values = {
       'sfh-listing-title': basic.title,
       'sfh-property-type': basic.property_type,
@@ -224,7 +248,15 @@
       'sfh-living-rooms': details.living_rooms,
       'sfh-kitchens': details.kitchens,
       'sfh-floor-number': details.floor_number,
-      'sfh-total-floors': details.total_floors
+      'sfh-total-floors': details.total_floors,
+      'sfh-location-country': location.country,
+      'sfh-location-city': location.city,
+      'sfh-location-neighborhood': location.neighborhood,
+      'sfh-location-address': location.street_address,
+      'sfh-location-postal': location.postal_code,
+      'sfh-location-landmark': location.nearby_landmark,
+      'sfh-location-latitude': location.latitude,
+      'sfh-location-longitude': location.longitude
     };
     Object.keys(values).forEach(function (id) {
       var node = root.querySelector('#' + id);
@@ -248,6 +280,12 @@
       var detailsError = validatePropertyDetails(details);
       if (detailsError) { wizardFeedback(detailsError, true); return false; }
       merged.property_details = details;
+    }
+    if (wizardStep >= 3) {
+      var location = readLocation();
+      var locationError = validateLocation(location);
+      if (locationError) { wizardFeedback(locationError, true); return false; }
+      merged.location = location;
     }
     var saveButton = root.querySelector('#sfh-save-draft');
     if (saveButton) { saveButton.disabled = true; saveButton.textContent = 'Saving…'; }
@@ -288,7 +326,7 @@
     activeDraftId = result.data.id;
     draftData = result.data.draft_data || {};
     populateDraft(draftData);
-    showWizardStep(Math.min(2, Math.max(1, Number(result.data.current_step) || 1)));
+    showWizardStep(Math.min(3, Math.max(1, Number(result.data.current_step) || 1)));
     var title = root.querySelector('#sfh-wizard-heading');
     if (title) title.textContent = 'Continue your listing';
     wizardFeedback('Your latest saved draft has been restored.', false);
@@ -304,10 +342,17 @@
   });
   var backStepButton = root.querySelector('#sfh-back-step');
   if (backStepButton) backStepButton.addEventListener('click', function () { showWizardStep(1); });
+  var backLocationButton = root.querySelector('#sfh-back-location');
+  if (backLocationButton) backLocationButton.addEventListener('click', function () { showWizardStep(2); });
   var nextDetailsButton = root.querySelector('#sfh-next-details');
   if (nextDetailsButton) nextDetailsButton.addEventListener('click', async function () {
     var saved = await saveListingDraft();
-    if (saved) wizardFeedback('Property Details saved. The next step is Location.', false);
+    if (saved) showWizardStep(3);
+  });
+  var saveLocationButton = root.querySelector('#sfh-save-location');
+  if (saveLocationButton) saveLocationButton.addEventListener('click', async function () {
+    var saved = await saveListingDraft();
+    if (saved) wizardFeedback('Location saved. The next step is Photos & Videos.', false);
   });
 
   function escapeHtml(value) {
