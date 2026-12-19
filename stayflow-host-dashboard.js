@@ -382,7 +382,7 @@
     });
     var count = root.querySelector('#sfh-wizard-current-step');
     if (count) count.textContent = 'Step ' + step + ' of 9';
-    [['sfh-back-location',3],['sfh-save-location',3],['sfh-back-photos',4],['sfh-save-photos',4],['sfh-back-amenities',5],['sfh-save-amenities',5],['sfh-back-pricing',6],['sfh-save-pricing',6],['sfh-back-availability',7],['sfh-save-availability',7]].forEach(function (entry) { var node = root.querySelector('#' + entry[0]); if (node) node.hidden = step !== entry[1]; });
+    [['sfh-back-location',3],['sfh-save-location',3],['sfh-back-photos',4],['sfh-save-photos',4],['sfh-back-amenities',5],['sfh-save-amenities',5],['sfh-back-pricing',6],['sfh-save-pricing',6],['sfh-back-availability',7],['sfh-save-availability',7],['sfh-back-house-rules',8],['sfh-save-house-rules',8]].forEach(function (entry) { var node = root.querySelector('#' + entry[0]); if (node) node.hidden = step !== entry[1]; });
     var back = root.querySelector('#sfh-back-step'); if (back) back.hidden = step !== 2;
     var next = root.querySelector('#sfh-next-step'); if (next) next.hidden = step !== 1;
     var nextDetails = root.querySelector('#sfh-next-details'); if (nextDetails) nextDetails.hidden = step !== 2;
@@ -429,6 +429,24 @@
     var availabilityFields = { 'sfh-minimum-nights': availability.minimum_nights, 'sfh-maximum-nights': availability.maximum_nights, 'sfh-advance-booking': availability.advance_booking || 'anytime' };
     Object.keys(availabilityFields).forEach(function (id) { var node = root.querySelector('#' + id); if (node && availabilityFields[id] !== undefined && availabilityFields[id] !== null) node.value = availabilityFields[id]; });
     renderBlockedDates(Array.isArray(availability.blocked_dates) ? availability.blocked_dates : []);
+    var houseRules = data.house_rules || {};
+    var houseRuleValues = {
+      'sfh-checkin-time': houseRules.checkin_time || '15:00',
+      'sfh-checkout-time': houseRules.checkout_time || '11:00',
+      'sfh-quiet-hours-start': houseRules.quiet_hours_start || '22:00',
+      'sfh-quiet-hours-end': houseRules.quiet_hours_end || '08:00',
+      'sfh-additional-house-rules': houseRules.additional_rules || ''
+    };
+    Object.keys(houseRuleValues).forEach(function (id) { var node = root.querySelector('#' + id); if (node) node.value = houseRuleValues[id]; });
+    ['smoking_allowed','pets_allowed','parties_allowed','visitors_allowed','quiet_hours_enabled'].forEach(function (key) {
+      var node = root.querySelector('#sfh-' + key.replace(/_/g, '-'));
+      if (node) node.checked = !!houseRules[key];
+    });
+    var childrenAllowed = root.querySelector('#sfh-children-allowed');
+    if (childrenAllowed) childrenAllowed.checked = houseRules.children_allowed !== false;
+    var quietToggle = root.querySelector('#sfh-quiet-hours-enabled');
+    var quietFields = root.querySelector('#sfh-quiet-hours-fields');
+    if (quietFields) quietFields.hidden = !(quietToggle && quietToggle.checked);
     var pricingFields = {
       'sfh-price-currency': pricing.currency || 'EGP',
       'sfh-nightly-price': pricing.nightly_price,
@@ -498,6 +516,21 @@
       }
       merged.availability = availability;
     }
+    if (wizardStep >= 8) {
+      merged.house_rules = {
+        checkin_time: fieldValue('sfh-checkin-time') || '15:00',
+        checkout_time: fieldValue('sfh-checkout-time') || '11:00',
+        smoking_allowed: !!root.querySelector('#sfh-smoking-allowed').checked,
+        pets_allowed: !!root.querySelector('#sfh-pets-allowed').checked,
+        parties_allowed: !!root.querySelector('#sfh-parties-allowed').checked,
+        children_allowed: !!root.querySelector('#sfh-children-allowed').checked,
+        visitors_allowed: !!root.querySelector('#sfh-visitors-allowed').checked,
+        quiet_hours_enabled: !!root.querySelector('#sfh-quiet-hours-enabled').checked,
+        quiet_hours_start: fieldValue('sfh-quiet-hours-start') || '22:00',
+        quiet_hours_end: fieldValue('sfh-quiet-hours-end') || '08:00',
+        additional_rules: fieldValue('sfh-additional-house-rules').trim()
+      };
+    }
     var saveButton = root.querySelector('#sfh-save-draft');
     if (saveButton) { saveButton.disabled = true; saveButton.textContent = 'Saving…'; }
     try {
@@ -537,7 +570,7 @@
     activeDraftId = result.data.id;
     draftData = result.data.draft_data || {};
     populateDraft(draftData);
-    showWizardStep(Math.min(7, Math.max(1, Number(result.data.current_step) || 1)));
+    showWizardStep(Math.min(8, Math.max(1, Number(result.data.current_step) || 1)));
     var title = root.querySelector('#sfh-wizard-heading');
     if (title) title.textContent = 'Continue your listing';
     wizardFeedback('Your latest saved draft has been restored.', false);
@@ -593,6 +626,18 @@
   if (saveAvailabilityButton) saveAvailabilityButton.addEventListener('click', async function () {
     var saved = await saveListingDraft();
     if (saved) showWizardStep(8);
+  });
+  var backHouseRulesButton = root.querySelector('#sfh-back-house-rules');
+  if (backHouseRulesButton) backHouseRulesButton.addEventListener('click', function () { showWizardStep(7); });
+  var saveHouseRulesButton = root.querySelector('#sfh-save-house-rules');
+  if (saveHouseRulesButton) saveHouseRulesButton.addEventListener('click', async function () {
+    var saved = await saveListingDraft();
+    if (saved) showWizardStep(9);
+  });
+  var quietHoursToggle = root.querySelector('#sfh-quiet-hours-enabled');
+  if (quietHoursToggle) quietHoursToggle.addEventListener('change', function () {
+    var fields = root.querySelector('#sfh-quiet-hours-fields');
+    if (fields) fields.hidden = !quietHoursToggle.checked;
   });
   var addBlockedDateButton = root.querySelector('#sfh-add-blocked-date');
   if (addBlockedDateButton) addBlockedDateButton.addEventListener('click', async function () {
