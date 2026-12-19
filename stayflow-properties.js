@@ -1463,7 +1463,7 @@ if (copyBookingExportButton) {
     get('sf-publish-min-nights').value='1';
     get('sf-publish-max-nights').value='365';
     get('sf-publish-booking-mode').value='anytime';
-    modal.classList.add('is-open');
+    modal.classList.add('open');
     modal.setAttribute('aria-hidden','false');
     get('sf-publish-nightly').focus();
     modal.dataset.propertyId=property.id;
@@ -1471,7 +1471,7 @@ if (copyBookingExportButton) {
 
   function closePublishHomesModal(){
     var modal=get('sf-publish-homes-modal');
-    if(modal){modal.classList.remove('is-open');modal.setAttribute('aria-hidden','true');}
+    if(modal){modal.classList.remove('open');modal.setAttribute('aria-hidden','true');}
   }
 
   async function submitPublishHomes(){
