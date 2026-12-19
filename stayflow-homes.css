@@ -87,3 +87,16 @@ body.sf-homes-page .sf-header{display:none!important}
 #stayflow-homes .sfhm-listing-results.is-list-view .hv-market-photo{height:190px}
 @media(max-width:900px){.hv-market-grid,#stayflow-homes .sfhm-listing-results{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.hv-market-grid,#stayflow-homes .sfhm-listing-results{grid-template-columns:1fr;gap:15px}.hv-market-photo{height:210px}#stayflow-homes .sfhm-listing-results.is-list-view .hv-market-card{grid-template-columns:1fr}#stayflow-homes .sfhm-listing-results.is-list-view .hv-market-photo{height:210px}}
+
+
+/* Horizontal sliding listing cards shared by All and Homes */
+.hv-market-carousel-controls{display:flex;justify-content:flex-end;gap:8px;margin:18px 0 10px}
+.hv-market-carousel-controls button{width:36px;height:36px;border:1px solid #d8d9cb;border-radius:50%;background:#fff;color:#46532e;font-size:24px;line-height:1;cursor:pointer}
+.hv-market-carousel-controls button:disabled{opacity:.35;cursor:default}
+.hv-market-grid.hv-market-carousel,#stayflow-homes .sfhm-listing-results.hv-market-carousel{display:flex;gap:18px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scroll-behavior:smooth;scrollbar-width:none;padding:3px 1px 16px;margin:18px 0}
+.hv-market-grid.hv-market-carousel::-webkit-scrollbar,#stayflow-homes .sfhm-listing-results.hv-market-carousel::-webkit-scrollbar{display:none}
+.hv-market-carousel .hv-market-card{flex:0 0 330px;min-width:0;scroll-snap-align:start}
+.hv-market-carousel .hv-market-photo{height:220px}
+#stayflow-homes .sfhm-listing-results.is-list-view{display:grid;grid-template-columns:1fr;overflow:visible;scroll-snap-type:none}
+#stayflow-homes .sfhm-listing-results.is-list-view .hv-market-card{flex:initial}
+@media(max-width:600px){.hv-market-carousel .hv-market-card{flex-basis:82vw;max-width:340px}.hv-market-carousel .hv-market-photo{height:205px}}
