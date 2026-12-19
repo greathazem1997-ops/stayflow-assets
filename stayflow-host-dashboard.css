@@ -209,3 +209,17 @@
 /* Listing pricing */
 #sf-host-dashboard .sfh-pricing-note{margin:14px 0 0;padding:11px 13px;border-left:3px solid var(--sfh-olive);background:#F2F3EC;color:#686B5F;font-size:10px;line-height:1.6}
 #sf-host-dashboard .sfh-pricing-feedback{min-height:16px;margin:10px 0 0;color:var(--sfh-olive);font-size:10px}
+
+
+/* Listing availability */
+#sf-host-dashboard .sfh-blocked-date-panel{margin-top:20px;padding:15px;border:1px solid var(--sfh-border);border-radius:9px;background:#FCFBF8}
+#sf-host-dashboard .sfh-blocked-date-panel h4{margin:0 0 5px;color:var(--sfh-olive-deep);font-size:12px}
+#sf-host-dashboard .sfh-blocked-date-panel>p{margin:0 0 12px;color:var(--sfh-muted);font-size:10px}
+#sf-host-dashboard .sfh-blocked-date-add{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+#sf-host-dashboard .sfh-blocked-date-add input{min-height:38px;padding:8px 10px;border:1px solid var(--sfh-border);border-radius:7px;background:#fff;color:var(--sfh-ink)}
+#sf-host-dashboard .sfh-blocked-dates{display:grid;gap:7px;margin:13px 0 0;padding:0;list-style:none}
+#sf-host-dashboard .sfh-blocked-dates li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 10px;border:1px solid var(--sfh-border);border-radius:7px;color:var(--sfh-ink);font-size:10px}
+#sf-host-dashboard .sfh-blocked-dates li button{border:0;background:transparent;color:#9A4C3F;font:inherit;font-weight:700;cursor:pointer}
+#sf-host-dashboard .sfh-blocked-dates .sfh-no-blocked-dates{color:var(--sfh-muted)}
+#sf-host-dashboard .sfh-availability-feedback{min-height:16px;margin:10px 0 0;color:var(--sfh-olive);font-size:10px}
+#sf-host-dashboard .sfh-availability-feedback.is-error{color:#A34D3E}
