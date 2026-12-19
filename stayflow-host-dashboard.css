@@ -172,3 +172,5 @@
 #sf-host-dashboard .sfh-wizard-field.sfh-field-check{flex-direction:row;align-items:center;gap:10px;min-height:42px;padding:10px 12px;border:1px solid var(--sfh-border);border-radius:7px;background:#FCFBF8}
 #sf-host-dashboard .sfh-wizard-field.sfh-field-check input{width:17px;min-height:17px;accent-color:var(--sfh-olive)}
 #sf-host-dashboard .sfh-wizard-step.is-complete span{border-color:var(--sfh-olive);background:#E9EDE1;color:var(--sfh-olive)}
+
+#sf-host-dashboard .sfh-location-note{margin:12px 0 0;color:var(--sfh-muted);font-size:10px;line-height:1.6}
