@@ -382,7 +382,7 @@
     });
     var count = root.querySelector('#sfh-wizard-current-step');
     if (count) count.textContent = 'Step ' + step + ' of 9';
-    [['sfh-back-location',3],['sfh-save-location',3],['sfh-back-photos',4],['sfh-save-photos',4],['sfh-back-amenities',5],['sfh-save-amenities',5],['sfh-back-pricing',6],['sfh-save-pricing',6],['sfh-back-availability',7],['sfh-save-availability',7],['sfh-back-house-rules',8],['sfh-save-house-rules',8]].forEach(function (entry) { var node = root.querySelector('#' + entry[0]); if (node) node.hidden = step !== entry[1]; });
+    [['sfh-back-location',3],['sfh-save-location',3],['sfh-back-photos',4],['sfh-save-photos',4],['sfh-back-amenities',5],['sfh-save-amenities',5],['sfh-back-pricing',6],['sfh-save-pricing',6],['sfh-back-availability',7],['sfh-save-availability',7],['sfh-back-house-rules',8],['sfh-save-house-rules',8],['sfh-back-review',9],['sfh-submit-listing',9]].forEach(function (entry) { var node = root.querySelector('#' + entry[0]); if (node) node.hidden = step !== entry[1]; });
     var back = root.querySelector('#sfh-back-step'); if (back) back.hidden = step !== 2;
     var next = root.querySelector('#sfh-next-step'); if (next) next.hidden = step !== 1;
     var nextDetails = root.querySelector('#sfh-next-details'); if (nextDetails) nextDetails.hidden = step !== 2;
@@ -570,7 +570,7 @@
     activeDraftId = result.data.id;
     draftData = result.data.draft_data || {};
     populateDraft(draftData);
-    showWizardStep(Math.min(8, Math.max(1, Number(result.data.current_step) || 1)));
+    showWizardStep(Math.min(9, Math.max(1, Number(result.data.current_step) || 1)));
     var title = root.querySelector('#sfh-wizard-heading');
     if (title) title.textContent = 'Continue your listing';
     wizardFeedback('Your latest saved draft has been restored.', false);
@@ -631,8 +631,13 @@
   if (backHouseRulesButton) backHouseRulesButton.addEventListener('click', function () { showWizardStep(7); });
   var saveHouseRulesButton = root.querySelector('#sfh-save-house-rules');
   if (saveHouseRulesButton) saveHouseRulesButton.addEventListener('click', async function () {
-    await saveListingDraft();
+    var saved = await saveListingDraft();
+    if (saved) { renderReviewSummary(); showWizardStep(9); }
   });
+  var backReviewButton = root.querySelector('#sfh-back-review');
+  if (backReviewButton) backReviewButton.addEventListener('click', function () { showWizardStep(8); });
+  var submitListingButton = root.querySelector('#sfh-submit-listing');
+  if (submitListingButton) submitListingButton.addEventListener('click', submitListingForReview);
   var quietHoursToggle = root.querySelector('#sfh-quiet-hours-enabled');
   if (quietHoursToggle) quietHoursToggle.addEventListener('change', function () {
     var fields = root.querySelector('#sfh-quiet-hours-fields');
@@ -706,6 +711,70 @@
       return;
     }
     renderListings(result.data || []);
+  }
+
+  function renderReviewSummary() {
+    var target = root.querySelector('#sfh-review-summary');
+    if (!target) return;
+    var data = draftData || {};
+    var basic = data.basic_information || {};
+    var location = data.location || {};
+    var pricing = data.pricing || {};
+    var availability = data.availability || {};
+    var rules = data.house_rules || {};
+    var photos = Array.isArray(data.photos) ? data.photos.length : 0;
+    var amenities = Array.isArray(data.amenities) ? data.amenities.length : 0;
+    var rows = [
+      ['Property', basic.title || 'Not provided'],
+      ['Type', [basic.property_type, basic.accommodation_type].filter(Boolean).join(' · ') || 'Not provided'],
+      ['Guests / Bedrooms / Beds / Bathrooms', [basic.maximum_guests, basic.bedrooms, basic.beds, basic.bathrooms].map(function(v){return v == null ? '—' : v;}).join(' / ')],
+      ['Location', [location.neighborhood, location.city, location.country].filter(Boolean).join(', ') || 'Not provided'],
+      ['Photos', photos + ' uploaded'],
+      ['Amenities', amenities + ' selected'],
+      ['Nightly price', pricing.currency && pricing.nightly_price ? pricing.currency + ' ' + pricing.nightly_price : 'Not provided'],
+      ['Availability', (availability.minimum_nights || '—') + ' to ' + (availability.maximum_nights || '—') + ' nights'],
+      ['Check-in / Check-out', (rules.checkin_time || '15:00') + ' / ' + (rules.checkout_time || '11:00')],
+      ['House rules', [
+        rules.smoking_allowed ? 'Smoking allowed' : 'No smoking',
+        rules.pets_allowed ? 'Pets allowed' : 'No pets',
+        rules.parties_allowed ? 'Parties allowed' : 'No parties',
+        rules.children_allowed === false ? 'Children not allowed' : 'Children allowed',
+        rules.visitors_allowed ? 'Visitors allowed' : 'No visitors',
+        rules.quiet_hours_enabled ? 'Quiet hours ' + (rules.quiet_hours_start || '22:00') + '–' + (rules.quiet_hours_end || '08:00') : ''
+      ].filter(Boolean).join(' · ')]
+    ];
+    target.innerHTML = '<dl>' + rows.map(function(row){return '<div><dt>' + escapeHtml(row[0]) + '</dt><dd>' + escapeHtml(row[1]) + '</dd></div>';}).join('') + '</dl>';
+  }
+
+  async function submitListingForReview() {
+    var confirmBox = root.querySelector('#sfh-review-confirmed');
+    var feedback = root.querySelector('#sfh-review-feedback');
+    var button = root.querySelector('#sfh-submit-listing');
+    if (!confirmBox || !confirmBox.checked) {
+      if (feedback) { feedback.textContent = 'Please confirm the listing information before submitting.'; feedback.classList.add('is-error'); }
+      return;
+    }
+    if (!activeDraftId) {
+      if (feedback) { feedback.textContent = 'Save your listing draft before submitting.'; feedback.classList.add('is-error'); }
+      return;
+    }
+    if (button) { button.disabled = true; button.textContent = 'Submitting…'; }
+    if (feedback) { feedback.textContent = ''; feedback.classList.remove('is-error'); }
+    try {
+      var authClient = await loadClient();
+      var result = await authClient.rpc('hv_submit_listing_draft', { p_draft_id: activeDraftId });
+      if (result.error) throw result.error;
+      var listingId = result.data;
+      if (feedback) feedback.textContent = 'Your listing has been submitted and is now pending Hostavation review.';
+      if (button) { button.textContent = 'Submitted for Review'; button.disabled = true; }
+      var title = root.querySelector('#sfh-wizard-heading');
+      if (title) title.textContent = 'Listing submitted';
+      root.dataset.submittedListingId = listingId || '';
+    } catch (error) {
+      console.error('Submit listing for review error:', error);
+      if (feedback) { feedback.textContent = error.message || 'Could not submit your listing. Please try again.'; feedback.classList.add('is-error'); }
+      if (button) { button.disabled = false; button.textContent = 'Submit for Review'; }
+    }
   }
 
   async function initialize() {
