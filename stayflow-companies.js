@@ -2,6 +2,34 @@
 (function () {
   'use strict';
 
+  // Define modal handlers before initialization guards for Ucoz inline onclick.
+  window.sfOpenCompanyModal = function () {
+    var modal = document.getElementById('sf-company-modal');
+    if (!modal) return;
+    ['sf-company-name', 'sf-company-email', 'sf-company-phone', 'sf-company-address', 'sf-company-logo'].forEach(function (id) {
+      var field = document.getElementById(id);
+      if (field) field.value = '';
+    });
+    var title = document.getElementById('sf-company-modal-title');
+    var save = document.getElementById('sf-company-save');
+    if (title) title.textContent = 'Add New Company';
+    if (save) { save.textContent = 'Add Company'; save.disabled = false; }
+    modal.classList.add('open');
+  };
+
+  window.sfCloseCompanyModal = function () {
+    var modal = document.getElementById('sf-company-modal');
+    if (modal) modal.classList.remove('open');
+    ['sf-company-name', 'sf-company-email', 'sf-company-phone', 'sf-company-address', 'sf-company-logo'].forEach(function (id) {
+      var field = document.getElementById(id);
+      if (field) field.value = '';
+    });
+    var title = document.getElementById('sf-company-modal-title');
+    var save = document.getElementById('sf-company-save');
+    if (title) title.textContent = 'Add New Company';
+    if (save) { save.textContent = 'Add Company'; save.disabled = false; }
+  };
+
   var root = document.getElementById('sf-companies');
   if (!root || root.dataset.initialized === '1') return;
   root.dataset.initialized = '1';
@@ -183,16 +211,6 @@
     saveButton.textContent = 'Add Company';
     saveButton.disabled = false;
   }
-
-  window.sfOpenCompanyModal = function () {
-    resetForm();
-    document.getElementById('sf-company-modal').classList.add('open');
-  };
-
-  window.sfCloseCompanyModal = function () {
-    document.getElementById('sf-company-modal').classList.remove('open');
-    resetForm();
-  };
 
   function editCompany(id) {
     var c = companies.find(function (item) {
