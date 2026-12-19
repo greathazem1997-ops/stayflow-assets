@@ -201,3 +201,7 @@ body.sf-homes-page .sf-header{display:none!important}
  .hv-market-grid.hv-market-carousel .hv-market-photo,
  #stayflow-homes .sfhm-listing-results.hv-market-carousel .hv-market-photo{aspect-ratio:1/0.96;height:auto}
 }
+
+
+/* Remove the empty-state placeholder; listings sit directly below Homes to explore. */
+#stayflow-homes #sfhm-empty-state{display:none!important}
