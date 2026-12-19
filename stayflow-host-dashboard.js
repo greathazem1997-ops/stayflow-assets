@@ -424,7 +424,11 @@
     root.querySelector('#sfh-elevator-available').checked = !!details.elevator_available;
     root.querySelector('#sfh-private-entrance').checked = !!details.private_entrance;
     photoItems = (data.photos || []).map(function (item) { return Object.assign({}, item, { url: '', pending: false }); });
-    var pricing = data.pricing || {};\n    var availability = data.availability || {};\n    var availabilityFields = { 'sfh-minimum-nights': availability.minimum_nights, 'sfh-maximum-nights': availability.maximum_nights, 'sfh-advance-booking': availability.advance_booking || 'anytime' };\n    Object.keys(availabilityFields).forEach(function (id) { var node = root.querySelector('#' + id); if (node && availabilityFields[id] !== undefined && availabilityFields[id] !== null) node.value = availabilityFields[id]; });\n    renderBlockedDates(Array.isArray(availability.blocked_dates) ? availability.blocked_dates : []);
+    var pricing = data.pricing || {};
+    var availability = data.availability || {};
+    var availabilityFields = { 'sfh-minimum-nights': availability.minimum_nights, 'sfh-maximum-nights': availability.maximum_nights, 'sfh-advance-booking': availability.advance_booking || 'anytime' };
+    Object.keys(availabilityFields).forEach(function (id) { var node = root.querySelector('#' + id); if (node && availabilityFields[id] !== undefined && availabilityFields[id] !== null) node.value = availabilityFields[id]; });
+    renderBlockedDates(Array.isArray(availability.blocked_dates) ? availability.blocked_dates : []);
     var pricingFields = {
       'sfh-price-currency': pricing.currency || 'EGP',
       'sfh-nightly-price': pricing.nightly_price,
