@@ -2,7 +2,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>StayFlow Host Dashboard</title>
-<link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-host-dashboard.css?v=7">
+<link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-host-dashboard.css?v=8">
 
 <div id="sf-host-dashboard" class="sfh-app">
   <aside class="sfh-sidebar" id="sfh-sidebar" aria-label="Host navigation">
@@ -168,7 +168,23 @@
               </div>
               <p class="sfh-amenity-feedback" id="sfh-amenity-feedback" role="status" aria-live="polite"></p>
             </div>
-            <div class="sfh-wizard-actions"><button type="button" class="sfh-btn sfh-btn-secondary" id="sfh-save-draft">Save Draft</button><button type="button" class="sfh-btn sfh-btn-secondary" id="sfh-back-step" hidden>← Back</button><span id="sfh-wizard-current-step">Step 1 of 9</span><button type="button" class="sfh-btn sfh-btn-primary" id="sfh-next-step">Next: Property Details →</button><button type="button" class="sfh-btn sfh-btn-primary" id="sfh-next-details" hidden>Save &amp; Continue →</button><button type="button" class="sfh-btn sfh-btn-secondary" id="sfh-back-location" hidden>← Back</button><button type="button" class="sfh-btn sfh-btn-primary" id="sfh-save-location" hidden>Save Location</button><button type="button" class="sfh-btn sfh-btn-secondary" id="sfh-back-photos" hidden>← Back</button><button type="button" class="sfh-btn sfh-btn-primary" id="sfh-save-photos" hidden>Save &amp; Continue →</button><button type="button" class="sfh-btn sfh-btn-secondary" id="sfh-back-amenities" hidden>← Back</button><button type="button" class="sfh-btn sfh-btn-primary" id="sfh-save-amenities" hidden>Save &amp; Continue →</button></div>
+            <div class="sfh-wizard-section" data-wizard-step-content="6" hidden>
+              <span class="sfh-wizard-step-count">STEP 6 OF 9</span><h3>Pricing</h3>
+              <p>Set your standard nightly rate and any optional fees or discounts. You can adjust prices later.</p>
+              <div class="sfh-wizard-fields">
+                <label class="sfh-wizard-field"><span>Currency <b>*</b></span><select id="sfh-price-currency"><option value="EGP">EGP — Egyptian Pound</option><option value="USD">USD — US Dollar</option><option value="EUR">EUR — Euro</option><option value="GBP">GBP — British Pound</option><option value="SAR">SAR — Saudi Riyal</option><option value="AED">AED — UAE Dirham</option></select></label>
+                <label class="sfh-wizard-field"><span>Nightly Price <b>*</b></span><input id="sfh-nightly-price" type="number" min="0.01" max="999999999" step="0.01" placeholder="e.g. 2500"><small>Your standard price per night, before optional fees.</small></label>
+                <label class="sfh-wizard-field"><span>Weekend Nightly Price</span><input id="sfh-weekend-price" type="number" min="0.01" max="999999999" step="0.01" placeholder="Optional"><small>Leave empty to use the standard nightly price.</small></label>
+                <label class="sfh-wizard-field"><span>Cleaning Fee</span><input id="sfh-cleaning-fee" type="number" min="0" max="999999999" step="0.01" value="0"></label>
+                <label class="sfh-wizard-field"><span>Extra Guest Fee (per night)</span><input id="sfh-extra-guest-fee" type="number" min="0" max="999999999" step="0.01" value="0"><small>Applied per guest above the included guest count.</small></label>
+                <label class="sfh-wizard-field"><span>Weekly Discount (%)</span><input id="sfh-weekly-discount" type="number" min="0" max="80" step="0.1" value="0"></label>
+                <label class="sfh-wizard-field"><span>Monthly Discount (%)</span><input id="sfh-monthly-discount" type="number" min="0" max="80" step="0.1" value="0"></label>
+                <label class="sfh-wizard-field"><span>Security Deposit</span><input id="sfh-security-deposit" type="number" min="0" max="999999999" step="0.01" value="0"><small>Optional refundable deposit, if you require one.</small></label>
+              </div>
+              <p class="sfh-pricing-note">Platform commission and guest-facing service fees are calculated separately and are not included in these amounts.</p>
+              <p class="sfh-pricing-feedback" id="sfh-pricing-feedback" role="status" aria-live="polite"></p>
+            </div>
+            <div class="sfh-wizard-actions"><button type="button" class="sfh-btn sfh-btn-secondary" id="sfh-save-draft">Save Draft</button><button type="button" class="sfh-btn sfh-btn-secondary" id="sfh-back-step" hidden>← Back</button><span id="sfh-wizard-current-step">Step 1 of 9</span><button type="button" class="sfh-btn sfh-btn-primary" id="sfh-next-step">Next: Property Details →</button><button type="button" class="sfh-btn sfh-btn-primary" id="sfh-next-details" hidden>Save &amp; Continue →</button><button type="button" class="sfh-btn sfh-btn-secondary" id="sfh-back-location" hidden>← Back</button><button type="button" class="sfh-btn sfh-btn-primary" id="sfh-save-location" hidden>Save Location</button><button type="button" class="sfh-btn sfh-btn-secondary" id="sfh-back-photos" hidden>← Back</button><button type="button" class="sfh-btn sfh-btn-primary" id="sfh-save-photos" hidden>Save &amp; Continue →</button><button type="button" class="sfh-btn sfh-btn-secondary" id="sfh-back-amenities" hidden>← Back</button><button type="button" class="sfh-btn sfh-btn-primary" id="sfh-save-amenities" hidden>Save &amp; Continue →</button><button type="button" class="sfh-btn sfh-btn-secondary" id="sfh-back-pricing" hidden>← Back</button><button type="button" class="sfh-btn sfh-btn-primary" id="sfh-save-pricing" hidden>Save &amp; Continue →</button></div>
           </section>
           <div class="sfh-card sfh-listings-card">
             <div class="sfh-card-heading"><div><h2>Your Marketplace Listings</h2><p>Only listings owned by your Host account are shown here.</p></div><button class="sfh-text-action" type="button" id="sfh-refresh-listings">↻ Refresh</button></div>
