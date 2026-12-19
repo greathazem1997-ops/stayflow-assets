@@ -115,6 +115,50 @@
     showNotice('The Create Listing flow will be connected after the listing workflow and permissions are finalized.');
   });
 
+  function escapeHtml(value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, function (char) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char];
+    });
+  }
+
+  function statusLabel(status) {
+    var labels = { draft: 'Draft', pending_review: 'Pending Review', published: 'Published', rejected: 'Rejected', suspended: 'Suspended', archived: 'Archived' };
+    return labels[status] || String(status || 'Unknown').replace(/_/g, ' ');
+  }
+
+  function renderListings(rows) {
+    var target = root.querySelector('#sfh-listings-content');
+    if (!target) return;
+    if (!rows || !rows.length) {
+      target.innerHTML = '<div class="sfh-empty-state sfh-listings-empty"><span class="sfh-empty-icon">⌂</span><strong>You have no listings yet</strong><p>Your Marketplace listings will appear here once you create your first listing.</p></div>';
+      return;
+    }
+    var html = '<div class="sfh-listings-table-wrap"><table class="sfh-listings-table"><thead><tr><th>LISTING</th><th>STATUS</th><th>BOOKING MODE</th><th>CURRENCY</th><th>CREATED</th></tr></thead><tbody>';
+    rows.forEach(function (listing) {
+      var status = String(listing.publication_status || '').toLowerCase();
+      html += '<tr><td><strong>' + escapeHtml(listing.title) + '</strong><small>' + escapeHtml(listing.id) + '</small></td>' +
+        '<td><span class="sfh-listing-status sfh-status-' + escapeHtml(status.replace(/[^a-z_]/g, '')) + '">' + escapeHtml(statusLabel(status)) + '</span></td>' +
+        '<td>' + escapeHtml(listing.booking_mode === 'instant' ? 'Instant booking' : 'Request to book') + '</td>' +
+        '<td>' + escapeHtml(listing.listing_currency) + '</td>' +
+        '<td>' + escapeHtml(listing.created_at ? new Date(listing.created_at).toLocaleDateString() : '—') + '</td></tr>';
+    });
+    target.innerHTML = html + '</tbody></table></div>';
+  }
+
+  async function loadListings(authClient) {
+    var target = root.querySelector('#sfh-listings-content');
+    if (target) target.innerHTML = '<div class="sfh-listings-loading">Loading your listings…</div>';
+    var result = await authClient.from('marketplace_listings')
+      .select('id, title, publication_status, booking_mode, listing_currency, created_at')
+      .order('created_at', { ascending: false });
+    if (result.error) {
+      console.error('Host listings load error:', result.error);
+      if (target) target.innerHTML = '<div class="sfh-listings-error">Unable to load listings. Please refresh and try again.</div>';
+      return;
+    }
+    renderListings(result.data || []);
+  }
+
   async function initialize() {
     try {
       var authClient = await loadClient();
@@ -148,6 +192,9 @@
 
       root.dataset.hostType = hostAccess.data.host_type;
       root.dataset.hostAuthorized = '1';
+      await loadListings(authClient);
+      var refreshListings = root.querySelector('#sfh-refresh-listings');
+      if (refreshListings) refreshListings.addEventListener('click', function () { loadListings(authClient); });
       showNotice('Host account verified. Your Host workspace is ready; dashboard sections will be connected to authorized Marketplace data in the next phase.');
     } catch (error) {
       console.error('Hostavation Host Dashboard initialization error:', error);
