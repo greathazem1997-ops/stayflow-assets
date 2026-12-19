@@ -1067,6 +1067,23 @@ body.sf-home-page .sf-header {
  }
 }
 
+
+
+/* Compact mobile search: collapsed bar expands on tap */
+#stayflow-home .sfh-search-collapsed{display:none}
+#stayflow-home .sfh-search-close{display:none}
+@media(max-width:760px){
+ #stayflow-home .sfh-search-wrap{padding:12px 0;background:var(--sage-light)}
+ #stayflow-home .sfh-search-wrap .sfh-container{width:calc(100% - 30px)}
+ #stayflow-home .sfh-search-collapsed{display:flex;width:100%;min-height:66px;align-items:center;justify-content:center;gap:14px;padding:12px 20px;border:1px solid #deded8;border-radius:40px;background:#fff;color:#222;box-shadow:0 8px 24px rgba(0,0,0,.10);font:600 19px/1.2 inherit;cursor:pointer}
+ #stayflow-home .sfh-search-collapsed-icon{font-size:30px;line-height:1;font-family:Arial,sans-serif}
+ #stayflow-home .sfh-search-expanded{display:none;position:relative;margin-top:10px;padding:58px 18px 20px;background:#fff;border:1px solid var(--border);border-radius:26px;box-shadow:0 12px 32px rgba(0,0,0,.13)}
+ #stayflow-home .sfh-search-wrap.is-expanded .sfh-search-collapsed{display:none}
+ #stayflow-home .sfh-search-wrap.is-expanded .sfh-search-expanded{display:block}
+ #stayflow-home .sfh-search-close{display:flex;position:absolute;top:12px;right:14px;width:36px;height:36px;align-items:center;justify-content:center;border:1px solid var(--border);border-radius:50%;background:#fff;color:var(--olive-dark);font-size:27px;line-height:1;cursor:pointer}
+ #stayflow-home .sfh-search-grid{display:grid;grid-template-columns:1fr;gap:15px}
+ #stayflow-home .sfh-search-btn{grid-column:auto;width:100%}
+}
 </style>
 
 <!-- ================= HOSTAVATION TOP BAR ================= -->
@@ -1158,7 +1175,12 @@ body.sf-home-page .sf-header {
 <!-- ================= SEARCH WIDGET ================= -->
 <div class="sfh-search-wrap" id="sfh-search">
  <div class="sfh-container">
- 
+ <button type="button" class="sfh-search-collapsed" id="sfh-search-open" aria-expanded="false" aria-controls="sfh-search-fields">
+  <span class="sfh-search-collapsed-icon" aria-hidden="true">⌕</span>
+  <span class="sfh-search-collapsed-label">Start your search</span>
+ </button>
+ <div class="sfh-search-expanded" id="sfh-search-fields">
+ <button type="button" class="sfh-search-close" id="sfh-search-close" aria-label="Close search">×</button>
  <div class="sfh-search-grid">
  <div class="sfh-field">
  <label for="sfh-destination">Destination</label>
@@ -1186,7 +1208,7 @@ body.sf-home-page .sf-header {
  <button type="submit" class="sfh-search-btn" id="sfh-search-submit">Search</button>
  </div>
  <div id="sfh-search-msg" class="sfh-search-msg" role="status" aria-live="polite"></div>
- 
+ </div>
  </div>
 </div>
 
@@ -1457,6 +1479,18 @@ if (menuToggle && mainNav) {
  e.preventDefault();
  target.scrollIntoView({ behavior: "smooth", block: "start" });
  });
+
+ /* Expand/collapse the compact search bar on mobile. */
+ var searchWrap = root.querySelector(".sfh-search-wrap");
+ var searchOpen = root.querySelector("#sfh-search-open");
+ var searchClose = root.querySelector("#sfh-search-close");
+ function setSearchOpen(open) {
+  if (!searchWrap || !searchOpen) return;
+  searchWrap.classList.toggle("is-expanded", !!open);
+  searchOpen.setAttribute("aria-expanded", open ? "true" : "false");
+ }
+ if (searchOpen) searchOpen.addEventListener("click", function(){ setSearchOpen(true); });
+ if (searchClose) searchClose.addEventListener("click", function(){ setSearchOpen(false); });
 
  /* Search widget: validates input and reports honestly that the
  marketplace search is not live yet. No fake results. */
