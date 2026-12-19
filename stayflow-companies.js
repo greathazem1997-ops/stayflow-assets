@@ -10,9 +10,31 @@
   var companies = [];
   var editingId = null;
 
-  var form = document.getElementById('sf-company-form');
-  var rows = document.getElementById('sf-company-rows');
-  var saveButton = document.getElementById('sf-company-save');
+  var form = null;
+  var rows = null;
+  var saveButton = null;
+  var eventsBound = false;
+
+  function waitForPageElements() {
+    return new Promise(function (resolve, reject) {
+      var attempts = 0;
+      var timer = setInterval(function () {
+        attempts++;
+
+        form = document.getElementById('sf-company-form');
+        rows = document.getElementById('sf-company-rows');
+        saveButton = document.getElementById('sf-company-save');
+
+        if (form && rows && saveButton) {
+          clearInterval(timer);
+          resolve();
+        } else if (attempts >= 100) {
+          clearInterval(timer);
+          reject(new Error('Companies page elements did not load. Refresh the page.'));
+        }
+      }, 100);
+    });
+  }
 
   function notice(message, type) {
     var box = document.getElementById('sf-company-notice');
@@ -233,78 +255,86 @@
     }
   }
 
-  rows.addEventListener('click', function (event) {
-    var button = event.target.closest('button[data-action]');
-    if (!button) return;
+  function bindEvents() {
+    if (eventsBound) return;
+    eventsBound = true;
 
-    var id = button.getAttribute('data-id');
-    var action = button.getAttribute('data-action');
-
-    if (action === 'edit') editCompany(id);
-    if (action === 'toggle') toggleCompany(id);
-  });
-
-  form.addEventListener('submit', async function (event) {
-    event.preventDefault();
-
-    var wasEditing = !!editingId;
-
-    var company = {
-      name: document.getElementById('sf-company-name').value.trim(),
-      email: document.getElementById('sf-company-email').value.trim() || null,
-      phone: document.getElementById('sf-company-phone').value.trim() || null,
-      address: document.getElementById('sf-company-address').value.trim() || null,
-      logo_url: document.getElementById('sf-company-logo').value.trim() || null,
-      updated_at: new Date().toISOString()
-    };
-
-    if (!company.name) {
-      notice('Company name is required.', 'error');
-      return;
-    }
-
-    saveButton.disabled = true;
-    saveButton.textContent = wasEditing ? 'Saving...' : 'Adding...';
-
-    try {
-      var result;
-
-      if (wasEditing) {
-        result = await db
-          .from('companies')
-          .update(company)
-          .eq('id', editingId);
-      } else {
-        result = await db
-          .from('companies')
-          .insert(company);
+    rows.addEventListener('click', function (event) {
+      var button = event.target.closest('button[data-action]');
+      if (!button) return;
+  
+      var id = button.getAttribute('data-id');
+      var action = button.getAttribute('data-action');
+  
+      if (action === 'edit') editCompany(id);
+      if (action === 'toggle') toggleCompany(id);
+    });
+  
+    form.addEventListener('submit', async function (event) {
+      event.preventDefault();
+  
+      var wasEditing = !!editingId;
+  
+      var company = {
+        name: document.getElementById('sf-company-name').value.trim(),
+        email: document.getElementById('sf-company-email').value.trim() || null,
+        phone: document.getElementById('sf-company-phone').value.trim() || null,
+        address: document.getElementById('sf-company-address').value.trim() || null,
+        logo_url: document.getElementById('sf-company-logo').value.trim() || null,
+        updated_at: new Date().toISOString()
+      };
+  
+      if (!company.name) {
+        notice('Company name is required.', 'error');
+        return;
       }
-
-      if (result.error) throw result.error;
-
-      window.sfCloseCompanyModal();
-
-      await loadCompanies();
-
-      notice(
-        wasEditing ?
-          'Company updated successfully.' :
-          'Company added successfully.',
-        'success'
-      );
-
-    } catch (error) {
-      notice('Could not save company: ' + error.message, 'error');
-      saveButton.disabled = false;
-      saveButton.textContent = wasEditing ? 'Save Changes' : 'Add Company';
-    }
-  });
-
-  document.getElementById('sf-company-search')
-    .addEventListener('input', renderCompanies);
+  
+      saveButton.disabled = true;
+      saveButton.textContent = wasEditing ? 'Saving...' : 'Adding...';
+  
+      try {
+        var result;
+  
+        if (wasEditing) {
+          result = await db
+            .from('companies')
+            .update(company)
+            .eq('id', editingId);
+        } else {
+          result = await db
+            .from('companies')
+            .insert(company);
+        }
+  
+        if (result.error) throw result.error;
+  
+        window.sfCloseCompanyModal();
+  
+        await loadCompanies();
+  
+        notice(
+          wasEditing ?
+            'Company updated successfully.' :
+            'Company added successfully.',
+          'success'
+        );
+  
+      } catch (error) {
+        notice('Could not save company: ' + error.message, 'error');
+        saveButton.disabled = false;
+        saveButton.textContent = wasEditing ? 'Save Changes' : 'Add Company';
+      }
+    });
+  
+    document.getElementById('sf-company-search')
+      .addEventListener('input', renderCompanies);
+  
+  }
 
   async function initialize() {
     try {
+      await waitForPageElements();
+      bindEvents();
       db = await waitForSupabase();
 
       var allowed = await verifyAdmin();
