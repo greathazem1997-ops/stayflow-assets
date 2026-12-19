@@ -533,8 +533,9 @@
   if (backPhotosButton) backPhotosButton.addEventListener('click', function () { showWizardStep(3); });
   var savePhotosButton = root.querySelector('#sfh-save-photos');
   if (savePhotosButton) savePhotosButton.addEventListener('click', async function () {
+    if (photoBusy) { photoFeedback('Please wait for photo uploads to finish.', true); return; }
     var saved = await saveListingDraft();
-    if (saved) wizardFeedback('Photos saved to your listing draft.', false);
+    if (saved) showWizardStep(5);
   });
   var backAmenitiesButton = root.querySelector('#sfh-back-amenities');
   if (backAmenitiesButton) backAmenitiesButton.addEventListener('click', function () { showWizardStep(4); });
