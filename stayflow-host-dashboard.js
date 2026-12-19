@@ -348,6 +348,29 @@
     if (saved) photoFeedback('Photo order updated. The first photo is the cover image.', false);
   });
 
+  function readAvailability() {
+    var savedDates = (draftData.availability && Array.isArray(draftData.availability.blocked_dates)) ? draftData.availability.blocked_dates.slice() : [];
+    return {
+      minimum_nights: Number(fieldValue('sfh-minimum-nights')),
+      maximum_nights: Number(fieldValue('sfh-maximum-nights')),
+      advance_booking: fieldValue('sfh-advance-booking') || 'anytime',
+      blocked_dates: savedDates
+    };
+  }
+
+  function availabilityFeedback(message, isError) {
+    var node = root.querySelector('#sfh-availability-feedback');
+    if (node) { node.textContent = message || ''; node.classList.toggle('is-error', !!isError); }
+  }
+
+  function renderBlockedDates(dates) {
+    var target = root.querySelector('#sfh-blocked-dates');
+    if (!target) return;
+    target.innerHTML = dates.length ? dates.map(function (date) {
+      return '<li><span>' + escapeHtml(date) + '</span><button type="button" data-remove-blocked-date="' + escapeHtml(date) + '" aria-label="Remove unavailable date">Remove</button></li>';
+    }).join('') : '<li class="sfh-no-blocked-dates">No unavailable dates added.</li>';
+  }
+
   function showWizardStep(step) {
     wizardStep = step;
     root.querySelectorAll('[data-wizard-step-content]').forEach(function (section) {
@@ -359,7 +382,7 @@
     });
     var count = root.querySelector('#sfh-wizard-current-step');
     if (count) count.textContent = 'Step ' + step + ' of 9';
-    [['sfh-back-location',3],['sfh-save-location',3],['sfh-back-photos',4],['sfh-save-photos',4],['sfh-back-amenities',5],['sfh-save-amenities',5],['sfh-back-pricing',6],['sfh-save-pricing',6]].forEach(function (entry) { var node = root.querySelector('#' + entry[0]); if (node) node.hidden = step !== entry[1]; });
+    [['sfh-back-location',3],['sfh-save-location',3],['sfh-back-photos',4],['sfh-save-photos',4],['sfh-back-amenities',5],['sfh-save-amenities',5],['sfh-back-pricing',6],['sfh-save-pricing',6],['sfh-back-availability',7],['sfh-save-availability',7]].forEach(function (entry) { var node = root.querySelector('#' + entry[0]); if (node) node.hidden = step !== entry[1]; });
     var back = root.querySelector('#sfh-back-step'); if (back) back.hidden = step !== 2;
     var next = root.querySelector('#sfh-next-step'); if (next) next.hidden = step !== 1;
     var nextDetails = root.querySelector('#sfh-next-details'); if (nextDetails) nextDetails.hidden = step !== 2;
@@ -401,7 +424,7 @@
     root.querySelector('#sfh-elevator-available').checked = !!details.elevator_available;
     root.querySelector('#sfh-private-entrance').checked = !!details.private_entrance;
     photoItems = (data.photos || []).map(function (item) { return Object.assign({}, item, { url: '', pending: false }); });
-    var pricing = data.pricing || {};
+    var pricing = data.pricing || {};\n    var availability = data.availability || {};\n    var availabilityFields = { 'sfh-minimum-nights': availability.minimum_nights, 'sfh-maximum-nights': availability.maximum_nights, 'sfh-advance-booking': availability.advance_booking || 'anytime' };\n    Object.keys(availabilityFields).forEach(function (id) { var node = root.querySelector('#' + id); if (node && availabilityFields[id] !== undefined && availabilityFields[id] !== null) node.value = availabilityFields[id]; });\n    renderBlockedDates(Array.isArray(availability.blocked_dates) ? availability.blocked_dates : []);
     var pricingFields = {
       'sfh-price-currency': pricing.currency || 'EGP',
       'sfh-nightly-price': pricing.nightly_price,
@@ -462,6 +485,15 @@
       }
       merged.pricing = pricing;
     }
+    if (wizardStep >= 7) {
+      var availability = readAvailability();
+      if (!Number.isInteger(availability.minimum_nights) || availability.minimum_nights < 1 ||
+          !Number.isInteger(availability.maximum_nights) || availability.maximum_nights < availability.minimum_nights) {
+        wizardFeedback('Minimum nights must be at least 1, and maximum nights must be equal to or greater than minimum nights.', true);
+        return false;
+      }
+      merged.availability = availability;
+    }
     var saveButton = root.querySelector('#sfh-save-draft');
     if (saveButton) { saveButton.disabled = true; saveButton.textContent = 'Saving…'; }
     try {
@@ -501,7 +533,7 @@
     activeDraftId = result.data.id;
     draftData = result.data.draft_data || {};
     populateDraft(draftData);
-    showWizardStep(Math.min(6, Math.max(1, Number(result.data.current_step) || 1)));
+    showWizardStep(Math.min(7, Math.max(1, Number(result.data.current_step) || 1)));
     var title = root.querySelector('#sfh-wizard-heading');
     if (title) title.textContent = 'Continue your listing';
     wizardFeedback('Your latest saved draft has been restored.', false);
@@ -549,10 +581,37 @@
   var savePricingButton = root.querySelector('#sfh-save-pricing');
   if (savePricingButton) savePricingButton.addEventListener('click', async function () {
     var saved = await saveListingDraft();
-    if (saved) {
-      var feedback = root.querySelector('#sfh-pricing-feedback');
-      if (feedback) feedback.textContent = 'Pricing saved to your listing draft.';
-    }
+    if (saved) showWizardStep(7);
+  });
+  var backAvailabilityButton = root.querySelector('#sfh-back-availability');
+  if (backAvailabilityButton) backAvailabilityButton.addEventListener('click', function () { showWizardStep(6); });
+  var saveAvailabilityButton = root.querySelector('#sfh-save-availability');
+  if (saveAvailabilityButton) saveAvailabilityButton.addEventListener('click', async function () {
+    var saved = await saveListingDraft();
+    if (saved) showWizardStep(8);
+  });
+  var addBlockedDateButton = root.querySelector('#sfh-add-blocked-date');
+  if (addBlockedDateButton) addBlockedDateButton.addEventListener('click', async function () {
+    var date = fieldValue('sfh-blocked-date');
+    if (!date) { availabilityFeedback('Choose a date first.', true); return; }
+    var dates = readAvailability().blocked_dates;
+    if (dates.indexOf(date) !== -1) { availabilityFeedback('That date is already unavailable.', true); return; }
+    dates.push(date);
+    dates.sort();
+    draftData.availability = Object.assign({}, draftData.availability || {}, { blocked_dates: dates });
+    renderBlockedDates(dates);
+    var saved = await saveListingDraft();
+    availabilityFeedback(saved ? 'Unavailable date added.' : 'Could not save this date. Please retry.', !saved);
+  });
+  root.addEventListener('click', async function (event) {
+    var remove = event.target.closest('[data-remove-blocked-date]');
+    if (!remove) return;
+    var date = remove.getAttribute('data-remove-blocked-date');
+    var dates = readAvailability().blocked_dates.filter(function (item) { return item !== date; });
+    draftData.availability = Object.assign({}, draftData.availability || {}, { blocked_dates: dates });
+    renderBlockedDates(dates);
+    var saved = await saveListingDraft();
+    availabilityFeedback(saved ? 'Unavailable date removed.' : 'Could not save the change. Please retry.', !saved);
   });
   var photoInput = root.querySelector('#sfh-photo-input');
   if (photoInput) photoInput.addEventListener('change', function () { addSelectedPhotos(photoInput.files); photoInput.value = ''; });
