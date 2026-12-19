@@ -4,7 +4,7 @@
   var PROJECT_URL = 'https://lgqqdtbctaabhvokztmh.supabase.co';
   var PUBLISHABLE_KEY = 'sb_publishable_nPws8wXK9aHSvI9b2oHl6Q_6yGLpFkh';
 
-  var path = window.location.pathname.replace(/\\/+$/, '') || '/';
+  var path = window.location.pathname.replace(/\/+$/, '') || '/';
 
   var isLoginPage = path === '/login';
   var isCompaniesPage = path === '/companies';
