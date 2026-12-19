@@ -223,3 +223,16 @@
 #sf-host-dashboard .sfh-blocked-dates .sfh-no-blocked-dates{color:var(--sfh-muted)}
 #sf-host-dashboard .sfh-availability-feedback{min-height:16px;margin:10px 0 0;color:var(--sfh-olive);font-size:10px}
 #sf-host-dashboard .sfh-availability-feedback.is-error{color:#A34D3E}
+
+/* Listing house rules */
+#sf-host-dashboard .sfh-house-rules-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;margin-top:18px}
+#sf-host-dashboard .sfh-house-rule{display:flex;align-items:flex-start;gap:10px;min-width:0;padding:13px;border:1px solid var(--sfh-border);border-radius:9px;background:#FCFBF8;cursor:pointer}
+#sf-host-dashboard .sfh-house-rule>input{width:16px;height:16px;flex:0 0 auto;margin:2px 0 0;accent-color:var(--sfh-olive)}
+#sf-host-dashboard .sfh-house-rule>span{display:grid;gap:4px}
+#sf-host-dashboard .sfh-house-rule strong{color:var(--sfh-olive-deep);font-size:11px}
+#sf-host-dashboard .sfh-house-rule small{color:var(--sfh-muted);font-size:9px;line-height:1.5}
+#sf-host-dashboard .sfh-quiet-hours-fields{margin-top:14px}
+#sf-host-dashboard .sfh-house-rules-notes{display:grid;margin-top:16px}
+#sf-host-dashboard .sfh-house-rules-notes textarea{width:100%;min-height:96px;padding:10px;border:1px solid var(--sfh-border);border-radius:7px;background:#fff;color:var(--sfh-ink);font:inherit;resize:vertical}
+#sf-host-dashboard .sfh-house-rules-feedback{min-height:16px;margin:10px 0 0;color:var(--sfh-olive);font-size:10px}
+@media(max-width:650px){#sf-host-dashboard .sfh-house-rules-grid{grid-template-columns:1fr}}
