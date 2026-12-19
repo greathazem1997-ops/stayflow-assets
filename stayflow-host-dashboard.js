@@ -632,8 +632,11 @@
   if (backHouseRulesButton) backHouseRulesButton.addEventListener('click', function () { showWizardStep(7); });
   var saveHouseRulesButton = root.querySelector('#sfh-save-house-rules');
   if (saveHouseRulesButton) saveHouseRulesButton.addEventListener('click', async function () {
+    var previousStep = wizardStep;
+    wizardStep = 9;
     var saved = await saveListingDraft();
     if (saved) { renderReviewSummary(); showWizardStep(9); }
+    else wizardStep = previousStep;
   });
   var backReviewButton = root.querySelector('#sfh-back-review');
   if (backReviewButton) backReviewButton.addEventListener('click', function () { showWizardStep(8); });
