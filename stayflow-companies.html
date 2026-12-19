@@ -315,40 +315,37 @@
  <button type="button" class="sf-close" onclick="sfCloseCompanyModal()">✕</button>
  </div>
 
- 
-
+ <form id="sf-company-form" novalidate>
  <div class="sf-field">
  <label for="sf-company-name">Company Name *</label>
- <input id="sf-company-name" type="text" maxlength="150" required="">
+ <input id="sf-company-name" name="name" type="text" maxlength="150" required>
  </div>
 
  <div class="sf-field">
  <label for="sf-company-email">Email</label>
- <input id="sf-company-email" type="email" maxlength="200">
+ <input id="sf-company-email" name="email" type="email" maxlength="200">
  </div>
 
  <div class="sf-field">
  <label for="sf-company-phone">Phone</label>
- <input id="sf-company-phone" type="text" maxlength="40">
+ <input id="sf-company-phone" name="phone" type="text" maxlength="40">
  </div>
 
  <div class="sf-field">
  <label for="sf-company-address">Address</label>
- <textarea id="sf-company-address" maxlength="500"></textarea>
+ <textarea id="sf-company-address" name="address" maxlength="500"></textarea>
  </div>
 
  <div class="sf-field">
  <label for="sf-company-logo">Logo URL (Optional)</label>
- <input id="sf-company-logo" type="url" maxlength="1000" placeholder="https://example.com/logo.png">
+ <input id="sf-company-logo" name="logo_url" type="url" maxlength="1000" placeholder="https://example.com/logo.png">
  </div>
 
  <div class="sf-modal-actions">
  <button type="button" class="sf-secondary" onclick="sfCloseCompanyModal()">Cancel</button>
-
  <button type="submit" class="sf-primary" id="sf-company-save">Add Company</button>
  </div>
-
- 
+ </form> 
 
  </div>
 </div>
