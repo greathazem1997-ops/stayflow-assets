@@ -2,7 +2,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>StayFlow Host Dashboard</title>
-<link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-host-dashboard.css?v=6">
+<link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-host-dashboard.css?v=7">
 
 <div id="sf-host-dashboard" class="sfh-app">
   <aside class="sfh-sidebar" id="sfh-sidebar" aria-label="Host navigation">
@@ -146,7 +146,29 @@
                 <p class="sfh-photo-feedback" id="sfh-photo-feedback" role="status" aria-live="polite"></p>
               </div>
             </div>
-            <div class="sfh-wizard-actions"><button type="button" class="sfh-btn sfh-btn-secondary" id="sfh-save-draft">Save Draft</button><button type="button" class="sfh-btn sfh-btn-secondary" id="sfh-back-step" hidden>← Back</button><span id="sfh-wizard-current-step">Step 1 of 9</span><button type="button" class="sfh-btn sfh-btn-primary" id="sfh-next-step">Next: Property Details →</button><button type="button" class="sfh-btn sfh-btn-primary" id="sfh-next-details" hidden>Save &amp; Continue →</button><button type="button" class="sfh-btn sfh-btn-secondary" id="sfh-back-location" hidden>← Back</button><button type="button" class="sfh-btn sfh-btn-primary" id="sfh-save-location" hidden>Save Location</button><button type="button" class="sfh-btn sfh-btn-secondary" id="sfh-back-photos" hidden>← Back</button><button type="button" class="sfh-btn sfh-btn-primary" id="sfh-save-photos" hidden>Save &amp; Continue →</button></div>
+            <div class="sfh-wizard-section" data-wizard-step-content="5" hidden>
+              <span class="sfh-wizard-step-count">STEP 5 OF 9</span><h3>Amenities</h3>
+              <p>Select the facilities and features available to guests. Only choose amenities that your property actually provides.</p>
+              <div class="sfh-amenity-groups">
+                <section class="sfh-amenity-group"><h4>Internet &amp; Entertainment</h4><div class="sfh-amenity-options">
+                  <label><input type="checkbox" data-amenity="Wi-Fi"><span>Wi-Fi</span></label><label><input type="checkbox" data-amenity="TV"><span>TV</span></label><label><input type="checkbox" data-amenity="Cable / Satellite TV"><span>Cable / Satellite TV</span></label><label><input type="checkbox" data-amenity="Workspace"><span>Dedicated workspace</span></label>
+                </div></section>
+                <section class="sfh-amenity-group"><h4>Kitchen &amp; Dining</h4><div class="sfh-amenity-options">
+                  <label><input type="checkbox" data-amenity="Kitchen"><span>Kitchen</span></label><label><input type="checkbox" data-amenity="Refrigerator"><span>Refrigerator</span></label><label><input type="checkbox" data-amenity="Microwave"><span>Microwave</span></label><label><input type="checkbox" data-amenity="Oven"><span>Oven</span></label><label><input type="checkbox" data-amenity="Coffee / Tea Maker"><span>Coffee / tea maker</span></label><label><input type="checkbox" data-amenity="Dining Area"><span>Dining area</span></label>
+                </div></section>
+                <section class="sfh-amenity-group"><h4>Comfort &amp; Laundry</h4><div class="sfh-amenity-options">
+                  <label><input type="checkbox" data-amenity="Air Conditioning"><span>Air conditioning</span></label><label><input type="checkbox" data-amenity="Heating"><span>Heating</span></label><label><input type="checkbox" data-amenity="Washing Machine"><span>Washing machine</span></label><label><input type="checkbox" data-amenity="Dryer"><span>Dryer</span></label><label><input type="checkbox" data-amenity="Iron"><span>Iron</span></label><label><input type="checkbox" data-amenity="Bed Linens"><span>Bed linens</span></label>
+                </div></section>
+                <section class="sfh-amenity-group"><h4>Bathroom &amp; Safety</h4><div class="sfh-amenity-options">
+                  <label><input type="checkbox" data-amenity="Hot Water"><span>Hot water</span></label><label><input type="checkbox" data-amenity="Hair Dryer"><span>Hair dryer</span></label><label><input type="checkbox" data-amenity="Smoke Detector"><span>Smoke detector</span></label><label><input type="checkbox" data-amenity="Fire Extinguisher"><span>Fire extinguisher</span></label><label><input type="checkbox" data-amenity="First Aid Kit"><span>First aid kit</span></label>
+                </div></section>
+                <section class="sfh-amenity-group"><h4>Outdoor &amp; Facilities</h4><div class="sfh-amenity-options">
+                  <label><input type="checkbox" data-amenity="Free Parking"><span>Free parking</span></label><label><input type="checkbox" data-amenity="Swimming Pool"><span>Swimming pool</span></label><label><input type="checkbox" data-amenity="Gym"><span>Gym</span></label><label><input type="checkbox" data-amenity="Balcony"><span>Balcony</span></label><label><input type="checkbox" data-amenity="Garden"><span>Garden</span></label><label><input type="checkbox" data-amenity="Elevator"><span>Elevator</span></label>
+                </div></section>
+              </div>
+              <p class="sfh-amenity-feedback" id="sfh-amenity-feedback" role="status" aria-live="polite"></p>
+            </div>
+            <div class="sfh-wizard-actions"><button type="button" class="sfh-btn sfh-btn-secondary" id="sfh-save-draft">Save Draft</button><button type="button" class="sfh-btn sfh-btn-secondary" id="sfh-back-step" hidden>← Back</button><span id="sfh-wizard-current-step">Step 1 of 9</span><button type="button" class="sfh-btn sfh-btn-primary" id="sfh-next-step">Next: Property Details →</button><button type="button" class="sfh-btn sfh-btn-primary" id="sfh-next-details" hidden>Save &amp; Continue →</button><button type="button" class="sfh-btn sfh-btn-secondary" id="sfh-back-location" hidden>← Back</button><button type="button" class="sfh-btn sfh-btn-primary" id="sfh-save-location" hidden>Save Location</button><button type="button" class="sfh-btn sfh-btn-secondary" id="sfh-back-photos" hidden>← Back</button><button type="button" class="sfh-btn sfh-btn-primary" id="sfh-save-photos" hidden>Save &amp; Continue →</button><button type="button" class="sfh-btn sfh-btn-secondary" id="sfh-back-amenities" hidden>← Back</button><button type="button" class="sfh-btn sfh-btn-primary" id="sfh-save-amenities" hidden>Save &amp; Continue →</button></div>
           </section>
           <div class="sfh-card sfh-listings-card">
             <div class="sfh-card-heading"><div><h2>Your Marketplace Listings</h2><p>Only listings owned by your Host account are shown here.</p></div><button class="sfh-text-action" type="button" id="sfh-refresh-listings">↻ Refresh</button></div>
