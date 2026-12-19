@@ -10,7 +10,6 @@
   var companies = [];
   var editingId = null;
 
-  var form = null;
   var rows = null;
   var saveButton = null;
   var eventsBound = false;
@@ -21,11 +20,10 @@
       var timer = setInterval(function () {
         attempts++;
 
-        form = document.getElementById('sf-company-form');
         rows = document.getElementById('sf-company-rows');
         saveButton = document.getElementById('sf-company-save');
 
-        if (form && rows && saveButton) {
+        if (rows && saveButton) {
           clearInterval(timer);
           resolve();
         } else if (attempts >= 100) {
@@ -173,7 +171,10 @@
   }
 
   function resetForm() {
-    form.reset();
+    ['sf-company-name', 'sf-company-email', 'sf-company-phone', 'sf-company-address', 'sf-company-logo'].forEach(function (id) {
+      var field = document.getElementById(id);
+      if (field) field.value = '';
+    });
     editingId = null;
 
     document.getElementById('sf-company-modal-title').textContent =
@@ -270,7 +271,7 @@
       if (action === 'toggle') toggleCompany(id);
     });
   
-    form.addEventListener('submit', async function (event) {
+    saveButton.addEventListener('click', async function (event) {
       event.preventDefault();
   
       var wasEditing = !!editingId;
