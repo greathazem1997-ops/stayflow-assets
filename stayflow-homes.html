@@ -16,12 +16,16 @@
   <main>
     <section class="sfhm-search-area" aria-label="Find a home">
       <div class="sfhm-container">
-        <div class="sfhm-search-panel">
+        <button type="button" class="sfhm-search-collapsed" id="sfhm-search-open" aria-expanded="false" aria-controls="sfhm-search-fields"><span class="sfhm-search-icon" aria-hidden="true">⌕</span><span>Start your search</span></button>
+        <div class="sfhm-search-expanded" id="sfhm-search-fields">
+          <button type="button" class="sfhm-search-close" id="sfhm-search-close" aria-label="Close search">×</button>
+          <div class="sfhm-search-panel">
           <div class="sfhm-field"><label for="sfhm-destination">Where</label><input id="sfhm-destination" type="search" placeholder="Search destinations or areas" autocomplete="off"></div>
           <div class="sfhm-field"><label for="sfhm-checkin">Check-in</label><input id="sfhm-checkin" type="date"></div>
           <div class="sfhm-field"><label for="sfhm-checkout">Check-out</label><input id="sfhm-checkout" type="date"></div>
           <div class="sfhm-field"><label for="sfhm-guests">Guests</label><select id="sfhm-guests"><option value="1">1 guest</option><option value="2" selected>2 guests</option><option value="3">3 guests</option><option value="4">4 guests</option><option value="5">5 guests</option><option value="6">6+ guests</option></select></div>
           <button type="button" class="sfhm-search-btn" id="sfhm-search">Search</button>
+          </div>
         </div>
         <p class="sfhm-search-message" id="sfhm-search-message" role="status" aria-live="polite"></p>
       </div>
