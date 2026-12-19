@@ -114,3 +114,21 @@
  #sf-host-dashboard .sfh-footer{font-size:8px}
  #sf-host-dashboard .sfh-topbar-email{max-width:115px}
 }
+
+/* Marketplace listing management */
+#sf-host-dashboard .sfh-listings-card{margin-top:4px}
+#sf-host-dashboard .sfh-listings-loading,#sf-host-dashboard .sfh-listings-error{padding:28px 14px;text-align:center;color:var(--sfh-muted);font-size:11px}
+#sf-host-dashboard .sfh-listings-error{color:#9A4C3F}
+#sf-host-dashboard .sfh-listings-empty{min-height:210px}
+#sf-host-dashboard .sfh-listings-table-wrap{width:100%;overflow-x:auto}
+#sf-host-dashboard .sfh-listings-table{width:100%;border-collapse:collapse;text-align:left;white-space:nowrap}
+#sf-host-dashboard .sfh-listings-table th{padding:12px 13px;background:#F7F6F0;color:#858779;font-size:9px;letter-spacing:.6px;font-weight:800}
+#sf-host-dashboard .sfh-listings-table td{padding:14px 13px;border-bottom:1px solid var(--sfh-border);color:var(--sfh-ink);font-size:11px}
+#sf-host-dashboard .sfh-listings-table td:first-child{min-width:220px;white-space:normal}
+#sf-host-dashboard .sfh-listings-table td strong{display:block;color:var(--sfh-olive-deep);font-size:11px}
+#sf-host-dashboard .sfh-listings-table td small{display:block;margin-top:4px;color:#999B90;font-size:8px;overflow-wrap:anywhere}
+#sf-host-dashboard .sfh-listing-status{display:inline-flex;padding:5px 8px;border-radius:20px;background:#F0EFE9;color:#68695F;font-size:9px;font-weight:800}
+#sf-host-dashboard .sfh-status-published{background:#E9F1E4;color:#496333}
+#sf-host-dashboard .sfh-status-pending_review{background:#F8F0DC;color:#856B2E}
+#sf-host-dashboard .sfh-status-rejected,#sf-host-dashboard .sfh-status-suspended{background:#F8E9E5;color:#934E42}
+#sf-host-dashboard .sfh-status-archived{background:#ECEDEA;color:#77796F}
