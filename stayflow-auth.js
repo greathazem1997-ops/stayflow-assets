@@ -8,6 +8,7 @@
 
   var isLoginPage = path === '/login';
   var isCompaniesPage = path === '/companies';
+  var isHostDashboardPage = path === '/host-dashboard';
 
   var isProtectedPage =
     path === '/dashboard' ||
@@ -21,7 +22,8 @@
     path === '/tasks' ||
     path === '/housekeeping' ||
     path === '/maintenance' ||
-    path === '/financial';
+    path === '/financial' ||
+    isHostDashboardPage;
 
   if (!isLoginPage && !isProtectedPage) return;
 
@@ -76,10 +78,13 @@
       if (signup.error) throw signup.error;
 
       if (signup.data && signup.data.account_type === 'guest') {
-        if (signup.data.status !== 'registered') {
-          throw new Error('Your guest account is not active. Please contact support.');
-        }
+        if (signup.data.status !== 'registered') throw new Error('Your guest account is not active. Please contact support.');
         return { is_guest: true };
+      }
+
+      if (signup.data && signup.data.account_type === 'individual_host') {
+        if (signup.data.status !== 'registered') throw new Error('Your Host account is not active. Please contact support.');
+        return { is_host: true };
       }
     }
 
@@ -136,7 +141,7 @@
             existingSession.data.session.user.id,
             true
           );
-          window.location.replace(existingProfile.is_guest ? '/' : '/dashboard');
+          window.location.replace(existingProfile.is_guest ? '/' : (existingProfile.is_host ? '/host-dashboard' : '/dashboard'));
           return;
         } catch (error) {
           await client.auth.signOut();
@@ -169,7 +174,7 @@
           var loginProfile = await getValidProfile(client, login.data.user.id, true);
 
           showMessage('Login successful. Redirecting...', true);
-          window.location.replace(loginProfile.is_guest ? '/' : '/dashboard');
+          window.location.replace(loginProfile.is_guest ? '/' : (loginProfile.is_host ? '/host-dashboard' : '/dashboard'));
 
         } catch (error) {
           await client.auth.signOut();
@@ -204,7 +209,16 @@
       }
 
       try {
-        var profile = await getValidProfile(client, session.user.id);
+        var profile = await getValidProfile(client, session.user.id, true);
+
+        if (isHostDashboardPage && profile.is_host !== true) {
+          window.location.replace(profile.is_guest ? '/' : '/dashboard');
+          return;
+        }
+        if (!isHostDashboardPage && (profile.is_host || profile.is_guest)) {
+          window.location.replace(profile.is_host ? '/host-dashboard' : '/');
+          return;
+        }
 
         if (isCompaniesPage && profile.is_super_admin !== true) {
           window.location.replace('/dashboard');
