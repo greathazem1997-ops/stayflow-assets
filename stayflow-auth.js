@@ -65,7 +65,24 @@
     button.textContent = loading ? 'Signing in...' : 'Sign In';
   }
 
-  async function getValidProfile(client, userId) {
+  async function getValidProfile(client, userId, allowGuest) {
+    if (allowGuest) {
+      var signup = await client
+        .from('account_signup_requests')
+        .select('account_type, status')
+        .eq('user_id', userId)
+        .maybeSingle();
+
+      if (signup.error) throw signup.error;
+
+      if (signup.data && signup.data.account_type === 'guest') {
+        if (signup.data.status !== 'registered') {
+          throw new Error('Your guest account is not active. Please contact support.');
+        }
+        return { is_guest: true };
+      }
+    }
+
     var result = await client
       .from('profiles')
       .select('company_id, role, is_active, is_super_admin')
@@ -114,11 +131,12 @@
 
       if (existingSession.data.session) {
         try {
-          await getValidProfile(
+          var existingProfile = await getValidProfile(
             client,
-            existingSession.data.session.user.id
+            existingSession.data.session.user.id,
+            true
           );
-          window.location.replace('/dashboard');
+          window.location.replace(existingProfile.is_guest ? '/' : '/dashboard');
           return;
         } catch (error) {
           await client.auth.signOut();
@@ -148,10 +166,10 @@
 
           if (login.error) throw login.error;
 
-          await getValidProfile(client, login.data.user.id);
+          var loginProfile = await getValidProfile(client, login.data.user.id, true);
 
           showMessage('Login successful. Redirecting...', true);
-          window.location.replace('/dashboard');
+          window.location.replace(loginProfile.is_guest ? '/' : '/dashboard');
 
         } catch (error) {
           await client.auth.signOut();
