@@ -111,8 +111,109 @@
   });
 
   var createListing = root.querySelector('#sfh-create-listing');
-  if (createListing) createListing.addEventListener('click', function () {
-    showNotice('The Create Listing flow will be connected after the listing workflow and permissions are finalized.');
+  var listingWizard = root.querySelector('#sfh-listing-wizard');
+  var activeDraftId = null;
+  var currentHostUserId = null;
+
+  function openListingWizard() {
+    if (!listingWizard) return;
+    listingWizard.hidden = false;
+    listingWizard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    hideNotice();
+  }
+  function closeListingWizard() {
+    if (listingWizard) listingWizard.hidden = true;
+  }
+  if (createListing) createListing.addEventListener('click', openListingWizard);
+  var closeWizard = root.querySelector('#sfh-wizard-close');
+  if (closeWizard) closeWizard.addEventListener('click', closeListingWizard);
+
+  function readBasicInformation() {
+    function value(id) {
+      var node = root.querySelector('#' + id);
+      return node ? node.value.trim() : '';
+    }
+    return {
+      title: value('sfh-listing-title'),
+      property_type: value('sfh-property-type'),
+      accommodation_type: value('sfh-accommodation-type'),
+      short_description: value('sfh-listing-description'),
+      maximum_guests: Number(value('sfh-max-guests')),
+      bedrooms: Number(value('sfh-bedrooms')),
+      beds: Number(value('sfh-beds')),
+      bathrooms: Number(value('sfh-bathrooms'))
+    };
+  }
+
+  function validateBasicInformation(data) {
+    if (!data.title || !data.property_type || !data.accommodation_type || !data.short_description) {
+      return 'Complete the title, property type, accommodation type and short description.';
+    }
+    if (!Number.isInteger(data.maximum_guests) || data.maximum_guests < 1 ||
+        !Number.isInteger(data.bedrooms) || data.bedrooms < 0 ||
+        !Number.isInteger(data.beds) || data.beds < 1 ||
+        !Number.isFinite(data.bathrooms) || data.bathrooms < 0.5) {
+      return 'Enter valid guest, bedroom, bed and bathroom numbers.';
+    }
+    return '';
+  }
+
+  function wizardFeedback(message, isError) {
+    var node = root.querySelector('#sfh-wizard-feedback');
+    if (!node) return;
+    node.textContent = message;
+    node.classList.toggle('is-error', !!isError);
+    node.classList.toggle('is-success', !isError);
+  }
+
+  async function saveListingDraft() {
+    if (!currentHostUserId) {
+      wizardFeedback('Your Host session is not ready. Please reload the page and try again.', true);
+      return false;
+    }
+    var data = readBasicInformation();
+    var validation = validateBasicInformation(data);
+    if (validation) {
+      wizardFeedback(validation, true);
+      return false;
+    }
+    var saveButton = root.querySelector('#sfh-save-draft');
+    if (saveButton) { saveButton.disabled = true; saveButton.textContent = 'Saving…'; }
+    try {
+      var authClient = await loadClient();
+      var payload = {
+        host_user_id: currentHostUserId,
+        draft_data: { basic_information: data },
+        current_step: 1,
+        updated_at: new Date().toISOString()
+      };
+      var result;
+      if (activeDraftId) {
+        result = await authClient.from('marketplace_listing_drafts')
+          .update(payload).eq('id', activeDraftId).select('id').single();
+      } else {
+        result = await authClient.from('marketplace_listing_drafts')
+          .insert(payload).select('id').single();
+      }
+      if (result.error) throw result.error;
+      activeDraftId = result.data.id;
+      wizardFeedback('Draft saved. You can close this form and resume later.', false);
+      return true;
+    } catch (error) {
+      console.error('Save listing draft error:', error);
+      wizardFeedback(error.message || 'Could not save your draft. Please try again.', true);
+      return false;
+    } finally {
+      if (saveButton) { saveButton.disabled = false; saveButton.textContent = 'Save Draft'; }
+    }
+  }
+
+  var saveDraftButton = root.querySelector('#sfh-save-draft');
+  if (saveDraftButton) saveDraftButton.addEventListener('click', saveListingDraft);
+  var nextStepButton = root.querySelector('#sfh-next-step');
+  if (nextStepButton) nextStepButton.addEventListener('click', async function () {
+    var saved = await saveListingDraft();
+    if (saved) wizardFeedback('Basic Information saved. The next step will be added in the next build.', false);
   });
 
   function escapeHtml(value) {
@@ -184,7 +285,7 @@
         return;
       }
 
-      setAccount(session);
+      currentHostUserId = session.user.id;\n      setAccount(session);
       authClient.auth.onAuthStateChange(function (_event, nextSession) {
         if (!nextSession) window.location.replace('/login');
         else setAccount(nextSession);
