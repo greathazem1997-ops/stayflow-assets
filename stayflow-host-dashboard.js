@@ -266,7 +266,7 @@
   }
 
   async function compressPhoto(file) {
-    if (!file.type.match(/^image\\/(jpeg|png|webp)$/)) throw new Error(file.name + ': unsupported image format.');
+    if (!file.type.match(/^image\/(jpeg|png|webp)$/)) throw new Error(file.name + ': unsupported image format.');
     if (file.size <= MAX_PHOTO_BYTES) return file;
     var image = await new Promise(function (resolve, reject) {
       var url = URL.createObjectURL(file), img = new Image();
@@ -287,7 +287,7 @@
       quality -= 0.1;
     }
     if (!blob || blob.size > MAX_PHOTO_BYTES) throw new Error(file.name + ': could not compress below 10 MB.');
-    return new File([blob], file.name.replace(/\\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg', lastModified: Date.now() });
+    return new File([blob], file.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg', lastModified: Date.now() });
   }
 
   async function addSelectedPhotos(files) {
