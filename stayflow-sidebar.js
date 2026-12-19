@@ -614,7 +614,7 @@ async function initializeWorkspaceUserName(layout) {
 
         sidebar.innerHTML = `
             <div class="sf-shared-brand">
-                <div class="sf-shared-brand-name">STAYFLOW</div>
+                <div class="sf-shared-brand-name">HOSTAVATION</div>
                 <div class="sf-shared-brand-subtitle">
                     PROPERTY MANAGEMENT SYSTEM
                 </div>
@@ -743,7 +743,7 @@ async function initializeWorkspaceUserName(layout) {
             </div>
 
             <div class="sf-shared-sidebar-bottom">
-                <strong>STAYFLOW CRM</strong>
+                <strong>HOSTAVATION CRM</strong>
                 <span>Property Management</span>
                 <span>Version 1.0</span>
             </div>
@@ -859,7 +859,7 @@ async function initializeLayout(layout) {
         mobileHeader.className = 'sf-shared-mobile-header';
 
         mobileHeader.innerHTML = `
-            <div class="sf-shared-mobile-brand">STAYFLOW</div>
+            <div class="sf-shared-mobile-brand">HOSTAVATION</div>
 
             <button
                 type="button"
