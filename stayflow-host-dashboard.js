@@ -341,7 +341,7 @@
     });
     var count = root.querySelector('#sfh-wizard-current-step');
     if (count) count.textContent = 'Step ' + step + ' of 9';
-    [['sfh-back-location',3],['sfh-save-location',3],['sfh-back-photos',4],['sfh-save-photos',4]].forEach(function (entry) { var node = root.querySelector('#' + entry[0]); if (node) node.hidden = step !== entry[1]; });
+    [['sfh-back-location',3],['sfh-save-location',3],['sfh-back-photos',4],['sfh-save-photos',4],['sfh-back-amenities',5],['sfh-save-amenities',5]].forEach(function (entry) { var node = root.querySelector('#' + entry[0]); if (node) node.hidden = step !== entry[1]; });
     var back = root.querySelector('#sfh-back-step'); if (back) back.hidden = step !== 2;
     var next = root.querySelector('#sfh-next-step'); if (next) next.hidden = step !== 1;
     var nextDetails = root.querySelector('#sfh-next-details'); if (nextDetails) nextDetails.hidden = step !== 2;
@@ -383,6 +383,8 @@
     root.querySelector('#sfh-elevator-available').checked = !!details.elevator_available;
     root.querySelector('#sfh-private-entrance').checked = !!details.private_entrance;
     photoItems = (data.photos || []).map(function (item) { return Object.assign({}, item, { url: '', pending: false }); });
+    var savedAmenities = Array.isArray(data.amenities) ? data.amenities : [];
+    root.querySelectorAll('[data-amenity]').forEach(function (node) { node.checked = savedAmenities.indexOf(node.getAttribute('data-amenity')) !== -1; });
     renderPhotoGrid();
     restorePhotoUrls();
   }
@@ -409,6 +411,7 @@
       merged.location = location;
     }
     if (wizardStep >= 4) merged.photos = photoItems.map(function (item) { return { path: item.path, name: item.name, size: item.size }; });
+    if (wizardStep >= 5) merged.amenities = Array.from(root.querySelectorAll('[data-amenity]:checked')).map(function (node) { return node.getAttribute('data-amenity'); });
     var saveButton = root.querySelector('#sfh-save-draft');
     if (saveButton) { saveButton.disabled = true; saveButton.textContent = 'Saving…'; }
     try {
@@ -448,7 +451,7 @@
     activeDraftId = result.data.id;
     draftData = result.data.draft_data || {};
     populateDraft(draftData);
-    showWizardStep(Math.min(4, Math.max(1, Number(result.data.current_step) || 1)));
+    showWizardStep(Math.min(5, Math.max(1, Number(result.data.current_step) || 1)));
     var title = root.querySelector('#sfh-wizard-heading');
     if (title) title.textContent = 'Continue your listing';
     wizardFeedback('Your latest saved draft has been restored.', false);
@@ -482,6 +485,16 @@
   if (savePhotosButton) savePhotosButton.addEventListener('click', async function () {
     var saved = await saveListingDraft();
     if (saved) wizardFeedback('Photos saved to your listing draft.', false);
+  });
+  var backAmenitiesButton = root.querySelector('#sfh-back-amenities');
+  if (backAmenitiesButton) backAmenitiesButton.addEventListener('click', function () { showWizardStep(4); });
+  var saveAmenitiesButton = root.querySelector('#sfh-save-amenities');
+  if (saveAmenitiesButton) saveAmenitiesButton.addEventListener('click', async function () {
+    var saved = await saveListingDraft();
+    if (saved) {
+      var feedback = root.querySelector('#sfh-amenity-feedback');
+      if (feedback) feedback.textContent = 'Amenities saved to your listing draft.';
+    }
   });
   var photoInput = root.querySelector('#sfh-photo-input');
   if (photoInput) photoInput.addEventListener('change', function () { addSelectedPhotos(photoInput.files); photoInput.value = ''; });
