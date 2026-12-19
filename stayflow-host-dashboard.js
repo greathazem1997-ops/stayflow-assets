@@ -542,10 +542,7 @@
   var saveAmenitiesButton = root.querySelector('#sfh-save-amenities');
   if (saveAmenitiesButton) saveAmenitiesButton.addEventListener('click', async function () {
     var saved = await saveListingDraft();
-    if (saved) {
-      var feedback = root.querySelector('#sfh-amenity-feedback');
-      if (feedback) feedback.textContent = 'Amenities saved to your listing draft.';
-    }
+    if (saved) showWizardStep(6);
   });
   var backPricingButton = root.querySelector('#sfh-back-pricing');
   if (backPricingButton) backPricingButton.addEventListener('click', function () { showWizardStep(5); });
