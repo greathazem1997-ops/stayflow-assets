@@ -180,7 +180,7 @@
   if(!info){error='Please select an account type.'}
   else if(!name){error='Please enter your full name.'}
   else if(info.company&&company.length<2){error='Please enter a valid company name.'}
-  else if(!email||!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){error='Please enter a valid email address.'}
+  else if(!email||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){error='Please enter a valid email address.'}
   else if(password.length<8){error='Password must be at least 8 characters.'}
   else if(password!==confirm){error='Passwords do not match.'}
   if(error){
