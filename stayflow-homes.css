@@ -100,3 +100,20 @@ body.sf-homes-page .sf-header{display:none!important}
 #stayflow-homes .sfhm-listing-results.is-list-view{display:grid;grid-template-columns:1fr;overflow:visible;scroll-snap-type:none}
 #stayflow-homes .sfhm-listing-results.is-list-view .hv-market-card{flex:initial}
 @media(max-width:600px){.hv-market-carousel .hv-market-card{flex-basis:82vw;max-width:340px}.hv-market-carousel .hv-market-photo{height:205px}}
+
+
+/* Homes mobile search: compact bar expands on tap */
+#stayflow-homes .sfhm-search-collapsed,#stayflow-homes .sfhm-search-close{display:none}
+@media(max-width:680px){
+ #stayflow-homes .sfhm-search-area{padding:12px 0;background:var(--cream)}
+ #stayflow-homes .sfhm-search-area .sfhm-container{width:calc(100% - 30px)}
+ #stayflow-homes .sfhm-search-collapsed{display:flex;width:100%;min-height:66px;align-items:center;justify-content:center;gap:13px;padding:12px 20px;border:1px solid #deded8;border-radius:40px;background:#fff;color:#252820;box-shadow:0 8px 24px rgba(0,0,0,.10);font-size:19px;font-weight:650;cursor:pointer}
+ #stayflow-homes .sfhm-search-icon{font-family:Arial,sans-serif;font-size:30px;line-height:1}
+ #stayflow-homes .sfhm-search-expanded{display:none;position:relative;margin-top:10px;padding:56px 14px 15px;background:#fff;border:1px solid var(--border);border-radius:24px;box-shadow:0 12px 32px rgba(0,0,0,.12)}
+ #stayflow-homes .sfhm-search-area.is-expanded .sfhm-search-collapsed{display:none}
+ #stayflow-homes .sfhm-search-area.is-expanded .sfhm-search-expanded{display:block}
+ #stayflow-homes .sfhm-search-close{display:flex;position:absolute;top:11px;right:12px;width:36px;height:36px;align-items:center;justify-content:center;border:1px solid var(--border);border-radius:50%;background:#fff;color:var(--olive-dark);font-size:27px;line-height:1;cursor:pointer}
+ #stayflow-homes .sfhm-search-panel{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:0;border:0;border-radius:0;box-shadow:none}
+ #stayflow-homes .sfhm-field:first-child,#stayflow-homes .sfhm-search-btn{grid-column:1/-1}
+ #stayflow-homes .sfhm-search-message{margin:8px 2px 0}
+}
