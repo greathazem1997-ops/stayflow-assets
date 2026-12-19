@@ -117,3 +117,24 @@ body.sf-homes-page .sf-header{display:none!important}
  #stayflow-homes .sfhm-field:first-child,#stayflow-homes .sfhm-search-btn{grid-column:1/-1}
  #stayflow-homes .sfhm-search-message{margin:8px 2px 0}
 }
+
+
+/* Hostavation mobile header: always-visible horizontal category navigation */
+@media(max-width:680px){
+ #stayflow-homes .sfhm-header-inner{width:100%;min-height:0;display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:10px 0 8px}
+ #stayflow-homes .sfhm-logo{display:flex;align-self:flex-start;margin-left:16px}
+ #stayflow-homes .sfhm-logo img{width:108px;max-height:36px;object-fit:contain}
+ #stayflow-homes .sfhm-menu-toggle{display:none!important}
+ #stayflow-homes .sfhm-host-link{display:none!important}
+ #stayflow-homes .sfhm-nav{display:flex!important;order:2;width:100%;min-width:0;flex-direction:row;align-items:center;justify-content:flex-start;gap:9px;padding:3px 14px 9px;margin:0;overflow-x:auto;overflow-y:hidden;white-space:nowrap;flex-wrap:nowrap;scrollbar-width:none;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity}
+ #stayflow-homes .sfhm-nav::-webkit-scrollbar{display:none}
+ #stayflow-homes .sfhm-nav a{display:inline-flex;flex:0 0 auto;align-items:center;justify-content:center;min-height:42px;padding:7px 15px;border:1px solid rgba(89,102,58,.12);border-radius:28px;background:#fff;color:var(--text);font-size:14px;font-weight:600;box-shadow:0 3px 9px rgba(30,35,25,.10);scroll-snap-align:start}
+ #stayflow-homes .sfhm-nav a.is-active{color:var(--olive-dark);border-color:rgba(89,102,58,.30)}
+ #stayflow-homes .sfhm-nav a.is-active:after{display:none}
+ #stayflow-homes .sfhm-search-area{padding:8px 0 10px}
+ #stayflow-homes .sfhm-search-area .sfhm-container{width:calc(100% - 32px)}
+ #stayflow-homes .sfhm-search-collapsed{min-height:50px;gap:10px;padding:8px 16px;font-size:16px;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.08)}
+ #stayflow-homes .sfhm-search-icon{font-size:24px}
+ #stayflow-homes .sfhm-search-expanded{margin-top:8px;padding:48px 12px 13px;border-radius:20px}
+ #stayflow-homes .sfhm-search-close{top:8px;right:9px;width:32px;height:32px;font-size:24px}
+}
