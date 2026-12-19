@@ -128,20 +128,33 @@
   var closeWizard = root.querySelector('#sfh-wizard-close');
   if (closeWizard) closeWizard.addEventListener('click', closeListingWizard);
 
+  function fieldValue(id) {
+    var node = root.querySelector('#' + id);
+    return node ? node.value.trim() : '';
+  }
+
   function readBasicInformation() {
-    function value(id) {
-      var node = root.querySelector('#' + id);
-      return node ? node.value.trim() : '';
-    }
     return {
-      title: value('sfh-listing-title'),
-      property_type: value('sfh-property-type'),
-      accommodation_type: value('sfh-accommodation-type'),
-      short_description: value('sfh-listing-description'),
-      maximum_guests: Number(value('sfh-max-guests')),
-      bedrooms: Number(value('sfh-bedrooms')),
-      beds: Number(value('sfh-beds')),
-      bathrooms: Number(value('sfh-bathrooms'))
+      title: fieldValue('sfh-listing-title'),
+      property_type: fieldValue('sfh-property-type'),
+      accommodation_type: fieldValue('sfh-accommodation-type'),
+      short_description: fieldValue('sfh-listing-description'),
+      maximum_guests: Number(fieldValue('sfh-max-guests')),
+      bedrooms: Number(fieldValue('sfh-bedrooms')),
+      beds: Number(fieldValue('sfh-beds')),
+      bathrooms: Number(fieldValue('sfh-bathrooms'))
+    };
+  }
+
+  function readPropertyDetails() {
+    return {
+      property_size_sqm: fieldValue('sfh-property-size') === '' ? null : Number(fieldValue('sfh-property-size')),
+      living_rooms: fieldValue('sfh-living-rooms') === '' ? null : Number(fieldValue('sfh-living-rooms')),
+      kitchens: fieldValue('sfh-kitchens') === '' ? null : Number(fieldValue('sfh-kitchens')),
+      floor_number: fieldValue('sfh-floor-number') === '' ? null : Number(fieldValue('sfh-floor-number')),
+      total_floors: fieldValue('sfh-total-floors') === '' ? null : Number(fieldValue('sfh-total-floors')),
+      elevator_available: root.querySelector('#sfh-elevator-available').checked,
+      private_entrance: root.querySelector('#sfh-private-entrance').checked
     };
   }
 
@@ -158,6 +171,17 @@
     return '';
   }
 
+  function validatePropertyDetails(data) {
+    var values = [data.property_size_sqm, data.living_rooms, data.kitchens, data.floor_number, data.total_floors];
+    if (data.property_size_sqm !== null && (!Number.isFinite(data.property_size_sqm) || data.property_size_sqm <= 0)) return 'Property size must be greater than zero.';
+    if (data.living_rooms !== null && (!Number.isInteger(data.living_rooms) || data.living_rooms < 0)) return 'Enter a valid number of living rooms.';
+    if (data.kitchens !== null && (!Number.isInteger(data.kitchens) || data.kitchens < 0)) return 'Enter a valid number of kitchens.';
+    if (data.floor_number !== null && (!Number.isInteger(data.floor_number) || data.floor_number < 0)) return 'Enter a valid floor number.';
+    if (data.total_floors !== null && (!Number.isInteger(data.total_floors) || data.total_floors < 1)) return 'Enter a valid total floor count.';
+    if (data.floor_number !== null && data.total_floors !== null && data.floor_number > data.total_floors) return 'Floor number cannot exceed total floors.';
+    return '';
+  }
+
   function wizardFeedback(message, isError) {
     var node = root.querySelector('#sfh-wizard-feedback');
     if (!node) return;
@@ -166,16 +190,64 @@
     node.classList.toggle('is-success', !isError);
   }
 
+  var wizardStep = 1;
+  var draftData = {};
+
+  function showWizardStep(step) {
+    wizardStep = step;
+    root.querySelectorAll('[data-wizard-step-content]').forEach(function (section) {
+      section.hidden = Number(section.getAttribute('data-wizard-step-content')) !== step;
+    });
+    root.querySelectorAll('.sfh-wizard-progress .sfh-wizard-step').forEach(function (item, index) {
+      item.classList.toggle('is-current', index + 1 === step);
+      item.classList.toggle('is-complete', index + 1 < step);
+    });
+    var count = root.querySelector('#sfh-wizard-current-step');
+    if (count) count.textContent = 'Step ' + step + ' of 9';
+    wizardFeedback('', false);
+  }
+
+  function populateDraft(data) {
+    data = data || {};
+    var basic = data.basic_information || {};
+    var details = data.property_details || {};
+    var values = {
+      'sfh-listing-title': basic.title,
+      'sfh-property-type': basic.property_type,
+      'sfh-accommodation-type': basic.accommodation_type,
+      'sfh-listing-description': basic.short_description,
+      'sfh-max-guests': basic.maximum_guests,
+      'sfh-bedrooms': basic.bedrooms,
+      'sfh-beds': basic.beds,
+      'sfh-bathrooms': basic.bathrooms,
+      'sfh-property-size': details.property_size_sqm,
+      'sfh-living-rooms': details.living_rooms,
+      'sfh-kitchens': details.kitchens,
+      'sfh-floor-number': details.floor_number,
+      'sfh-total-floors': details.total_floors
+    };
+    Object.keys(values).forEach(function (id) {
+      var node = root.querySelector('#' + id);
+      if (node && values[id] !== undefined && values[id] !== null) node.value = values[id];
+    });
+    root.querySelector('#sfh-elevator-available').checked = !!details.elevator_available;
+    root.querySelector('#sfh-private-entrance').checked = !!details.private_entrance;
+  }
+
   async function saveListingDraft() {
     if (!currentHostUserId) {
       wizardFeedback('Your Host session is not ready. Please reload the page and try again.', true);
       return false;
     }
-    var data = readBasicInformation();
-    var validation = validateBasicInformation(data);
-    if (validation) {
-      wizardFeedback(validation, true);
-      return false;
+    var basic = readBasicInformation();
+    var basicError = validateBasicInformation(basic);
+    if (basicError) { wizardFeedback(basicError, true); showWizardStep(1); return false; }
+    var merged = Object.assign({}, draftData, { basic_information: basic });
+    if (wizardStep >= 2) {
+      var details = readPropertyDetails();
+      var detailsError = validatePropertyDetails(details);
+      if (detailsError) { wizardFeedback(detailsError, true); return false; }
+      merged.property_details = details;
     }
     var saveButton = root.querySelector('#sfh-save-draft');
     if (saveButton) { saveButton.disabled = true; saveButton.textContent = 'Saving…'; }
@@ -183,21 +255,17 @@
       var authClient = await loadClient();
       var payload = {
         host_user_id: currentHostUserId,
-        draft_data: { basic_information: data },
-        current_step: 1,
+        draft_data: merged,
+        current_step: wizardStep,
         updated_at: new Date().toISOString()
       };
-      var result;
-      if (activeDraftId) {
-        result = await authClient.from('marketplace_listing_drafts')
-          .update(payload).eq('id', activeDraftId).select('id').single();
-      } else {
-        result = await authClient.from('marketplace_listing_drafts')
-          .insert(payload).select('id').single();
-      }
+      var result = activeDraftId
+        ? await authClient.from('marketplace_listing_drafts').update(payload).eq('id', activeDraftId).select('id').single()
+        : await authClient.from('marketplace_listing_drafts').insert(payload).select('id').single();
       if (result.error) throw result.error;
       activeDraftId = result.data.id;
-      wizardFeedback('Draft saved. You can close this form and resume later.', false);
+      draftData = merged;
+      wizardFeedback('Draft saved. You can return later to continue.', false);
       return true;
     } catch (error) {
       console.error('Save listing draft error:', error);
@@ -208,12 +276,38 @@
     }
   }
 
+  async function loadLatestDraft(authClient) {
+    var result = await authClient.from('marketplace_listing_drafts')
+      .select('id, draft_data, current_step, updated_at')
+      .eq('host_user_id', currentHostUserId)
+      .order('updated_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (result.error) throw result.error;
+    if (!result.data) return false;
+    activeDraftId = result.data.id;
+    draftData = result.data.draft_data || {};
+    populateDraft(draftData);
+    showWizardStep(Math.min(2, Math.max(1, Number(result.data.current_step) || 1)));
+    var title = root.querySelector('#sfh-wizard-heading');
+    if (title) title.textContent = 'Continue your listing';
+    wizardFeedback('Your latest saved draft has been restored.', false);
+    return true;
+  }
+
   var saveDraftButton = root.querySelector('#sfh-save-draft');
   if (saveDraftButton) saveDraftButton.addEventListener('click', saveListingDraft);
   var nextStepButton = root.querySelector('#sfh-next-step');
   if (nextStepButton) nextStepButton.addEventListener('click', async function () {
     var saved = await saveListingDraft();
-    if (saved) wizardFeedback('Basic Information saved. The next step will be added in the next build.', false);
+    if (saved) showWizardStep(2);
+  });
+  var backStepButton = root.querySelector('#sfh-back-step');
+  if (backStepButton) backStepButton.addEventListener('click', function () { showWizardStep(1); });
+  var nextDetailsButton = root.querySelector('#sfh-next-details');
+  if (nextDetailsButton) nextDetailsButton.addEventListener('click', async function () {
+    var saved = await saveListingDraft();
+    if (saved) wizardFeedback('Property Details saved. The next step is Location.', false);
   });
 
   function escapeHtml(value) {
@@ -285,7 +379,8 @@
         return;
       }
 
-      currentHostUserId = session.user.id;\n      setAccount(session);
+      currentHostUserId = session.user.id;
+      setAccount(session);
       authClient.auth.onAuthStateChange(function (_event, nextSession) {
         if (!nextSession) window.location.replace('/login');
         else setAccount(nextSession);
@@ -294,6 +389,7 @@
       root.dataset.hostType = hostAccess.data.host_type;
       root.dataset.hostAuthorized = '1';
       await loadListings(authClient);
+      await loadLatestDraft(authClient);
       var refreshListings = root.querySelector('#sfh-refresh-listings');
       if (refreshListings) refreshListings.addEventListener('click', function () { loadListings(authClient); });
       showNotice('Host account verified. Your Host workspace is ready; dashboard sections will be connected to authorized Marketplace data in the next phase.');
