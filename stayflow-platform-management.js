@@ -489,7 +489,7 @@
     try{
       var db=await getClient();
       var result=await db.from('marketplace_listings')
-        .select('id,host_user_id,title,listing_currency,publication_status,created_at,submitted_at,listing_data')
+        .select('id,host_user_id,source_property_id,title,listing_currency,publication_status,created_at,submitted_at,listing_data')
         .eq('publication_status','pending_review').order('submitted_at',{ascending:true});
       if(result.error)throw result.error;
       var items=result.data||[];
@@ -507,7 +507,7 @@
           var path=typeof p==='string'?p:(p.path||p.storage_path||'');
           return '<div class="sfpm-mod-gallery-item" data-photo-path="'+safeText(path)+'"><div class="sfpm-mod-image-placeholder">Loading photo '+(i+1)+'…</div><span>Photo '+(i+1)+'</span></div>';
         }).join('')+'</div>':'<div class="sfpm-mod-empty">No photos were submitted.</div>';
-        var html='<article class="sfpm-mod-card" data-listing-id="'+safeText(x.id)+'">'+
+        var html='<article class="sfpm-mod-card" data-listing-id="'+safeText(x.id)+'" data-source-property="'+(x.source_property_id?'true':'false')+'">'+
           '<div class="sfpm-mod-card-head"><div><div class="sfpm-mod-eyebrow">Marketplace listing submission</div><h2>'+safeText(basic.title||x.title||'Untitled listing')+'</h2><p>'+safeText([location.neighborhood,location.city,location.country].filter(Boolean).join(', ')||'Location not provided')+'</p><small>Submitted '+safeText(formatDate(x.submitted_at||x.created_at))+' · ID: '+safeText(x.id)+'</small></div><span class="sfpm-mod-status">Pending review</span></div>'+
           '<div class="sfpm-mod-hero-facts"><div><span>Nightly price</span><strong>'+money(pricing.nightly_price)+'</strong></div><div><span>Bedrooms</span><strong>'+safeText(basic.bedrooms==null?'—':basic.bedrooms)+'</strong></div><div><span>Bathrooms</span><strong>'+safeText(basic.bathrooms==null?'—':basic.bathrooms)+'</strong></div><div><span>Guests</span><strong>'+safeText(basic.maximum_guests==null?'—':basic.maximum_guests)+'</strong></div></div>'+
           '<section class="sfpm-mod-section"><h3>Property photos</h3>'+photoHtml+'</section>'+
@@ -528,7 +528,8 @@
           var path=item.getAttribute('data-photo-path');
           if(!path){item.innerHTML='<div class="sfpm-mod-image-placeholder">Photo unavailable</div><span>'+item.lastElementChild.textContent+'</span>';return;}
           try{
-            var signed=await db.storage.from('marketplace-listing-media').createSignedUrl(path,3600);
+            var mediaBucket=card.getAttribute('data-source-property')==='true'?'property-media':'marketplace-listing-media';
+            var signed=await db.storage.from(mediaBucket).createSignedUrl(path,3600);
             if(signed.error||!signed.data||!signed.data.signedUrl)throw signed.error||new Error('No signed URL');
             var label=item.lastElementChild.textContent;
             item.innerHTML='<img src="'+safeText(signed.data.signedUrl)+'" alt="'+safeText(label)+'" loading="lazy"><span>'+safeText(label)+'</span>';
