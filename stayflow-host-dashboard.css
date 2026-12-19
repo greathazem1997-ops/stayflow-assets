@@ -205,3 +205,7 @@
 #sf-host-dashboard .sfh-amenity-options span{line-height:1.4}
 #sf-host-dashboard .sfh-amenity-feedback{min-height:16px;margin:12px 0 0;color:var(--sfh-olive);font-size:10px}
 @media(max-width:650px){#sf-host-dashboard .sfh-amenity-groups{grid-template-columns:1fr}#sf-host-dashboard .sfh-amenity-options{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Listing pricing */
+#sf-host-dashboard .sfh-pricing-note{margin:14px 0 0;padding:11px 13px;border-left:3px solid var(--sfh-olive);background:#F2F3EC;color:#686B5F;font-size:10px;line-height:1.6}
+#sf-host-dashboard .sfh-pricing-feedback{min-height:16px;margin:10px 0 0;color:var(--sfh-olive);font-size:10px}
