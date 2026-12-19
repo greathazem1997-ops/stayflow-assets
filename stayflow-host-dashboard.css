@@ -194,3 +194,14 @@
 #sf-host-dashboard .sfh-photo-feedback{min-height:16px;margin:10px 0 0;color:var(--sfh-olive);font-size:10px}
 #sf-host-dashboard .sfh-photo-feedback.is-error{color:#A34D3E}
 @media(max-width:700px){#sf-host-dashboard .sfh-photo-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Listing amenities */
+#sf-host-dashboard .sfh-amenity-groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+#sf-host-dashboard .sfh-amenity-group{min-width:0;padding:14px;border:1px solid var(--sfh-border);border-radius:9px;background:#FCFBF8}
+#sf-host-dashboard .sfh-amenity-group h4{margin:0 0 11px;color:var(--sfh-olive-deep);font-size:11px}
+#sf-host-dashboard .sfh-amenity-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#sf-host-dashboard .sfh-amenity-options label{display:flex;align-items:center;gap:8px;min-width:0;color:#56594D;font-size:10px;cursor:pointer}
+#sf-host-dashboard .sfh-amenity-options input{width:15px;height:15px;flex:0 0 auto;margin:0;accent-color:var(--sfh-olive)}
+#sf-host-dashboard .sfh-amenity-options span{line-height:1.4}
+#sf-host-dashboard .sfh-amenity-feedback{min-height:16px;margin:12px 0 0;color:var(--sfh-olive);font-size:10px}
+@media(max-width:650px){#sf-host-dashboard .sfh-amenity-groups{grid-template-columns:1fr}#sf-host-dashboard .sfh-amenity-options{grid-template-columns:repeat(2,minmax(0,1fr))}}
