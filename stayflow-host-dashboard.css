@@ -132,3 +132,38 @@
 #sf-host-dashboard .sfh-status-pending_review{background:#F8F0DC;color:#856B2E}
 #sf-host-dashboard .sfh-status-rejected,#sf-host-dashboard .sfh-status-suspended{background:#F8E9E5;color:#934E42}
 #sf-host-dashboard .sfh-status-archived{background:#ECEDEA;color:#77796F}
+
+/* Create Listing wizard */
+#sf-host-dashboard .sfh-listing-wizard{margin:0 0 20px;padding:22px}
+#sf-host-dashboard .sfh-listing-wizard[hidden]{display:none}
+#sf-host-dashboard .sfh-wizard-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+#sf-host-dashboard .sfh-wizard-head h2{margin:0;color:var(--sfh-olive-deep);font-size:19px}
+#sf-host-dashboard .sfh-wizard-head p{margin:6px 0 0;color:var(--sfh-muted);font-size:11px}
+#sf-host-dashboard .sfh-wizard-close{width:34px;height:34px;border:1px solid var(--sfh-border);border-radius:8px;background:#fff;color:var(--sfh-olive-deep);font-size:22px}
+#sf-host-dashboard .sfh-wizard-progress{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:6px;margin:24px 0 28px}
+#sf-host-dashboard .sfh-wizard-step{min-width:0;display:flex;flex-direction:column;align-items:center;gap:7px;text-align:center;color:#999B90}
+#sf-host-dashboard .sfh-wizard-step span{width:27px;height:27px;display:grid;place-items:center;border:1px solid #DADBD1;border-radius:50%;font-size:10px;font-weight:800}
+#sf-host-dashboard .sfh-wizard-step small{font-size:8px;line-height:1.35}
+#sf-host-dashboard .sfh-wizard-step.is-current{color:var(--sfh-olive);font-weight:800}
+#sf-host-dashboard .sfh-wizard-step.is-current span{border-color:var(--sfh-olive);background:var(--sfh-olive);color:#fff}
+#sf-host-dashboard .sfh-wizard-section{padding:21px 0;border-top:1px solid var(--sfh-border)}
+#sf-host-dashboard .sfh-wizard-step-count{color:var(--sfh-olive);font-size:9px;font-weight:850;letter-spacing:1px}
+#sf-host-dashboard .sfh-wizard-section h3{margin:7px 0 5px;color:var(--sfh-olive-deep);font-size:17px}
+#sf-host-dashboard .sfh-wizard-section>p{margin:0 0 20px;color:var(--sfh-muted);font-size:11px}
+#sf-host-dashboard .sfh-wizard-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+#sf-host-dashboard .sfh-wizard-field{min-width:0;display:flex;flex-direction:column;gap:7px;color:#56594D;font-size:10px;font-weight:750}
+#sf-host-dashboard .sfh-wizard-field>span b{color:#A34D3E}
+#sf-host-dashboard .sfh-wizard-field input,#sf-host-dashboard .sfh-wizard-field select,#sf-host-dashboard .sfh-wizard-field textarea{width:100%;min-height:42px;padding:10px 11px;border:1px solid var(--sfh-border);border-radius:7px;background:#FCFBF8;color:var(--sfh-ink);font:inherit;font-size:11px;font-weight:500;outline:none}
+#sf-host-dashboard .sfh-wizard-field textarea{min-height:100px;resize:vertical}
+#sf-host-dashboard .sfh-wizard-field input:focus,#sf-host-dashboard .sfh-wizard-field select:focus,#sf-host-dashboard .sfh-wizard-field textarea:focus{border-color:var(--sfh-olive);box-shadow:0 0 0 3px rgba(89,102,58,.1)}
+#sf-host-dashboard .sfh-wizard-field>small{color:#929489;font-size:9px;font-weight:500}
+#sf-host-dashboard .sfh-field-full{grid-column:1/-1}
+#sf-host-dashboard .sfh-wizard-feedback{min-height:18px;margin-top:14px;font-size:10px}
+#sf-host-dashboard .sfh-wizard-feedback.is-error{color:#A34D3E}
+#sf-host-dashboard .sfh-wizard-feedback.is-success{color:#52683A}
+#sf-host-dashboard .sfh-wizard-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:16px;border-top:1px solid var(--sfh-border)}
+#sf-host-dashboard .sfh-wizard-actions>span{color:var(--sfh-muted);font-size:10px}
+#sf-host-dashboard .sfh-btn-secondary{border:1px solid var(--sfh-border);background:#fff;color:var(--sfh-olive-deep)}
+#sf-host-dashboard .sfh-wizard-actions button:disabled{opacity:.65;cursor:wait}
+@media(max-width:760px){#sf-host-dashboard .sfh-wizard-progress{grid-template-columns:repeat(5,minmax(0,1fr));row-gap:13px}#sf-host-dashboard .sfh-wizard-step small{font-size:7px}}
+@media(max-width:600px){#sf-host-dashboard .sfh-listing-wizard{padding:15px}#sf-host-dashboard .sfh-wizard-fields{grid-template-columns:1fr;gap:12px}#sf-host-dashboard .sfh-field-full{grid-column:auto}#sf-host-dashboard .sfh-wizard-actions{flex-wrap:wrap}#sf-host-dashboard .sfh-wizard-actions>span{order:3;width:100%;text-align:center}#sf-host-dashboard .sfh-wizard-actions button{flex:1;min-width:0;padding:0 9px;font-size:10px}}
