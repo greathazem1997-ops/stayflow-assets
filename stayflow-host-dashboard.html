@@ -2,7 +2,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>StayFlow Host Dashboard</title>
-<link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-host-dashboard.css?v=4">
+<link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-host-dashboard.css?v=5">
 
 <div id="sf-host-dashboard" class="sfh-app">
   <aside class="sfh-sidebar" id="sfh-sidebar" aria-label="Host navigation">
@@ -121,7 +121,21 @@
                 <label class="sfh-wizard-field sfh-field-check"><input id="sfh-private-entrance" type="checkbox"><span>Private Entrance</span></label>
               </div>
             </div>
-            <div class="sfh-wizard-actions"><button type="button" class="sfh-btn sfh-btn-secondary" id="sfh-save-draft">Save Draft</button><button type="button" class="sfh-btn sfh-btn-secondary" id="sfh-back-step" hidden>← Back</button><span id="sfh-wizard-current-step">Step 1 of 9</span><button type="button" class="sfh-btn sfh-btn-primary" id="sfh-next-step">Next: Property Details →</button><button type="button" class="sfh-btn sfh-btn-primary" id="sfh-next-details" hidden>Save &amp; Continue →</button></div>
+            <div class="sfh-wizard-section" data-wizard-step-content="3" hidden>
+              <span class="sfh-wizard-step-count">STEP 3 OF 9</span><h3>Location</h3><p>Enter the property's location. Map coordinates are optional and can be added later.</p>
+              <div class="sfh-wizard-fields">
+                <label class="sfh-wizard-field"><span>Country <b>*</b></span><input id="sfh-location-country" maxlength="100" placeholder="e.g. Egypt" required></label>
+                <label class="sfh-wizard-field"><span>City <b>*</b></span><input id="sfh-location-city" maxlength="120" placeholder="e.g. Cairo" required></label>
+                <label class="sfh-wizard-field"><span>Area / Neighborhood <b>*</b></span><input id="sfh-location-neighborhood" maxlength="160" placeholder="e.g. New Cairo" required></label>
+                <label class="sfh-wizard-field sfh-field-full"><span>Street Address <b>*</b></span><input id="sfh-location-address" maxlength="250" placeholder="Street name, building and unit details" required></label>
+                <label class="sfh-wizard-field"><span>Postal Code</span><input id="sfh-location-postal" maxlength="20" placeholder="Optional"></label>
+                <label class="sfh-wizard-field"><span>Nearby Landmark</span><input id="sfh-location-landmark" maxlength="180" placeholder="e.g. Near a shopping mall"></label>
+                <label class="sfh-wizard-field"><span>Map Latitude</span><input id="sfh-location-latitude" type="number" min="-90" max="90" step="any" placeholder="Optional"></label>
+                <label class="sfh-wizard-field"><span>Map Longitude</span><input id="sfh-location-longitude" type="number" min="-180" max="180" step="any" placeholder="Optional"></label>
+              </div>
+              <p class="sfh-location-note">Add both latitude and longitude if you have a precise map pin. Do not enter only one coordinate.</p>
+            </div>
+            <div class="sfh-wizard-actions"><button type="button" class="sfh-btn sfh-btn-secondary" id="sfh-save-draft">Save Draft</button><button type="button" class="sfh-btn sfh-btn-secondary" id="sfh-back-step" hidden>← Back</button><span id="sfh-wizard-current-step">Step 1 of 9</span><button type="button" class="sfh-btn sfh-btn-primary" id="sfh-next-step">Next: Property Details →</button><button type="button" class="sfh-btn sfh-btn-primary" id="sfh-next-details" hidden>Save &amp; Continue →</button><button type="button" class="sfh-btn sfh-btn-secondary" id="sfh-back-location" hidden>← Back</button><button type="button" class="sfh-btn sfh-btn-primary" id="sfh-save-location" hidden>Save Location</button></div>
           </section>
           <div class="sfh-card sfh-listings-card">
             <div class="sfh-card-heading"><div><h2>Your Marketplace Listings</h2><p>Only listings owned by your Host account are shown here.</p></div><button class="sfh-text-action" type="button" id="sfh-refresh-listings">↻ Refresh</button></div>
@@ -141,4 +155,4 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-host-dashboard.js?v=5"></script>
+<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-host-dashboard.js?v=6"></script>
