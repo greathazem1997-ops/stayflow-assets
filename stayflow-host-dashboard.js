@@ -21,17 +21,29 @@
   }
 
   function loadClient() {
+    if (window.StayFlowClientPromise) {
+      return window.StayFlowClientPromise.then(function (client) {
+        if (!client || !client.auth) {
+          throw new Error('The Hostavation authentication service could not be loaded.');
+        }
+        return client;
+      });
+    }
+
     if (window.StayFlowSupabase && window.StayFlowSupabase.auth) {
       return Promise.resolve(window.StayFlowSupabase);
     }
-    if (!window.supabase || typeof window.supabase.createClient !== 'function') {
-      return Promise.reject(new Error('The Hostavation authentication service could not be loaded.'));
+
+    if (window.StayFlowReady && typeof window.StayFlowReady.then === 'function') {
+      return window.StayFlowReady.then(function (client) {
+        if (!client || !client.auth) {
+          throw new Error('The Hostavation authentication service could not be loaded.');
+        }
+        return client;
+      });
     }
-    var created = window.supabase.createClient(PROJECT_URL, PUBLISHABLE_KEY, {
-      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
-    });
-    window.StayFlowSupabase = created;
-    return Promise.resolve(created);
+
+    return Promise.reject(new Error('The shared Hostavation authentication service is not initialized.'));
   }
 
   function setAccount(session) {
