@@ -4,11 +4,10 @@
   var PROJECT_URL = 'https://lgqqdtbctaabhvokztmh.supabase.co';
   var PUBLISHABLE_KEY = 'sb_publishable_nPws8wXK9aHSvI9b2oHl6Q_6yGLpFkh';
 
-  var path = window.location.pathname.replace(/\/+$/, '') || '/';
+  var path = window.location.pathname.replace(/\\/+$/, '') || '/';
 
   var isLoginPage = path === '/login';
   var isCompaniesPage = path === '/companies';
-
 
   var isProtectedPage =
     path === '/dashboard' ||
@@ -26,8 +25,6 @@
 
   if (!isLoginPage && !isProtectedPage) return;
 
-  if (!isLoginPage && !isProtectedPage) return;
-
   function loadSupabase() {
     return new Promise(function (resolve, reject) {
       if (window.supabase && window.supabase.createClient) {
@@ -37,13 +34,10 @@
 
       var script = document.createElement('script');
       script.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
-
       script.onload = resolve;
-
       script.onerror = function () {
         reject(new Error('Could not load Supabase service.'));
       };
-
       document.head.appendChild(script);
     });
   }
@@ -67,7 +61,6 @@
 
   function setButtonLoading(button, loading) {
     if (!button) return;
-
     button.disabled = loading;
     button.textContent = loading ? 'Signing in...' : 'Sign In';
   }
@@ -109,12 +102,13 @@
 
     if (isLoginPage) {
       var form = document.getElementById('sf-login-form');
-
-      if (!form) return;
-
       var emailInput = document.getElementById('sf-email');
       var passwordInput = document.getElementById('sf-password');
       var button = document.getElementById('sf-login-button');
+
+      if (!emailInput || !passwordInput || !button) {
+        throw new Error('Login form elements could not be found.');
+      }
 
       var existingSession = await client.auth.getSession();
 
@@ -124,7 +118,6 @@
             client,
             existingSession.data.session.user.id
           );
-
           window.location.replace('/dashboard');
           return;
         } catch (error) {
@@ -132,18 +125,25 @@
         }
       }
 
-      if (form.dataset.connected === '1') return;
-      form.dataset.connected = '1';
+      var submitLogin = async function (event) {
+        if (event) event.preventDefault();
 
-      form.addEventListener('submit', async function (event) {
-        event.preventDefault();
+        if (button.disabled) return;
+
+        var email = emailInput.value.trim();
+        var password = passwordInput.value;
+
+        if (!email || !password) {
+          showMessage('Please enter your email and password.', false);
+          return;
+        }
 
         setButtonLoading(button, true);
 
         try {
           var login = await client.auth.signInWithPassword({
-            email: emailInput.value.trim(),
-            password: passwordInput.value
+            email: email,
+            password: password
           });
 
           if (login.error) throw login.error;
@@ -151,7 +151,6 @@
           await getValidProfile(client, login.data.user.id);
 
           showMessage('Login successful. Redirecting...', true);
-
           window.location.replace('/dashboard');
 
         } catch (error) {
@@ -164,7 +163,17 @@
 
           setButtonLoading(button, false);
         }
-      });
+      };
+
+      if (form) {
+        if (form.dataset.connected !== '1') {
+          form.dataset.connected = '1';
+          form.addEventListener('submit', submitLogin);
+        }
+      } else if (button.dataset.connected !== '1') {
+        button.dataset.connected = '1';
+        button.addEventListener('click', submitLogin);
+      }
     }
 
     if (isProtectedPage) {
@@ -177,10 +186,7 @@
       }
 
       try {
-        var profile = await getValidProfile(
-          client,
-          session.user.id
-        );
+        var profile = await getValidProfile(client, session.user.id);
 
         if (isCompaniesPage && profile.is_super_admin !== true) {
           window.location.replace('/dashboard');
