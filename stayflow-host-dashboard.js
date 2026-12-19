@@ -570,6 +570,7 @@
     activeDraftId = result.data.id;
     draftData = result.data.draft_data || {};
     populateDraft(draftData);
+    if (Number(result.data.current_step) === 9) renderReviewSummary();
     showWizardStep(Math.min(9, Math.max(1, Number(result.data.current_step) || 1)));
     var title = root.querySelector('#sfh-wizard-heading');
     if (title) title.textContent = 'Continue your listing';
