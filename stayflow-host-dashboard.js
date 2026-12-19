@@ -216,6 +216,120 @@
   var wizardStep = 1;
   var draftData = {};
 
+  var photoItems = [];
+  var photoBusy = false;
+  var MAX_PHOTOS = 30;
+  var MAX_PHOTO_BYTES = 10 * 1024 * 1024;
+
+  function photoFeedback(message, isError) {
+    var node = root.querySelector('#sfh-photo-feedback');
+    if (node) { node.textContent = message || ''; node.classList.toggle('is-error', !!isError); }
+  }
+
+  function renderPhotoGrid() {
+    var grid = root.querySelector('#sfh-photo-grid');
+    var count = root.querySelector('#sfh-photo-count');
+    if (count) count.textContent = photoItems.length + ' / ' + MAX_PHOTOS + ' photos';
+    if (!grid) return;
+    grid.innerHTML = photoItems.map(function (item, index) {
+      var url = item.url || '';
+      return '<article class="sfh-photo-item" data-photo-index="' + index + '">' +
+        (url ? '<img src="' + url + '" alt="Listing photo ' + (index + 1) + '">' : '<div class="sfh-photo-loading">Loading photo…</div>') +
+        (index === 0 ? '<span class="sfh-photo-cover">Cover photo</span>' : '') +
+        '<div class="sfh-photo-controls"><button type="button" data-photo-action="left" data-index="' + index + '"' + (index === 0 ? ' disabled' : '') + ' aria-label="Move photo left">←</button>' +
+        '<button type="button" data-photo-action="right" data-index="' + index + '"' + (index === photoItems.length - 1 ? ' disabled' : '') + ' aria-label="Move photo right">→</button>' +
+        '<button type="button" data-photo-action="remove" data-index="' + index + '" aria-label="Remove photo">×</button></div></article>';
+    }).join('');
+  }
+
+  async function restorePhotoUrls() {
+    var client = await loadClient();
+    for (var i = 0; i < photoItems.length; i++) {
+      if (!photoItems[i].url && photoItems[i].path) {
+        var result = await client.storage.from('marketplace-listing-media').createSignedUrl(photoItems[i].path, 3600);
+        if (!result.error && result.data) photoItems[i].url = result.data.signedUrl;
+      }
+    }
+    renderPhotoGrid();
+  }
+
+  async function compressPhoto(file) {
+    if (!file.type.match(/^image\\/(jpeg|png|webp)$/)) throw new Error(file.name + ': unsupported image format.');
+    if (file.size <= MAX_PHOTO_BYTES) return file;
+    var image = await new Promise(function (resolve, reject) {
+      var url = URL.createObjectURL(file), img = new Image();
+      img.onload = function () { URL.revokeObjectURL(url); resolve(img); };
+      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('Could not read ' + file.name)); };
+      img.src = url;
+    });
+    var canvas = document.createElement('canvas');
+    var scale = Math.min(1, 3000 / Math.max(image.naturalWidth, image.naturalHeight));
+    canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+    canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+    var ctx = canvas.getContext('2d');
+    ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+    var quality = 0.88, blob = null;
+    for (var attempt = 0; attempt < 8; attempt++) {
+      blob = await new Promise(function (resolve) { canvas.toBlob(resolve, 'image/jpeg', quality); });
+      if (blob && blob.size <= MAX_PHOTO_BYTES) break;
+      quality -= 0.1;
+    }
+    if (!blob || blob.size > MAX_PHOTO_BYTES) throw new Error(file.name + ': could not compress below 10 MB.');
+    return new File([blob], file.name.replace(/\\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg', lastModified: Date.now() });
+  }
+
+  async function addSelectedPhotos(files) {
+    if (photoBusy || !files || !files.length) return;
+    if (photoItems.length + files.length > MAX_PHOTOS) {
+      photoFeedback('You can upload a maximum of 30 photos. Remove some photos or select fewer files.', true);
+      return;
+    }
+    photoBusy = true;
+    photoFeedback('Preparing and uploading photos…', false);
+    try {
+      var saved = await saveListingDraft();
+      if (!saved) throw new Error('Save the listing details before uploading photos.');
+      var client = await loadClient();
+      for (var i = 0; i < files.length; i++) {
+        var file = await compressPhoto(files[i]);
+        var path = currentHostUserId + '/' + activeDraftId + '/' + Date.now() + '-' + Math.random().toString(36).slice(2) + '-' + file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+        var upload = await client.storage.from('marketplace-listing-media').upload(path, file, { contentType: file.type, upsert: false });
+        if (upload.error) throw upload.error;
+        var signed = await client.storage.from('marketplace-listing-media').createSignedUrl(path, 3600);
+        photoItems.push({ path: path, name: file.name, size: file.size, url: signed.data ? signed.data.signedUrl : '' });
+        renderPhotoGrid();
+      }
+      var persisted = await saveListingDraft();
+      if (!persisted) throw new Error('Photos uploaded, but draft metadata could not be saved. Please retry Save Draft.');
+      photoFeedback('Photos uploaded successfully. The first photo is the cover image.', false);
+    } catch (error) {
+      console.error('Marketplace photo upload error:', error);
+      photoFeedback(error.message || 'Photo upload failed.', true);
+    } finally { photoBusy = false; }
+  }
+
+  root.addEventListener('click', async function (event) {
+    var button = event.target.closest('[data-photo-action]');
+    if (!button || photoBusy) return;
+    var index = Number(button.getAttribute('data-index')), action = button.getAttribute('data-photo-action');
+    if (!photoItems[index]) return;
+    if (action === 'left' && index > 0) { var a = photoItems[index - 1]; photoItems[index - 1] = photoItems[index]; photoItems[index] = a; }
+    else if (action === 'right' && index < photoItems.length - 1) { var b = photoItems[index + 1]; photoItems[index + 1] = photoItems[index]; photoItems[index] = b; }
+    else if (action === 'remove') {
+      photoBusy = true;
+      try {
+        var client = await loadClient();
+        var removed = photoItems.splice(index, 1)[0];
+        var result = await client.storage.from('marketplace-listing-media').remove([removed.path]);
+        if (result.error) throw result.error;
+      } catch (error) { photoFeedback(error.message || 'Could not remove photo.', true); }
+      finally { photoBusy = false; }
+    }
+    renderPhotoGrid();
+    var saved = await saveListingDraft();
+    if (saved) photoFeedback('Photo order updated. The first photo is the cover image.', false);
+  });
+
   function showWizardStep(step) {
     wizardStep = step;
     root.querySelectorAll('[data-wizard-step-content]').forEach(function (section) {
@@ -227,6 +341,10 @@
     });
     var count = root.querySelector('#sfh-wizard-current-step');
     if (count) count.textContent = 'Step ' + step + ' of 9';
+    [['sfh-back-location',3],['sfh-save-location',3],['sfh-back-photos',4],['sfh-save-photos',4]].forEach(function (entry) { var node = root.querySelector('#' + entry[0]); if (node) node.hidden = step !== entry[1]; });
+    var back = root.querySelector('#sfh-back-step'); if (back) back.hidden = step !== 2;
+    var next = root.querySelector('#sfh-next-step'); if (next) next.hidden = step !== 1;
+    var nextDetails = root.querySelector('#sfh-next-details'); if (nextDetails) nextDetails.hidden = step !== 2;
     wizardFeedback('', false);
   }
 
@@ -264,6 +382,9 @@
     });
     root.querySelector('#sfh-elevator-available').checked = !!details.elevator_available;
     root.querySelector('#sfh-private-entrance').checked = !!details.private_entrance;
+    photoItems = (data.photos || []).map(function (item) { return Object.assign({}, item, { url: '', pending: false }); });
+    renderPhotoGrid();
+    restorePhotoUrls();
   }
 
   async function saveListingDraft() {
@@ -287,6 +408,7 @@
       if (locationError) { wizardFeedback(locationError, true); return false; }
       merged.location = location;
     }
+    if (wizardStep >= 4) merged.photos = photoItems.map(function (item) { return { path: item.path, name: item.name, size: item.size }; });
     var saveButton = root.querySelector('#sfh-save-draft');
     if (saveButton) { saveButton.disabled = true; saveButton.textContent = 'Saving…'; }
     try {
@@ -326,7 +448,7 @@
     activeDraftId = result.data.id;
     draftData = result.data.draft_data || {};
     populateDraft(draftData);
-    showWizardStep(Math.min(3, Math.max(1, Number(result.data.current_step) || 1)));
+    showWizardStep(Math.min(4, Math.max(1, Number(result.data.current_step) || 1)));
     var title = root.querySelector('#sfh-wizard-heading');
     if (title) title.textContent = 'Continue your listing';
     wizardFeedback('Your latest saved draft has been restored.', false);
@@ -352,8 +474,17 @@
   var saveLocationButton = root.querySelector('#sfh-save-location');
   if (saveLocationButton) saveLocationButton.addEventListener('click', async function () {
     var saved = await saveListingDraft();
-    if (saved) wizardFeedback('Location saved. The next step is Photos & Videos.', false);
+    if (saved) showWizardStep(4);
   });
+  var backPhotosButton = root.querySelector('#sfh-back-photos');
+  if (backPhotosButton) backPhotosButton.addEventListener('click', function () { showWizardStep(3); });
+  var savePhotosButton = root.querySelector('#sfh-save-photos');
+  if (savePhotosButton) savePhotosButton.addEventListener('click', async function () {
+    var saved = await saveListingDraft();
+    if (saved) wizardFeedback('Photos saved to your listing draft.', false);
+  });
+  var photoInput = root.querySelector('#sfh-photo-input');
+  if (photoInput) photoInput.addEventListener('change', function () { addSelectedPhotos(photoInput.files); photoInput.value = ''; });
 
   function escapeHtml(value) {
     return String(value == null ? '' : value).replace(/[&<>"']/g, function (char) {
