@@ -23,6 +23,21 @@
 #sf-login-button:hover{background:#48552e}
 #sf-login-message{font-size:13px}
 #ha-auth-signup{display:none}
+
+#ha-auth-signup .ha-signup-back{border:0;background:transparent;color:var(--ha-olive);padding:0;margin:0 0 17px;font-size:12px;font-weight:700;cursor:pointer}
+#ha-signup-form-heading{font-size:21px;font-weight:750;color:var(--ha-ink);margin-bottom:6px}
+#ha-signup-form-description{font-size:12px;line-height:1.6;color:var(--ha-muted);margin:0 0 17px}
+.ha-signup-fields{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.ha-signup-field label{display:block;margin:12px 0 6px;font-size:11px;font-weight:700;color:#393b34}
+.ha-signup-field label span{font-weight:400;color:var(--ha-muted)}
+.ha-signup-field input{display:block;width:100%;height:43px;padding:0 11px;border:1px solid #dedfd7;border-radius:8px;background:#fff;font-size:13px;outline:none}
+.ha-signup-field input:focus{border-color:var(--ha-olive);box-shadow:0 0 0 3px rgba(89,102,58,.11)}
+#ha-signup-continue{width:100%;height:46px;margin-top:19px;background:var(--ha-olive);color:#fff;border:0;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer}
+#ha-signup-continue:disabled{opacity:.65;cursor:not-allowed}
+#ha-signup-message{margin-top:13px;padding:11px;border-radius:7px;font-size:12px;line-height:1.5}
+.ha-signup-terms{font-size:10px;line-height:1.5;color:#898b82;margin:13px 0 0}
+@media(max-width:760px){.ha-signup-fields{grid-template-columns:1fr}}
+
 #ha-auth-signup .ha-path-intro{font-size:13px;line-height:1.6;color:var(--ha-muted);margin:0 0 17px}
 .ha-signup-path{display:flex;align-items:flex-start;gap:13px;width:100%;text-align:left;padding:16px 14px;margin:0 0 11px;border:1px solid #e1e2da;border-radius:10px;background:#fff;cursor:pointer;color:var(--ha-ink)}
 .ha-signup-path:hover,.ha-signup-path:focus{border-color:var(--ha-olive);background:#fafbf7;outline:none}
@@ -62,20 +77,37 @@
     </div>
    </div>
    <div id="ha-auth-signup" aria-hidden="true">
-    <p class="ha-path-intro">Choose how you want to use Hostavation. You can continue with the registration path that matches your needs.</p>
-    <button type="button" class="ha-signup-path" data-path="guest-marketplace">
-     <span class="ha-path-icon" aria-hidden="true">♙</span><span class="ha-path-text"><strong>Guest · Marketplace Only</strong><small>Book stays, save favourite properties, contact hosts, and manage your reservations without a host or SaaS workspace.</small></span>
-    </button>
-    <button type="button" class="ha-signup-path" data-path="individual-marketplace">
-     <span class="ha-path-icon" aria-hidden="true">⌂</span><span class="ha-path-text"><strong>Individual · Marketplace Only</strong><small>Host your property and manage guest bookings without a SaaS workspace.</small></span>
-    </button>
-    <button type="button" class="ha-signup-path" data-path="individual-saas">
-     <span class="ha-path-icon" aria-hidden="true">▦</span><span class="ha-path-text"><strong>Individual · SaaS + Marketplace</strong><small>Manage your hospitality operations and publish eligible listings.</small></span>
-    </button>
-    <button type="button" class="ha-signup-path" data-path="company-saas">
-     <span class="ha-path-icon" aria-hidden="true">▥</span><span class="ha-path-text"><strong>Company · SaaS + Marketplace</strong><small>Set up a company workspace for your team and properties.</small></span>
-    </button>
-    <div id="ha-auth-note">Selecting a path is the first step. Registration and payment activation will be connected after the Staging authentication flow is implemented.</div>
+    <div id="ha-signup-chooser">
+     <p class="ha-path-intro">Choose how you want to use Hostavation. Your account can support more than one role later.</p>
+     <button type="button" class="ha-signup-path" data-path="guest">
+      <span class="ha-path-icon" aria-hidden="true">♙</span><span class="ha-path-text"><strong>Guest · Find a Stay</strong><small>Book stays, save favourite properties, contact hosts, and manage reservations.</small></span>
+     </button>
+     <button type="button" class="ha-signup-path" data-path="host">
+      <span class="ha-path-icon" aria-hidden="true">⌂</span><span class="ha-path-text"><strong>Individual Host · List Your Property</strong><small>Publish and manage your own property and guest bookings without a SaaS workspace.</small></span>
+     </button>
+     <button type="button" class="ha-signup-path" data-path="individual-saas">
+      <span class="ha-path-icon" aria-hidden="true">▦</span><span class="ha-path-text"><strong>Individual · Manage Properties</strong><small>Use Hostavation SaaS to manage your hospitality operations and eligible marketplace listings.</small></span>
+     </button>
+     <button type="button" class="ha-signup-path" data-path="company-saas">
+      <span class="ha-path-icon" aria-hidden="true">▥</span><span class="ha-path-text"><strong>Company · Manage Properties</strong><small>Request a company workspace for your business, team, and properties.</small></span>
+     </button>
+    </div>
+    <div id="ha-signup-form-panel" style="display:none">
+     <button type="button" id="ha-signup-back" class="ha-signup-back">← Back to account types</button>
+     <div id="ha-signup-form-heading" class="ha-signup-form-heading">Create your account</div>
+     <p id="ha-signup-form-description" class="ha-signup-form-description"></p>
+     <div class="ha-signup-fields">
+      <div class="ha-signup-field" id="ha-signup-name-wrap"><label for="ha-signup-name">Full Name</label><input id="ha-signup-name" type="text" autocomplete="name" placeholder="Enter your full name"></div>
+      <div class="ha-signup-field" id="ha-signup-company-wrap" style="display:none"><label for="ha-signup-company">Company Name</label><input id="ha-signup-company" type="text" autocomplete="organization" placeholder="Enter your registered company name"></div>
+      <div class="ha-signup-field"><label for="ha-signup-email">Email Address</label><input id="ha-signup-email" type="email" autocomplete="email" placeholder="Enter your email"></div>
+      <div class="ha-signup-field"><label for="ha-signup-phone">Phone Number <span>(optional)</span></label><input id="ha-signup-phone" type="tel" autocomplete="tel" placeholder="Include country code"></div>
+      <div class="ha-signup-field"><label for="ha-signup-password">Password</label><input id="ha-signup-password" type="password" autocomplete="new-password" placeholder="At least 8 characters"></div>
+      <div class="ha-signup-field"><label for="ha-signup-confirm">Confirm Password</label><input id="ha-signup-confirm" type="password" autocomplete="new-password" placeholder="Re-enter your password"></div>
+     </div>
+     <div id="ha-signup-message" role="status" aria-live="polite" style="display:none"></div>
+     <button type="button" id="ha-signup-continue">Continue</button>
+     <p class="ha-signup-terms">By continuing, you agree to the Hostavation Terms of Service and Privacy Policy.</p>
+    </div>
    </div>
    <div id="ha-auth-footer">HOSTAVATION © 2026</div>
   </main>
@@ -92,6 +124,19 @@
  var signupPanel=document.getElementById('ha-auth-signup');
  var heading=document.getElementById('ha-auth-heading');
  var subtitle=document.getElementById('ha-auth-subtitle');
+ var chooser=document.getElementById('ha-signup-chooser');
+ var formPanel=document.getElementById('ha-signup-form-panel');
+ var formHeading=document.getElementById('ha-signup-form-heading');
+ var formDescription=document.getElementById('ha-signup-form-description');
+ var companyWrap=document.getElementById('ha-signup-company-wrap');
+ var message=document.getElementById('ha-signup-message');
+ var selectedPath=null;
+ var pathInfo={
+  guest:{title:'Guest registration',description:'Create your account to discover stays, contact hosts, and manage your reservations.',company:false},
+  host:{title:'Individual Host registration',description:'Create your host account. You can add your property after your account is set up.',company:false},
+  'individual-saas':{title:'Individual SaaS registration',description:'Create your individual account and submit your request for a personal SaaS workspace. SaaS access requires approval.',company:false},
+  'company-saas':{title:'Company SaaS registration',description:'Create your account and submit a request for a company workspace. Company SaaS access requires approval.',company:true}
+ };
  function show(mode){
   var login=mode==='login';
   loginTab.setAttribute('aria-selected',String(login));
@@ -102,20 +147,42 @@
   heading.textContent=login?'Welcome back':'Create your account';
   subtitle.textContent=login?'Sign in to continue to your Hostavation workspace.':'Select the account type that fits the way you plan to use Hostavation.';
  }
+ function showChooser(){
+  chooser.style.display='block';formPanel.style.display='none';
+  message.style.display='none';
+  Array.prototype.forEach.call(root.querySelectorAll('.ha-signup-path'),function(item){item.style.borderColor='#e1e2da';item.style.background='#fff'});
+ }
  loginTab.addEventListener('click',function(){show('login')});
- signupTab.addEventListener('click',function(){show('signup')});
+ signupTab.addEventListener('click',function(){show('signup');showChooser()});
  Array.prototype.forEach.call(root.querySelectorAll('.ha-signup-path'),function(button){
   button.addEventListener('click',function(){
-   var labels={
-    'guest-marketplace':'Guest – Marketplace Only',
-    'individual-marketplace':'Individual – Marketplace Only',
-    'individual-saas':'Individual – SaaS + Marketplace',
-    'company-saas':'Company – SaaS + Marketplace'
-   };
-   var label=labels[button.getAttribute('data-path')];
-   document.getElementById('ha-auth-note').textContent=label+' selected. The next step is to build and connect this registration form to the Staging backend.';
+   selectedPath=button.getAttribute('data-path');
+   var info=pathInfo[selectedPath];if(!info)return;
+   chooser.style.display='none';formPanel.style.display='block';
+   formHeading.textContent=info.title;formDescription.textContent=info.description;
+   companyWrap.style.display=info.company?'block':'none';
+   message.style.display='none';
    Array.prototype.forEach.call(root.querySelectorAll('.ha-signup-path'),function(item){item.style.borderColor=item===button?'#59663A':'#e1e2da';item.style.background=item===button?'#fafbf7':'#fff'});
   });
  });
+ document.getElementById('ha-signup-back').addEventListener('click',showChooser);
+ document.getElementById('ha-signup-continue').addEventListener('click',function(){
+  var name=document.getElementById('ha-signup-name').value.trim();
+  var company=document.getElementById('ha-signup-company').value.trim();
+  var email=document.getElementById('ha-signup-email').value.trim();
+  var password=document.getElementById('ha-signup-password').value;
+  var confirm=document.getElementById('ha-signup-confirm').value;
+  var info=pathInfo[selectedPath];
+  var error='';
+  if(!info){error='Please select an account type.'}
+  else if(!name){error='Please enter your full name.'}
+  else if(info.company&&!company){error='Please enter your company name.'}
+  else if(!email||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){error='Please enter a valid email address.'}
+  else if(password.length<8){error='Password must be at least 8 characters.'}
+  else if(password!==confirm){error='Passwords do not match.'}
+  message.textContent=error||'Your details look valid. Account creation will be connected to Supabase in the next implementation step.';
+  message.style.display='block';message.style.background=error?'#fff0f0':'#edf3e8';message.style.color=error?'#9b2929':'#40552b';
+ });
+ show('login');
 })();
 </script>
