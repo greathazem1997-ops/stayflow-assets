@@ -112,15 +112,40 @@
     return profile;
   }
 
+  function getSharedSupabaseClient() {
+    if (window.StayFlowClientPromise) {
+      return window.StayFlowClientPromise;
+    }
+
+    window.StayFlowClientPromise = loadSupabase().then(function () {
+      if (window.StayFlowSupabase && window.StayFlowSupabase.auth) {
+        return window.StayFlowSupabase;
+      }
+
+      var client = window.supabase.createClient(
+        PROJECT_URL,
+        PUBLISHABLE_KEY,
+        {
+          auth: {
+            persistSession: true,
+            autoRefreshToken: true,
+            detectSessionInUrl: true
+          }
+        }
+      );
+
+      window.StayFlowSupabase = client;
+      return client;
+    }).catch(function (error) {
+      window.StayFlowClientPromise = null;
+      throw error;
+    });
+
+    return window.StayFlowClientPromise;
+  }
+
   async function start() {
-    await loadSupabase();
-
-    var client = window.supabase.createClient(
-      PROJECT_URL,
-      PUBLISHABLE_KEY
-    );
-
-    window.StayFlowSupabase = client;
+    var client = await getSharedSupabaseClient();
 
     if (isLoginPage) {
       var form = document.getElementById('sf-login-form');
