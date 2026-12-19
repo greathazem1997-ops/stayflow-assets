@@ -309,13 +309,17 @@
         var path = currentHostUserId + '/' + activeDraftId + '/' + Date.now() + '-' + Math.random().toString(36).slice(2) + '-' + file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
         var upload = await client.storage.from('marketplace-listing-media').upload(path, file, { contentType: file.type, upsert: false });
         if (upload.error) throw upload.error;
+        if (!upload.data || !upload.data.path) throw new Error('Storage did not confirm the uploaded file: ' + file.name);
         var signed = await client.storage.from('marketplace-listing-media').createSignedUrl(path, 3600);
-        photoItems.push({ path: path, name: file.name, size: file.size, url: signed.data ? signed.data.signedUrl : '' });
+        if (signed.error || !signed.data || !signed.data.signedUrl) {
+          throw new Error('The photo was uploaded but could not be opened: ' + (signed.error && signed.error.message ? signed.error.message : file.name));
+        }
+        photoItems.push({ path: upload.data.path, name: file.name, size: file.size, url: signed.data.signedUrl });
         renderPhotoGrid();
       }
       var persisted = await saveListingDraft();
       if (!persisted) throw new Error('Photos uploaded, but draft metadata could not be saved. Please retry Save Draft.');
-      photoFeedback('Photos uploaded successfully. The first photo is the cover image.', false);
+      photoFeedback('Photos uploaded and verified. The first photo is the cover image.', false);
     } catch (error) {
       console.error('Marketplace photo upload error:', error);
       photoFeedback(error.message || 'Photo upload failed.', true);
