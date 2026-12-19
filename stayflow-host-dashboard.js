@@ -292,6 +292,8 @@
 
   async function addSelectedPhotos(files) {
     if (photoBusy || !files || !files.length) return;
+    // Copy the FileList before the change handler clears the input value.
+    files = Array.from(files);
     if (photoItems.length + files.length > MAX_PHOTOS) {
       photoFeedback('You can upload a maximum of 30 photos. Remove some photos or select fewer files.', true);
       return;
