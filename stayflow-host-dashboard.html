@@ -2,7 +2,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>StayFlow Host Dashboard</title>
-<link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-host-dashboard.css?v=3">
+<link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-host-dashboard.css?v=4">
 
 <div id="sf-host-dashboard" class="sfh-app">
   <aside class="sfh-sidebar" id="sfh-sidebar" aria-label="Host navigation">
@@ -94,9 +94,9 @@
       <section class="sfh-panel" id="sfh-panel-bookings" data-panel-view="bookings"><div class="sfh-page-heading"><div><span class="sfh-eyebrow">HOST MANAGEMENT</span><h1>Bookings</h1><p>Manage upcoming, current and completed stays.</p></div></div><div class="sfh-module-placeholder"><span>▣</span><h2>Bookings module</h2><p>This workspace is prepared. Booking lists, requests, modifications and check-in/check-out actions will be connected in the next implementation phase.</p></div></section>
       <section class="sfh-panel" id="sfh-panel-calendar" data-panel-view="calendar"><div class="sfh-page-heading"><div><span class="sfh-eyebrow">HOST MANAGEMENT</span><h1>Calendar</h1><p>Manage availability across your listings and connected channels.</p></div></div><div class="sfh-module-placeholder"><span>▦</span><h2>Unified calendar</h2><p>Calendar data and inventory controls will be connected to StayFlow’s central availability system.</p></div></section>
       <section class="sfh-panel" id="sfh-panel-listings" data-panel-view="listings"><div class="sfh-page-heading"><div><span class="sfh-eyebrow">HOST MANAGEMENT</span><h1>My Listings</h1><p>Create, edit and manage your marketplace listings.</p></div><div class="sfh-heading-actions"><button class="sfh-btn sfh-btn-primary" type="button" id="sfh-create-listing">＋ Create Listing</button></div></div><section class="sfh-card sfh-listing-wizard" id="sfh-listing-wizard" hidden aria-label="Create listing">
-            <div class="sfh-wizard-head"><div><span class="sfh-eyebrow">CREATE A LISTING</span><h2>Tell guests about your place</h2><p>Your progress is saved as a draft. You can return and finish later.</p></div><button type="button" class="sfh-wizard-close" id="sfh-wizard-close" aria-label="Close listing form">×</button></div>
+            <div class="sfh-wizard-head"><div><span class="sfh-eyebrow">CREATE A LISTING</span><h2 id="sfh-wizard-heading">Tell guests about your place</h2><p>Your progress is saved as a draft. You can return and finish later.</p></div><button type="button" class="sfh-wizard-close" id="sfh-wizard-close" aria-label="Close listing form">×</button></div>
             <div class="sfh-wizard-progress"><div class="sfh-wizard-step is-current"><span>1</span><small>Basic Information</small></div><div class="sfh-wizard-step"><span>2</span><small>Property Details</small></div><div class="sfh-wizard-step"><span>3</span><small>Location</small></div><div class="sfh-wizard-step"><span>4</span><small>Photos & Videos</small></div><div class="sfh-wizard-step"><span>5</span><small>Amenities</small></div><div class="sfh-wizard-step"><span>6</span><small>Pricing</small></div><div class="sfh-wizard-step"><span>7</span><small>Availability</small></div><div class="sfh-wizard-step"><span>8</span><small>House Rules</small></div><div class="sfh-wizard-step"><span>9</span><small>Review & Publish</small></div></div>
-            <div class="sfh-wizard-section"><span class="sfh-wizard-step-count">STEP 1 OF 9</span><h3>Basic Information</h3><p>Start with the essential information guests need to understand your listing.</p>
+            <div class="sfh-wizard-section" data-wizard-step-content="1"><span class="sfh-wizard-step-count">STEP 1 OF 9</span><h3>Basic Information</h3><p>Start with the essential information guests need to understand your listing.</p>
               <div class="sfh-wizard-fields">
                 <label class="sfh-wizard-field sfh-field-full"><span>Listing Title <b>*</b></span><input id="sfh-listing-title" maxlength="120" placeholder="e.g. Bright apartment with a garden view" required></label>
                 <label class="sfh-wizard-field"><span>Property Type <b>*</b></span><select id="sfh-property-type" required><option value="">Select property type</option><option>Apartment</option><option>Villa</option><option>Studio</option><option>Chalet</option><option>Townhouse</option><option>Other</option></select></label>
@@ -109,7 +109,19 @@
               </div>
               <div class="sfh-wizard-feedback" id="sfh-wizard-feedback" role="status" aria-live="polite"></div>
             </div>
-            <div class="sfh-wizard-actions"><button type="button" class="sfh-btn sfh-btn-secondary" id="sfh-save-draft">Save Draft</button><span>Step 1 of 9</span><button type="button" class="sfh-btn sfh-btn-primary" id="sfh-next-step">Next: Property Details →</button></div>
+            <div class="sfh-wizard-section" data-wizard-step-content="2" hidden>
+              <span class="sfh-wizard-step-count">STEP 2 OF 9</span><h3>Property Details</h3><p>Add more details about the physical layout of your place. Fields are optional unless relevant to your property.</p>
+              <div class="sfh-wizard-fields">
+                <label class="sfh-wizard-field"><span>Property Size (m²)</span><input id="sfh-property-size" type="number" min="1" step="0.1" placeholder="e.g. 120"></label>
+                <label class="sfh-wizard-field"><span>Living Rooms</span><input id="sfh-living-rooms" type="number" min="0" max="50" step="1" placeholder="e.g. 1"></label>
+                <label class="sfh-wizard-field"><span>Kitchens</span><input id="sfh-kitchens" type="number" min="0" max="20" step="1" placeholder="e.g. 1"></label>
+                <label class="sfh-wizard-field"><span>Floor Number</span><input id="sfh-floor-number" type="number" min="0" max="300" step="1" placeholder="e.g. 3"></label>
+                <label class="sfh-wizard-field"><span>Total Floors</span><input id="sfh-total-floors" type="number" min="1" max="300" step="1" placeholder="e.g. 5"></label>
+                <label class="sfh-wizard-field sfh-field-check"><input id="sfh-elevator-available" type="checkbox"><span>Elevator Available</span></label>
+                <label class="sfh-wizard-field sfh-field-check"><input id="sfh-private-entrance" type="checkbox"><span>Private Entrance</span></label>
+              </div>
+            </div>
+            <div class="sfh-wizard-actions"><button type="button" class="sfh-btn sfh-btn-secondary" id="sfh-save-draft">Save Draft</button><button type="button" class="sfh-btn sfh-btn-secondary" id="sfh-back-step" hidden>← Back</button><span id="sfh-wizard-current-step">Step 1 of 9</span><button type="button" class="sfh-btn sfh-btn-primary" id="sfh-next-step">Next: Property Details →</button><button type="button" class="sfh-btn sfh-btn-primary" id="sfh-next-details" hidden>Save &amp; Continue →</button></div>
           </section>
           <div class="sfh-card sfh-listings-card">
             <div class="sfh-card-heading"><div><h2>Your Marketplace Listings</h2><p>Only listings owned by your Host account are shown here.</p></div><button class="sfh-text-action" type="button" id="sfh-refresh-listings">↻ Refresh</button></div>
@@ -129,4 +141,4 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-host-dashboard.js?v=4"></script>
+<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-host-dashboard.js?v=5"></script>
