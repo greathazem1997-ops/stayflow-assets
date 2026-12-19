@@ -631,8 +631,7 @@
   if (backHouseRulesButton) backHouseRulesButton.addEventListener('click', function () { showWizardStep(7); });
   var saveHouseRulesButton = root.querySelector('#sfh-save-house-rules');
   if (saveHouseRulesButton) saveHouseRulesButton.addEventListener('click', async function () {
-    var saved = await saveListingDraft();
-    if (saved) showWizardStep(9);
+    await saveListingDraft();
   });
   var quietHoursToggle = root.querySelector('#sfh-quiet-hours-enabled');
   if (quietHoursToggle) quietHoursToggle.addEventListener('change', function () {
