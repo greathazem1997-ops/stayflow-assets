@@ -126,6 +126,22 @@
         window.location.replace('/login');
         return;
       }
+
+      var hostAccess = await authClient
+        .from('account_signup_requests')
+        .select('account_type, status')
+        .eq('user_id', session.user.id)
+        .maybeSingle();
+
+      if (hostAccess.error) throw hostAccess.error;
+      if (!hostAccess.data ||
+          hostAccess.data.account_type !== 'individual_host' ||
+          hostAccess.data.status !== 'registered') {
+        await authClient.auth.signOut({ scope: 'local' });
+        window.location.replace('/login');
+        return;
+      }
+
       setAccount(session);
       authClient.auth.onAuthStateChange(function (_event, nextSession) {
         if (!nextSession) window.location.replace('/login');
