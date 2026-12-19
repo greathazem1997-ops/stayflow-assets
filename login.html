@@ -166,22 +166,57 @@
   });
  });
  document.getElementById('ha-signup-back').addEventListener('click',showChooser);
- document.getElementById('ha-signup-continue').addEventListener('click',function(){
+ var signupButton=document.getElementById('ha-signup-continue');
+ signupButton.addEventListener('click',async function(){
   var name=document.getElementById('ha-signup-name').value.trim();
   var company=document.getElementById('ha-signup-company').value.trim();
   var email=document.getElementById('ha-signup-email').value.trim();
+  var phone=document.getElementById('ha-signup-phone').value.trim();
   var password=document.getElementById('ha-signup-password').value;
   var confirm=document.getElementById('ha-signup-confirm').value;
   var info=pathInfo[selectedPath];
+  var accountTypes={guest:'guest',host:'individual_host','individual-saas':'individual_saas','company-saas':'company_saas'};
   var error='';
   if(!info){error='Please select an account type.'}
   else if(!name){error='Please enter your full name.'}
-  else if(info.company&&!company){error='Please enter your company name.'}
-  else if(!email||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){error='Please enter a valid email address.'}
+  else if(info.company&&company.length<2){error='Please enter a valid company name.'}
+  else if(!email||!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){error='Please enter a valid email address.'}
   else if(password.length<8){error='Password must be at least 8 characters.'}
   else if(password!==confirm){error='Passwords do not match.'}
-  message.textContent=error||'Your details look valid. Account creation will be connected to Supabase in the next implementation step.';
-  message.style.display='block';message.style.background=error?'#fff0f0':'#edf3e8';message.style.color=error?'#9b2929':'#40552b';
+  if(error){
+   message.textContent=error;message.style.display='block';message.style.background='#fff0f0';message.style.color='#9b2929';return;
+  }
+  signupButton.disabled=true;signupButton.textContent='Creating account...';
+  message.textContent='Connecting securely...';message.style.display='block';message.style.background='#f2f1eb';message.style.color='#59663A';
+  try{
+   if(!window.StayFlowReady)throw new Error('Authentication service is not ready. Please refresh and try again.');
+   var client=await window.StayFlowReady;
+   if(!client||!client.auth)throw new Error('Authentication service is unavailable. Please try again later.');
+   var result=await client.auth.signUp({
+    email:email,
+    password:password,
+    options:{
+     data:{
+      full_name:name,
+      phone:phone||null,
+      account_type:accountTypes[selectedPath],
+      company_name:info.company?company:null
+     },
+     emailRedirectTo:'https://hostavation.com/login'
+    }
+   });
+   if(result.error)throw result.error;
+   document.getElementById('ha-signup-password').value='';
+   document.getElementById('ha-signup-confirm').value='';
+   message.textContent='Your account has been created. We sent a confirmation link to '+email+'. Please open that email and confirm your address before signing in. If you do not see it, check your spam folder.';
+   message.style.display='block';message.style.background='#edf3e8';message.style.color='#40552b';
+   signupButton.textContent='Confirmation email sent';
+  }catch(err){
+   var text=err&&err.message?err.message:'Account creation failed. Please try again.';
+   if(/already registered|already exists|user already/i.test(text))text='An account with this email may already exist. Try signing in or use another email address.';
+   message.textContent=text;message.style.display='block';message.style.background='#fff0f0';message.style.color='#9b2929';
+   signupButton.disabled=false;signupButton.textContent='Create Account';
+  }
  });
  show('login');
 })();
