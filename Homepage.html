@@ -979,15 +979,23 @@ body.sf-home-page .sf-header {
  #stayflow-home .sfh-topbar-inner {
   width: 100%;
   min-height: auto;
-  padding: 12px 0 10px;
+  padding: 10px 0 4px;
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 12px;
+  gap: 8px;
  }
 
  #stayflow-home .sfh-topbar-logo {
-  display: none;
+  display: flex;
+  align-self: flex-start;
+  margin-left: 16px;
+ }
+
+ #stayflow-home .sfh-topbar-logo img {
+  width: 118px;
+  max-height: 38px;
+  object-fit: contain;
  }
 
  #stayflow-home .sfh-topbar-toggle {
@@ -1001,8 +1009,8 @@ body.sf-home-page .sf-header {
   flex-direction: row;
   align-items: center;
   justify-content: flex-start;
-  gap: 12px;
-  padding: 2px 14px 12px;
+  gap: 9px;
+  padding: 2px 14px 10px;
   overflow-x: auto;
   overflow-y: hidden;
   white-space: nowrap;
@@ -1022,21 +1030,21 @@ body.sf-home-page .sf-header {
   align-items: center;
   justify-content: center;
   gap: 9px;
-  min-height: 58px;
-  padding: 9px 20px;
+  min-height: 46px;
+  padding: 7px 14px;
   border: 1px solid rgba(57,68,42,.10);
   border-radius: 32px;
   background: #fff;
   color: var(--text);
   box-shadow: 0 3px 9px rgba(30,35,25,.12), inset 0 1px 3px rgba(255,255,255,.9);
-  font-size: 17px;
+  font-size: 15px;
   font-weight: 500;
   scroll-snap-align: start;
  }
 
  #stayflow-home .sfh-topbar-nav .sfh-nav-item svg {
-  width: 23px;
-  height: 23px;
+  width: 19px;
+  height: 19px;
  }
 
  #stayflow-home .sfh-topbar-nav .sfh-nav-item.is-active {
@@ -1051,6 +1059,10 @@ body.sf-home-page .sf-header {
  }
 
  #stayflow-home .sfh-topbar-nav .sfh-topbar-saas {
+  display: none !important;
+ }
+
+ #stayflow-home > .sfh-topbar > .sfh-topbar-inner > .sfh-topbar-saas-desktop {
   display: none !important;
  }
 }
