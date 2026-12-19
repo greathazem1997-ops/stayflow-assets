@@ -326,8 +326,10 @@
       }
     });
   
-    document.getElementById('sf-company-search')
-      .addEventListener('input', renderCompanies);
+    var searchInput = document.getElementById('sf-company-search');
+    if (searchInput) {
+      searchInput.addEventListener('input', renderCompanies);
+    }
   
   }
 
