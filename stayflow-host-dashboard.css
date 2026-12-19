@@ -236,3 +236,16 @@
 #sf-host-dashboard .sfh-house-rules-notes textarea{width:100%;min-height:96px;padding:10px;border:1px solid var(--sfh-border);border-radius:7px;background:#fff;color:var(--sfh-ink);font:inherit;resize:vertical}
 #sf-host-dashboard .sfh-house-rules-feedback{min-height:16px;margin:10px 0 0;color:var(--sfh-olive);font-size:10px}
 @media(max-width:650px){#sf-host-dashboard .sfh-house-rules-grid{grid-template-columns:1fr}}
+
+/* Listing review and submission */
+#sf-host-dashboard .sfh-review-summary{margin:18px 0;border:1px solid var(--sfh-border);border-radius:10px;overflow:hidden;background:#fff}
+#sf-host-dashboard .sfh-review-summary dl{margin:0}
+#sf-host-dashboard .sfh-review-summary dl>div{display:grid;grid-template-columns:minmax(150px,34%) 1fr;gap:12px;padding:12px 14px;border-bottom:1px solid var(--sfh-border)}
+#sf-host-dashboard .sfh-review-summary dl>div:last-child{border-bottom:0}
+#sf-host-dashboard .sfh-review-summary dt{color:var(--sfh-muted);font-size:10px;font-weight:700}
+#sf-host-dashboard .sfh-review-summary dd{margin:0;color:var(--sfh-ink);font-size:11px;overflow-wrap:anywhere}
+#sf-host-dashboard .sfh-review-confirm{display:flex;align-items:flex-start;gap:10px;margin:16px 0;padding:13px;border:1px solid var(--sfh-border);border-radius:9px;background:#FCFBF8;color:var(--sfh-ink);font-size:11px;line-height:1.6}
+#sf-host-dashboard .sfh-review-confirm input{flex:0 0 auto;margin-top:2px;accent-color:var(--sfh-olive)}
+#sf-host-dashboard .sfh-review-feedback{min-height:18px;color:var(--sfh-olive);font-size:11px}
+#sf-host-dashboard .sfh-review-feedback.is-error{color:#a33}
+@media(max-width:650px){#sf-host-dashboard .sfh-review-summary dl>div{grid-template-columns:1fr;gap:5px}}
