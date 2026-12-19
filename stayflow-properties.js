@@ -226,6 +226,7 @@ var occupancyCount = function (status) {
       var id = escapeHTML(p.id);
       return '<div class="sf-action-group">' +
         '<button type="button" class="sf-status-manage-btn" data-action="manage-status" data-id="' + id + '">Manage Status</button>' +
+        '<button type="button" class="sf-publish-homes-btn" data-action="publish-homes" data-id="' + id + '"' + (p.status==='Active'?'':' disabled title="Only active properties can be published"') + '>Publish to Homes</button>' +
         '<button type="button" class="sf-action-btn sf-edit-btn" title="Edit Property" aria-label="Edit Property" data-action="edit" data-id="' + id + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L9 17l-4 1 1-4Z"/></svg></button>' +
         '<button type="button" class="sf-action-btn sf-calendar-btn" title="Calendar Sync" aria-label="Calendar Sync" data-action="calendar-sync" data-id="' + id + '"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/><path d="m9 16 2 2 4-4"/></svg></button>' +
         '<button type="button" class="sf-action-btn sf-delete-btn" title="Delete Property" aria-label="Delete Property" data-action="delete" data-id="' + id + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2"/><path d="m19 6-1 14H6L5 6"/><path d="M10 11v5M14 11v5"/></svg></button></div>';
@@ -1446,6 +1447,71 @@ if (copyBookingExportButton) {
     });
   }
 
+  function openPublishHomesModal(propertyId) {
+    var property=properties.find(function(p){return String(p.id)===String(propertyId);});
+    if(!property){notice('Property not found.','error');return;}
+    if(property.status!=='Active'){notice('Only Active properties can be published to Homes.','error');return;}
+    var modal=get('sf-publish-homes-modal');
+    if(!modal){notice('Publish form is unavailable. Refresh the page.','error');return;}
+    get('sf-publish-property-name').textContent=property.property_name;
+    get('sf-publish-notice').style.display='none';
+    get('sf-publish-nightly').value='';
+    get('sf-publish-weekend').value='';
+    get('sf-publish-cleaning').value='0';
+    get('sf-publish-currency').value='EGP';
+    get('sf-publish-min-nights').value='1';
+    get('sf-publish-max-nights').value='365';
+    get('sf-publish-booking-mode').value='anytime';
+    modal.classList.add('is-open');
+    modal.setAttribute('aria-hidden','false');
+    get('sf-publish-nightly').focus();
+    modal.dataset.propertyId=property.id;
+  }
+
+  function closePublishHomesModal(){
+    var modal=get('sf-publish-homes-modal');
+    if(modal){modal.classList.remove('is-open');modal.setAttribute('aria-hidden','true');}
+  }
+
+  async function submitPublishHomes(){
+    var modal=get('sf-publish-homes-modal');
+    var button=get('sf-publish-submit');
+    var nightly=Number(get('sf-publish-nightly').value);
+    var weekendValue=get('sf-publish-weekend').value.trim();
+    var weekend=weekendValue===''?null:Number(weekendValue);
+    var cleaning=Number(get('sf-publish-cleaning').value||0);
+    var minNights=Number(get('sf-publish-min-nights').value||1);
+    var maxNights=Number(get('sf-publish-max-nights').value||365);
+    if(!Number.isFinite(nightly)||nightly<=0){notice('Enter a valid nightly price.','error','sf-publish-notice');return;}
+    if(weekend!==null&&(!Number.isFinite(weekend)||weekend<0)){notice('Enter a valid weekend price.','error','sf-publish-notice');return;}
+    if(!Number.isFinite(cleaning)||cleaning<0||minNights<1||maxNights<minNights){notice('Check the cleaning fee and minimum/maximum nights.','error','sf-publish-notice');return;}
+    if(!window.confirm('Submit this property to Homes for marketplace review?'))return;
+    button.disabled=true;button.textContent='Submitting…';
+    try{
+      var result=await db.rpc('hv_publish_company_property_to_homes',{
+        p_property_id:modal.dataset.propertyId,
+        p_nightly_price:nightly,
+        p_currency:get('sf-publish-currency').value,
+        p_weekend_price:weekend,
+        p_cleaning_fee:cleaning,
+        p_minimum_nights:minNights,
+        p_maximum_nights:maxNights,
+        p_booking_mode:get('sf-publish-booking-mode').value
+      });
+      if(result.error)throw result.error;
+      var status=result.data&&result.data.publication_status;
+      closePublishHomesModal();
+      notice(status==='published'?'Listing is already approved and has been republished on Homes.':'Listing submitted successfully and is now Pending Review.','success');
+    }catch(error){
+      notice(error.message||'Could not publish property to Homes.','error','sf-publish-notice');
+    }finally{button.disabled=false;button.textContent='Submit to Homes';}
+  }
+
+  var publishClose=get('sf-publish-close'),publishCancel=get('sf-publish-cancel'),publishSubmit=get('sf-publish-submit');
+  if(publishClose)publishClose.addEventListener('click',closePublishHomesModal);
+  if(publishCancel)publishCancel.addEventListener('click',closePublishHomesModal);
+  if(publishSubmit)publishSubmit.addEventListener('click',submitPublishHomes);
+
   if (root) {
     root.addEventListener('click', function (event) {
       var button = event.target.closest(
@@ -1467,6 +1533,11 @@ if (copyBookingExportButton) {
 
       if (action === 'manage-status') {
         managePropertyStatus(id);
+        return;
+      }
+
+      if (action === 'publish-homes') {
+        openPublishHomesModal(id);
         return;
       }
 
