@@ -1084,6 +1084,14 @@ body.sf-home-page .sf-header {
  #stayflow-home .sfh-search-grid{display:grid;grid-template-columns:1fr;gap:15px}
  #stayflow-home .sfh-search-btn{grid-column:auto;width:100%}
 }
+
+
+/* Homepage mobile listing carousel: show two cards side by side */
+@media(max-width:600px){
+ .hv-market-grid.hv-market-carousel{gap:10px}
+ .hv-market-grid.hv-market-carousel .hv-market-card{flex:0 0 calc((100% - 10px)/2);width:calc((100% - 10px)/2);max-width:none}
+ .hv-market-grid.hv-market-carousel .hv-market-photo{height:clamp(105px,31vw,155px)}
+}
 </style>
 
 <!-- ================= HOSTAVATION TOP BAR ================= -->
