@@ -2,6 +2,7 @@
 (function () {
   'use strict';
 
+  function bootPropertiesPage() {
   var root = document.getElementById('sf-properties');
   if (!root || root.dataset.dbInitialized === '1') return;
   root.dataset.dbInitialized = '1';
@@ -1793,5 +1794,11 @@ updateAvailabilityCard();
   }
 
   initialize();
+  }
 
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bootPropertiesPage, { once: true });
+  } else {
+    bootPropertiesPage();
+  }
 })();
