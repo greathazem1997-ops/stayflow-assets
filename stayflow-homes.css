@@ -138,3 +138,11 @@ body.sf-homes-page .sf-header{display:none!important}
  #stayflow-homes .sfhm-search-expanded{margin-top:8px;padding:48px 12px 13px;border-radius:20px}
  #stayflow-homes .sfhm-search-close{top:8px;right:9px;width:32px;height:32px;font-size:24px}
 }
+
+
+/* Mobile listing carousel: show two complete cards side by side */
+@media(max-width:600px){
+ #stayflow-homes .sfhm-listing-results.hv-market-carousel,.hv-market-grid.hv-market-carousel{gap:10px}
+ #stayflow-homes .sfhm-listing-results.hv-market-carousel .hv-market-card,.hv-market-grid.hv-market-carousel .hv-market-card{flex:0 0 calc((100% - 10px)/2);width:calc((100% - 10px)/2);max-width:none}
+ #stayflow-homes .hv-market-carousel .hv-market-photo,.hv-market-grid.hv-market-carousel .hv-market-photo{height:clamp(105px,31vw,155px)}
+}
