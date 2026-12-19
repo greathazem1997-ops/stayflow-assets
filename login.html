@@ -1,23 +1,117 @@
-<div style="background:#F7F4EC;min-height:75vh;padding:40px 15px;display:flex;align-items:center;justify-content:center;font-family:Arial,sans-serif;">
- <div style="background:#FFFFFF;width:100%;max-width:400px;padding:35px 30px;border-radius:15px;box-shadow:0 8px 30px rgba(41,43,37,.08);">
- <div style="text-align:center;color:#59663A;font-size:28px;font-weight:bold;letter-spacing:2px;">HOSTAVATION</div>
- <div style="text-align:center;color:#999;font-size:11px;letter-spacing:2px;margin-top:7px;">PROPERTY MANAGEMENT SYSTEM</div>
-
- <h2 style="text-align:center;color:#292B25;margin-top:30px;">Welcome Back</h2>
- <p style="text-align:center;color:#888;font-size:13px;">Sign in to access your workspace</p>
-
- 
- <label for="sf-email" style="display:block;margin:25px 0 8px;color:#292B25;font-size:13px;font-weight:bold;">Email Address</label>
- <input id="sf-email" type="email" autocomplete="username" placeholder="Enter your email" style="width:100%;height:45px;padding:10px;border:1px solid #ddd;border-radius:7px;box-sizing:border-box;">
-
- <label for="sf-password" style="display:block;margin:18px 0 8px;color:#292B25;font-size:13px;font-weight:bold;">Password</label>
- <input id="sf-password" type="password" autocomplete="current-password" placeholder="Enter your password" style="width:100%;height:45px;padding:10px;border:1px solid #ddd;border-radius:7px;box-sizing:border-box;">
-
- <button id="sf-login-button" type="submit" style="width:100%;height:46px;margin-top:25px;background:#59663A;color:#fff;border:0;border-radius:7px;font-size:15px;font-weight:bold;cursor:pointer;">Sign In</button>
-
- <div id="sf-login-message" style="display:none;margin-top:15px;padding:12px;border-radius:7px;font-size:13px;"><br></div>
- 
-
- <p style="text-align:center;color:#aaa;font-size:11px;margin-top:28px;">HOSTAVATION © 2026</p>
+<style>
+#ha-auth-page{--ha-olive:#59663A;--ha-cream:#F7F4EC;--ha-ink:#292B25;--ha-muted:#77796f;min-height:78vh;background:var(--ha-cream);padding:34px 20px;box-sizing:border-box;font-family:Inter,Arial,sans-serif;color:var(--ha-ink)}
+#ha-auth-page *{box-sizing:border-box}
+#ha-auth-shell{max-width:1080px;min-height:650px;margin:0 auto;background:#fff;border-radius:22px;overflow:hidden;display:grid;grid-template-columns:1.02fr .98fr;box-shadow:0 18px 55px rgba(41,43,37,.12)}
+#ha-auth-visual{position:relative;min-height:650px;background:linear-gradient(180deg,rgba(22,29,18,.12),rgba(22,29,18,.78)),url('https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1400&q=85') center/cover no-repeat;color:#fff;padding:42px;display:flex;flex-direction:column;justify-content:space-between}
+#ha-auth-brand{font-size:25px;letter-spacing:3px;font-weight:750}
+#ha-auth-brand span{display:block;font-size:10px;letter-spacing:3px;font-weight:500;margin-top:7px;color:#e6e8dc}
+#ha-auth-visual-copy{max-width:390px}
+#ha-auth-visual-copy h2{font-family:Georgia,serif;font-weight:400;font-size:42px;line-height:1.12;margin:0 0 16px}
+#ha-auth-visual-copy p{font-size:14px;line-height:1.8;color:#f0f0e9;margin:0}
+#ha-auth-visual-foot{font-size:11px;letter-spacing:1.5px;color:#e2e4d9}
+#ha-auth-panel{padding:48px clamp(25px,5vw,62px);display:flex;flex-direction:column;justify-content:center}
+#ha-auth-panel .ha-eyebrow{font-size:10px;letter-spacing:2px;color:var(--ha-olive);font-weight:700;text-transform:uppercase}
+#ha-auth-panel h1{font-size:30px;line-height:1.2;margin:12px 0 8px;color:var(--ha-ink)}
+#ha-auth-panel .ha-subtitle{font-size:13px;color:var(--ha-muted);margin:0 0 28px;line-height:1.6}
+#ha-auth-tabs{display:flex;gap:6px;background:#f2f1eb;border-radius:10px;padding:5px;margin-bottom:25px}
+#ha-auth-tabs button{flex:1;border:0;border-radius:7px;background:transparent;padding:11px 8px;color:#74766d;font-weight:650;font-size:13px;cursor:pointer}
+#ha-auth-tabs button[aria-selected="true"]{background:#fff;color:var(--ha-olive);box-shadow:0 2px 8px rgba(0,0,0,.07)}
+#ha-auth-login label{display:block;margin:16px 0 7px;font-size:12px;font-weight:700;color:#393b34}
+#ha-auth-login input{display:block;width:100%;height:47px;padding:0 13px;border:1px solid #dedfd7;border-radius:8px;background:#fff;font-size:14px;outline:none}
+#ha-auth-login input:focus{border-color:var(--ha-olive);box-shadow:0 0 0 3px rgba(89,102,58,.11)}
+#sf-login-button{width:100%;height:48px;margin-top:23px;background:var(--ha-olive);color:#fff;border:0;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer}
+#sf-login-button:hover{background:#48552e}
+#sf-login-message{font-size:13px}
+#ha-auth-signup{display:none}
+#ha-auth-signup .ha-path-intro{font-size:13px;line-height:1.6;color:var(--ha-muted);margin:0 0 17px}
+.ha-signup-path{display:flex;align-items:flex-start;gap:13px;width:100%;text-align:left;padding:16px 14px;margin:0 0 11px;border:1px solid #e1e2da;border-radius:10px;background:#fff;cursor:pointer;color:var(--ha-ink)}
+.ha-signup-path:hover,.ha-signup-path:focus{border-color:var(--ha-olive);background:#fafbf7;outline:none}
+.ha-path-icon{width:36px;height:36px;flex:0 0 36px;border-radius:9px;background:#eef0e7;color:var(--ha-olive);display:grid;place-items:center;font-size:17px}
+.ha-path-text strong{display:block;font-size:13px;margin:1px 0 5px}
+.ha-path-text small{display:block;color:var(--ha-muted);font-size:11px;line-height:1.5}
+#ha-auth-note{margin-top:13px;color:#898b82;font-size:11px;line-height:1.6}
+#ha-auth-footer{text-align:center;color:#9a9b94;font-size:10px;margin-top:28px;letter-spacing:.5px}
+@media(max-width:760px){#ha-auth-page{padding:14px 10px}#ha-auth-shell{grid-template-columns:1fr;min-height:0;border-radius:16px}#ha-auth-visual{min-height:205px;padding:24px;background-position:center 55%}#ha-auth-visual-copy h2{font-size:27px;margin-bottom:7px}#ha-auth-visual-copy p{font-size:12px;line-height:1.5}#ha-auth-visual-foot{display:none}#ha-auth-panel{padding:30px 23px 26px}#ha-auth-panel h1{font-size:26px}}
+</style>
+<section id="ha-auth-page">
+ <div id="ha-auth-shell">
+  <aside id="ha-auth-visual" aria-label="Hostavation hospitality">
+   <div id="ha-auth-brand">HOSTAVATION<span>HOSPITALITY, SIMPLIFIED</span></div>
+   <div id="ha-auth-visual-copy">
+    <h2>Make every stay<br>feel effortless.</h2>
+    <p>One place to manage your properties, welcome your guests, and grow your hospitality business.</p>
+   </div>
+   <div id="ha-auth-visual-foot">YOUR SPACE. YOUR STAYS. YOUR BUSINESS.</div>
+  </aside>
+  <main id="ha-auth-panel">
+   <div class="ha-eyebrow">Welcome to Hostavation</div>
+   <h1 id="ha-auth-heading">Welcome back</h1>
+   <p class="ha-subtitle" id="ha-auth-subtitle">Sign in to continue to your Hostavation workspace.</p>
+   <div id="ha-auth-tabs" role="tablist" aria-label="Account access">
+    <button type="button" id="ha-tab-login" role="tab" aria-selected="true">Sign In</button>
+    <button type="button" id="ha-tab-signup" role="tab" aria-selected="false">Create Account</button>
+   </div>
+   <div id="ha-auth-login">
+    <form id="sf-login-form" novalidate>
+     <label for="sf-email">Email Address</label>
+     <input id="sf-email" type="email" autocomplete="username" placeholder="Enter your email" required>
+     <label for="sf-password">Password</label>
+     <input id="sf-password" type="password" autocomplete="current-password" placeholder="Enter your password" required>
+     <button id="sf-login-button" type="submit">Sign In</button>
+     <div id="sf-login-message" style="display:none;margin-top:15px;padding:12px;border-radius:7px"></div>
+    </form>
+   </div>
+   <div id="ha-auth-signup" aria-hidden="true">
+    <p class="ha-path-intro">Choose how you want to use Hostavation. You can continue with the registration path that matches your needs.</p>
+    <button type="button" class="ha-signup-path" data-path="individual-marketplace">
+     <span class="ha-path-icon" aria-hidden="true">⌂</span><span class="ha-path-text"><strong>Individual · Marketplace Only</strong><small>Host your property and manage guest bookings without a SaaS workspace.</small></span>
+    </button>
+    <button type="button" class="ha-signup-path" data-path="individual-saas">
+     <span class="ha-path-icon" aria-hidden="true">▦</span><span class="ha-path-text"><strong>Individual · SaaS + Marketplace</strong><small>Manage your hospitality operations and publish eligible listings.</small></span>
+    </button>
+    <button type="button" class="ha-signup-path" data-path="company-saas">
+     <span class="ha-path-icon" aria-hidden="true">▥</span><span class="ha-path-text"><strong>Company · SaaS + Marketplace</strong><small>Set up a company workspace for your team and properties.</small></span>
+    </button>
+    <div id="ha-auth-note">Selecting a path is the first step. Registration and payment activation will be connected after the Staging authentication flow is implemented.</div>
+   </div>
+   <div id="ha-auth-footer">HOSTAVATION © 2026</div>
+  </main>
  </div>
-</div>
+</section>
+<script>
+(function(){
+ var root=document.getElementById('ha-auth-page');
+ if(!root||root.dataset.ready==='1')return;
+ root.dataset.ready='1';
+ var loginTab=document.getElementById('ha-tab-login');
+ var signupTab=document.getElementById('ha-tab-signup');
+ var loginPanel=document.getElementById('ha-auth-login');
+ var signupPanel=document.getElementById('ha-auth-signup');
+ var heading=document.getElementById('ha-auth-heading');
+ var subtitle=document.getElementById('ha-auth-subtitle');
+ function show(mode){
+  var login=mode==='login';
+  loginTab.setAttribute('aria-selected',String(login));
+  signupTab.setAttribute('aria-selected',String(!login));
+  loginPanel.style.display=login?'block':'none';
+  signupPanel.style.display=login?'none':'block';
+  signupPanel.setAttribute('aria-hidden',String(login));
+  heading.textContent=login?'Welcome back':'Create your account';
+  subtitle.textContent=login?'Sign in to continue to your Hostavation workspace.':'Select the account type that fits the way you plan to use Hostavation.';
+ }
+ loginTab.addEventListener('click',function(){show('login')});
+ signupTab.addEventListener('click',function(){show('signup')});
+ Array.prototype.forEach.call(root.querySelectorAll('.ha-signup-path'),function(button){
+  button.addEventListener('click',function(){
+   var labels={
+    'individual-marketplace':'Individual – Marketplace Only',
+    'individual-saas':'Individual – SaaS + Marketplace',
+    'company-saas':'Company – SaaS + Marketplace'
+   };
+   var label=labels[button.getAttribute('data-path')];
+   document.getElementById('ha-auth-note').textContent=label+' selected. The next step is to build and connect this registration form to the Staging backend.';
+   Array.prototype.forEach.call(root.querySelectorAll('.ha-signup-path'),function(item){item.style.borderColor=item===button?'#59663A':'#e1e2da';item.style.background=item===button?'#fafbf7':'#fff'});
+  });
+ });
+})();
+</script>
