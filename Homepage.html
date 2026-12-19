@@ -977,59 +977,81 @@ body.sf-home-page .sf-header {
 
 @media (max-width: 760px) {
  #stayflow-home .sfh-topbar-inner {
- min-height: 72px;
- grid-template-columns: 1fr auto;
+  width: 100%;
+  min-height: auto;
+  padding: 12px 0 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
  }
 
- #stayflow-home .sfh-topbar-nav {
- display: none;
- }
-
- #stayflow-home .sfh-topbar-saas {
- display: none;
+ #stayflow-home .sfh-topbar-logo {
+  display: none;
  }
 
  #stayflow-home .sfh-topbar-toggle {
- display: inline-flex;
- align-items: center;
- justify-content: center;
- width: 44px;
- height: 44px;
- border: 1px solid var(--border);
- border-radius: 9px;
- background: var(--white);
- color: var(--olive);
- cursor: pointer;
+  display: none !important;
  }
 
- #stayflow-home .sfh-topbar-toggle svg {
- width: 22px;
- height: 22px;
- stroke: currentColor;
- fill: none;
- stroke-width: 2;
+ #stayflow-home .sfh-topbar-nav {
+  display: flex !important;
+  width: 100%;
+  min-width: 0;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  padding: 2px 14px 12px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  white-space: nowrap;
+  flex-wrap: nowrap;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  scroll-snap-type: x proximity;
  }
 
- #stayflow-home .sfh-topbar-nav.is-open {
- display: flex;
- grid-column: 1 / -1;
- flex-direction: column;
- align-items: stretch;
- gap: 0;
- padding: 8px 0 16px;
- white-space: normal;
+ #stayflow-home .sfh-topbar-nav::-webkit-scrollbar {
+  display: none;
  }
 
- #stayflow-home .sfh-topbar-nav.is-open .sfh-nav-item {
- padding: 12px 10px;
- border-bottom: 1px solid var(--border);
- font-size: 14px;
+ #stayflow-home .sfh-topbar-nav .sfh-nav-item {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 58px;
+  padding: 9px 20px;
+  border: 1px solid rgba(57,68,42,.10);
+  border-radius: 32px;
+  background: #fff;
+  color: var(--text);
+  box-shadow: 0 3px 9px rgba(30,35,25,.12), inset 0 1px 3px rgba(255,255,255,.9);
+  font-size: 17px;
+  font-weight: 500;
+  scroll-snap-align: start;
  }
 
- #stayflow-home .sfh-topbar-nav.is-open .sfh-topbar-saas {
- display: inline-flex;
- justify-self: stretch;
- margin-top: 12px;
+ #stayflow-home .sfh-topbar-nav .sfh-nav-item svg {
+  width: 23px;
+  height: 23px;
+ }
+
+ #stayflow-home .sfh-topbar-nav .sfh-nav-item.is-active {
+  border-color: rgba(89,102,58,.28);
+  box-shadow: 0 3px 11px rgba(30,35,25,.16), inset 0 1px 3px rgba(255,255,255,.9);
+  color: var(--olive-dark);
+ }
+
+ #stayflow-home .sfh-topbar-nav .sfh-nav-item.is-coming {
+  opacity: 1;
+  cursor: default;
+ }
+
+ #stayflow-home .sfh-topbar-nav .sfh-topbar-saas {
+  display: none !important;
  }
 }
 
