@@ -205,3 +205,55 @@ body.sf-homes-page .sf-header{display:none!important}
 
 /* Remove the empty-state placeholder; listings sit directly below Homes to explore. */
 #stayflow-homes #sfhm-empty-state{display:none!important}
+
+
+/* Mobile toolbar: keep filters and view switch on one horizontal row */
+@media (max-width:680px){
+  #stayflow-homes .sfhm-toolbar{
+    display:flex;
+    flex-direction:row;
+    align-items:center;
+    justify-content:flex-start;
+    flex-wrap:nowrap;
+    gap:8px;
+    width:100%;
+    max-width:100%;
+    overflow-x:auto;
+    overflow-y:hidden;
+    padding:18px 0 56px;
+    margin:0;
+    scrollbar-width:none;
+    -webkit-overflow-scrolling:touch;
+    overscroll-behavior-x:contain;
+  }
+  #stayflow-homes .sfhm-toolbar::-webkit-scrollbar{display:none}
+  #stayflow-homes .sfhm-filter-chips{
+    display:flex;
+    flex:0 0 auto;
+    flex-wrap:nowrap;
+    gap:8px;
+    max-width:none;
+    overflow:visible;
+    padding:0;
+  }
+  #stayflow-homes .sfhm-filter-btn{
+    flex:0 0 auto;
+    min-height:48px;
+    padding:10px 14px;
+    white-space:nowrap;
+    font-size:12px;
+  }
+  #stayflow-homes .sfhm-view-switch{
+    display:flex;
+    flex:0 0 auto;
+    align-self:center;
+    margin:0;
+  }
+  #stayflow-homes .sfhm-view-switch button{
+    flex:0 0 auto;
+    min-height:42px;
+    padding:8px 13px;
+    white-space:nowrap;
+  }
+  #stayflow-homes .sfhm-results-head{margin:0 0 20px}
+}
