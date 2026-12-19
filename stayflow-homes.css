@@ -66,3 +66,24 @@ body.sf-homes-page .sf-header{display:none!important}
 #stayflow-homes .sfhm-destination-card:hover img{filter:brightness(.94)}
 #stayflow-homes .sfhm-destination-card:focus-visible{outline:2px solid var(--olive);outline-offset:4px;border-radius:10px}
 @media(max-width:680px){#stayflow-homes .sfhm-destinations{padding-top:18px}#stayflow-homes .sfhm-destination-card{flex-basis:108px}#stayflow-homes .sfhm-destination-card img{width:108px;height:104px}#stayflow-homes .sfhm-destinations-heading h2{font-size:18px}}
+
+
+/* Shared marketplace listing cards — used by Homes and homepage All */
+.hv-market-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;margin:22px 0}
+.hv-market-card{min-width:0;overflow:hidden;background:#fff;border:1px solid #e4e3d6;border-radius:16px;box-shadow:0 8px 25px rgba(57,68,42,.07);color:#3f4a2d}
+.hv-market-photo{height:220px;background:#e9e8dc;overflow:hidden}
+.hv-market-photo img{display:block;width:100%;height:100%;object-fit:cover}
+.hv-market-no-photo{height:100%;display:grid;place-items:center;color:#59663a;font-weight:700}
+.hv-market-body{padding:16px 17px 18px}
+.hv-market-body h3{font-size:17px;line-height:1.35;margin:0 0 5px;color:#39442a}
+.hv-market-location,.hv-market-meta,.hv-market-host{font-size:12px;color:#6e7362;margin:4px 0}
+.hv-market-price{font-size:13px;margin:12px 0 0;color:#46532e}
+.hv-market-price strong{font-size:17px;color:#39442a}
+.hv-market-loading,.hv-market-error,.hv-market-empty{padding:28px;text-align:center;color:#6e7362}
+.hv-market-error{color:#9b2929}
+#stayflow-homes .sfhm-listing-results{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
+#stayflow-homes .sfhm-listing-results.is-list-view{grid-template-columns:1fr}
+#stayflow-homes .sfhm-listing-results.is-list-view .hv-market-card{display:grid;grid-template-columns:260px 1fr}
+#stayflow-homes .sfhm-listing-results.is-list-view .hv-market-photo{height:190px}
+@media(max-width:900px){.hv-market-grid,#stayflow-homes .sfhm-listing-results{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.hv-market-grid,#stayflow-homes .sfhm-listing-results{grid-template-columns:1fr;gap:15px}.hv-market-photo{height:210px}#stayflow-homes .sfhm-listing-results.is-list-view .hv-market-card{grid-template-columns:1fr}#stayflow-homes .sfhm-listing-results.is-list-view .hv-market-photo{height:210px}}
