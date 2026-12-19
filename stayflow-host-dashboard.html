@@ -98,14 +98,14 @@
             <div class="sfh-wizard-progress"><div class="sfh-wizard-step is-current"><span>1</span><small>Basic Information</small></div><div class="sfh-wizard-step"><span>2</span><small>Property Details</small></div><div class="sfh-wizard-step"><span>3</span><small>Location</small></div><div class="sfh-wizard-step"><span>4</span><small>Photos & Videos</small></div><div class="sfh-wizard-step"><span>5</span><small>Amenities</small></div><div class="sfh-wizard-step"><span>6</span><small>Pricing</small></div><div class="sfh-wizard-step"><span>7</span><small>Availability</small></div><div class="sfh-wizard-step"><span>8</span><small>House Rules</small></div><div class="sfh-wizard-step"><span>9</span><small>Review & Publish</small></div></div>
             <div class="sfh-wizard-section" data-wizard-step-content="1"><span class="sfh-wizard-step-count">STEP 1 OF 9</span><h3>Basic Information</h3><p>Start with the essential information guests need to understand your listing.</p>
               <div class="sfh-wizard-fields">
-                <label class="sfh-wizard-field sfh-field-full"><span>Listing Title <b>*</b></span><input id="sfh-listing-title" maxlength="120" placeholder="e.g. Bright apartment with a garden view" required></label>
-                <label class="sfh-wizard-field"><span>Property Type <b>*</b></span><select id="sfh-property-type" required><option value="">Select property type</option><option>Apartment</option><option>Villa</option><option>Studio</option><option>Chalet</option><option>Townhouse</option><option>Other</option></select></label>
-                <label class="sfh-wizard-field"><span>Accommodation Type <b>*</b></span><select id="sfh-accommodation-type" required><option value="">Select accommodation type</option><option>Entire Place</option><option>Private Room</option><option>Shared Room</option></select></label>
-                <label class="sfh-wizard-field sfh-field-full"><span>Short Description <b>*</b></span><textarea id="sfh-listing-description" maxlength="1000" rows="4" placeholder="Describe what makes your place special…" required></textarea><small>Up to 1,000 characters.</small></label>
-                <label class="sfh-wizard-field"><span>Maximum Guests <b>*</b></span><input id="sfh-max-guests" type="number" min="1" max="100" step="1" placeholder="e.g. 4" required></label>
-                <label class="sfh-wizard-field"><span>Bedrooms <b>*</b></span><input id="sfh-bedrooms" type="number" min="0" max="100" step="1" placeholder="e.g. 2" required></label>
-                <label class="sfh-wizard-field"><span>Beds <b>*</b></span><input id="sfh-beds" type="number" min="1" max="100" step="1" placeholder="e.g. 3" required></label>
-                <label class="sfh-wizard-field"><span>Bathrooms <b>*</b></span><input id="sfh-bathrooms" type="number" min="0.5" max="100" step="0.5" placeholder="e.g. 1.5" required></label>
+                <label class="sfh-wizard-field sfh-field-full"><span>Listing Title <b>*</b></span><input id="sfh-listing-title" maxlength="120" placeholder="e.g. Bright apartment with a garden view"></label>
+                <label class="sfh-wizard-field"><span>Property Type <b>*</b></span><select id="sfh-property-type"><option value="">Select property type</option><option>Apartment</option><option>Villa</option><option>Studio</option><option>Chalet</option><option>Townhouse</option><option>Other</option></select></label>
+                <label class="sfh-wizard-field"><span>Accommodation Type <b>*</b></span><select id="sfh-accommodation-type"><option value="">Select accommodation type</option><option>Entire Place</option><option>Private Room</option><option>Shared Room</option></select></label>
+                <label class="sfh-wizard-field sfh-field-full"><span>Short Description <b>*</b></span><textarea id="sfh-listing-description" maxlength="1000" rows="4" placeholder="Describe what makes your place special…"></textarea><small>Up to 1,000 characters.</small></label>
+                <label class="sfh-wizard-field"><span>Maximum Guests <b>*</b></span><input id="sfh-max-guests" type="number" min="1" max="100" step="1" placeholder="e.g. 4"></label>
+                <label class="sfh-wizard-field"><span>Bedrooms <b>*</b></span><input id="sfh-bedrooms" type="number" min="0" max="100" step="1" placeholder="e.g. 2"></label>
+                <label class="sfh-wizard-field"><span>Beds <b>*</b></span><input id="sfh-beds" type="number" min="1" max="100" step="1" placeholder="e.g. 3"></label>
+                <label class="sfh-wizard-field"><span>Bathrooms <b>*</b></span><input id="sfh-bathrooms" type="number" min="0.5" max="100" step="0.5" placeholder="e.g. 1.5"></label>
               </div>
               <div class="sfh-wizard-feedback" id="sfh-wizard-feedback" role="status" aria-live="polite"></div>
             </div>
@@ -124,10 +124,10 @@
             <div class="sfh-wizard-section" data-wizard-step-content="3" hidden>
               <span class="sfh-wizard-step-count">STEP 3 OF 9</span><h3>Location</h3><p>Enter the property's location. Map coordinates are optional and can be added later.</p>
               <div class="sfh-wizard-fields">
-                <label class="sfh-wizard-field"><span>Country <b>*</b></span><input id="sfh-location-country" maxlength="100" placeholder="e.g. Egypt" required></label>
-                <label class="sfh-wizard-field"><span>City <b>*</b></span><input id="sfh-location-city" maxlength="120" placeholder="e.g. Cairo" required></label>
-                <label class="sfh-wizard-field"><span>Area / Neighborhood <b>*</b></span><input id="sfh-location-neighborhood" maxlength="160" placeholder="e.g. New Cairo" required></label>
-                <label class="sfh-wizard-field sfh-field-full"><span>Street Address <b>*</b></span><input id="sfh-location-address" maxlength="250" placeholder="Street name, building and unit details" required></label>
+                <label class="sfh-wizard-field"><span>Country <b>*</b></span><input id="sfh-location-country" maxlength="100" placeholder="e.g. Egypt"></label>
+                <label class="sfh-wizard-field"><span>City <b>*</b></span><input id="sfh-location-city" maxlength="120" placeholder="e.g. Cairo"></label>
+                <label class="sfh-wizard-field"><span>Area / Neighborhood <b>*</b></span><input id="sfh-location-neighborhood" maxlength="160" placeholder="e.g. New Cairo"></label>
+                <label class="sfh-wizard-field sfh-field-full"><span>Street Address <b>*</b></span><input id="sfh-location-address" maxlength="250" placeholder="Street name, building and unit details"></label>
                 <label class="sfh-wizard-field"><span>Postal Code</span><input id="sfh-location-postal" maxlength="20" placeholder="Optional"></label>
                 <label class="sfh-wizard-field"><span>Nearby Landmark</span><input id="sfh-location-landmark" maxlength="180" placeholder="e.g. Near a shopping mall"></label>
                 <label class="sfh-wizard-field"><span>Map Latitude</span><input id="sfh-location-latitude" type="number" min="-90" max="90" step="any" placeholder="Optional"></label>
