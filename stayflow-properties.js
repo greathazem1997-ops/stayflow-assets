@@ -1462,7 +1462,7 @@ if (copyBookingExportButton) {
     get('sf-publish-currency').value='EGP';
     get('sf-publish-min-nights').value='1';
     get('sf-publish-max-nights').value='365';
-    get('sf-publish-booking-mode').value='anytime';
+    get('sf-publish-booking-mode').value='instant';
     modal.classList.add('open');
     modal.setAttribute('aria-hidden','false');
     get('sf-publish-nightly').focus();
