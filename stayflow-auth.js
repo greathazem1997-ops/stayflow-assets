@@ -165,7 +165,7 @@
         }
       };
 
-      if (form) {
+      if (form && form.tagName === 'FORM') {
         if (form.dataset.connected !== '1') {
           form.dataset.connected = '1';
           form.addEventListener('submit', submitLogin);
