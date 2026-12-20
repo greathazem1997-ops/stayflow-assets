@@ -113,7 +113,10 @@
               </div>
             </div>
             <aside class="sf-cal-activity-panel" aria-label="Arrivals and departures">
-              <h3>Arrivals &amp; Departures</h3>
+              <div class="sf-cal-activity-head">
+                <h3>Arrivals &amp; Departures</h3>
+                <button type="button" class="sf-cal-activity-toggle" id="sf-cal-activity-toggle" aria-label="Collapse arrivals and departures panel" aria-expanded="true" title="Collapse panel">‹</button>
+              </div>
               <p class="sf-cal-activity-date" id="sf-cal-activity-date">Today</p>
               <section><h4><span class="sf-cal-activity-arrow is-arrival">↘</span> Check-ins <b id="sf-cal-arrival-count">0</b></h4><div id="sf-cal-arrivals" class="sf-cal-activity-list"></div></section>
               <section><h4><span class="sf-cal-activity-arrow is-departure">↗</span> Check-outs <b id="sf-cal-departure-count">0</b></h4><div id="sf-cal-departures" class="sf-cal-activity-list"></div></section>
