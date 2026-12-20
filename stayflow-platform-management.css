@@ -274,3 +274,81 @@
 #sf-platform-app .sfpm-reason-submit{border:1px solid #59663A;background:#59663A;color:#F7F4EC}
 #sf-platform-app .sfpm-reason-submit:disabled{opacity:.45;cursor:not-allowed}
 @media(max-width:520px){#sf-platform-app .sfpm-reason-box{padding:20px;border-radius:15px}#sf-platform-app .sfpm-reason-head h2{font-size:17px}#sf-platform-app .sfpm-reason-foot{flex-direction:column;gap:3px}}
+
+
+/* Hostavation Support Inbox — approved ticket detail design */
+#sf-platform-app .sfpm-support-view{background:#F7F4EC}
+#sf-platform-app .sfpm-support-view .sfpm-page-heading h1{color:#202916;letter-spacing:-.035em}
+#sf-platform-app .sfpm-ticket-detail{margin-top:18px;padding:22px;background:#fbf8f1;border:1px solid #e7e0d3;border-radius:18px;box-shadow:0 8px 24px rgba(42,48,29,.055);color:#25291f}
+#sf-platform-app .sfpm-ticket-detail[hidden]{display:none!important}
+#sf-platform-app .sfpm-ticket-detail-head{margin-bottom:18px}
+#sf-platform-app .sfpm-ticket-back{display:inline-flex;align-items:center;gap:8px;border:0;background:transparent;color:#59663A;padding:2px 0 13px;font:600 12px 'DM Sans',sans-serif;cursor:pointer}
+#sf-platform-app .sfpm-ticket-back svg{width:16px;height:16px}
+#sf-platform-app .sfpm-ticket-title-line{display:flex;align-items:center;justify-content:space-between;gap:16px}
+#sf-platform-app .sfpm-ticket-title-line h2{margin:0;color:#202719;font-size:clamp(18px,2vw,23px);line-height:1.3;letter-spacing:-.025em}
+#sf-platform-app .sfpm-ticket-tags{display:flex;align-items:center;gap:10px;margin-top:9px;color:#6b705e;font-size:11px;text-transform:capitalize}
+#sf-platform-app .sfpm-ticket-tags span{display:inline-flex;align-items:center;gap:6px;background:#efede3;border:1px solid #e7e2d5;border-radius:20px;padding:5px 10px}
+#sf-platform-app .sfpm-ticket-tags svg{width:13px;height:13px;color:#59663A}
+#sf-platform-app .sfpm-ticket-head-meta{display:flex;align-items:center;gap:12px;white-space:nowrap}
+#sf-platform-app .sfpm-ticket-head-meta small{font-size:11px;color:#77796e}
+#sf-platform-app .sfpm-ticket-status-pill{display:inline-flex;align-items:center;border-radius:20px;padding:7px 15px;background:#dce5bd;color:#34431e;font-size:11px;font-weight:700}
+#sf-platform-app .sfpm-ticket-status-pill.in_progress{background:#e7e8cf;color:#59663A}
+#sf-platform-app .sfpm-ticket-status-pill.waiting_for_customer,#sf-platform-app .sfpm-ticket-status-pill.waiting_internal{background:#f3e7c9;color:#775b20}
+#sf-platform-app .sfpm-ticket-status-pill.resolved{background:#dcecdf;color:#315b3a}
+#sf-platform-app .sfpm-ticket-status-pill.closed{background:#e8e6e0;color:#666}
+#sf-platform-app .sfpm-ticket-more{width:38px;height:38px;border:1px solid #e1dacd;border-radius:12px;background:#fffdf8;color:#59663A;display:grid;place-items:center}
+#sf-platform-app .sfpm-ticket-more svg{width:18px}
+#sf-platform-app .sfpm-ticket-info-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid #e4ddcf;border-radius:14px;background:#fbf8f1;padding:8px 14px;margin:18px 0}
+#sf-platform-app .sfpm-ticket-info-grid>div{position:relative;min-width:0;display:grid;grid-template-columns:25px minmax(0,1fr);grid-template-rows:auto auto;column-gap:9px;align-content:center;padding:13px 10px}
+#sf-platform-app .sfpm-ticket-info-grid>div:not(:nth-child(4n+1)){border-left:1px solid #e8e1d5}
+#sf-platform-app .sfpm-ticket-info-grid>div:nth-child(n+5){border-top:1px solid #e8e1d5}
+#sf-platform-app .sfpm-ticket-info-grid svg{grid-row:1/3;width:20px;height:20px;color:#59663A;margin-top:2px}
+#sf-platform-app .sfpm-ticket-info-grid span{font-size:10px;color:#77796e;margin-bottom:3px}
+#sf-platform-app .sfpm-ticket-info-grid strong{font-size:12px;color:#24291d;overflow-wrap:anywhere;font-weight:650}
+#sf-platform-app .sfpm-ticket-workflow{display:grid;grid-template-columns:1fr 1fr 1.35fr auto;gap:14px;align-items:end;margin:18px 0;padding:14px 16px;background:#eeefdf;border-radius:14px}
+#sf-platform-app .sfpm-ticket-workflow label{display:grid;grid-template-columns:24px 1fr;grid-template-rows:auto auto;gap:6px 8px;min-width:0}
+#sf-platform-app .sfpm-ticket-workflow label>svg{grid-row:1/3;width:19px;height:19px;color:#59663A;align-self:center}
+#sf-platform-app .sfpm-ticket-workflow label>span{font-size:11px;font-weight:700;color:#303724}
+#sf-platform-app .sfpm-ticket-workflow select,#sf-platform-app .sfpm-ticket-workflow input{grid-column:2;width:100%;min-width:0;box-sizing:border-box;height:42px;border:1px solid #ddd7ca;border-radius:10px;background:#fffdf8;padding:0 12px;color:#33382b;font:12px 'DM Sans',sans-serif;outline:none}
+#sf-platform-app .sfpm-ticket-workflow select:focus,#sf-platform-app .sfpm-ticket-workflow input:focus{border-color:#59663A;box-shadow:0 0 0 3px rgba(89,102,58,.1)}
+#sf-platform-app .sfpm-ticket-save{height:42px;display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid #59663A;border-radius:10px;background:#59663A;color:#F7F4EC;padding:0 18px;font:700 12px 'DM Sans',sans-serif;white-space:nowrap;cursor:pointer}
+#sf-platform-app .sfpm-ticket-save svg{width:16px}
+#sf-platform-app .sfpm-ticket-save:disabled,#sf-platform-app .sfpm-ticket-send:disabled{opacity:.55;cursor:wait}
+#sf-platform-app .sfpm-ticket-description{display:flex;align-items:flex-start;gap:11px;margin:14px 0;padding:13px 16px;border:1px solid #e6dfd1;border-radius:12px;background:#f8f5ed}
+#sf-platform-app .sfpm-ticket-description svg{width:18px;height:18px;flex:0 0 auto;color:#59663A;margin-top:1px}
+#sf-platform-app .sfpm-ticket-description p{margin:0;color:#45483d;font-size:12px;line-height:1.6}
+#sf-platform-app .sfpm-ticket-conversation{margin-top:16px;border:1px solid #e8e0d3;border-radius:16px;background:#f8f5ed;overflow:hidden}
+#sf-platform-app .sfpm-ticket-conversation>header{display:flex;align-items:center;justify-content:space-between;padding:15px 17px;border-bottom:1px solid #e8e0d3}
+#sf-platform-app .sfpm-ticket-conversation h3{display:flex;align-items:center;gap:9px;margin:0;color:#202719;font-size:17px}
+#sf-platform-app .sfpm-ticket-conversation h3 svg{width:20px;height:20px;color:#59663A}
+#sf-platform-app .sfpm-ticket-conversation>header>span{font-size:11px;color:#77796e}
+#sf-platform-app .sfpm-ticket-thread{display:flex;flex-direction:column;gap:10px;padding:10px 14px 15px;margin:0}
+#sf-platform-app .sfpm-ticket-message{display:flex;gap:13px;padding:13px 14px;border:1px solid #e7e0d4;border-radius:14px;background:#fcfaf5}
+#sf-platform-app .sfpm-ticket-message.internal{background:#f8efd9;border-color:#e7d7aa}
+#sf-platform-app .sfpm-ticket-message-avatar{display:grid;place-items:center;flex:0 0 40px;width:40px;height:40px;border-radius:50%;background:#d9dfbd;color:#354322;font-size:15px;font-weight:750}
+#sf-platform-app .sfpm-ticket-message-avatar.support{background:#59663A;color:#F7F4EC}
+#sf-platform-app .sfpm-ticket-message-body{min-width:0;flex:1}
+#sf-platform-app .sfpm-ticket-message-meta{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+#sf-platform-app .sfpm-ticket-message-meta strong{font-size:13px;color:#24291e}
+#sf-platform-app .sfpm-ticket-message-meta time{font-size:10px;color:#77796e}
+#sf-platform-app .sfpm-ticket-message-meta em{display:inline-flex;align-items:center;gap:4px;margin-left:7px;color:#85651d;font-size:10px;font-style:normal}
+#sf-platform-app .sfpm-ticket-message-meta em svg{width:12px;height:12px}
+#sf-platform-app .sfpm-ticket-message-body p{margin:6px 0 0;color:#292d23;font-size:13px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+#sf-platform-app .sfpm-ticket-empty{display:grid;place-items:center;padding:28px;color:#77796e}
+#sf-platform-app .sfpm-ticket-empty svg{width:25px;height:25px;color:#92977c}
+#sf-platform-app .sfpm-ticket-empty p{margin:8px 0 0;font-size:12px}
+#sf-platform-app .sfpm-ticket-composer{margin-top:15px;padding:14px 15px;border:1px solid #e5ddcf;border-radius:16px;background:#f8f4eb;box-shadow:0 3px 8px rgba(41,45,30,.06)}
+#sf-platform-app .sfpm-ticket-compose-tabs{display:flex;gap:8px;margin-bottom:10px}
+#sf-platform-app .sfpm-ticket-compose-tabs button{min-height:40px;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 15px;border:1px solid #d9d1c3;border-radius:10px;background:transparent;color:#292d23;font:650 12px 'DM Sans',sans-serif;cursor:pointer}
+#sf-platform-app .sfpm-ticket-compose-tabs button svg{width:16px;height:16px}
+#sf-platform-app .sfpm-ticket-compose-tabs button.active{background:#59663A;border-color:#59663A;color:#F7F4EC}
+#sf-platform-app .sfpm-ticket-compose-tabs button:not(.active):hover{background:#eeeddf}
+#sf-platform-app .sfpm-ticket-composer textarea{display:block;width:100%;min-height:105px;box-sizing:border-box;resize:vertical;border:1px solid #d8d0c2;border-radius:13px;background:#fffdf9;padding:14px 15px;color:#292d23;font:13px/1.55 'DM Sans',sans-serif;outline:none}
+#sf-platform-app .sfpm-ticket-composer textarea:focus{border-color:#59663A;box-shadow:0 0 0 3px rgba(89,102,58,.1)}
+#sf-platform-app .sfpm-ticket-compose-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:10px}
+#sf-platform-app .sfpm-ticket-compose-hint{font-size:10px;color:#77796e}
+#sf-platform-app .sfpm-ticket-send{min-height:42px;display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:0 18px;border:1px solid #59663A;border-radius:11px;background:#59663A;color:#F7F4EC;font:700 12px 'DM Sans',sans-serif;cursor:pointer}
+#sf-platform-app .sfpm-ticket-send svg{width:16px;height:16px}
+#sf-platform-app .sfpm-ticket-loading{padding:30px;text-align:center;color:#77796e}
+@media(max-width:1050px){#sf-platform-app .sfpm-ticket-info-grid{grid-template-columns:repeat(3,minmax(0,1fr))}#sf-platform-app .sfpm-ticket-info-grid>div:not(:nth-child(4n+1)){border-left:0}#sf-platform-app .sfpm-ticket-info-grid>div:nth-child(n+4){border-top:1px solid #e8e1d5}#sf-platform-app .sfpm-ticket-workflow{grid-template-columns:1fr 1fr}#sf-platform-app .sfpm-ticket-save{grid-column:2;justify-self:end}}
+@media(max-width:650px){#sf-platform-app .sfpm-ticket-detail{padding:14px;border-radius:14px}#sf-platform-app .sfpm-ticket-title-line{align-items:flex-start;flex-direction:column}#sf-platform-app .sfpm-ticket-head-meta{width:100%;flex-wrap:wrap}#sf-platform-app .sfpm-ticket-info-grid{grid-template-columns:repeat(2,minmax(0,1fr));padding:4px 8px}#sf-platform-app .sfpm-ticket-info-grid>div:nth-child(n){border-top:0;border-left:0}#sf-platform-app .sfpm-ticket-info-grid>div:nth-child(n+3){border-top:1px solid #e8e1d5}#sf-platform-app .sfpm-ticket-workflow{grid-template-columns:1fr;padding:12px}#sf-platform-app .sfpm-ticket-save{grid-column:1;justify-self:stretch}#sf-platform-app .sfpm-ticket-compose-tabs{display:grid;grid-template-columns:1fr 1fr}#sf-platform-app .sfpm-ticket-compose-tabs button{padding:0 7px;font-size:11px}#sf-platform-app .sfpm-ticket-compose-foot{align-items:stretch;flex-direction:column}#sf-platform-app .sfpm-ticket-send{width:100%}#sf-platform-app .sfpm-ticket-message{gap:9px;padding:11px}#sf-platform-app .sfpm-ticket-message-avatar{flex-basis:32px;width:32px;height:32px}}
