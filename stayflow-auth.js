@@ -102,7 +102,7 @@
 
     var profile = result.data;
 
-    if (profile && profile.is_platform_admin === true) {
+    if (profile && profile.is_platform_admin === true && profile.is_active === true) {
       return Object.assign({}, profile, { is_platform_admin: true });
     }
 
