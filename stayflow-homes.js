@@ -61,10 +61,8 @@ root.dataset.initialized='1';document.body.classList.add('sf-homes-page');
     return authClient.auth.getSession();
    }).then(function(result){
     authSession=result.data.session;
-    return resolveAccountTypes(authSession).then(function(flags){accountFlags=flags;applyAccountMenu(flags,authSession);});
-    authClient.auth.onAuthStateChange(function(_event,session){
-     authSession=session;
-     resolveAccountTypes(session).then(function(flags){accountFlags=flags;applyAccountMenu(flags,session);});
+    return resolveAccountTypes(authSession).then(function(flags){accountFlags=flags;applyAccountMenu(flags,authSession);}).then(function(){
+     authClient.auth.onAuthStateChange(function(_event,session){authSession=session;resolveAccountTypes(session).then(function(flags){accountFlags=flags;applyAccountMenu(flags,session);});});
     });
    }).catch(function(err){console.warn('Profile status could not be loaded',err);});
   }
