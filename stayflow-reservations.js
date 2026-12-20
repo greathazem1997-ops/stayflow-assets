@@ -18,6 +18,8 @@
   var searchInput = document.getElementById('sf-res-search');
   var statusFilter = document.getElementById('sf-res-status-filter');
   var propertyFilter = document.getElementById('sf-res-property-filter');
+  var sourceFilter = document.getElementById('sf-res-source-filter');
+  var dateFilter = document.getElementById('sf-res-date-filter');
 
   var modal = document.getElementById('sf-res-modal');
   var form = document.getElementById('sf-res-form');
