@@ -857,7 +857,7 @@ async function initializeLayout(layout) {
         if (!document.querySelector('link[data-sf-chat-css]')) {
             const chatCss = document.createElement('link');
             chatCss.rel = 'stylesheet';
-            chatCss.href = 'https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-chat.css?v=1';
+            chatCss.href = 'https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-chat.css?v=3';
             chatCss.setAttribute('data-sf-chat-css', '1');
             document.head.appendChild(chatCss);
         }
