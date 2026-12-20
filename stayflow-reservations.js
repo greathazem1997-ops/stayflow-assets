@@ -548,7 +548,7 @@ function renderStats() {
       var container = document.getElementById('sf-res-board-' + key);
       var count = document.getElementById('sf-res-board-' + key + '-count');
       if (count) count.textContent = list.length;
-      var latestItems = list.slice(0, 3);
+      var latestItems = list.slice((reservationsPage - 1) * 3, reservationsPage * 3);
       if (container) container.innerHTML = latestItems.length ? latestItems.map(renderReservationCard).join('') : '<div class="sf-res-board-empty">No reservations</div>';
     });
     var counts = {
@@ -571,22 +571,27 @@ function renderStats() {
   function renderReservationViews(resetPage) {
     if (resetPage === true) reservationsPage = 1;
     var filtered = getFilteredReservations();
+    var totalPages;
 
     if (activeReservationView === 'board') {
-      // Board columns are independent: show the latest 3 reservations in each status.
-      reservationsPage = 1;
+      // Each board column paginates independently in groups of three.
       reservationsPageSize = 3;
+      var groupedCounts = {confirmed:0,checkedin:0,upcoming:0,completed:0,cancelled:0};
+      filtered.forEach(function (r) { groupedCounts[reservationCategory(r)]++; });
+      totalPages = Math.max(1, ...Object.keys(groupedCounts).map(function (key) {
+        return Math.ceil(groupedCounts[key] / 3);
+      }));
+      if (reservationsPage > totalPages) reservationsPage = totalPages;
+      if (reservationsPage < 1) reservationsPage = 1;
       renderBoard(filtered);
       renderTable([]);
     } else {
-      // List view uses a conventional 5-row pagination across all filtered reservations.
       reservationsPageSize = 5;
-      var totalPages = Math.max(1, Math.ceil(filtered.length / reservationsPageSize));
+      totalPages = Math.max(1, Math.ceil(filtered.length / 5));
       if (reservationsPage > totalPages) reservationsPage = totalPages;
       if (reservationsPage < 1) reservationsPage = 1;
-      var start = (reservationsPage - 1) * reservationsPageSize;
-      var pageItems = filtered.slice(start, start + reservationsPageSize);
-      renderTable(pageItems);
+      var start = (reservationsPage - 1) * 5;
+      renderTable(filtered.slice(start, start + 5));
       renderBoard([]);
     }
 
@@ -610,20 +615,15 @@ function renderStats() {
     var prev = document.getElementById('sf-res-page-prev');
     var next = document.getElementById('sf-res-page-next');
     var paginationControls = root.querySelector('.sf-res-pagination-controls');
-
-    if (activeReservationView === 'board') {
-      if (summary) summary.textContent = 'Showing up to 3 latest reservations per status · ' + filtered.length + ' matching reservations';
-      if (paginationControls) paginationControls.style.display = 'none';
-    } else {
-      var totalPages = Math.max(1, Math.ceil(filtered.length / 5));
-      var first = filtered.length ? (reservationsPage - 1) * 5 + 1 : 0;
-      var last = Math.min(reservationsPage * 5, filtered.length);
-      if (summary) summary.textContent = 'Showing ' + first + '–' + last + ' of ' + filtered.length + ' reservations';
-      if (pageLabel) pageLabel.textContent = 'Page ' + reservationsPage + ' of ' + totalPages;
-      if (prev) prev.disabled = reservationsPage <= 1;
-      if (next) next.disabled = reservationsPage >= totalPages;
-      if (paginationControls) paginationControls.style.display = '';
+    if (summary) {
+      summary.textContent = activeReservationView === 'board'
+        ? 'Showing 3 per status · ' + filtered.length + ' matching reservations'
+        : 'Showing ' + (filtered.length ? (reservationsPage - 1) * 5 + 1 : 0) + '–' + Math.min(reservationsPage * 5, filtered.length) + ' of ' + filtered.length + ' reservations';
     }
+    if (pageLabel) pageLabel.textContent = 'Page ' + reservationsPage + ' of ' + totalPages;
+    if (prev) prev.disabled = reservationsPage <= 1;
+    if (next) next.disabled = reservationsPage >= totalPages;
+    if (paginationControls) paginationControls.style.display = '';
   }
 
   function openReservationDetails(id) {
