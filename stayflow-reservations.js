@@ -270,6 +270,14 @@ function syncDepositCurrency() {
     var search = searchInput ? searchInput.value.trim().toLowerCase() : '';
     var status = statusFilter ? statusFilter.value : 'all';
     var propertyId = propertyFilter ? propertyFilter.value : 'all';
+    var source = sourceFilter ? sourceFilter.value : 'all';
+    var dateRange = dateFilter ? dateFilter.value : 'all';
+    var today = new Date();
+    today.setHours(0,0,0,0);
+    var todayString = [today.getFullYear(), String(today.getMonth()+1).padStart(2,'0'), String(today.getDate()).padStart(2,'0')].join('-');
+    var end7 = new Date(today); end7.setDate(end7.getDate()+7);
+    var end30 = new Date(today); end30.setDate(end30.getDate()+30);
+    function dateString(d){return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');}
 
     return reservations.filter(function (reservation) {
       var guest = getGuest(reservation.guest_id);
@@ -281,14 +289,24 @@ function syncDepositCurrency() {
         getPropertyName(reservation.property_id).toLowerCase().includes(search) ||
         String(reservation.booking_source || '').toLowerCase().includes(search);
 
-      var matchesStatus =
-        status === 'all' || reservation.reservation_status === status;
+      var state = reservation.reservation_status;
+      var matchesStatus = status === 'all' || state === status;
+      if (activeReservationTab === 'confirmed') matchesStatus = state === 'Confirmed';
+      else if (activeReservationTab === 'checkedin') matchesStatus = state === 'Checked In';
+      else if (activeReservationTab === 'upcoming') matchesStatus = state === 'Pending';
+      else if (activeReservationTab === 'completed') matchesStatus = state === 'Checked Out';
+      else if (activeReservationTab === 'cancelled') matchesStatus = state === 'Cancelled' || state === 'No Show';
+      else if (activeReservationTab === 'all') matchesStatus = true;
 
-      var matchesProperty =
-        propertyId === 'all' ||
-        String(reservation.property_id) === String(propertyId);
+      var matchesProperty = propertyId === 'all' || String(reservation.property_id) === String(propertyId);
+      var matchesSource = source === 'all' || String(reservation.booking_source || '').toLowerCase() === source.toLowerCase();
+      var matchesDate = true;
+      if (dateRange === 'next7') matchesDate = !!reservation.check_in && reservation.check_in >= todayString && reservation.check_in <= dateString(end7);
+      else if (dateRange === 'next30') matchesDate = !!reservation.check_in && reservation.check_in >= todayString && reservation.check_in <= dateString(end30);
+      else if (dateRange === 'current') matchesDate = state === 'Checked In';
+      else if (dateRange === 'past') matchesDate = !!reservation.check_out && reservation.check_out < todayString;
 
-      return matchesSearch && matchesStatus && matchesProperty;
+      return matchesSearch && matchesStatus && matchesProperty && matchesSource && matchesDate;
     });
   }
 
@@ -453,6 +471,147 @@ function renderStats() {
     }
   }
 
+
+  function reservationCategory(reservation) {
+    var status = reservation.reservation_status;
+    if (status === 'Confirmed') return 'confirmed';
+    if (status === 'Checked In') return 'checkedin';
+    if (status === 'Pending') return 'upcoming';
+    if (status === 'Checked Out') return 'completed';
+    if (status === 'Cancelled' || status === 'No Show') return 'cancelled';
+    return 'upcoming';
+  }
+
+  function stayNights(reservation) {
+    if (!reservation.check_in || !reservation.check_out) return '—';
+    var a = new Date(reservation.check_in + 'T00:00:00Z');
+    var b = new Date(reservation.check_out + 'T00:00:00Z');
+    return Math.max(0, Math.round((b-a)/86400000));
+  }
+
+  function sourceMark(source) {
+    var value = String(source || 'Direct').toLowerCase();
+    if (value.indexOf('airbnb') !== -1) return 'AB';
+    if (value.indexOf('booking') !== -1) return 'B';
+    if (value.indexOf('whatsapp') !== -1) return 'WA';
+    if (value.indexOf('phone') !== -1) return 'PH';
+    return 'DIR';
+  }
+
+  function renderReservationCard(reservation) {
+    var guest = getGuest(reservation.guest_id);
+    var guestName = guest ? guest.full_name : 'Unknown Guest';
+    var propertyName = getPropertyName(reservation.property_id);
+    var nights = stayNights(reservation);
+    var guestsCount = Number(reservation.adults || 0) + Number(reservation.children || 0);
+    var status = reservation.reservation_status || 'Pending';
+    var category = reservationCategory(reservation);
+    var statusClass = category === 'checkedin' ? 'checked' : category === 'completed' ? 'done' : category === 'cancelled' ? 'cancelled' : category === 'upcoming' ? 'pending' : '';
+    var actions = '';
+    if (status === 'Confirmed') actions += '<button type="button" data-action="checkin" data-id="' + escapeHTML(reservation.id) + '">Check-in</button>';
+    if (status === 'Checked In') actions += '<button type="button" data-action="checkout" data-id="' + escapeHTML(reservation.id) + '">Check-out</button>';
+    if (status === 'Confirmed' || status === 'Checked In') actions += '<button type="button" data-action="extend" data-id="' + escapeHTML(reservation.id) + '">Extend</button>';
+    actions += '<button type="button" data-action="payments" data-id="' + escapeHTML(reservation.id) + '">Payments</button>';
+    return '<article class="sf-res-booking-card" tabindex="0" role="button" data-reservation-card="' + escapeHTML(reservation.id) + '" aria-label="View reservation for ' + escapeHTML(guestName) + '">' +
+      '<div class="sf-res-card-top"><span class="sf-res-source-mark" title="' + escapeHTML(reservation.booking_source || 'Direct') + '">' + sourceMark(reservation.booking_source) + '</span>' +
+      '<div class="sf-res-card-guest"><strong>' + escapeHTML(guestName) + '</strong><span class="sf-res-card-unit">' + escapeHTML(propertyName) + '</span></div>' +
+      '<span class="sf-res-card-amount">' + formatMoney(reservation.total_amount, reservation.currency) + '</span></div>' +
+      '<div class="sf-res-card-meta"><span>▣ ' + formatDate(reservation.check_in) + ' – ' + formatDate(reservation.check_out) + '</span><span>◷ ' + nights + ' nights</span><span>♙ ' + guestsCount + ' guests</span></div>' +
+      '<div class="sf-res-card-footer"><span class="sf-res-card-status ' + statusClass + '">' + escapeHTML(status) + '</span><span class="sf-res-card-payment">' + escapeHTML(reservation.payment_status || 'Unpaid') + '</span></div>' +
+      '<div class="sf-res-card-actions">' + actions + '</div></article>';
+  }
+
+  function renderBoard() {
+    if (!boardElement) return;
+    var filtered = getFilteredReservations();
+    var groups = {confirmed:[],checkedin:[],upcoming:[],completed:[],cancelled:[]};
+    filtered.forEach(function (r) { groups[reservationCategory(r)].push(r); });
+    Object.keys(groups).forEach(function (key) {
+      var list = groups[key];
+      var container = document.getElementById('sf-res-board-' + key);
+      var count = document.getElementById('sf-res-board-' + key + '-count');
+      if (count) count.textContent = list.length;
+      if (container) container.innerHTML = list.length ? list.map(renderReservationCard).join('') : '<div class="sf-res-board-empty">No reservations</div>';
+    });
+    var counts = {
+      all: reservations.length,
+      confirmed: reservations.filter(function(r){return r.reservation_status==='Confirmed';}).length,
+      checkedin: reservations.filter(function(r){return r.reservation_status==='Checked In';}).length,
+      upcoming: reservations.filter(function(r){return r.reservation_status==='Pending';}).length,
+      completed: reservations.filter(function(r){return r.reservation_status==='Checked Out';}).length,
+      cancelled: reservations.filter(function(r){return r.reservation_status==='Cancelled'||r.reservation_status==='No Show';}).length
+    };
+    Object.keys(counts).forEach(function(key){var el=document.getElementById('sf-res-count-'+key);if(el)el.textContent=counts[key];});
+    var summary=document.getElementById('sf-res-results-summary');
+    if(summary)summary.textContent=filtered.length+' reservation'+(filtered.length===1?'':'s')+' shown';
+  }
+
+  function renderReservationViews() {
+    renderBoard();
+    renderTable();
+    if (boardElement) boardElement.hidden = activeReservationView !== 'board';
+    if (listViewElement) listViewElement.hidden = activeReservationView !== 'list';
+    root.querySelectorAll('[data-res-view]').forEach(function(button){
+      var active=button.getAttribute('data-res-view')===activeReservationView;
+      button.classList.toggle('active',active);button.setAttribute('aria-pressed',active?'true':'false');
+    });
+  }
+
+  function openReservationDetails(id) {
+    var reservation=reservations.find(function(r){return String(r.id)===String(id);});
+    var drawer=document.getElementById('sf-res-detail-drawer');
+    var content=document.getElementById('sf-res-detail-content');
+    var actions=document.getElementById('sf-res-detail-actions');
+    if(!reservation||!drawer||!content||!actions)return;
+    detailReservationId=reservation.id;
+    var guest=getGuest(reservation.guest_id);
+    var fields=[
+      ['Guest',guest?guest.full_name:'Unknown Guest'],
+      ['Phone',guest&&guest.phone?guest.phone:'—'],
+      ['Property / Unit',getPropertyName(reservation.property_id)],
+      ['Check-in',formatDate(reservation.check_in)],
+      ['Check-out',formatDate(reservation.check_out)],
+      ['Length of stay',stayNights(reservation)+' nights'],
+      ['Guests',Number(reservation.adults||0)+' adults · '+Number(reservation.children||0)+' children'],
+      ['Booking source',reservation.booking_source||'Direct'],
+      ['Reservation status',reservation.reservation_status||'—'],
+      ['Payment status',reservation.payment_status||'Unpaid'],
+      ['Total amount',formatMoney(reservation.total_amount,reservation.currency)],
+      ['Paid amount',formatMoney(reservation.paid_amount,reservation.currency)],
+      ['Balance',formatMoney(Math.max(0,Number(reservation.total_amount||0)-Number(reservation.paid_amount||0)),reservation.currency)],
+      ['Special requests',reservation.special_requests||'—'],
+      ['Internal notes',reservation.internal_notes||'—']
+    ];
+    content.innerHTML=fields.map(function(f,i){return '<div class="sf-res-detail-field '+(i>=13?'wide':'')+'"><small>'+escapeHTML(f[0])+'</small><strong>'+escapeHTML(String(f[1]))+'</strong></div>';}).join('');
+    var buttons='';
+    if(reservation.reservation_status==='Confirmed')buttons+='<button type="button" class="primary" data-action="checkin" data-id="'+escapeHTML(reservation.id)+'">Check-in</button>';
+    if(reservation.reservation_status==='Checked In')buttons+='<button type="button" class="primary" data-action="checkout" data-id="'+escapeHTML(reservation.id)+'">Check-out</button>';
+    if(['Confirmed','Checked In'].indexOf(reservation.reservation_status)!==-1)buttons+='<button type="button" data-action="extend" data-id="'+escapeHTML(reservation.id)+'">Extend stay</button>';
+    buttons+='<button type="button" data-action="payments" data-id="'+escapeHTML(reservation.id)+'">Payments</button>';
+    buttons+='<button type="button" data-action="edit" data-id="'+escapeHTML(reservation.id)+'">Edit reservation</button>';
+    buttons+='<button type="button" class="danger" data-action="delete" data-id="'+escapeHTML(reservation.id)+'">Delete</button>';
+    actions.innerHTML=buttons;
+    document.getElementById('sf-res-detail-title').textContent=guest?guest.full_name:'Reservation details';
+    document.getElementById('sf-res-detail-subtitle').textContent=getPropertyName(reservation.property_id)+' · '+formatDate(reservation.check_in)+' – '+formatDate(reservation.check_out);
+    drawer.classList.add('open');drawer.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';
+  }
+
+  function closeReservationDetails() {
+    var drawer=document.getElementById('sf-res-detail-drawer');
+    if(drawer){drawer.classList.remove('open');drawer.setAttribute('aria-hidden','true');}
+    document.body.style.overflow='';detailReservationId=null;
+  }
+
+  function handleReservationAction(action,id) {
+    if(!id||isSaving)return;
+    if(action==='extend')openExtendModal(id);
+    else if(action==='payments')openPaymentModal(id);
+    else if(action==='edit'){closeReservationDetails();editReservation(id);}
+    else if(action==='delete'){closeReservationDetails();deleteReservation(id);}
+    else if(action==='checkin'){closeReservationDetails();updateReservationStatus(id,'checkin');}
+    else if(action==='checkout'){closeReservationDetails();updateReservationStatus(id,'checkout');}
+  }
+
   function renderTable() {
     if (!tableBody) return;
 
@@ -537,6 +696,17 @@ function renderStats() {
   /* ==============================
      PROPERTY LISTS
   ============================== */
+
+
+  function populateSourceFilter() {
+    if (!sourceFilter) return;
+    var sources=[];
+    reservations.forEach(function(r){var source=String(r.booking_source||'Direct');if(sources.indexOf(source)===-1)sources.push(source);});
+    sources.sort();
+    var current=sourceFilter.value||'all';
+    sourceFilter.innerHTML='<option value="all">All Sources</option>'+sources.map(function(source){return '<option value="'+escapeHTML(source)+'">'+escapeHTML(source)+'</option>';}).join('');
+    if(sources.indexOf(current)!==-1)sourceFilter.value=current;
+  }
 
   function populatePropertyFilter() {
     if (!propertyFilter) return;
