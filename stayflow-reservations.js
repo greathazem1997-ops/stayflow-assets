@@ -293,7 +293,11 @@ function syncDepositCurrency() {
       var matchesStatus = status === 'all' || state === status;
       if (activeReservationTab === 'confirmed') matchesStatus = state === 'Confirmed';
       else if (activeReservationTab === 'checkedin') matchesStatus = state === 'Checked In';
-      else if (activeReservationTab === 'upcoming') matchesStatus = state === 'Pending';
+      else if (activeReservationTab === 'upcoming') {
+        var tabToday = new Date();
+        var tabTodayKey = [tabToday.getFullYear(),String(tabToday.getMonth()+1).padStart(2,'0'),String(tabToday.getDate()).padStart(2,'0')].join('-');
+        matchesStatus = state === 'Pending' || (state === 'Confirmed' && reservation.check_in && reservation.check_in > tabTodayKey);
+      }
       else if (activeReservationTab === 'completed') matchesStatus = state === 'Checked Out';
       else if (activeReservationTab === 'cancelled') matchesStatus = state === 'Cancelled' || state === 'No Show';
       else if (activeReservationTab === 'all') matchesStatus = true;
@@ -474,7 +478,11 @@ function renderStats() {
 
   function reservationCategory(reservation) {
     var status = reservation.reservation_status;
-    if (status === 'Confirmed') return 'confirmed';
+    if (status === 'Confirmed') {
+      var today = new Date();
+      var todayKey = [today.getFullYear(),String(today.getMonth()+1).padStart(2,'0'),String(today.getDate()).padStart(2,'0')].join('-');
+      return reservation.check_in && reservation.check_in > todayKey ? 'upcoming' : 'confirmed';
+    }
     if (status === 'Checked In') return 'checkedin';
     if (status === 'Pending') return 'upcoming';
     if (status === 'Checked Out') return 'completed';
@@ -537,7 +545,11 @@ function renderStats() {
       all: reservations.length,
       confirmed: reservations.filter(function(r){return r.reservation_status==='Confirmed';}).length,
       checkedin: reservations.filter(function(r){return r.reservation_status==='Checked In';}).length,
-      upcoming: reservations.filter(function(r){return r.reservation_status==='Pending';}).length,
+      upcoming: reservations.filter(function(r){
+        if(r.reservation_status==='Pending')return true;
+        var d=new Date();var key=[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+        return r.reservation_status==='Confirmed'&&r.check_in&&r.check_in>key;
+      }).length,
       completed: reservations.filter(function(r){return r.reservation_status==='Checked Out';}).length,
       cancelled: reservations.filter(function(r){return r.reservation_status==='Cancelled'||r.reservation_status==='No Show';}).length
     };
@@ -604,8 +616,8 @@ function renderStats() {
 
   function handleReservationAction(action,id) {
     if(!id||isSaving)return;
-    if(action==='extend')openExtendModal(id);
-    else if(action==='payments')openPaymentModal(id);
+    if(action==='extend'){closeReservationDetails();openExtendModal(id);}
+    else if(action==='payments'){closeReservationDetails();openPaymentModal(id);}
     else if(action==='edit'){closeReservationDetails();editReservation(id);}
     else if(action==='delete'){closeReservationDetails();deleteReservation(id);}
     else if(action==='checkin'){closeReservationDetails();updateReservationStatus(id,'checkin');}
@@ -2072,6 +2084,7 @@ if (checkinConfirmButton) {
     }
 
     document.addEventListener('keydown', function (event) {
+      if(event.key==='Escape'&&document.getElementById('sf-res-detail-drawer')&&document.getElementById('sf-res-detail-drawer').classList.contains('open')){closeReservationDetails();return;}
       if(event.key==='Escape'&&extendModal&&extendModal.style.display!=='none'){closeExtendModal();return;}
       if (
         event.key === 'Escape' &&
