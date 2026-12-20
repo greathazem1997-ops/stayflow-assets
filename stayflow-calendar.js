@@ -58,7 +58,7 @@
   function periodDays() {
     if (view === 'day') return [new Date(anchorDate.getFullYear(), anchorDate.getMonth(), anchorDate.getDate())];
     if (view === 'timeline') {
-      var timelineStart = startOfWeek(date);
+      var timelineStart = startOfWeek(anchorDate);
       return Array.from({ length: 14 }, function (_, i) { return addDays(timelineStart, i); });
     }
     if (view === 'week') {
@@ -70,6 +70,7 @@
     return Array.from({ length: 42 }, function (_, i) { return addDays(startMonth, i); });
   }
   function rangeLabel(days) {
+    if (view === 'timeline') return days[0].toLocaleDateString('en-GB', { day:'numeric', month:'short' }) + ' – ' + days[13].toLocaleDateString('en-GB', { day:'numeric', month:'short', year:'numeric' });
     if (view === 'day') return days[0].toLocaleDateString('en-GB', { weekday:'long', day:'numeric', month:'long', year:'numeric' });
     if (view === 'week') {
       return days[0].toLocaleDateString('en-GB', { day:'numeric', month:'short' }) + ' – ' +
@@ -130,7 +131,7 @@
       return p.status === 'Active' && !occupiedIds.has(p.id);
     }).length;
     var upcoming = items.filter(function (item) {
-      return item.kind === 'reservation' && item.start >= today && item.start <= dateKey(addDays(new Date(), view === 'day' ? 1 : view === 'week' ? 7 : 35));
+      return item.kind === 'reservation' && item.start >= today && item.start <= dateKey(addDays(new Date(), view === 'day' ? 1 : view === 'week' ? 7 : view === 'timeline' ? 14 : 35));
     }).length;
     $('sf-cal-total').textContent = total;
     $('sf-cal-occupied').textContent = occupiedIds.size;
