@@ -131,6 +131,9 @@
  var companyWrap=document.getElementById('ha-signup-company-wrap');
  var message=document.getElementById('ha-signup-message');
  var selectedPath=null;
+ var initialMode=new URLSearchParams(window.location.search).get('mode');
+ if(initialMode==='signup'){show('signup');showChooser();}
+ else if(initialMode==='login'){show('login');}
  var pathInfo={
   guest:{title:'Guest registration',description:'Create your account to discover stays, contact hosts, and manage your reservations.',company:false},
   host:{title:'Individual Host registration',description:'Create your host account. You can add your property after your account is set up.',company:false},
