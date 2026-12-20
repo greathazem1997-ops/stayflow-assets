@@ -8,7 +8,7 @@ function dt(v){if(!v)return '—';var d=new Date(v);return isNaN(d)?'—':d.toLo
 function money(v,c){try{return new Intl.NumberFormat(undefined,{style:'currency',currency:c||'EGP'}).format(Number(v||0));}catch(e){return String(v||0)+' '+(c||'');}}
 function db(){if(!window.StayFlowSupabase)throw new Error('Platform database client is not initialized. Reload and sign in again.');return window.StayFlowSupabase;}
 function show(view){
- root.querySelectorAll('.sfpm-content > section').forEach(function(s){s.hidden=true;});
+ root.querySelectorAll('.sfpm-content > .sfpm-overview-view, .sfpm-content > section').forEach(function(s){s.hidden=true;});
  ['overview','companies','company-profile','subscriptions','moderation','bt','support-inbox','all-bookings','audit-logs'].forEach(function(k){var x=el('sfpm-'+k+'-view');if(x)x.hidden=(k!==view);});
  root.querySelectorAll('.sfpm-nav-item').forEach(function(x){x.classList.remove('active');});
  var group=root.querySelector('[data-group="'+(view==='all-bookings'?'bookings':'operations')+'"]');if(group)group.classList.add('active');
