@@ -1320,7 +1320,7 @@ function renderTable() {
     var legacyMatch=!legacyState||(legacyState==='inhouse'&&state.current)||(legacyState==='upcoming'&&state.upcoming)||(legacyState==='checkedout'&&state.past)||(legacyState==='nostay'&&state.count===0);
     return matches&&categoryMatch&&legacyMatch&&(!nationalityValue||String(g.nationality||'')===nationalityValue);
   });
-  var size=activeGuestView==='cards'?12:20;
+  var size=activeGuestView==='cards'?12:5;
   var totalPages=Math.max(1,Math.ceil(filtered.length/size));currentPage=Math.min(currentPage,totalPages);
   var offset=(currentPage-1)*size;var items=filtered.slice(offset,offset+size);
   var cardHost=document.getElementById('sf-guests-card-grid');
