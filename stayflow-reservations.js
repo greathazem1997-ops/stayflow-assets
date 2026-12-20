@@ -13,6 +13,7 @@
   var guests = [];
   var isSaving = false;
   var editingReservationId = null;
+  var detailReservationId = null;
   var activeReservationTab = 'all';
   var activeReservationView = 'board';
   var reservationsPage = 1;
