@@ -8,6 +8,8 @@ const MAX_FILE = 20 * 1024 * 1024;
 const $ = (root, selector) => root.querySelector(selector);
 const esc = value => String(value == null ? '' : value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const time = value => value ? new Date(value).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}) : '';
+const safeAvatarUrl = value => { try { const u=new URL(String(value||''),window.location.origin); return /^https?:$/.test(u.protocol) ? u.href : ''; } catch (_) { return ''; } };
+const initials = value => String(value||'?').trim().split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase() || '?';
 
 async function boot() {
   const supabase = await window.StayFlowReady;
@@ -32,13 +34,21 @@ async function boot() {
 
   const fab=$ (root,'.sf-chat-fab'), panel=$ (root,'.sf-chat-popover'), list=$ (root,'.sf-chat-conversations'), thread=$ (root,'.sf-chat-thread');
   let conversations=[], selected=null, people=[], channel=null, unread=0;
+  const ownPerson={user_id:user.id,full_name:profileResult.data.full_name||user.user_metadata?.full_name||user.email||'You',avatar_url:user.user_metadata?.avatar_url||''};
+  function personFor(id){return id===user.id?ownPerson:(people.find(p=>p.user_id===id)||{user_id:id,full_name:'Colleague',avatar_url:''});}
+  function avatarMarkup(person,sizeClass=''){
+    const name=person?.full_name||'Colleague', url=safeAvatarUrl(person?.avatar_url);
+    return '<span class="sf-chat-avatar '+sizeClass+'"><img alt="" loading="lazy" '+(url?'src="'+esc(url)+'"':'')+' '+(url?'':'hidden')+'><span class="sf-chat-avatar-fallback" '+(url?'hidden':'')+'>'+esc(initials(name))+'</span></span>';
+  }
+  function activateAvatarFallbacks(scope){scope.querySelectorAll('.sf-chat-avatar img').forEach(img=>{img.addEventListener('error',()=>{img.hidden=true;const fallback=img.parentElement.querySelector('.sf-chat-avatar-fallback');if(fallback)fallback.hidden=false;},{once:true});});}
+  function conversationPeer(c){const other=(c?.chat_participants||[]).find(p=>p.user_id!==user.id);return other?personFor(other.user_id):ownPerson;}
   const open=()=>{panel.classList.add('is-open');panel.setAttribute('aria-hidden','false');fab.setAttribute('aria-expanded','true');loadConversations();};
   const close=()=>{panel.classList.remove('is-open');panel.setAttribute('aria-hidden','true');fab.setAttribute('aria-expanded','false');};
   fab.addEventListener('click',()=>panel.classList.contains('is-open')?close():open());
   $(root,'.sf-chat-close').addEventListener('click',close);
 
   async function loadPeople(q='') {
-    const {data,error}=await supabase.rpc('sf_internal_chat_search_colleagues',{p_query:q,p_limit:50});
+    const {data,error}=await supabase.rpc('sf_internal_chat_search_colleagues_with_avatars',{p_query:q,p_limit:50});
     if(error) throw error;
     people=data||[];
     return people;
@@ -73,13 +83,15 @@ async function boot() {
   }
   function renderConversations(filter='') {
     const rows=conversations.filter(c=>titleFor(c).toLowerCase().includes(filter.toLowerCase()));
-    list.innerHTML=rows.length?rows.map(c=>'<button class="sf-chat-conversation '+(selected===c.id?'active':'')+'" data-id="'+c.id+'"><span class="sf-chat-avatar">'+esc(titleFor(c).slice(0,1).toUpperCase())+'</span><span class="sf-chat-conv-copy"><b>'+esc(titleFor(c))+'</b><small>'+(c.conversation_type==='group'?'Group':'Direct message')+'</small></span><time>'+time(c.last_message_at)+'</time></button>').join(''):'<div class="sf-chat-empty-list">No conversations yet.</div>';
+    list.innerHTML=rows.length?rows.map(c=>'<button class="sf-chat-conversation '+(selected===c.id?'active':'')+'" data-id="'+c.id+'">'+avatarMarkup(conversationPeer(c))+'<span class="sf-chat-conv-copy"><b>'+esc(titleFor(c))+'</b><small>'+(c.conversation_type==='group'?'Group':'Direct message')+'</small></span><time>'+time(c.last_message_at)+'</time></button>').join(''):'<div class="sf-chat-empty-list">No conversations yet.</div>';
+    activateAvatarFallbacks(list);
     list.querySelectorAll('[data-id]').forEach(b=>b.addEventListener('click',()=>openConversation(b.dataset.id)));
   }
   async function openConversation(id) {
     selected=id;renderConversations($('.sf-chat-search',root).value);
     const c=conversations.find(x=>x.id===id);
-    thread.innerHTML='<div class="sf-chat-thread-head"><div><b>'+esc(titleFor(c))+'</b><small>Internal conversation</small></div><a href="/chat">Full view ↗</a></div><div class="sf-chat-messages"><div class="sf-chat-loading">Loading messages…</div></div><form class="sf-chat-compose"><textarea rows="1" maxlength="10000" placeholder="Write a message…"></textarea><button type="submit">Send</button></form>';
+    thread.innerHTML='<div class="sf-chat-thread-head">'+avatarMarkup(conversationPeer(c),'sf-chat-avatar-large')+'<div class="sf-chat-thread-title"><b>'+esc(titleFor(c))+'</b><small>Internal conversation</small></div><a href="/chat">Full view ↗</a></div><div class="sf-chat-messages"><div class="sf-chat-loading">Loading messages…</div></div><form class="sf-chat-compose"><textarea rows="1" maxlength="10000" placeholder="Write a message…"></textarea><button type="submit">Send</button></form>';
+    activateAvatarFallbacks(thread);
     const box=$ (thread,'.sf-chat-messages');
     const {data,error}=await supabase.from('chat_messages').select('id,conversation_id,sender_user_id,body,created_at,deleted_at').eq('conversation_id',id).order('created_at',{ascending:true}).limit(100);
     if(error){box.innerHTML='<div class="sf-chat-error">'+esc(error.message)+'</div>';return;}
@@ -105,7 +117,8 @@ async function boot() {
   function renderMessages(box,rows) {
     const unique=[];const seen=new Set();rows.forEach(m=>{if(m&&!seen.has(m.id)){seen.add(m.id);unique.push(m);}});
     box._rows=unique;
-    box.innerHTML=unique.map(m=>'<div class="sf-chat-message '+(m.sender_user_id===user.id?'mine':'theirs')+'"><div>'+esc(m.deleted_at?'Message unavailable':m.body)+'</div><time>'+time(m.created_at)+'</time></div>').join('')||'<div class="sf-chat-empty-list">Start the conversation.</div>';
+    box.innerHTML=unique.map(m=>{const person=personFor(m.sender_user_id);return '<div class="sf-chat-message-row '+(m.sender_user_id===user.id?'mine':'theirs')+'">'+avatarMarkup(person,'sf-chat-message-avatar')+'<div class="sf-chat-message '+(m.sender_user_id===user.id?'mine':'theirs')+'"><div>'+esc(m.deleted_at?'Message unavailable':m.body)+'</div><time>'+time(m.created_at)+'</time></div></div>';}).join('')||'<div class="sf-chat-empty-list">Start the conversation.</div>';
+    activateAvatarFallbacks(box);
     box.scrollTop=box.scrollHeight;
   }
   async function newConversation() {
