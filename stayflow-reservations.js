@@ -538,9 +538,9 @@ function renderStats() {
       '<div class="sf-res-card-actions">' + actions + '</div></article>';
   }
 
-  function renderBoard(pageItems) {
+  function renderBoard(filteredItems) {
     if (!boardElement) return;
-    var filtered = pageItems || getFilteredReservations();
+    var filtered = filteredItems || getFilteredReservations();
     var groups = {confirmed:[],checkedin:[],upcoming:[],completed:[],cancelled:[]};
     filtered.forEach(function (r) { groups[reservationCategory(r)].push(r); });
     Object.keys(groups).forEach(function (key) {
@@ -548,7 +548,8 @@ function renderStats() {
       var container = document.getElementById('sf-res-board-' + key);
       var count = document.getElementById('sf-res-board-' + key + '-count');
       if (count) count.textContent = list.length;
-      if (container) container.innerHTML = list.length ? list.map(renderReservationCard).join('') : '<div class="sf-res-board-empty">No reservations</div>';
+      var latestItems = list.slice(0, 3);
+      if (container) container.innerHTML = latestItems.length ? latestItems.map(renderReservationCard).join('') : '<div class="sf-res-board-empty">No reservations</div>';
     });
     var counts = {
       all: reservations.length,
@@ -569,16 +570,25 @@ function renderStats() {
 
   function renderReservationViews(resetPage) {
     if (resetPage === true) reservationsPage = 1;
-    reservationsPageSize = activeReservationView === 'list' ? 5 : 3;
     var filtered = getFilteredReservations();
-    var totalPages = Math.max(1, Math.ceil(filtered.length / reservationsPageSize));
-    if (reservationsPage > totalPages) reservationsPage = totalPages;
-    if (reservationsPage < 1) reservationsPage = 1;
-    var start = (reservationsPage - 1) * reservationsPageSize;
-    var pageItems = filtered.slice(start, start + reservationsPageSize);
 
-    renderBoard(pageItems);
-    renderTable(pageItems);
+    if (activeReservationView === 'board') {
+      // Board columns are independent: show the latest 3 reservations in each status.
+      reservationsPage = 1;
+      reservationsPageSize = 3;
+      renderBoard(filtered);
+      renderTable([]);
+    } else {
+      // List view uses a conventional 5-row pagination across all filtered reservations.
+      reservationsPageSize = 5;
+      var totalPages = Math.max(1, Math.ceil(filtered.length / reservationsPageSize));
+      if (reservationsPage > totalPages) reservationsPage = totalPages;
+      if (reservationsPage < 1) reservationsPage = 1;
+      var start = (reservationsPage - 1) * reservationsPageSize;
+      var pageItems = filtered.slice(start, start + reservationsPageSize);
+      renderTable(pageItems);
+      renderBoard([]);
+    }
 
     if (boardElement) {
       boardElement.hidden = activeReservationView !== 'board';
@@ -596,17 +606,24 @@ function renderStats() {
     });
 
     var summary = document.getElementById('sf-res-results-summary');
-    if (summary) {
-      var first = filtered.length ? start + 1 : 0;
-      var last = Math.min(start + reservationsPageSize, filtered.length);
-      summary.textContent = 'Showing ' + first + '–' + last + ' of ' + filtered.length + ' reservations';
-    }
     var pageLabel = document.getElementById('sf-res-page-label');
-    if (pageLabel) pageLabel.textContent = 'Page ' + reservationsPage + ' of ' + totalPages;
     var prev = document.getElementById('sf-res-page-prev');
     var next = document.getElementById('sf-res-page-next');
-    if (prev) prev.disabled = reservationsPage <= 1;
-    if (next) next.disabled = reservationsPage >= totalPages;
+    var paginationControls = root.querySelector('.sf-res-pagination-controls');
+
+    if (activeReservationView === 'board') {
+      if (summary) summary.textContent = 'Showing up to 3 latest reservations per status · ' + filtered.length + ' matching reservations';
+      if (paginationControls) paginationControls.style.display = 'none';
+    } else {
+      var totalPages = Math.max(1, Math.ceil(filtered.length / 5));
+      var first = filtered.length ? (reservationsPage - 1) * 5 + 1 : 0;
+      var last = Math.min(reservationsPage * 5, filtered.length);
+      if (summary) summary.textContent = 'Showing ' + first + '–' + last + ' of ' + filtered.length + ' reservations';
+      if (pageLabel) pageLabel.textContent = 'Page ' + reservationsPage + ' of ' + totalPages;
+      if (prev) prev.disabled = reservationsPage <= 1;
+      if (next) next.disabled = reservationsPage >= totalPages;
+      if (paginationControls) paginationControls.style.display = '';
+    }
   }
 
   function openReservationDetails(id) {
