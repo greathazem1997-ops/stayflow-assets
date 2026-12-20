@@ -238,3 +238,51 @@
 #sf-guests .sf-guests-table td.sf-guest-dates{white-space:normal!important;line-height:1.45}
 #sf-guests .sf-guests-actions{display:table-cell!important;white-space:nowrap!important}
 #sf-guests .sf-guests-actions button{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle}
+
+/* Hostavation Guests workspace — aligned with Reservations */
+#sf-guests .sf-guests-list-section{background:#fff;border:1px solid #E9E6DA;border-radius:15px;padding:18px;box-shadow:0 4px 15px rgba(41,43,37,.04)}
+#sf-guests .sf-guests-category-tabs{display:flex;gap:6px;overflow-x:auto;border-bottom:1px solid #E9E6DA;padding:0 0 13px;margin-bottom:15px}
+#sf-guests .sf-guests-category-tabs button{flex:0 0 auto;border:1px solid transparent;background:transparent;color:#68705A;padding:10px 13px;border-radius:9px;font-size:12px;font-weight:700;cursor:pointer}
+#sf-guests .sf-guests-category-tabs button.active{background:#EEF0E6;border-color:#DCE1CE;color:#46532E}
+#sf-guests .sf-guests-toolbar{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:17px}
+#sf-guests .sf-guests-toolbar input{flex:1 1 230px;min-width:180px}
+#sf-guests .sf-guests-toolbar select,#sf-guests .sf-guests-toolbar input,#sf-guests .sf-guests-toolbar>button{min-height:40px;border:1px solid #E2E0D6;border-radius:9px;background:#fff;padding:0 12px;color:#424A37;font-size:12px}
+#sf-guests .sf-guests-toolbar>button{cursor:pointer;font-weight:700;color:#59663A}
+#sf-guests .sf-guests-view-switch{display:flex;gap:3px;padding:3px;background:#F1EFE6;border:1px solid #E5E2D7;border-radius:10px}
+#sf-guests .sf-guests-view-switch button{border:0;background:transparent;color:#59634A;border-radius:7px;padding:8px 12px;font-size:11px;font-weight:700;cursor:pointer}
+#sf-guests .sf-guests-view-switch button.active{background:#59663A;color:#fff}
+#sf-guests .sf-guests-card-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+#sf-guests .sf-guest-card{min-width:0;background:#FCFBF7;border:1px solid #E7E4DA;border-radius:13px;padding:14px;box-shadow:0 2px 7px rgba(40,45,28,.035);cursor:pointer;transition:transform .15s,border-color .15s,box-shadow .15s}
+#sf-guests .sf-guest-card:hover{transform:translateY(-2px);border-color:#B8C19F;box-shadow:0 6px 16px rgba(40,45,28,.08)}
+#sf-guests .sf-guest-card-top,#sf-guests .sf-guest-card-person{display:flex;align-items:center;gap:9px}
+#sf-guests .sf-guest-card-top{justify-content:space-between;margin-bottom:12px}
+#sf-guests .sf-guest-type{font-size:10px;font-weight:700;padding:4px 8px;border-radius:20px}
+#sf-guests .sf-guest-type.returning{background:#E7EDDF;color:#465B32}
+#sf-guests .sf-guest-type.new{background:#F0EEE7;color:#777467}
+#sf-guests .sf-guest-card-id{font-size:10px;color:#96998D}
+#sf-guests .sf-guest-card-person-copy{flex:1;min-width:0}
+#sf-guests .sf-guest-card-person-copy strong{display:block;font-size:13px;color:#303426;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sf-guests .sf-guest-card-person-copy>span{display:block;margin-top:4px;font-size:10px;color:#777B6D}
+#sf-guests .sf-guest-card-state{font-size:9px;font-weight:700;padding:4px 7px;border-radius:20px;background:#EEEDE7;color:#72766B;white-space:nowrap}
+#sf-guests .sf-guest-card-state.current{background:#E7F1E5;color:#41633A}
+#sf-guests .sf-guest-card-state.upcoming{background:#F8F0DB;color:#97722B}
+#sf-guests .sf-guest-card-state.past{background:#EAEAE6;color:#72766B}
+#sf-guests .sf-guest-card-contact{display:flex;flex-direction:column;gap:5px;margin:12px 0;color:#626A58;font-size:10px;overflow-wrap:anywhere}
+#sf-guests .sf-guest-card-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:11px 0;border-top:1px solid #EEECE4;border-bottom:1px solid #EEECE4}
+#sf-guests .sf-guest-card-metrics>div{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
+#sf-guests .sf-guest-card-metrics strong{font-size:12px;color:#46532E;text-align:center;overflow-wrap:anywhere}
+#sf-guests .sf-guest-card-metrics small{font-size:9px;color:#858B70}
+#sf-guests .sf-guest-card-property{margin-top:10px;font-size:10px;color:#777B6D;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sf-guests .sf-guest-card-actions{display:flex;gap:5px;flex-wrap:wrap;margin-top:12px}
+#sf-guests .sf-guest-card-actions button{flex:1 1 auto;min-height:31px;padding:0 8px;border:1px solid #DDE1D2;border-radius:7px;background:#F8F8F3;color:#52603A;font-size:10px;font-weight:700;cursor:pointer}
+#sf-guests .sf-guest-card-actions button:first-child{background:#59663A;border-color:#59663A;color:#fff}
+#sf-guests .sf-guest-card-actions button.sf-guest-delete-btn{color:#A15C50;border-color:#EBD9D5;background:#FFF7F5}
+#sf-guests .sf-guests-table-wrapper[hidden],#sf-guests .sf-guests-card-grid[hidden]{display:none!important}
+#sf-guests .sf-guests-table{min-width:850px}
+#sf-guests .sf-guests-table-footer{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:15px}
+#sf-guests .sf-guests-pagination{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+#sf-guests .sf-guests-pagination button{min-height:33px;padding:0 11px;border:1px solid #DCDCCF;border-radius:8px;background:#fff;color:#59663A;font-size:11px;font-weight:700;cursor:pointer}
+#sf-guests .sf-guests-pagination button.active{background:#59663A;color:#fff;border-color:#59663A}
+#sf-guests .sf-guests-pagination button:disabled{opacity:.4;cursor:not-allowed}
+@media(max-width:1100px){#sf-guests .sf-guests-card-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){#sf-guests .sf-guests-main{padding:16px 12px}#sf-guests .sf-guests-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}#sf-guests .sf-guest-stat-card{padding:14px}#sf-guests .sf-guests-list-section{padding:12px}#sf-guests .sf-guests-toolbar{display:grid;grid-template-columns:1fr 1fr}#sf-guests .sf-guests-toolbar input,#sf-guests .sf-guests-view-switch{grid-column:1/-1}#sf-guests .sf-guests-view-switch button{flex:1}#sf-guests .sf-guests-card-grid{grid-template-columns:1fr}}
