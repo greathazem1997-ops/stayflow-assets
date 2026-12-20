@@ -1199,7 +1199,7 @@ body.sf-home-page .sf-header {
  <div class="hv-profile-panel" hidden>
   <div class="hv-profile-summary"><strong class="hv-profile-name">Your account</strong><span class="hv-profile-email"></span></div>
   <a href="/dashboard" class="hv-profile-dashboard">My dashboard</a>
-  <a href="/host-dashboard" class="hv-profile-host">Host dashboard</a>
+  <a href="/account-settings" class="hv-profile-settings">Account settings</a>
   <button type="button" class="hv-profile-logout">Log out</button>
  </div>
  <div class="hv-auth-backdrop" hidden>
@@ -1499,8 +1499,6 @@ body.sf-home-page .sf-header {
    var name=meta.full_name||meta.name||meta.first_name||'Your account';
    var nameEl=topbar.querySelector('.hv-profile-name'),emailEl=topbar.querySelector('.hv-profile-email');
    if(nameEl)nameEl.textContent=name;if(emailEl)emailEl.textContent=user.email||'';
-   var hostLink=topbar.querySelector('.hv-profile-host');
-   if(hostLink)hostLink.style.display=meta.account_type==='guest'?'none':'block';
    closeTopbarPanels();profilePanel.hidden=false;profileBtn.setAttribute('aria-expanded','true');
   }
   if(profileBtn)profileBtn.addEventListener('click',renderProfile);
