@@ -465,3 +465,38 @@ body.sf-homes-page .sf-header{display:none!important}
  #stayflow-home .hv-brand:hover,#stayflow-home .hv-brand:focus-visible,
  #stayflow-homes .hv-brand:hover,#stayflow-homes .hv-brand:focus-visible{width:120px;flex-basis:44px}
 }
+
+
+/* Brand mark: fully hide the wordmark at rest, then reveal it slowly */
+#stayflow-home .hv-brand,#stayflow-homes .hv-brand{
+ width:44px!important;min-width:44px;flex:0 0 44px!important;
+ height:58px;overflow:hidden!important;
+ transition:width 1.8s ease-in-out,flex-basis 1.8s ease-in-out!important;
+}
+#stayflow-home .hv-brand img,#stayflow-homes .hv-brand img{
+ display:block;width:118px!important;max-width:none!important;
+ max-height:58px;height:auto;object-fit:contain;object-position:left center;
+ clip-path:inset(0 63% 0 0);
+ transition:clip-path 1.8s ease-in-out!important;
+}
+#stayflow-home .hv-brand:hover,#stayflow-home .hv-brand:focus-visible,
+#stayflow-homes .hv-brand:hover,#stayflow-homes .hv-brand:focus-visible{
+ width:126px!important;min-width:44px;flex-basis:126px!important;
+ overflow:hidden!important;
+}
+#stayflow-home .hv-brand:hover img,#stayflow-home .hv-brand:focus-visible img,
+#stayflow-homes .hv-brand:hover img,#stayflow-homes .hv-brand:focus-visible img{
+ clip-path:inset(0 0 0 0);
+}
+@media(max-width:760px){
+ #stayflow-home .hv-brand,#stayflow-homes .hv-brand{
+  width:42px!important;min-width:42px;flex-basis:42px!important;height:48px;
+ }
+ #stayflow-home .hv-brand img,#stayflow-homes .hv-brand img{
+  width:108px!important;max-height:48px;clip-path:inset(0 61% 0 0);
+ }
+ #stayflow-home .hv-brand:hover,#stayflow-home .hv-brand:focus-visible,
+ #stayflow-homes .hv-brand:hover,#stayflow-homes .hv-brand:focus-visible{
+  width:116px!important;flex-basis:116px!important;
+ }
+}
