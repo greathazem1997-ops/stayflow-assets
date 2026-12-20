@@ -1386,7 +1386,7 @@
 #sf-reservations .sf-res-board-filters{display:grid;grid-template-columns:minmax(190px,1.5fr) repeat(3,minmax(130px,1fr)) auto;gap:9px;margin:15px 0 18px}
 #sf-reservations .sf-res-board-filters>*{min-width:0}
 #sf-reservations .sf-res-clear-filters{border:1px solid #DCDCCF;background:#fff;color:#59663A;border-radius:8px;padding:0 13px;font-size:11px;font-weight:700;cursor:pointer}
-#sf-reservations .sf-res-board{display:grid;grid-template-columns:repeat(4,minmax(225px,1fr));gap:12px;align-items:stretch;overflow-x:auto;padding-bottom:7px}
+#sf-reservations .sf-res-board{display:grid;grid-template-columns:repeat(5,minmax(225px,1fr));gap:12px;align-items:stretch;overflow-x:auto;padding-bottom:7px}
 #sf-reservations .sf-res-board-column{min-width:225px;background:#F4F2EA;border:1px solid #E7E4D9;border-radius:12px;padding:10px;min-height:260px}
 #sf-reservations .sf-res-board-column>header{display:flex;align-items:center;gap:8px;padding:4px 2px 11px;border-bottom:1px solid #E3E1D6;margin-bottom:10px}
 #sf-reservations .sf-res-board-column>header h3{font-size:13px;margin:0;color:#39432A;flex:1}
@@ -1440,3 +1440,5 @@
 #sf-reservations #sf-res-list-view[hidden]{display:none!important}
 @media(max-width:1100px){#sf-reservations .sf-res-board-filters{grid-template-columns:repeat(2,minmax(0,1fr))}#sf-reservations .sf-res-board{grid-template-columns:repeat(4,minmax(245px,1fr))}}
 @media(max-width:650px){#sf-reservations .sf-res-workspace{padding:13px;margin-top:16px}#sf-reservations .sf-res-workspace-toolbar{align-items:flex-start;flex-direction:column}#sf-reservations .sf-res-board-filters{grid-template-columns:1fr 1fr}#sf-reservations .sf-res-board-filters .sf-res-search{grid-column:1/-1}#sf-reservations .sf-res-clear-filters{min-height:38px}#sf-reservations .sf-res-board{grid-template-columns:repeat(4,minmax(250px,1fr))}#sf-reservations .sf-res-detail-content{grid-template-columns:1fr 1fr}#sf-reservations .sf-res-drawer-panel{padding:17px}}
+
+#sf-reservations .sf-res-board-column.cancelled .sf-res-column-icon{background:#F8E9E6;color:#A15C50}
