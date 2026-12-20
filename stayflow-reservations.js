@@ -20,6 +20,8 @@
   var propertyFilter = document.getElementById('sf-res-property-filter');
   var sourceFilter = document.getElementById('sf-res-source-filter');
   var dateFilter = document.getElementById('sf-res-date-filter');
+  var boardElement = document.getElementById('sf-res-board');
+  var detailDrawer = document.getElementById('sf-res-detail-drawer');
 
   var modal = document.getElementById('sf-res-modal');
   var form = document.getElementById('sf-res-form');
