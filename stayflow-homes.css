@@ -500,3 +500,36 @@ body.sf-homes-page .sf-header{display:none!important}
   width:116px!important;flex-basis:116px!important;
  }
 }
+
+
+/* Compact hamburger menu — closer to the supplied reference */
+#stayflow-home .hv-menu-panel,#stayflow-homes .hv-menu-panel{
+ width:280px;max-width:calc(100vw - 32px);padding:10px;
+ border-radius:15px;box-shadow:0 10px 28px rgba(40,42,31,.15);
+}
+#stayflow-home .hv-menu-panel>a,#stayflow-homes .hv-menu-panel>a{
+ gap:10px;padding:8px 8px;min-height:34px;border-radius:8px;
+ font-size:13px;line-height:1.25;
+}
+#stayflow-home .hv-menu-symbol,#stayflow-homes .hv-menu-symbol{
+ width:19px;flex:0 0 19px;font-size:17px;line-height:1;
+}
+#stayflow-home .hv-menu-feature,#stayflow-homes .hv-menu-feature{
+ gap:8px;margin:5px 2px;padding:10px 6px;
+}
+#stayflow-home .hv-menu-feature>a,#stayflow-homes .hv-menu-feature>a{gap:2px}
+#stayflow-home .hv-menu-feature strong,#stayflow-homes .hv-menu-feature strong{font-size:13px;line-height:1.25}
+#stayflow-home .hv-menu-feature span,#stayflow-homes .hv-menu-feature span{font-size:11px;line-height:1.3}
+#stayflow-home .hv-menu-feature-icon,#stayflow-homes .hv-menu-feature-icon{font-size:25px}
+#stayflow-home .hv-menu-divider,#stayflow-homes .hv-menu-divider{margin:6px 3px}
+@media(max-width:760px){
+ #stayflow-home .hv-menu-panel,#stayflow-homes .hv-menu-panel{
+  width:280px;max-width:calc(100vw - 28px);padding:9px;
+ }
+ #stayflow-home .hv-menu-panel>a,#stayflow-homes .hv-menu-panel>a{
+  padding:7px 7px;min-height:32px;font-size:13px;
+ }
+ #stayflow-home .hv-menu-feature,#stayflow-homes .hv-menu-feature{
+  margin:4px 2px;padding:9px 6px;
+ }
+}
