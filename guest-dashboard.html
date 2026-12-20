@@ -1,0 +1,57 @@
+<!-- Hostavation Guest Dashboard -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Guest Dashboard | Hostavation</title>
+<link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/guest-dashboard.css?v=1">
+
+<div id="hv-guest-dashboard" class="hvg-app">
+  <aside class="hvg-sidebar" id="hvg-sidebar">
+    <a class="hvg-brand" href="/"><span class="hvg-brand-mark">H</span><span>Hostavation<small>GUEST SPACE</small></span></a>
+    <div class="hvg-profile"><span class="hvg-avatar" id="hvg-avatar">G</span><span><b id="hvg-name">Guest account</b><small id="hvg-email">Loading account…</small></span></div>
+    <nav class="hvg-nav" aria-label="Guest navigation">
+      <button class="is-active" data-view="overview"><i>⌂</i>Overview</button>
+      <button data-view="bookings"><i>▣</i>My Bookings</button>
+      <button data-view="saved"><i>♡</i>Saved Homes</button>
+      <button data-view="messages"><i>✉</i>Messages</button>
+      <button data-view="payments"><i>¤</i>Payments</button>
+      <button data-view="reviews"><i>☆</i>My Reviews</button>
+      <div class="hvg-nav-label">ACCOUNT</div>
+      <button data-view="profile"><i>◉</i>Personal Profile</button>
+      <button data-view="settings"><i>⚙</i>Account Settings</button>
+      <button data-view="support"><i>?</i>Help &amp; Support</button>
+    </nav>
+    <div class="hvg-sidebar-bottom"><a href="/">← Explore Homes</a><button id="hvg-logout" type="button">↪ Sign out</button></div>
+  </aside>
+  <div class="hvg-overlay" id="hvg-overlay"></div>
+  <main class="hvg-main">
+    <header class="hvg-topbar"><button id="hvg-menu" aria-label="Open menu">☰</button><span class="hvg-top-title">Guest Dashboard</span><a href="/" class="hvg-explore">Explore Homes ↗</a></header>
+    <div class="hvg-content">
+      <div class="hvg-notice" id="hvg-notice" role="status" aria-live="polite" hidden></div>
+      <section class="hvg-view is-visible" data-view-panel="overview">
+        <div class="hvg-heading"><div><span class="hvg-eyebrow">YOUR HOSTAVATION</span><h1>Welcome back, <span id="hvg-welcome-name">Guest</span></h1><p>Your stays, saved homes and travel plans — all in one place.</p></div><a class="hvg-primary-btn" href="/">＋ Find your next stay</a></div>
+        <div class="hvg-stats">
+          <article class="hvg-stat hvg-stat-dark"><span>Upcoming Bookings</span><strong id="hvg-upcoming-count">—</strong><small>Confirmed future stays</small><b>▣</b></article>
+          <article class="hvg-stat"><span>Completed Stays</span><strong id="hvg-completed-count">—</strong><small>Your travel history</small><b>✓</b></article>
+          <article class="hvg-stat"><span>Total Trips</span><strong id="hvg-total-count">—</strong><small>All your bookings</small><b>⌁</b></article>
+          <article class="hvg-stat"><span>Saved Homes</span><strong>—</strong><small>Your wishlist</small><b>♡</b></article>
+        </div>
+        <div class="hvg-section-head"><div><span class="hvg-eyebrow">YOUR NEXT STAY</span><h2>Upcoming Booking</h2></div><button class="hvg-link-btn" data-go="bookings">View all bookings →</button></div>
+        <div id="hvg-upcoming" class="hvg-upcoming"><div class="hvg-empty"><span>▣</span><b>Loading your bookings…</b></div></div>
+        <div class="hvg-lower-grid">
+          <section class="hvg-card"><div class="hvg-card-head"><div><h2>Recent Bookings</h2><p>Your latest reservation activity</p></div><button class="hvg-link-btn" data-go="bookings">View all →</button></div><div id="hvg-recent-bookings" class="hvg-list"><div class="hvg-empty">Loading bookings…</div></div></section>
+          <section class="hvg-card"><div class="hvg-card-head"><div><h2>Recently Viewed Homes</h2><p>Pick up where you left off</p></div><a class="hvg-link-btn" href="/">Explore →</a></div><div class="hvg-empty hvg-empty-soft"><span>⌂</span><b>Your recently viewed homes will appear here</b><p>Browse homes while signed in to keep track of places you like.</p></div></section>
+        </div>
+      </section>
+      <section class="hvg-view" data-view-panel="bookings"><div class="hvg-heading"><div><span class="hvg-eyebrow">YOUR TRAVEL</span><h1>My Bookings</h1><p>Review your upcoming and past stays.</p></div></div><div class="hvg-card"><div id="hvg-all-bookings" class="hvg-list"><div class="hvg-empty">Loading bookings…</div></div></div></section>
+      <section class="hvg-view" data-view-panel="saved"><div class="hvg-heading"><div><span class="hvg-eyebrow">YOUR COLLECTION</span><h1>Saved Homes</h1><p>Homes you want to come back to.</p></div></div><div class="hvg-card hvg-empty">Your saved homes will appear here once the wishlist feature is connected.</div></section>
+      <section class="hvg-view" data-view-panel="messages"><div class="hvg-heading"><div><span class="hvg-eyebrow">STAY IN TOUCH</span><h1>Messages</h1><p>Conversations related to your confirmed bookings.</p></div></div><div class="hvg-card hvg-empty">Your booking conversations will appear here when Marketplace messaging is connected.</div></section>
+      <section class="hvg-view" data-view-panel="payments"><div class="hvg-heading"><div><span class="hvg-eyebrow">TRANSACTIONS</span><h1>Payments</h1><p>Review payments associated with your bookings.</p></div></div><div class="hvg-card hvg-empty">Payment details will appear here.</div></section>
+      <section class="hvg-view" data-view-panel="reviews"><div class="hvg-heading"><div><span class="hvg-eyebrow">YOUR FEEDBACK</span><h1>My Reviews</h1><p>Share feedback after completing a stay.</p></div></div><div class="hvg-card hvg-empty">Reviews will appear here after eligible stays.</div></section>
+      <section class="hvg-view" data-view-panel="profile"><div class="hvg-heading"><div><span class="hvg-eyebrow">ACCOUNT</span><h1>Personal Profile</h1><p>Your account information.</p></div></div><div class="hvg-card"><p id="hvg-profile-details">Loading profile…</p></div></section>
+      <section class="hvg-view" data-view-panel="settings"><div class="hvg-heading"><div><span class="hvg-eyebrow">ACCOUNT</span><h1>Account Settings</h1><p>Manage your Hostavation account.</p></div></div><div class="hvg-card hvg-empty">Account settings will be available here.</div></section>
+      <section class="hvg-view" data-view-panel="support"><div class="hvg-heading"><div><span class="hvg-eyebrow">WE’RE HERE TO HELP</span><h1>Help &amp; Support</h1><p>Get help with your Hostavation experience.</p></div></div><div class="hvg-card hvg-empty">Support options will appear here.</div></section>
+    </div>
+  </main>
+</div>
+<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-auth.js?v=8"></script>
+<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/guest-dashboard.js?v=1"></script>
