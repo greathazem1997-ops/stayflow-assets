@@ -23,6 +23,7 @@
             label: 'WORKSPACE',
             items: [
                 { name: 'Dashboard', url: '/dashboard', icon: '⌂' },
+                { name: 'Internal Chat', url: '/chat', icon: '✉' },
                 { name: 'Properties & Units', url: '/properties', icon: '▦' },
                 { name: 'Calendar', url: '/calendar', icon: '▦' },
                 { name: 'Reservations', url: '/reservations', icon: '▣' },
@@ -1094,7 +1095,7 @@ async function initializeLayout(layout) {
 
         const labels = {
             'WORKSPACE':'nav.workspace','FINANCIALS':'nav.financials','OPERATIONS':'nav.operations',
-            'SETTINGS':'nav.settings','Dashboard':'nav.dashboard','Properties & Units':'nav.properties',
+            'SETTINGS':'nav.settings','Dashboard':'nav.dashboard','Internal Chat':'nav.internalChat','Properties & Units':'nav.properties',
             'Calendar':'nav.calendar','Reservations':'nav.reservations','Guests':'nav.guests',
             'Long-Term Rentals':'nav.longTermRentals','Leads & Follow-up':'nav.leads',
             'Financial Management':'nav.financialManagement','Housekeeping':'nav.housekeeping',
