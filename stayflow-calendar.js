@@ -260,7 +260,8 @@
       });
     }
     $('sf-cal-timeline').innerHTML = html;
-    renderDailyActivity(items);\n    $('sf-cal-timeline').querySelectorAll('[data-stay-id]').forEach(function (button) {
+    renderDailyActivity(items);
+    $('sf-cal-timeline').querySelectorAll('[data-stay-id]').forEach(function (button) {
       button.addEventListener('click', function () {
         var item = items.find(function (stay) { return stay.id === button.dataset.stayId && stay.kind === button.dataset.stayKind; });
         if (!item) return;
@@ -373,7 +374,25 @@
   $('sf-cal-today').addEventListener('click', function () { anchorDate = new Date(); render(); });
   $('sf-cal-refresh').addEventListener('click', function () { loadData().catch(function (error) { showNotice(error.message, 'error'); }); });
   $('sf-cal-search').addEventListener('input', render);
-  ['sf-cal-property-filter','sf-cal-type-filter','sf-cal-status-filter'].forEach(function (id) { $(id).addEventListener('change', render); });
+  ['sf-cal-property-filter','sf-cal-status-filter','sf-cal-source-filter'].forEach(function (id) { $(id).addEventListener('change', render); });
+  $('sf-cal-unit-options').addEventListener('change', function (event) {
+    if (event.target.type !== 'checkbox') return;
+    if (event.target.checked) selectedUnitIds.add(event.target.value); else selectedUnitIds.delete(event.target.value);
+    updateUnitSummary(); render();
+  });
+  $('sf-cal-clear-filters').addEventListener('click', function () {
+    $('sf-cal-property-filter').value = 'all';
+    $('sf-cal-status-filter').value = 'all';
+    $('sf-cal-source-filter').value = 'all';
+    $('sf-cal-search').value = '';
+    selectedUnitIds.clear();
+    $('sf-cal-unit-options').querySelectorAll('input').forEach(function (input) { input.checked = false; });
+    updateUnitSummary(); render();
+  });
+  document.addEventListener('click', function (event) {
+    var picker = $('sf-cal-unit-picker');
+    if (picker && !picker.contains(event.target)) picker.removeAttribute('open');
+  });
   document.querySelectorAll('#sf-calendar-page [data-view]').forEach(function (button) { button.addEventListener('click', function () { setView(button.dataset.view); }); });
   $('sf-cal-drawer-close').addEventListener('click', closeDrawer);
   $('sf-cal-drawer-backdrop').addEventListener('click', closeDrawer);
