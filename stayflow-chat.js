@@ -90,7 +90,7 @@ async function boot() {
     list.querySelectorAll('[data-id]').forEach(b=>b.addEventListener('click',()=>openConversation(b.dataset.id)));
   }
   async function openConversation(id) {
-    selected=id;renderConversations($('.sf-chat-search',root).value);
+    selected=id;renderConversations($(root,'.sf-chat-search').value);
     const c=conversations.find(x=>x.id===id);
     thread.innerHTML='<div class="sf-chat-thread-head">'+avatarMarkup(conversationPeer(c),'sf-chat-avatar-large')+'<div class="sf-chat-thread-title"><b>'+esc(titleFor(c))+'</b><small>Internal conversation</small></div><a href="/chat">Full view ↗</a></div><div class="sf-chat-messages"><div class="sf-chat-loading">Loading messages…</div></div><form class="sf-chat-compose"><textarea rows="1" maxlength="10000" placeholder="Write a message…"></textarea><button type="submit">Send</button></form>';
     activateAvatarFallbacks(thread);
