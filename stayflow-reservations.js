@@ -865,7 +865,8 @@ function renderStats() {
   });
 
   renderStats();
-  renderTable();
+  populateSourceFilter();
+  renderReservationViews();
 
   hideNotice();
 }
@@ -1890,18 +1891,60 @@ async function deleteReservation(id) {
 
     
     if (searchInput) {
-      searchInput.addEventListener('input', renderTable);
+      searchInput.addEventListener('input', renderReservationViews);
     }
     
 if (reservationCurrency) {
   reservationCurrency.addEventListener('change', syncDepositCurrency);
 }
     if (statusFilter) {
-      statusFilter.addEventListener('change', renderTable);
+      statusFilter.addEventListener('change', renderReservationViews);
     }
 
-    if (propertyFilter) {
-      propertyFilter.addEventListener('change', renderTable);
+    if (propertyFilter) propertyFilter.addEventListener('change', renderReservationViews);
+    if (sourceFilter) sourceFilter.addEventListener('change', renderReservationViews);
+    if (dateFilter) dateFilter.addEventListener('change', renderReservationViews);
+
+    root.querySelectorAll('[data-res-tab]').forEach(function(button){
+      button.addEventListener('click',function(){
+        activeReservationTab=button.getAttribute('data-res-tab');
+        root.querySelectorAll('[data-res-tab]').forEach(function(item){
+          var active=item===button;item.classList.toggle('active',active);item.setAttribute('aria-selected',active?'true':'false');
+        });
+        if(statusFilter)statusFilter.value='all';
+        renderReservationViews();
+      });
+    });
+    root.querySelectorAll('[data-res-view]').forEach(function(button){
+      button.addEventListener('click',function(){activeReservationView=button.getAttribute('data-res-view');renderReservationViews();});
+    });
+    var clearFiltersButton=document.getElementById('sf-res-clear-filters');
+    if(clearFiltersButton)clearFiltersButton.addEventListener('click',function(){
+      if(searchInput)searchInput.value='';
+      if(propertyFilter)propertyFilter.value='all';
+      if(sourceFilter)sourceFilter.value='all';
+      if(dateFilter)dateFilter.value='all';
+      activeReservationTab='all';
+      root.querySelectorAll('[data-res-tab]').forEach(function(item){var active=item.getAttribute('data-res-tab')==='all';item.classList.toggle('active',active);item.setAttribute('aria-selected',active?'true':'false');});
+      renderReservationViews();
+    });
+
+    if(boardElement)boardElement.addEventListener('click',function(event){
+      var actionButton=event.target.closest('button[data-action]');
+      if(actionButton){event.stopPropagation();handleReservationAction(actionButton.getAttribute('data-action'),actionButton.getAttribute('data-id'));return;}
+      var card=event.target.closest('[data-reservation-card]');
+      if(card)openReservationDetails(card.getAttribute('data-reservation-card'));
+    });
+    if(boardElement)boardElement.addEventListener('keydown',function(event){
+      if(event.target.matches('[data-reservation-card]')&&(event.key==='Enter'||event.key===' ')){event.preventDefault();openReservationDetails(event.target.getAttribute('data-reservation-card'));}
+    });
+    var detailDrawer=document.getElementById('sf-res-detail-drawer');
+    if(detailDrawer){
+      detailDrawer.addEventListener('click',function(event){
+        if(event.target.closest('[data-res-detail-close]')){closeReservationDetails();return;}
+        var actionButton=event.target.closest('button[data-action]');
+        if(actionButton)handleReservationAction(actionButton.getAttribute('data-action'),actionButton.getAttribute('data-id'));
+      });
     }
 
     if (newButton) {
@@ -2001,25 +2044,7 @@ if (checkinConfirmButton) {
 
         var action = button.getAttribute('data-action');
         var id = button.getAttribute('data-id');
-
-        if (!id || isSaving) return;
-
-                if (action === 'extend') {
-          openExtendModal(id);
-        } else if (action === 'payments') {
-          openPaymentModal(id);
-        } else if (action === 'edit') {
-          editReservation(id);
-
-        } else if (action === 'delete') {
-          deleteReservation(id);
-
-        } else if (action === 'checkin') {
-          updateReservationStatus(id, 'checkin');
-
-        } else if (action === 'checkout') {
-          updateReservationStatus(id, 'checkout');
-        }
+        handleReservationAction(action,id);
       });
     }
 
