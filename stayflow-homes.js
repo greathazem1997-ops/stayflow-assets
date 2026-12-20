@@ -51,6 +51,8 @@ root.dataset.initialized='1';document.body.classList.add('sf-homes-page');
    var name=meta.full_name||meta.name||meta.first_name||'Your account';
    var nameEl=topbar.querySelector('.hv-profile-name'),emailEl=topbar.querySelector('.hv-profile-email');
    if(nameEl)nameEl.textContent=name;if(emailEl)emailEl.textContent=user.email||'';
+   var avatarImg=topbar.querySelector('.hv-profile-avatar-image'),avatarLetter=topbar.querySelector('.hv-profile-avatar-letter');
+   if(avatarImg&&avatarLetter){if(meta.avatar_url){avatarImg.src=meta.avatar_url;avatarImg.hidden=false;avatarLetter.hidden=true;}else{avatarImg.removeAttribute('src');avatarImg.hidden=true;avatarLetter.hidden=false;avatarLetter.textContent=name.charAt(0).toUpperCase();}}
    closeTopbarPanels();profilePanel.hidden=false;profileBtn.setAttribute('aria-expanded','true');
   }
   if(profileBtn)profileBtn.addEventListener('click',renderProfile);
