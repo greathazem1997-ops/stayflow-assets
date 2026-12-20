@@ -852,6 +852,29 @@ async function initializeLayout(layout) {
         initializeLanguageSwitch(layout, sidebar);
 
         /* ========================================
+           INTERNAL CHAT WIDGET — SHARED SaaS PAGES
+        ======================================== */
+        if (!document.querySelector('link[data-sf-chat-css]')) {
+            const chatCss = document.createElement('link');
+            chatCss.rel = 'stylesheet';
+            chatCss.href = 'https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-chat.css?v=1';
+            chatCss.setAttribute('data-sf-chat-css', '1');
+            document.head.appendChild(chatCss);
+        }
+
+        if (!window.StayFlowChatScriptLoading && !window.StayFlowChatLoaded) {
+            window.StayFlowChatScriptLoading = true;
+            const chatScript = document.createElement('script');
+            chatScript.src = 'https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-chat.js?v=1';
+            chatScript.onload = function () { window.StayFlowChatScriptLoading = false; };
+            chatScript.onerror = function () {
+                window.StayFlowChatScriptLoading = false;
+                console.error('Hostavation Chat widget could not be loaded.');
+            };
+            document.body.appendChild(chatScript);
+        }
+
+        /* ========================================
            CREATE MOBILE HEADER
         ======================================== */
 
