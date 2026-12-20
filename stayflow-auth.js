@@ -11,9 +11,11 @@
   var isHostDashboardPage = path === '/host-dashboard';
   var isGuestDashboardPage = path === '/guest-dashboard';
   var isAccountSettingsPage = path === '/account-settings';
+  var isChatPage = path === '/chat';
 
   var isProtectedPage =
     isAccountSettingsPage ||
+    isChatPage ||
     isGuestDashboardPage ||
     path === '/dashboard' ||
     path === '/properties' ||
