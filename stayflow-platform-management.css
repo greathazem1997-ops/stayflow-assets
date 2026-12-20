@@ -212,3 +212,28 @@
 #sf-platform-app .sfpm-mod-approve,#sf-platform-app .sfpm-mod-reject{padding:12px 18px;font-size:12px}
 @media(max-width:900px){#sf-platform-app .sfpm-mod-gallery{grid-template-columns:repeat(4,minmax(0,1fr))}#sf-platform-app .sfpm-mod-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){#sf-platform-app .sfpm-mod-card{padding:15px}#sf-platform-app .sfpm-mod-card-head h2{font-size:19px}#sf-platform-app .sfpm-mod-hero-facts{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#sf-platform-app .sfpm-mod-hero-facts strong{font-size:15px}#sf-platform-app .sfpm-mod-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}#sf-platform-app .sfpm-mod-fields{grid-template-columns:1fr}#sf-platform-app .sfpm-mod-actions{position:static;flex-direction:row}#sf-platform-app .sfpm-mod-actions button{flex:1}}
+
+/* Platform booking support and audited access */
+#sf-platform-app .sfpm-support-view{padding:25px 22px 32px;max-width:1800px;margin:0 auto}
+#sf-platform-app .sfpm-support-view[hidden]{display:none!important}
+#sf-platform-app .sfpm-support-note{background:#f0f1e8;border:1px solid #dce1cf;border-radius:10px;padding:12px 14px;color:#4c5934;font-size:12px;line-height:1.5;margin:12px 0}
+#sf-platform-app .sfpm-support-toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:14px 0;color:#77786e;font-size:12px}
+#sf-platform-app .sfpm-support-toolbar input{height:42px;max-width:420px;width:100%;border:1px solid #ded9ce;border-radius:9px;padding:0 12px;background:#fffdf8;font:inherit}
+#sf-platform-app .sfpm-support-table-wrap{overflow-x:auto}
+#sf-platform-app .sfpm-support-table{width:100%;border-collapse:collapse;min-width:900px;text-align:left}
+#sf-platform-app .sfpm-support-table th{padding:12px;background:#f3f1e9;color:#6b6c62;font-size:11px;white-space:nowrap}
+#sf-platform-app .sfpm-support-table td{padding:13px 12px;border-bottom:1px solid #ece8df;font-size:12px;vertical-align:middle}
+#sf-platform-app .sfpm-support-refresh,#sf-platform-app .sfpm-support-open{border:1px solid #d9ddce;background:#f7f8f2;color:#59663a;border-radius:9px;padding:9px 12px;font-size:12px;font-weight:700;cursor:pointer}
+#sf-platform-app .sfpm-booking-detail{margin-top:16px}
+#sf-platform-app .sfpm-detail-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+#sf-platform-app .sfpm-detail-head h2{margin:0;font-size:18px}
+#sf-platform-app .sfpm-detail-head p{font-size:11px;color:#777;margin:5px 0 0}
+#sf-platform-app .sfpm-detail-head button{border:1px solid #ddd;border-radius:8px;background:#fff;padding:8px 12px}
+#sf-platform-app .sfpm-detail-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0}
+#sf-platform-app .sfpm-detail-grid>div{background:#fffdf8;border:1px solid #e7e2d8;border-radius:10px;padding:12px;min-width:0}
+#sf-platform-app .sfpm-detail-grid span{display:block;font-size:10px;color:#858579;margin-bottom:5px}
+#sf-platform-app .sfpm-detail-grid strong{font-size:12px;overflow-wrap:anywhere}
+#sf-platform-app .sfpm-payment-list{display:grid;gap:8px}
+#sf-platform-app .sfpm-payment-list>div{display:flex;justify-content:space-between;gap:10px;padding:10px;background:#f8f7f1;border-radius:8px;font-size:11px}
+#sf-platform-app .sfpm-error{color:#9a3d32;font-size:13px}
+@media(max-width:700px){#sf-platform-app .sfpm-support-view{padding:18px 13px 26px}#sf-platform-app .sfpm-support-toolbar{align-items:stretch;flex-direction:column}#sf-platform-app .sfpm-support-toolbar input{max-width:none}#sf-platform-app .sfpm-detail-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#sf-platform-app .sfpm-payment-list>div{display:grid}}
