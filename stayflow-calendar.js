@@ -341,6 +341,7 @@
   function movePeriod(direction) {
     if (view === 'day') anchorDate = addDays(anchorDate, direction);
     else if (view === 'week') anchorDate = addDays(anchorDate, direction * 7);
+    else if (view === 'timeline') anchorDate = addDays(anchorDate, direction * 14);
     else anchorDate = new Date(anchorDate.getFullYear(), anchorDate.getMonth() + direction, 1);
     render();
   }
