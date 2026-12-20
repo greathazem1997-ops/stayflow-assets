@@ -294,7 +294,7 @@ body.sf-homes-page .sf-header{display:none!important}
 #stayflow-home .hv-profile-summary,#stayflow-homes .hv-profile-summary{display:flex;flex-direction:column;gap:3px;padding:10px 9px 14px;border-bottom:1px solid #e6e2d8}
 #stayflow-home .hv-profile-summary strong,#stayflow-homes .hv-profile-summary strong{font-size:15px;color:#25291f}
 #stayflow-home .hv-profile-summary span,#stayflow-homes .hv-profile-summary span{font-size:12px;color:#74766c;overflow-wrap:anywhere}
-#stayflow-home .hv-profile-panel>a,#stayflow-homes .hv-profile-panel>a,#stayflow-home .hv-profile-logout,#stayflow-homes .hv-profile-logout{display:block;width:100%;padding:12px 10px;border:0;background:transparent;text-align:left;color:#25291f;text-decoration:none;font:600 14px inherit;cursor:pointer;border-radius:8px}
+#stayflow-home .hv-profile-panel>a,#stayflow-homes .hv-profile-panel>a,#stayflow-home .hv-profile-logout,#stayflow-homes .hv-profile-logout{display:block;width:100%;padding:12px 10px;border:0;background:transparent;text-align:left;color:#25291f;text-decoration:none;font:600 14px Arial,sans-serif;cursor:pointer;border-radius:8px}
 #stayflow-home .hv-profile-panel>a:hover,#stayflow-homes .hv-profile-panel>a:hover,#stayflow-home .hv-profile-logout:hover,#stayflow-homes .hv-profile-logout:hover{background:#f2f0e7}
 #stayflow-home .hv-auth-backdrop,#stayflow-homes .hv-auth-backdrop{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(28,31,22,.48);z-index:10000}
 #stayflow-home .hv-auth-dialog,#stayflow-homes .hv-auth-dialog{position:relative;width:100%;max-width:410px;padding:35px 30px 30px;border-radius:22px;background:#fffefa;box-shadow:0 18px 55px rgba(0,0,0,.22);text-align:center}
