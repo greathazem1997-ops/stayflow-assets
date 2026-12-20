@@ -9,8 +9,10 @@
   var isLoginPage = path === '/login';
   var isCompaniesPage = path === '/companies';
   var isHostDashboardPage = path === '/host-dashboard';
+  var isAccountSettingsPage = path === '/account-settings';
 
   var isProtectedPage =
+    isAccountSettingsPage ||
     path === '/dashboard' ||
     path === '/properties' ||
     path === '/calendar' ||
@@ -240,7 +242,7 @@
           window.location.replace(profile.is_guest ? '/' : '/dashboard');
           return;
         }
-        if (!isHostDashboardPage && (profile.is_host || profile.is_guest)) {
+        if (!isHostDashboardPage && !isAccountSettingsPage && (profile.is_host || profile.is_guest)) {
           window.location.replace(profile.is_host ? '/host-dashboard' : '/');
           return;
         }
