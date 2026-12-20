@@ -94,13 +94,17 @@
 
     var result = await client
       .from('profiles')
-      .select('company_id, role, is_active, is_super_admin')
+      .select('company_id, role, is_active, is_super_admin, is_platform_admin')
       .eq('id', userId)
       .maybeSingle();
 
     if (result.error) throw result.error;
 
     var profile = result.data;
+
+    if (profile && profile.is_platform_admin === true) {
+      return Object.assign({}, profile, { is_platform_admin: true });
+    }
 
     if (
       !profile ||
@@ -201,6 +205,7 @@
           if (login.error) throw login.error;
 
           var loginProfile = await getValidProfile(client, login.data.user.id, true);
+          window.StayFlowAuthProfile = loginProfile;
 
           showMessage('Login successful. Redirecting...', true);
           window.location.replace(loginProfile.is_guest ? '/guest-dashboard' : (loginProfile.is_host ? '/host-dashboard' : '/dashboard'));
@@ -239,6 +244,7 @@
 
       try {
         var profile = await getValidProfile(client, session.user.id, true);
+        window.StayFlowAuthProfile = profile;
 
         if (isGuestDashboardPage && profile.is_guest !== true) {
           window.location.replace(profile.is_host ? '/host-dashboard' : '/login');
