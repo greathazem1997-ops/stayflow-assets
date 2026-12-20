@@ -1,0 +1,243 @@
+<html lang="en" data-theme="$COLOR_SCHEME$">
+<head>
+<meta name="color-scheme" content="$COLOR_SCHEME$">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>$SITE_NAME$ - $MODULE_NAME$</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0,1,-50..200">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<?if($PAGE_ID$ = 'sitePage1' || $PAGE_ID$ = 'sitePage2' || ($MODULE_ID$ = 'shop' && ($PAGE_ID$ = 'category' || $PAGE_ID$ = 'home' || $PAGE_ID$ = 'wishlist' || $PAGE_ID$ = 'usergoods' || $PAGE_ID$ = 'entry')))?>
+<link type="text/css" rel="stylesheet" href="/.s/t/2301/swiper/swiper-bundle.min.css">
+<?endif?>
+
+<link rel="stylesheet" href="/_st/my.css?v=20261130_141125">
+
+ <!-- STAYFLOW Properties CSS -->
+<?if($URI_ID$='page5')?>
+<link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-properties.css?v=1">
+<?endif?>
+
+<!-- STAYFLOW GUESTS CSS -->
+<?if($URI_ID$='page10')?>
+<link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-guests.css?v=4">
+<?endif?>
+
+<!-- STAYFLOW TASKS CSS -->
+<?if($URI_ID$='page12')?>
+<link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-tasks.css?v=2">
+<?endif?>
+
+<!-- STAYFLOW FINANCIAL CSS -->
+<?if($URI_ID$='page15')?>
+<link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-financial.css?v=1">
+<?endif?>
+
+<!-- STAYFLOW SHARED SIDEBAR CSS -->
+<?if($URI_ID$='page4' || $URI_ID$='page5' || $URI_ID$='page8' || $URI_ID$='page9' || $URI_ID$='page10' || $URI_ID$='page11' || $URI_ID$='page12' || $URI_ID$='page13' || $URI_ID$='page15')?>
+<link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-sidebar.css?v=2">
+<?endif?>
+
+</head>
+
+<body class="module-$MODULE_ID$">
+
+<div id="layout" class="layout $PAGE_ID$-layout">
+
+
+<!-- MAIN HEADER -->
+<?if($URI_ID$!='page4' && $URI_ID$!='page5' && $URI_ID$!='page6' && $URI_ID$!='page8' && $URI_ID$!='page9' && $URI_ID$!='page10' && $URI_ID$!='page11' && $URI_ID$!='page12' && $URI_ID$!='page13' && $URI_ID$!='page15' && $URI_ID$!='page17' && $URI_ID$!='page18' && $URI_ID$!='page19' && $URI_ID$!='page22' $URI_ID$!='page23')?>
+$GLOBAL_AHEADER$
+<?endif?>
+
+<?if($PAGE_ID$='sitePage1')?>$GLOBAL_SLIDER$<?endif?>
+
+
+
+<div class="main">
+<div class="container main-container">
+
+<?if($MODULE_ID$='forum')?><div class="tpl-content forum-box"><?endif?>
+
+<!-- <middle> -->
+
+<div class="tpl-content">
+
+<?if($PAGE_ID$='sitePage3')?>
+$GLOBAL_CONTACTBOX$
+<?endif?>
+
+<?if($MODULE_ID$='index')?><div class="index-page-content"><?endif?>
+
+<!-- <body> -->$CONTENT$<!-- </body> -->
+
+<?if($MODULE_ID$='index')?></div><?endif?>
+
+<?if($PAGE_ID$='sitePage1' || $PAGE_ID$='sitePage2')?>
+$GLOBAL_TEAM$
+<?endif?>
+
+<?if($PAGE_ID$='sitePage1' || $PAGE_ID$='sitePage2')?>
+$GLOBAL_REVIEWS$
+<?endif?>
+
+<?if($PAGE_ID$='sitePage1')?>
+$GLOBAL_ADVANTAGES$
+<?endif?>
+
+<?if($PAGE_ID$='sitePage1')?>
+$GLOBAL_LANDBOX$
+<?endif?>
+
+<?if($PAGE_ID$='sitePage1')?>
+$GLOBAL_FAQ$
+<?endif?>
+
+</div>
+
+<!-- DEFAULT UCOZ SIDEBAR -->
+<?if(!$HIDE_CLEFTER$ && $URI_ID$!='page4' && $URI_ID$!='page5' && $URI_ID$!='page8' && $URI_ID$!='page9' && $URI_ID$!='page10' && $URI_ID$!='page11' && $URI_ID$!='page12' && $URI_ID$!='page13' && $URI_ID$!='page15' && $URI_ID$!='page17') && $URI_ID$!='page18')?>
+<aside id="sidebar" class="sidebar">
+<div class="sidebar-container">
+
+<?if($USERS_ON$ && $PAGE_ID$ != 'login' && $PAGE_ID$ != 'userdetails')?>
+
+<div class="sidebar-block">
+<div class="inner">
+<div class="user-box">
+
+<?if($USER_LOGGED_IN$)?>
+<div class="user-box-header">
+<div class="user-box-avatar">
+<?if($USER_AVATAR_URL$)?>
+<img src="$USER_AVATAR_URL$" alt="$USERNAME$">
+<?else?>
+<svg class="user-box-avatar-icon"><use xlink:href="/.s/t/2301/icons/icons.svg#user_icon"></use></svg>
+<?endif?>
+</div>
+<div class="user-box-name">$USERNAME$</div>
+</div>
+<?endif?>
+
+<?if(!$USER_LOGGED_IN$)?><h3><!--<s5212>-->Welcome<!--</s>-->!</h3><?endif?>
+
+<div class="user-box-links">
+<?if($USER_LOGGED_IN$)?>
+<a title="My profile" href="$PERSONAL_PAGE_LINK$"><!--<s5214>-->My profile<!--</s>--></a>|<a title="Log out" href="$LOGOUT_LINK$"><!--<s5164>-->Log out<!--</s>--></a>
+<?else?>
+<a title="Log In" href="$LOGIN_LINK$"><!--<s3087>-->Log In<!--</s>--></a>|<a title="Sign Up" href="$REGISTER_LINK$"><!--<s3089>-->Sign Up<!--</s>--></a>
+<?endif?>
+</div>
+
+</div>
+</div>
+</div>
+
+<?endif?>
+
+<?if(($MODULE_SEARCH_FORM$ || $SEARCH_FORM$) && $MODULE_ID$ != 'search')?>
+<div class="sidebar-block">
+<div class="inner">
+<h3 class="sidebar-block-title"><!--<s3163>-->Search<!--</s>--></h3>
+<div class="sidebar-block-content sidebar-search-content">
+<?if($MODULE_SEARCH_FORM$)?>$MODULE_SEARCH_FORM$<?else?>$SEARCH_FORM$<?endif?>
+<svg class="svg-icon search-form-icon"><use xlink:href="/.s/t/2301/icons/icons.svg#search_icon"></use></svg>
+</div>
+</div>
+</div>
+<?endif?>
+
+$GLOBAL_CLEFTER$
+
+</div>
+</aside>
+<?endif?>
+
+<!-- </middle> -->
+
+<?if($MODULE_ID$='forum')?></div><?endif?>
+
+</div>
+</div>
+</div>
+
+<!-- DEFAULT UCOZ FOOTER -->
+<?if($URI_ID$!='page4' && $URI_ID$!='page5' && $URI_ID$!='page8' && $URI_ID$!='page9' && $URI_ID$!='page10' && $URI_ID$!='page11' && $URI_ID$!='page12' && $URI_ID$!='page13' && $URI_ID$!='page15')?>
+$GLOBAL_BFOOTER$
+<?endif?>
+
+<!-- UCOZ MAIN JS -->
+<?if($URI_ID$!='page4' && $URI_ID$!='page5' && $URI_ID$!='page8' && $URI_ID$!='page9' && $URI_ID$!='page10' && $URI_ID$!='page11' && $URI_ID$!='page12' && $URI_ID$!='page13' && $URI_ID$!='page15' && $URI_ID$!='page17') && $URI_ID$!='page18')?>
+<script src="/.s/t/2301/main.js"></script>
+<?endif?>
+
+<?if($BASKET$)?><script src="/.s/t/2301/shop-cart.min.js?v=1.0"></script><?endif?>
+
+<?if($PAGE_ID$ = 'sitePage1' || $PAGE_ID$ = 'sitePage2' || ($MODULE_ID$ = 'shop' && ($PAGE_ID$ = 'category' || $PAGE_ID$ = 'home' || $PAGE_ID$ = 'wishlist' || $PAGE_ID$ = 'usergoods' || $PAGE_ID$ = 'entry')))?>
+<script src="/.s/t/2301/swiper/swiper-bundle.min.js"></script>
+<?endif?>
+
+<?if(($MODULE_ID$ = 'shop' && ($PAGE_ID$ = 'category' || $PAGE_ID$ = 'home' || $PAGE_ID$ = 'wishlist' || $PAGE_ID$ = 'usergoods')))?>
+$GLOBAL_SHSLIDER$
+<?endif?>
+
+<!-- STAYFLOW AUTHENTICATION -->
+<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-auth.js?v=11"></script>
+
+<!-- STAYFLOW SHARED SIDEBAR -->
+<?if($URI_ID$='page4' || $URI_ID$='page5' || $URI_ID$='page8' || $URI_ID$='page9' || $URI_ID$='page10' || $URI_ID$='page11' || $URI_ID$='page12' || $URI_ID$='page13' || $URI_ID$='page15')?>
+<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-sidebar.js?v=10"></script>
+<?endif?>
+
+<!-- STAYFLOW DASHBOARD -->
+<?if($URI_ID$='page4')?>
+<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-dashboard.js?v=3"></script>
+<?endif?>
+
+<!-- STAYFLOW PROPERTIES -->
+<?if($URI_ID$='page5')?>
+<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-properties.js?v=8"></script>
+<?endif?>
+
+<!-- STAYFLOW EMPLOYEES -->
+<?if($URI_ID$='page8')?>
+<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-employees.js?v=1"></script>
+<?endif?>
+
+<!-- STAYFLOW RESERVATIONS -->
+<?if($URI_ID$='page9')?>
+<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-reservations.js?v=7"></script>
+<?endif?>
+
+<!-- STAYFLOW GUESTS -->
+<?if($URI_ID$='page10')?>
+<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-guests.js?v=17"></script>
+<?endif?>
+
+<!-- STAYFLOW LONG-TERM RENTALS -->
+<?if($URI_ID$='page11')?>
+<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-long-term-rentals.js?v=20261212-pr1"></script>
+<?endif?>
+
+<!-- STAYFLOW TASKS -->
+<?if($URI_ID$='page12')?>
+<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-tasks.js?v=4"></script>
+<?endif?>
+
+<!-- STAYFLOW HOUSEKEEPING -->
+<?if($URI_ID$='page13')?>
+<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-housekeeping.js"></script>
+<?endif?>
+
+<!-- STAYFLOW FINANCIAL -->
+<?if($URI_ID$='page15')?>
+<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-financial.js?v=1"></script>
+<?endif?>
+
+$POWERED_BY$
+
+</body>
+</html>
