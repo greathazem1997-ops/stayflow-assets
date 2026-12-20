@@ -1,0 +1,128 @@
+(function () {
+'use strict';
+if (window.StayFlowChatLoaded) return;
+window.StayFlowChatLoaded = true;
+
+const BUCKET = 'internal-chat';
+const MAX_FILE = 20 * 1024 * 1024;
+const $ = (root, selector) => root.querySelector(selector);
+const esc = value => String(value == null ? '' : value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const time = value => value ? new Date(value).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}) : '';
+
+async function boot() {
+  const supabase = await window.StayFlowReady;
+  if (!supabase) return;
+  const {data:{user},error} = await supabase.auth.getUser();
+  if (error || !user) return;
+  const profileResult = await supabase.from('profiles').select('id,company_id,full_name').eq('id',user.id).maybeSingle();
+  if (profileResult.error || !profileResult.data || !profileResult.data.company_id) return;
+  const profile = profileResult.data;
+  const root = document.createElement('div');
+  root.id = 'sf-chat-widget-root';
+  root.innerHTML = `
+    <button class="sf-chat-fab" type="button" aria-label="Open internal chat" aria-expanded="false"><span class="sf-chat-fab-icon">✉</span><span class="sf-chat-fab-count" hidden>0</span></button>
+    <section class="sf-chat-popover" aria-label="Internal chat" aria-hidden="true">
+      <header class="sf-chat-pop-head"><div><strong>Messages</strong><small>Internal company chat</small></div><button type="button" class="sf-chat-close" aria-label="Close">×</button></header>
+      <div class="sf-chat-pop-body">
+        <aside class="sf-chat-list-pane"><div class="sf-chat-list-tools"><input class="sf-chat-search" placeholder="Search conversations"><button class="sf-chat-new" type="button" title="New conversation">＋</button></div><div class="sf-chat-conversations"><div class="sf-chat-loading">Loading conversations…</div></div><a class="sf-chat-open-full" href="/chat">Open full chat →</a></aside>
+        <main class="sf-chat-thread"><div class="sf-chat-empty"><span>✉</span><b>Your conversations</b><small>Select a conversation or start a new one.</small></div></main>
+      </div>
+    </section>`;
+  document.body.appendChild(root);
+
+  const fab=$ (root,'.sf-chat-fab'), panel=$ (root,'.sf-chat-popover'), list=$ (root,'.sf-chat-conversations'), thread=$ (root,'.sf-chat-thread');
+  let conversations=[], selected=null, people=[], channel=null, unread=0;
+  const open=()=>{panel.classList.add('is-open');panel.setAttribute('aria-hidden','false');fab.setAttribute('aria-expanded','true');loadConversations();};
+  const close=()=>{panel.classList.remove('is-open');panel.setAttribute('aria-hidden','true');fab.setAttribute('aria-expanded','false');};
+  fab.addEventListener('click',()=>panel.classList.contains('is-open')?close():open());
+  $(root,'.sf-chat-close').addEventListener('click',close);
+
+  async function loadPeople(q='') {
+    const {data,error}=await supabase.rpc('sf_internal_chat_search_colleagues',{p_query:q,p_limit:50});
+    if(error) throw error;
+    people=data||[];
+    return people;
+  }
+  function titleFor(c) {
+    if(c.title) return c.title;
+    const others=(c.chat_participants||[]).filter(p=>p.user_id!==user.id);
+    const names=others.map(p=>people.find(x=>x.user_id===p.user_id)?.full_name).filter(Boolean);
+    return names.join(', ') || 'Direct message';
+  }
+  async function loadConversations() {
+    list.innerHTML='<div class="sf-chat-loading">Loading conversations…</div>';
+    try {
+      await loadPeople();
+      const {data,error}=await supabase.from('chat_conversations').select('id,conversation_type,title,last_message_at,chat_participants!inner(user_id)').eq('chat_participants.user_id',user.id).order('last_message_at',{ascending:false,nullsFirst:false}).limit(60);
+      if(error) throw error;
+      const ids=(data||[]).map(x=>x.id);
+      let participants=[];
+      if(ids.length){const r=await supabase.from('chat_participants').select('conversation_id,user_id').in('conversation_id',ids);if(r.error)throw r.error;participants=r.data||[];}
+      conversations=(data||[]).map(c=>({...c,chat_participants:participants.filter(p=>p.conversation_id===c.id)}));
+      renderConversations();
+    } catch(e) {list.innerHTML='<div class="sf-chat-error">'+esc(e.message||'Unable to load conversations')+'</div>';}
+  }
+  function renderConversations(filter='') {
+    const rows=conversations.filter(c=>titleFor(c).toLowerCase().includes(filter.toLowerCase()));
+    list.innerHTML=rows.length?rows.map(c=>'<button class="sf-chat-conversation '+(selected===c.id?'active':'')+'" data-id="'+c.id+'"><span class="sf-chat-avatar">'+esc(titleFor(c).slice(0,1).toUpperCase())+'</span><span class="sf-chat-conv-copy"><b>'+esc(titleFor(c))+'</b><small>'+(c.conversation_type==='group'?'Group':'Direct message')+'</small></span><time>'+time(c.last_message_at)+'</time></button>').join(''):'<div class="sf-chat-empty-list">No conversations yet.</div>';
+    list.querySelectorAll('[data-id]').forEach(b=>b.addEventListener('click',()=>openConversation(b.dataset.id)));
+  }
+  async function openConversation(id) {
+    selected=id;renderConversations($('.sf-chat-search',root).value);
+    const c=conversations.find(x=>x.id===id);
+    thread.innerHTML='<div class="sf-chat-thread-head"><div><b>'+esc(titleFor(c))+'</b><small>Internal conversation</small></div><a href="/chat">Full view ↗</a></div><div class="sf-chat-messages"><div class="sf-chat-loading">Loading messages…</div></div><form class="sf-chat-compose"><textarea rows="1" maxlength="10000" placeholder="Write a message…"></textarea><button type="submit">Send</button></form>';
+    const box=$ (thread,'.sf-chat-messages');
+    const {data,error}=await supabase.from('chat_messages').select('id,conversation_id,sender_user_id,body,created_at,deleted_at').eq('conversation_id',id).order('created_at',{ascending:true}).limit(100);
+    if(error){box.innerHTML='<div class="sf-chat-error">'+esc(error.message)+'</div>';return;}
+    renderMessages(box,data||[]);
+    const form=$(thread,'form');
+    form.addEventListener('submit',async e=>{
+      e.preventDefault();const input=$ (form,'textarea');const body=input.value.trim();if(!body)return;
+      const btn=$ (form,'button');btn.disabled=true;
+      const {data:msg,error:sendError}=await supabase.from('chat_messages').insert({conversation_id:id,sender_user_id:user.id,message_type:'text',body}).select('id,conversation_id,sender_user_id,body,created_at').single();
+      btn.disabled=false;
+      if(sendError){alert(sendError.message);return;}
+      input.value='';renderMessages(box,[...(box._rows||[]),msg]);
+      await loadConversations();
+    });
+    if(channel) await supabase.removeChannel(channel);
+    channel=supabase.channel('sf-chat-'+id).on('postgres_changes',{event:'INSERT',schema:'public',table:'chat_messages',filter:'conversation_id=eq.'+id},payload=>{
+      if(payload.new.sender_user_id!==user.id){renderMessages(box,[...(box._rows||[]),payload.new]);supabase.rpc('sf_internal_chat_mark_message_read',{p_message_id:payload.new.id}).catch(()=>{});}
+      loadConversations();
+    }).subscribe();
+    const unreadMessages=(data||[]).filter(m=>m.sender_user_id!==user.id);
+    unreadMessages.slice(-30).forEach(m=>supabase.rpc('sf_internal_chat_mark_message_read',{p_message_id:m.id}).catch(()=>{}));
+  }
+  function renderMessages(box,rows) {
+    const unique=[];const seen=new Set();rows.forEach(m=>{if(m&&!seen.has(m.id)){seen.add(m.id);unique.push(m);}});
+    box._rows=unique;
+    box.innerHTML=unique.map(m=>'<div class="sf-chat-message '+(m.sender_user_id===user.id?'mine':'theirs')+'"><div>'+esc(m.deleted_at?'Message unavailable':m.body)+'</div><time>'+time(m.created_at)+'</time></div>').join('')||'<div class="sf-chat-empty-list">Start the conversation.</div>';
+    box.scrollTop=box.scrollHeight;
+  }
+  async function newConversation() {
+    try {
+      const all=await loadPeople();
+      thread.innerHTML='<div class="sf-chat-thread-head"><div><b>New conversation</b><small>Only active colleagues in your company</small></div></div><div class="sf-chat-new-form"><input class="sf-chat-people-search" placeholder="Find a colleague"><div class="sf-chat-people-list"></div><input class="sf-chat-group-title" maxlength="120" placeholder="Group name (optional)"><button type="button" class="sf-chat-start" disabled>Start conversation</button></div>';
+      const pane=$(thread,'.sf-chat-people-list'), search=$(thread,'.sf-chat-people-search'), start=$(thread,'.sf-chat-start'), title=$(thread,'.sf-chat-group-title');
+      const chosen=new Map();
+      function renderPeople(rows){pane.innerHTML=rows.map(p=>'<label><input type="checkbox" value="'+p.user_id+'"><span><b>'+esc(p.full_name||'Colleague')+'</b><small>'+esc([p.job_title,p.department].filter(Boolean).join(' · '))+'</small></span></label>').join('')||'<small>No colleagues found.</small>';pane.querySelectorAll('input').forEach(i=>i.addEventListener('change',()=>{if(i.checked)chosen.set(i.value,1);else chosen.delete(i.value);start.disabled=!chosen.size;}));}
+      renderPeople(all);
+      search.addEventListener('input',async()=>{try{renderPeople(await loadPeople(search.value));}catch(e){pane.textContent=e.message;}});
+      start.addEventListener('click',async()=>{start.disabled=true;start.textContent='Creating…';const {data,error}=await supabase.rpc('sf_internal_chat_create_conversation',{p_participant_ids:Array.from(chosen.keys()),p_title:title.value.trim()||null});if(error){alert(error.message);start.disabled=false;start.textContent='Start conversation';return;}await loadConversations();await openConversation(data);});
+    } catch(e){thread.innerHTML='<div class="sf-chat-error">'+esc(e.message)+'</div>';}
+  }
+  $(root,'.sf-chat-new').addEventListener('click',newConversation);
+  $(root,'.sf-chat-search').addEventListener('input',e=>renderConversations(e.target.value));
+  if(window.location.pathname.replace(/\/+$/,'')==='/chat'){
+    root.classList.add('sf-chat-full-page');
+    const host=document.querySelector('[data-sf-chat-page]');
+    if(host){host.appendChild(root);open();}
+  }
+  const globalChannel=supabase.channel('sf-chat-global-'+user.id).on('postgres_changes',{event:'INSERT',schema:'public',table:'chat_messages'},payload=>{
+    if(payload.new.sender_user_id!==user.id){unread++;const badge=$(root,'.sf-chat-fab-count');badge.hidden=false;badge.textContent=unread>99?'99+':String(unread);if(!panel.classList.contains('is-open'))fab.classList.add('has-unread');}
+  }).subscribe();
+  window.addEventListener('beforeunload',()=>{if(channel)supabase.removeChannel(channel);supabase.removeChannel(globalChannel);});
+}
+if(window.StayFlowReady){boot().catch(e=>console.error('Hostavation Chat:',e));}
+else window.addEventListener('load',()=>boot().catch(e=>console.error('Hostavation Chat:',e)),{once:true});
+})();
