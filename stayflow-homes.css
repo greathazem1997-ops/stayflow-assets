@@ -388,3 +388,53 @@ body.sf-homes-page .sf-header{display:none!important}
  #stayflow-home .hv-nav-link.is-active:after,#stayflow-homes .hv-nav-link.is-active:after{left:8px;right:8px;bottom:0}
  #stayflow-home .hv-saas-link span,#stayflow-homes .hv-saas-link span{max-width:145px;font-size:11px}
 }
+
+
+/* Final proportion pass: smaller type and icons, consistent spacing */
+#stayflow-home .hv-topbar-inner,#stayflow-homes .hv-topbar-inner{
+ width:97%;max-width:1600px;min-height:78px;
+ grid-template-columns:132px minmax(0,1fr) auto;gap:10px;
+}
+#stayflow-home .hv-brand,#stayflow-homes .hv-brand{width:132px}
+#stayflow-home .hv-brand img,#stayflow-homes .hv-brand img{width:130px;max-height:58px}
+#stayflow-home .hv-primary-nav,#stayflow-homes .hv-primary-nav{
+ justify-content:space-around;gap:0;
+}
+#stayflow-home .hv-nav-link,#stayflow-homes .hv-nav-link{
+ min-height:54px;padding:5px 6px;gap:5px;font-size:12px;font-weight:600;
+}
+#stayflow-home .hv-nav-link svg,#stayflow-homes .hv-nav-link svg{
+ width:19px;height:19px;stroke-width:1.7;
+}
+#stayflow-home .hv-nav-link.is-coming,#stayflow-homes .hv-nav-link.is-coming{gap:5px}
+#stayflow-home .hv-nav-link.is-coming span,#stayflow-homes .hv-nav-link.is-coming span{
+ display:flex;flex-direction:column;align-items:flex-start;gap:2px;
+}
+#stayflow-home .hv-nav-link.is-coming small,#stayflow-homes .hv-nav-link.is-coming small{
+ margin:0;font-size:8px;line-height:1.15;padding:2px 5px;
+ background:#eeeee5;border-radius:8px;color:#727763;
+}
+#stayflow-home .hv-saas-link,#stayflow-homes .hv-saas-link{gap:5px;max-width:160px}
+#stayflow-home .hv-saas-link span,#stayflow-homes .hv-saas-link span{
+ max-width:132px;font-size:11px;line-height:1.15;font-weight:600;
+}
+#stayflow-home .hv-topbar-actions,#stayflow-homes .hv-topbar-actions{gap:7px}
+#stayflow-home .hv-become-host,#stayflow-homes .hv-become-host{
+ font-size:12px;font-weight:600;padding:8px 3px;
+}
+#stayflow-home .hv-icon-button,#stayflow-homes .hv-icon-button{width:40px;height:40px}
+#stayflow-home .hv-icon-button svg,#stayflow-homes .hv-icon-button svg{width:20px;height:20px}
+@media(min-width:761px) and (max-width:1250px){
+ #stayflow-home .hv-topbar-inner,#stayflow-homes .hv-topbar-inner{
+  grid-template-columns:112px minmax(0,1fr) auto;gap:7px;width:98%;
+ }
+ #stayflow-home .hv-brand,#stayflow-homes .hv-brand{width:112px}
+ #stayflow-home .hv-brand img,#stayflow-homes .hv-brand img{width:110px;max-height:52px}
+ #stayflow-home .hv-nav-link,#stayflow-homes .hv-nav-link{font-size:11px;padding:5px 4px;gap:4px}
+ #stayflow-home .hv-nav-link svg,#stayflow-homes .hv-nav-link svg{width:17px;height:17px}
+ #stayflow-home .hv-saas-link,#stayflow-homes .hv-saas-link{max-width:135px}
+ #stayflow-home .hv-saas-link span,#stayflow-homes .hv-saas-link span{max-width:112px;font-size:10px}
+ #stayflow-home .hv-become-host,#stayflow-homes .hv-become-host{font-size:11px}
+ #stayflow-home .hv-topbar-actions,#stayflow-homes .hv-topbar-actions{gap:5px}
+ #stayflow-home .hv-icon-button,#stayflow-homes .hv-icon-button{width:36px;height:36px}
+}
