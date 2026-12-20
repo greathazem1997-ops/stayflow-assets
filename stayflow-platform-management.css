@@ -253,3 +253,24 @@
 .sfpm-ticket-detail>label{margin:12px 0}
 .sfpm-ticket-detail>label input[type=checkbox]{width:auto}
 @media(max-width:700px){.sfpm-ticket-filters>*{width:100%;min-width:0}.sfpm-ticket-admin-controls>*{width:100%}}
+
+
+/* Branded support-reason modal */
+#sf-platform-app .sfpm-reason-overlay{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(25,29,21,.58);backdrop-filter:blur(3px)}
+#sf-platform-app .sfpm-reason-box{width:min(100%,480px);box-sizing:border-box;background:#F7F4EC;border:1px solid #e5e0d4;border-radius:18px;padding:25px;box-shadow:0 22px 70px rgba(0,0,0,.25);color:#303629}
+#sf-platform-app .sfpm-reason-head{display:flex;align-items:flex-start;gap:13px;margin-bottom:22px}
+#sf-platform-app .sfpm-reason-icon{width:38px;height:38px;flex:0 0 38px;border-radius:12px;background:#e8ebdf;color:#59663A;display:grid;place-items:center;font-weight:800;font-size:19px}
+#sf-platform-app .sfpm-reason-head h2{font-size:19px;line-height:1.3;margin:0 0 5px;color:#303629}
+#sf-platform-app .sfpm-reason-head p{font-size:12px;line-height:1.5;color:#77786e;margin:0}
+#sf-platform-app .sfpm-reason-x{margin-left:auto;border:0;background:transparent;color:#77786e;font-size:25px;line-height:1;cursor:pointer;padding:0 2px}
+#sf-platform-app .sfpm-reason-box>label{display:block;font-size:12px;font-weight:750;color:#4c543e;margin-bottom:8px}
+#sf-platform-app .sfpm-reason-box textarea{display:block;box-sizing:border-box;width:100%;min-height:112px;resize:vertical;border:1px solid #d8d6c9;border-radius:11px;background:#fffefa;padding:12px 13px;color:#303629;font:13px/1.55 inherit;outline:none}
+#sf-platform-app .sfpm-reason-box textarea:focus{border-color:#59663A;box-shadow:0 0 0 3px rgba(89,102,58,.12)}
+#sf-platform-app .sfpm-reason-foot{display:flex;justify-content:space-between;gap:10px;margin-top:8px;color:#858579;font-size:10px}
+#sf-platform-app .sfpm-reason-error{min-height:16px;margin:5px 0 0;color:#a44738;font-size:11px}
+#sf-platform-app .sfpm-reason-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:15px}
+#sf-platform-app .sfpm-reason-actions button{border-radius:9px;padding:10px 17px;font-size:12px;font-weight:750;cursor:pointer}
+#sf-platform-app .sfpm-reason-cancel{border:1px solid #d9d6ca;background:#fffefa;color:#59663A}
+#sf-platform-app .sfpm-reason-submit{border:1px solid #59663A;background:#59663A;color:#F7F4EC}
+#sf-platform-app .sfpm-reason-submit:disabled{opacity:.45;cursor:not-allowed}
+@media(max-width:520px){#sf-platform-app .sfpm-reason-box{padding:20px;border-radius:15px}#sf-platform-app .sfpm-reason-head h2{font-size:17px}#sf-platform-app .sfpm-reason-foot{flex-direction:column;gap:3px}}
