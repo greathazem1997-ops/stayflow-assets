@@ -53,12 +53,21 @@ async function boot() {
     list.innerHTML='<div class="sf-chat-loading">Loading conversations…</div>';
     try {
       await loadPeople();
-      const {data,error}=await supabase.from('chat_conversations').select('id,conversation_type,title,last_message_at,chat_participants!inner(user_id)').eq('chat_participants.user_id',user.id).order('last_message_at',{ascending:false,nullsFirst:false}).limit(60);
-      if(error) throw error;
-      const ids=(data||[]).map(x=>x.id);
-      let participants=[];
-      if(ids.length){const r=await supabase.from('chat_participants').select('conversation_id,user_id').in('conversation_id',ids);if(r.error)throw r.error;participants=r.data||[];}
-      conversations=(data||[]).map(c=>({...c,chat_participants:participants.filter(p=>p.conversation_id===c.id)}));
+      /* Fetch membership first, then conversations separately.
+         chat_participants has both a direct conversation FK and a composite
+         company-consistency FK to chat_conversations, so PostgREST embedding
+         without an explicit FK name is ambiguous. */
+      const membershipResult=await supabase.from('chat_participants').select('conversation_id,user_id').eq('user_id',user.id).limit(200);
+      if(membershipResult.error) throw membershipResult.error;
+      const ids=[...new Set((membershipResult.data||[]).map(p=>p.conversation_id).filter(Boolean))];
+      if(!ids.length){conversations=[];renderConversations();return;}
+      const conversationResult=await supabase.from('chat_conversations').select('id,conversation_type,title,last_message_at').in('id',ids).order('last_message_at',{ascending:false,nullsFirst:false}).limit(60);
+      if(conversationResult.error) throw conversationResult.error;
+      const visibleIds=(conversationResult.data||[]).map(x=>x.id);
+      const participantResult=await supabase.from('chat_participants').select('conversation_id,user_id').in('conversation_id',visibleIds);
+      if(participantResult.error) throw participantResult.error;
+      const participants=participantResult.data||[];
+      conversations=(conversationResult.data||[]).map(c=>({...c,chat_participants:participants.filter(p=>p.conversation_id===c.id)}));
       renderConversations();
     } catch(e) {list.innerHTML='<div class="sf-chat-error">'+esc(e.message||'Unable to load conversations')+'</div>';}
   }
