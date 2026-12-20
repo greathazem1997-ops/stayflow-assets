@@ -1442,3 +1442,13 @@
 @media(max-width:650px){#sf-reservations .sf-res-workspace{padding:13px;margin-top:16px}#sf-reservations .sf-res-workspace-toolbar{align-items:flex-start;flex-direction:column}#sf-reservations .sf-res-board-filters{grid-template-columns:1fr 1fr}#sf-reservations .sf-res-board-filters .sf-res-search{grid-column:1/-1}#sf-reservations .sf-res-clear-filters{min-height:38px}#sf-reservations .sf-res-board{grid-template-columns:repeat(4,minmax(250px,1fr))}#sf-reservations .sf-res-detail-content{grid-template-columns:1fr 1fr}#sf-reservations .sf-res-drawer-panel{padding:17px}}
 
 #sf-reservations .sf-res-board-column.cancelled .sf-res-column-icon{background:#F8E9E6;color:#A15C50}
+
+/* Reservation pagination and exclusive view visibility */
+#sf-reservations #sf-res-board[hidden],
+#sf-reservations #sf-res-list-view[hidden]{display:none!important}
+#sf-reservations .sf-res-pagination{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:15px 2px 2px;color:#777D6B;font-size:11px}
+#sf-reservations .sf-res-pagination-controls{display:flex;align-items:center;gap:9px}
+#sf-reservations .sf-res-pagination-controls button{min-height:34px;padding:0 12px;border:1px solid #DCDCCF;border-radius:8px;background:#fff;color:#59663A;font-size:11px;font-weight:700;cursor:pointer}
+#sf-reservations .sf-res-pagination-controls button:disabled{opacity:.4;cursor:not-allowed}
+#sf-reservations #sf-res-page-label{min-width:76px;text-align:center;color:#59663A;font-weight:700}
+@media(max-width:600px){#sf-reservations .sf-res-pagination{align-items:flex-start;flex-direction:column}#sf-reservations .sf-res-pagination-controls{width:100%;justify-content:space-between}}
