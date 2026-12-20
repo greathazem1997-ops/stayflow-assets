@@ -657,8 +657,8 @@ function renderStats() {
     if(reservation.reservation_status==='Checked In')buttons+='<button type="button" class="primary" data-action="checkout" data-id="'+escapeHTML(reservation.id)+'">Check-out</button>';
     if(['Confirmed','Checked In'].indexOf(reservation.reservation_status)!==-1)buttons+='<button type="button" data-action="extend" data-id="'+escapeHTML(reservation.id)+'">Extend stay</button>';
     buttons+='<button type="button" data-action="payments" data-id="'+escapeHTML(reservation.id)+'">Payments</button>';
-    buttons+='<button type="button" data-action="edit" data-id="'+escapeHTML(reservation.id)+'">Edit reservation</button>';
-    buttons+='<button type="button" class="danger" data-action="delete" data-id="'+escapeHTML(reservation.id)+'">Delete</button>';
+    buttons+='<button type="button" class="primary sf-res-detail-edit" data-action="edit" data-id="'+escapeHTML(reservation.id)+'">Edit reservation</button>';
+    buttons+='<button type="button" class="danger sf-res-detail-delete" data-action="delete" data-id="'+escapeHTML(reservation.id)+'">Delete reservation</button>';
     actions.innerHTML=buttons;
     document.getElementById('sf-res-detail-title').textContent=guest?guest.full_name:'Reservation details';
     document.getElementById('sf-res-detail-subtitle').textContent=getPropertyName(reservation.property_id)+' · '+formatDate(reservation.check_in)+' – '+formatDate(reservation.check_out);
