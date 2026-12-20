@@ -246,7 +246,7 @@
         var profile = await getValidProfile(client, session.user.id, true);
         window.StayFlowAuthProfile = profile;
 
-        if (isGuestDashboardPage && profile.is_guest !== true) {
+        if (isGuestDashboardPage && profile.is_guest !== true && profile.is_platform_admin !== true) {
           window.location.replace(profile.is_host ? '/host-dashboard' : '/login');
           return;
         }
