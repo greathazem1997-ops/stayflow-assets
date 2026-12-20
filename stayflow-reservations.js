@@ -15,6 +15,8 @@
   var editingReservationId = null;
   var activeReservationTab = 'all';
   var activeReservationView = 'board';
+  var reservationsPage = 1;
+  var reservationsPageSize = 20;
 
   var tableBody = document.getElementById('sf-res-tbody');
   var searchInput = document.getElementById('sf-res-search');
@@ -536,9 +538,9 @@ function renderStats() {
       '<div class="sf-res-card-actions">' + actions + '</div></article>';
   }
 
-  function renderBoard() {
+  function renderBoard(pageItems) {
     if (!boardElement) return;
-    var filtered = getFilteredReservations();
+    var filtered = pageItems || getFilteredReservations();
     var groups = {confirmed:[],checkedin:[],upcoming:[],completed:[],cancelled:[]};
     filtered.forEach(function (r) { groups[reservationCategory(r)].push(r); });
     Object.keys(groups).forEach(function (key) {
@@ -565,15 +567,45 @@ function renderStats() {
     if(summary)summary.textContent=filtered.length+' reservation'+(filtered.length===1?'':'s')+' shown';
   }
 
-  function renderReservationViews() {
-    renderBoard();
-    renderTable();
-    if (boardElement) boardElement.hidden = activeReservationView !== 'board';
-    if (listViewElement) listViewElement.hidden = activeReservationView !== 'list';
+  function renderReservationViews(resetPage) {
+    if (resetPage === true) reservationsPage = 1;
+    var filtered = getFilteredReservations();
+    var totalPages = Math.max(1, Math.ceil(filtered.length / reservationsPageSize));
+    if (reservationsPage > totalPages) reservationsPage = totalPages;
+    if (reservationsPage < 1) reservationsPage = 1;
+    var start = (reservationsPage - 1) * reservationsPageSize;
+    var pageItems = filtered.slice(start, start + reservationsPageSize);
+
+    renderBoard(pageItems);
+    renderTable(pageItems);
+
+    if (boardElement) {
+      boardElement.hidden = activeReservationView !== 'board';
+      boardElement.style.display = activeReservationView === 'board' ? 'grid' : 'none';
+    }
+    if (listViewElement) {
+      listViewElement.hidden = activeReservationView !== 'list';
+      listViewElement.style.display = activeReservationView === 'list' ? 'block' : 'none';
+    }
+
     root.querySelectorAll('[data-res-view]').forEach(function(button){
       var active=button.getAttribute('data-res-view')===activeReservationView;
-      button.classList.toggle('active',active);button.setAttribute('aria-pressed',active?'true':'false');
+      button.classList.toggle('active',active);
+      button.setAttribute('aria-pressed',active?'true':'false');
     });
+
+    var summary = document.getElementById('sf-res-results-summary');
+    if (summary) {
+      var first = filtered.length ? start + 1 : 0;
+      var last = Math.min(start + reservationsPageSize, filtered.length);
+      summary.textContent = 'Showing ' + first + '–' + last + ' of ' + filtered.length + ' reservations';
+    }
+    var pageLabel = document.getElementById('sf-res-page-label');
+    if (pageLabel) pageLabel.textContent = 'Page ' + reservationsPage + ' of ' + totalPages;
+    var prev = document.getElementById('sf-res-page-prev');
+    var next = document.getElementById('sf-res-page-next');
+    if (prev) prev.disabled = reservationsPage <= 1;
+    if (next) next.disabled = reservationsPage >= totalPages;
   }
 
   function openReservationDetails(id) {
@@ -631,12 +663,12 @@ function renderStats() {
     else if(action==='checkout'){closeReservationDetails();updateReservationStatus(id,'checkout');}
   }
 
-  function renderTable() {
+  function renderTable(pageItems) {
     if (!tableBody) return;
 
     ensureActionsHeader();
 
-    var filtered = getFilteredReservations();
+    var filtered = pageItems || getFilteredReservations();
 
     if (!filtered.length) {
       tableBody.innerHTML =
@@ -1910,19 +1942,19 @@ async function deleteReservation(id) {
 
     
     if (searchInput) {
-      searchInput.addEventListener('input', renderReservationViews);
+      searchInput.addEventListener('input', function(){renderReservationViews(true);});
     }
     
 if (reservationCurrency) {
   reservationCurrency.addEventListener('change', syncDepositCurrency);
 }
     if (statusFilter) {
-      statusFilter.addEventListener('change', renderReservationViews);
+      statusFilter.addEventListener('change', function(){renderReservationViews(true);});
     }
 
-    if (propertyFilter) propertyFilter.addEventListener('change', renderReservationViews);
-    if (sourceFilter) sourceFilter.addEventListener('change', renderReservationViews);
-    if (dateFilter) dateFilter.addEventListener('change', renderReservationViews);
+    if (propertyFilter) propertyFilter.addEventListener('change', function(){renderReservationViews(true);});
+    if (sourceFilter) sourceFilter.addEventListener('change', function(){renderReservationViews(true);});
+    if (dateFilter) dateFilter.addEventListener('change', function(){renderReservationViews(true);});
 
     root.querySelectorAll('[data-res-tab]').forEach(function(button){
       button.addEventListener('click',function(){
@@ -1931,12 +1963,17 @@ if (reservationCurrency) {
           var active=item===button;item.classList.toggle('active',active);item.setAttribute('aria-selected',active?'true':'false');
         });
         if(statusFilter)statusFilter.value='all';
-        renderReservationViews();
+        renderReservationViews(true);
       });
     });
     root.querySelectorAll('[data-res-view]').forEach(function(button){
       button.addEventListener('click',function(){activeReservationView=button.getAttribute('data-res-view');renderReservationViews();});
     });
+    var prevPageButton=document.getElementById('sf-res-page-prev');
+    var nextPageButton=document.getElementById('sf-res-page-next');
+    if(prevPageButton)prevPageButton.addEventListener('click',function(){if(reservationsPage>1){reservationsPage--;renderReservationViews();}});
+    if(nextPageButton)nextPageButton.addEventListener('click',function(){var total=Math.max(1,Math.ceil(getFilteredReservations().length/reservationsPageSize));if(reservationsPage<total){reservationsPage++;renderReservationViews();}});
+
     var clearFiltersButton=document.getElementById('sf-res-clear-filters');
     if(clearFiltersButton)clearFiltersButton.addEventListener('click',function(){
       if(searchInput)searchInput.value='';
@@ -1944,6 +1981,7 @@ if (reservationCurrency) {
       if(sourceFilter)sourceFilter.value='all';
       if(dateFilter)dateFilter.value='all';
       activeReservationTab='all';
+      reservationsPage=1;
       root.querySelectorAll('[data-res-tab]').forEach(function(item){var active=item.getAttribute('data-res-tab')==='all';item.classList.toggle('active',active);item.setAttribute('aria-selected',active?'true':'false');});
       renderReservationViews();
     });
