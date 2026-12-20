@@ -13,6 +13,8 @@
   var guests = [];
   var isSaving = false;
   var editingReservationId = null;
+  var activeReservationTab = 'all';
+  var activeReservationView = 'board';
 
   var tableBody = document.getElementById('sf-res-tbody');
   var searchInput = document.getElementById('sf-res-search');
@@ -21,6 +23,7 @@
   var sourceFilter = document.getElementById('sf-res-source-filter');
   var dateFilter = document.getElementById('sf-res-date-filter');
   var boardElement = document.getElementById('sf-res-board');
+  var listViewElement = document.getElementById('sf-res-list-view');
   var detailDrawer = document.getElementById('sf-res-detail-drawer');
 
   var modal = document.getElementById('sf-res-modal');
