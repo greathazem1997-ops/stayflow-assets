@@ -438,3 +438,30 @@ body.sf-homes-page .sf-header{display:none!important}
  #stayflow-home .hv-topbar-actions,#stayflow-homes .hv-topbar-actions{gap:5px}
  #stayflow-home .hv-icon-button,#stayflow-homes .hv-icon-button{width:36px;height:36px}
 }
+
+
+/* Compact icon-only brand; reveal the existing wordmark on hover/focus */
+#stayflow-home .hv-topbar-inner,#stayflow-homes .hv-topbar-inner{position:relative}
+#stayflow-home .hv-brand,#stayflow-homes .hv-brand{
+ position:relative;z-index:5;flex:0 0 48px;width:48px;height:58px;
+ overflow:hidden;white-space:nowrap;background:#F7F4EC;
+ transition:width .24s ease,flex-basis .24s ease,padding .24s ease;
+}
+#stayflow-home .hv-brand img,#stayflow-homes .hv-brand img{
+ width:132px;max-width:none;max-height:58px;height:auto;object-fit:contain;
+ object-position:left center;flex:none;
+}
+#stayflow-home .hv-brand:hover,#stayflow-home .hv-brand:focus-visible,
+#stayflow-homes .hv-brand:hover,#stayflow-homes .hv-brand:focus-visible{
+ width:140px;flex-basis:48px;overflow:visible;
+}
+#stayflow-home .hv-brand:hover img,#stayflow-home .hv-brand:focus-visible img,
+#stayflow-homes .hv-brand:hover img,#stayflow-homes .hv-brand:focus-visible img{
+ filter:drop-shadow(0 2px 4px rgba(0,0,0,.08));
+}
+@media(max-width:760px){
+ #stayflow-home .hv-brand,#stayflow-homes .hv-brand{width:44px;height:48px;flex:0 0 44px}
+ #stayflow-home .hv-brand img,#stayflow-homes .hv-brand img{width:112px;max-height:48px}
+ #stayflow-home .hv-brand:hover,#stayflow-home .hv-brand:focus-visible,
+ #stayflow-homes .hv-brand:hover,#stayflow-homes .hv-brand:focus-visible{width:120px;flex-basis:44px}
+}
