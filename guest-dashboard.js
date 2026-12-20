@@ -1,0 +1,42 @@
+(function(){
+'use strict';
+var root=document.getElementById('hv-guest-dashboard');if(!root||root.dataset.ready==='1')return;root.dataset.ready='1';
+var client=null,user=null,bookings=[];
+function el(id){return root.querySelector('#'+id)}
+function notice(msg){var n=el('hvg-notice');n.textContent=msg;n.hidden=false}
+function safe(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function date(v){if(!v)return 'Date not set';var d=new Date(v+'T00:00:00');return isNaN(d)?v:d.toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})}
+function money(amount,currency){if(amount==null)return '—';try{return new Intl.NumberFormat(undefined,{style:'currency',currency:currency||'USD',maximumFractionDigits:0}).format(Number(amount))}catch(e){return Number(amount).toFixed(2)+' '+(currency||'')}}
+function titleFor(b){return b.marketplace_listings&&b.marketplace_listings.title||'Hostavation booking'}
+function row(b){return '<div class="hvg-booking-row"><span class="hvg-booking-icon">▣</span><span><strong>'+safe(titleFor(b))+'</strong><small>'+safe(date(b.check_in))+' – '+safe(date(b.check_out))+'</small></span><span class="hvg-row-status hvg-status">'+safe(b.booking_status||'Booking')+'</span></div>'}
+function feature(b){return '<div class="hvg-booking-feature"><div class="hvg-booking-art">⌂</div><div class="hvg-booking-info"><span class="hvg-status">'+safe(b.booking_status||'Confirmed')+'</span><h3>'+safe(titleFor(b))+'</h3><p>Check-in: '+safe(date(b.check_in))+'</p><p>Check-out: '+safe(date(b.check_out))+'</p><p>Booking reference: '+safe(String(b.id||'').slice(0,8).toUpperCase())+'</p></div><div class="hvg-booking-price">'+safe(money(b.total_amount,b.booking_currency||b.listing_currency))+'<small>Total booking amount</small></div></div>'}
+function renderBookings(){
+var today=new Date();today.setHours(0,0,0,0);
+var future=bookings.filter(function(b){return new Date((b.check_out||b.check_in)+'T00:00:00')>=today&&['confirmed','accepted','paid','completed'].indexOf(String(b.booking_status||'').toLowerCase())<0?false:new Date((b.check_out||b.check_in)+'T00:00:00')>=today&&String(b.booking_status||'').toLowerCase()!=='cancelled'}).sort(function(a,b){return String(a.check_in).localeCompare(String(b.check_in))});
+var completed=bookings.filter(function(b){return new Date((b.check_out||b.check_in)+'T00:00:00')<today||String(b.booking_status||'').toLowerCase()==='completed'});
+el('hvg-upcoming-count').textContent=future.length;el('hvg-completed-count').textContent=completed.length;el('hvg-total-count').textContent=bookings.length;
+el('hvg-upcoming').innerHTML=future.length?feature(future[0]):'<div class="hvg-empty"><span>▣</span><b>No upcoming bookings</b><p>When you book a stay, its details will appear here.</p></div>';
+el('hvg-recent-bookings').innerHTML=bookings.length?bookings.slice(0,4).map(row).join(''):'<div class="hvg-empty">No bookings found for this account yet.</div>';
+el('hvg-all-bookings').innerHTML=bookings.length?bookings.map(row).join(''):'<div class="hvg-empty">You do not have any bookings yet.</div>';
+}
+async function start(){
+try{
+if(window.StayFlowReady&&typeof window.StayFlowReady.then==='function')client=await window.StayFlowReady;
+else if(window.StayFlowClientPromise)client=await window.StayFlowClientPromise;
+if(!client)throw new Error('Authentication service is not available.');
+var s=await client.auth.getSession();if(!s.data.session){location.replace('/login');return}user=s.data.session.user;
+var signup=await client.from('account_signup_requests').select('account_type,status').eq('user_id',user.id).maybeSingle();
+if(signup.error)throw signup.error;if(!signup.data||signup.data.account_type!=='guest'||signup.data.status!=='registered'){location.replace('/login');return}
+var email=user.email||'Guest account',name=email.split('@')[0];el('hvg-email').textContent=email;el('hvg-name').textContent=name;el('hvg-welcome-name').textContent=name;el('hvg-avatar').textContent=(name.charAt(0)||'G').toUpperCase();el('hvg-profile-details').textContent=email;
+var result=await client.from('booking_core').select('id,listing_id,check_in,check_out,booking_status,payment_status,listing_currency,booking_currency,total_amount,created_at,marketplace_listings(title)').eq('guest_user_id',user.id).order('created_at',{ascending:false}).limit(100);
+if(result.error)throw result.error;bookings=result.data||[];renderBookings();
+}catch(err){console.error('Guest Dashboard initialization:',err);notice(err.message||'Unable to load your dashboard.');el('hvg-upcoming').innerHTML='<div class="hvg-empty">We could not load your bookings. Please refresh the page.</div>';el('hvg-all-bookings').innerHTML='<div class="hvg-empty">Booking data is temporarily unavailable.</div>'}
+}
+root.querySelectorAll('[data-view]').forEach(function(btn){btn.addEventListener('click',function(){var v=btn.getAttribute('data-view');root.querySelectorAll('[data-view]').forEach(function(x){x.classList.toggle('is-active',x===btn)});root.querySelectorAll('[data-view-panel]').forEach(function(x){x.classList.toggle('is-visible',x.getAttribute('data-view-panel')===v)});closeMenu()})});
+root.querySelectorAll('[data-go]').forEach(function(btn){btn.addEventListener('click',function(){var target=btn.getAttribute('data-go');var nav=root.querySelector('[data-view="'+target+'"]');if(nav)nav.click()})});
+var side=el('hvg-sidebar'),overlay=el('hvg-overlay'),menu=el('hvg-menu');
+function closeMenu(){side.classList.remove('is-open');overlay.classList.remove('is-open')}
+menu.addEventListener('click',function(){side.classList.toggle('is-open');overlay.classList.toggle('is-open')});overlay.addEventListener('click',closeMenu);
+el('hvg-logout').addEventListener('click',async function(){this.disabled=true;try{if(!client)throw new Error('Authentication is unavailable');var r=await client.auth.signOut({scope:'local'});if(r.error)throw r.error;location.replace('/login')}catch(e){notice(e.message||'Unable to sign out');this.disabled=false}});
+start();
+})();
