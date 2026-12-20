@@ -2,11 +2,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Guest Dashboard | Hostavation</title>
-<link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/guest-dashboard.css?v=1">
+<link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/guest-dashboard.css?v=2">
 
 <div id="hv-guest-dashboard" class="hvg-app">
   <aside class="hvg-sidebar" id="hvg-sidebar">
-    <a class="hvg-brand" href="/"><span class="hvg-brand-mark">H</span><span>Hostavation<small>GUEST SPACE</small></span></a>
+    <a class="hvg-brand" href="/"><span class="hvg-brand-mark">H</span><span>Hostavation</span></a>
     <div class="hvg-profile"><span class="hvg-avatar" id="hvg-avatar">G</span><span><b id="hvg-name">Guest account</b><small id="hvg-email">Loading account…</small></span></div>
     <nav class="hvg-nav" aria-label="Guest navigation">
       <button class="is-active" data-view="overview"><i>⌂</i>Overview</button>
@@ -20,23 +20,22 @@
       <button data-view="settings"><i>⚙</i>Account Settings</button>
       <button data-view="support"><i>?</i>Help &amp; Support</button>
     </nav>
-    <div class="hvg-sidebar-bottom"><a href="/">← Explore Homes</a><button id="hvg-logout" type="button">↪ Sign out</button></div>
+    <div class="hvg-sidebar-bottom"><a href="/">⌂ &nbsp; Become a Host</a><button id="hvg-logout" type="button">↪ &nbsp; Sign out</button></div>
   </aside>
   <div class="hvg-overlay" id="hvg-overlay"></div>
   <main class="hvg-main">
-    <header class="hvg-topbar"><button id="hvg-menu" aria-label="Open menu">☰</button><span class="hvg-top-title">Guest Dashboard</span><a href="/" class="hvg-explore">Explore Homes ↗</a></header>
+    <header class="hvg-topbar"><button id="hvg-menu" aria-label="Open menu">☰</button><label class="hvg-search"><span>⌕</span><input type="search" placeholder="Search homes, cities, or stays" aria-label="Search homes, cities, or stays"></label><div class="hvg-top-account"><span class="hvg-bell">♧</span><span class="hvg-top-avatar" id="hvg-top-avatar">G</span><span id="hvg-top-name">Guest</span><span>⌄</span></div></header>
     <div class="hvg-content">
       <div class="hvg-notice" id="hvg-notice" role="status" aria-live="polite" hidden></div>
       <section class="hvg-view is-visible" data-view-panel="overview">
-        <div class="hvg-heading"><div><span class="hvg-eyebrow">YOUR HOSTAVATION</span><h1>Welcome back, <span id="hvg-welcome-name">Guest</span></h1><p>Your stays, saved homes and travel plans — all in one place.</p></div><a class="hvg-primary-btn" href="/">＋ Find your next stay</a></div>
+        <div class="hvg-heading"><div><h1>Welcome back, <span id="hvg-welcome-name">Guest</span> 👋</h1><p>Manage your trips, bookings, messages, and account all in one place.</p></div></div>
         <div class="hvg-stats">
           <article class="hvg-stat hvg-stat-dark"><span>Upcoming Bookings</span><strong id="hvg-upcoming-count">—</strong><small>Confirmed future stays</small><b>▣</b></article>
           <article class="hvg-stat"><span>Completed Stays</span><strong id="hvg-completed-count">—</strong><small>Your travel history</small><b>✓</b></article>
           <article class="hvg-stat"><span>Total Trips</span><strong id="hvg-total-count">—</strong><small>All your bookings</small><b>⌁</b></article>
           <article class="hvg-stat"><span>Saved Homes</span><strong>—</strong><small>Your wishlist</small><b>♡</b></article>
         </div>
-        <div class="hvg-section-head"><div><span class="hvg-eyebrow">YOUR NEXT STAY</span><h2>Upcoming Booking</h2></div><button class="hvg-link-btn" data-go="bookings">View all bookings →</button></div>
-        <div id="hvg-upcoming" class="hvg-upcoming"><div class="hvg-empty"><span>▣</span><b>Loading your bookings…</b></div></div>
+        <div class="hvg-middle-grid"><section><div class="hvg-section-head"><div><h2>Your Next Stay</h2></div><button class="hvg-link-btn" data-go="bookings">View all →</button></div><div id="hvg-upcoming" class="hvg-upcoming"><div class="hvg-empty"><span>▣</span><b>Loading your bookings…</b></div></div></section><section class="hvg-card"><div class="hvg-card-head"><h2>Quick Actions</h2></div><div class="hvg-quick-actions"><button type="button" data-go="saved"><span>♡</span>Saved Homes</button><button type="button" data-go="messages"><span>▤</span>Messages</button><button type="button" data-go="payments"><span>▣</span>Payments</button><button type="button" onclick="window.location.href='/'"><span>⌕</span>Find a Stay</button></div></section></div>
         <div class="hvg-lower-grid">
           <section class="hvg-card"><div class="hvg-card-head"><div><h2>Recent Bookings</h2><p>Your latest reservation activity</p></div><button class="hvg-link-btn" data-go="bookings">View all →</button></div><div id="hvg-recent-bookings" class="hvg-list"><div class="hvg-empty">Loading bookings…</div></div></section>
           <section class="hvg-card"><div class="hvg-card-head"><div><h2>Recently Viewed Homes</h2><p>Pick up where you left off</p></div><a class="hvg-link-btn" href="/">Explore →</a></div><div class="hvg-empty hvg-empty-soft"><span>⌂</span><b>Your recently viewed homes will appear here</b><p>Browse homes while signed in to keep track of places you like.</p></div></section>
@@ -54,4 +53,4 @@
   </main>
 </div>
 <script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-auth.js?v=10"></script>
-<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/guest-dashboard.js?v=2"></script>
+<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/guest-dashboard.js?v=3"></script>
