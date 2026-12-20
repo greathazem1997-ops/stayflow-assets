@@ -507,7 +507,7 @@
   async function loadAllListings(){
     var tbody=document.getElementById('sfpm-all-listings-rows');if(!tbody)return;tbody.innerHTML='<tr><td colspan="8" class="sfpm-company-empty">Loading marketplace listings…</td></tr>';
     try{
-      var db=await getClient(),res=await db.from('marketplace_listings').select('id,host_user_id,company_id,source_property_id,title,listing_currency,booking_mode,publication_status,created_at,updated_at,submitted_at,listing_data').order('created_at',{ascending:false}).limit(500);if(res.error)throw res.error;allListingsCache=res.data||[];
+      var db=await getClient(),page=0,batch=[];allListingsCache=[];do{var res=await db.from('marketplace_listings').select('id,host_user_id,company_id,source_property_id,title,listing_currency,booking_mode,publication_status,created_at,updated_at,submitted_at,listing_data').order('created_at',{ascending:false}).range(page*500,page*500+499);if(res.error)throw res.error;batch=res.data||[];allListingsCache=allListingsCache.concat(batch);page++;}while(batch.length===500);
       var hosts=Array.from(new Set(allListingsCache.map(function(x){return x.host_user_id;}).filter(Boolean))),companies=Array.from(new Set(allListingsCache.map(function(x){return x.company_id;}).filter(Boolean)));allListingHosts={};allListingCompanies={};
       if(hosts.length){var hr=await db.from('profiles').select('id,full_name').in('id',hosts);if(hr.error)throw hr.error;(hr.data||[]).forEach(function(x){allListingHosts[x.id]=x;});}
       if(companies.length){var cr=await db.from('companies').select('id,name').in('id',companies);if(cr.error)throw cr.error;(cr.data||[]).forEach(function(x){allListingCompanies[x.id]=x;});}
