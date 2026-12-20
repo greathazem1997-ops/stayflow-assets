@@ -9,10 +9,12 @@
   var isLoginPage = path === '/login';
   var isCompaniesPage = path === '/companies';
   var isHostDashboardPage = path === '/host-dashboard';
+  var isGuestDashboardPage = path === '/guest-dashboard';
   var isAccountSettingsPage = path === '/account-settings';
 
   var isProtectedPage =
     isAccountSettingsPage ||
+    isGuestDashboardPage ||
     path === '/dashboard' ||
     path === '/properties' ||
     path === '/calendar' ||
@@ -168,7 +170,7 @@
             existingSession.data.session.user.id,
             true
           );
-          window.location.replace(existingProfile.is_guest ? '/' : (existingProfile.is_host ? '/host-dashboard' : '/dashboard'));
+          window.location.replace(existingProfile.is_guest ? '/guest-dashboard' : (existingProfile.is_host ? '/host-dashboard' : '/dashboard'));
           return;
         } catch (error) {
           await client.auth.signOut();
@@ -201,7 +203,7 @@
           var loginProfile = await getValidProfile(client, login.data.user.id, true);
 
           showMessage('Login successful. Redirecting...', true);
-          window.location.replace(loginProfile.is_guest ? '/' : (loginProfile.is_host ? '/host-dashboard' : '/dashboard'));
+          window.location.replace(loginProfile.is_guest ? '/guest-dashboard' : (loginProfile.is_host ? '/host-dashboard' : '/dashboard'));
 
         } catch (error) {
           await client.auth.signOut();
@@ -238,11 +240,16 @@
       try {
         var profile = await getValidProfile(client, session.user.id, true);
 
+        if (isGuestDashboardPage && profile.is_guest !== true) {
+          window.location.replace(profile.is_host ? '/host-dashboard' : '/login');
+          return;
+        }
+
         if (isHostDashboardPage && profile.is_host !== true) {
           window.location.replace(profile.is_guest ? '/' : '/dashboard');
           return;
         }
-        if (!isHostDashboardPage && !isAccountSettingsPage && (profile.is_host || profile.is_guest)) {
+        if (!isHostDashboardPage && !isGuestDashboardPage && !isAccountSettingsPage && (profile.is_host || profile.is_guest)) {
           window.location.replace(profile.is_host ? '/host-dashboard' : '/');
           return;
         }
