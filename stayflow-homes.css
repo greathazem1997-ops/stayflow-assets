@@ -533,3 +533,13 @@ body.sf-homes-page .sf-header{display:none!important}
   margin:4px 2px;padding:9px 6px;
  }
 }
+
+
+/* Profile dropdown identity and avatar sizing */
+#stayflow-home .hv-profile-summary,#stayflow-homes .hv-profile-summary{display:flex;flex-direction:row;align-items:center;gap:12px;min-width:0}
+#stayflow-home .hv-profile-avatar,#stayflow-homes .hv-profile-avatar{display:flex;align-items:center;justify-content:center;width:48px;height:48px;min-width:48px;max-width:48px;flex:0 0 48px;overflow:hidden;border-radius:50%;background:#59663A;color:#fff;font:700 18px Arial,sans-serif}
+#stayflow-home .hv-profile-avatar img,#stayflow-homes .hv-profile-avatar img{display:block;width:48px!important;height:48px!important;min-width:48px;max-width:48px;min-height:48px;max-height:48px;object-fit:cover;border-radius:50%}
+#stayflow-home .hv-profile-avatar img[hidden],#stayflow-homes .hv-profile-avatar img[hidden],#stayflow-home .hv-profile-avatar-letter[hidden],#stayflow-homes .hv-profile-avatar-letter[hidden]{display:none!important}
+#stayflow-home .hv-profile-identity,#stayflow-homes .hv-profile-identity{display:flex;flex:1;flex-direction:column;gap:3px;min-width:0}
+#stayflow-home .hv-profile-identity strong,#stayflow-homes .hv-profile-identity strong{font-size:15px;line-height:1.3}
+#stayflow-home .hv-profile-identity span,#stayflow-homes .hv-profile-identity span{font-size:12px;line-height:1.35;overflow-wrap:anywhere}
