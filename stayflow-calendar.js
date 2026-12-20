@@ -369,6 +369,19 @@
     }
   }
 
+
+  var activityToggle = $('sf-cal-activity-toggle');
+  if (activityToggle) {
+    activityToggle.addEventListener('click', function () {
+      var layout = $('sf-cal-timeline-shell').parentElement;
+      var collapsed = layout.classList.toggle('is-activity-collapsed');
+      activityToggle.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+      activityToggle.setAttribute('aria-label', collapsed ? 'Expand arrivals and departures panel' : 'Collapse arrivals and departures panel');
+      activityToggle.setAttribute('title', collapsed ? 'Expand panel' : 'Collapse panel');
+      activityToggle.textContent = collapsed ? '›' : '‹';
+    });
+  }
+
   $('sf-cal-prev').addEventListener('click', function () { movePeriod(-1); });
   $('sf-cal-next').addEventListener('click', function () { movePeriod(1); });
   $('sf-cal-today').addEventListener('click', function () { anchorDate = new Date(); render(); });
