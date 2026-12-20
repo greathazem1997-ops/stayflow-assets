@@ -16,7 +16,7 @@
   var activeReservationTab = 'all';
   var activeReservationView = 'board';
   var reservationsPage = 1;
-  var reservationsPageSize = 20;
+  var reservationsPageSize = 3;
 
   var tableBody = document.getElementById('sf-res-tbody');
   var searchInput = document.getElementById('sf-res-search');
@@ -569,6 +569,7 @@ function renderStats() {
 
   function renderReservationViews(resetPage) {
     if (resetPage === true) reservationsPage = 1;
+    reservationsPageSize = activeReservationView === 'list' ? 5 : 3;
     var filtered = getFilteredReservations();
     var totalPages = Math.max(1, Math.ceil(filtered.length / reservationsPageSize));
     if (reservationsPage > totalPages) reservationsPage = totalPages;
@@ -1967,7 +1968,7 @@ if (reservationCurrency) {
       });
     });
     root.querySelectorAll('[data-res-view]').forEach(function(button){
-      button.addEventListener('click',function(){activeReservationView=button.getAttribute('data-res-view');renderReservationViews();});
+      button.addEventListener('click',function(){activeReservationView=button.getAttribute('data-res-view');reservationsPage=1;renderReservationViews();});
     });
     var prevPageButton=document.getElementById('sf-res-page-prev');
     var nextPageButton=document.getElementById('sf-res-page-next');
