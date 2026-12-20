@@ -1541,12 +1541,3 @@ if (menuToggle && mainNav) {
 </div>
 
 
-/* Desktop listing carousel: six cards visible on wide screens */
-@media(min-width:1100px){
- .hv-market-grid.hv-market-carousel,#stayflow-homes .sfhm-listing-results.hv-market-carousel{gap:14px}
- .hv-market-grid.hv-market-carousel .hv-market-card,#stayflow-homes .sfhm-listing-results.hv-market-carousel .hv-market-card{flex:0 0 calc((100% - 70px)/6);width:calc((100% - 70px)/6);max-width:none}
- .hv-market-grid.hv-market-carousel .hv-market-photo,#stayflow-homes .sfhm-listing-results.hv-market-carousel .hv-market-photo{height:clamp(105px,10vw,155px)}
-}
-@media(min-width:761px) and (max-width:1099px){
- .hv-market-grid.hv-market-carousel .hv-market-card,#stayflow-homes .sfhm-listing-results.hv-market-carousel .hv-market-card{flex-basis:calc((100% - 42px)/4);width:calc((100% - 42px)/4)}
-}
