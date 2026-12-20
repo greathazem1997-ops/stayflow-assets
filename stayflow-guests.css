@@ -309,3 +309,9 @@
 #sf-guest-profile-drawer footer{position:sticky;bottom:-23px;display:flex;gap:9px;padding:16px 0 23px;margin-top:20px;background:#F9F7F0}
 #sf-guest-profile-drawer footer button{flex:1;min-height:42px;border:1px solid #59663A;border-radius:8px;background:#59663A;color:#fff;font-size:11px;font-weight:700;cursor:pointer}
 #sf-guest-profile-drawer footer button.sf-guest-profile-delete{background:#FFF7F5;color:#A15C50;border-color:#E8CFC9}
+
+#sf-guests .sf-guests-header-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+#sf-guests #sf-guests-export-btn{min-height:40px;padding:0 15px;border:1px solid #D9DDCE;border-radius:9px;background:#F7F8F2;color:#59663A;font-size:12px;font-weight:700;cursor:pointer}
+#sf-guests #sf-guests-export-btn:hover{background:#E9EDDF}
+#sf-guests #sf-guests-export-btn:disabled{opacity:.6;cursor:wait}
+@media(max-width:650px){#sf-guests .sf-guests-header-actions{width:100%}#sf-guests .sf-guests-header-actions button{flex:1}}
