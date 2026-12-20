@@ -41,3 +41,13 @@
 #sf-chat-widget-root .sf-chat-people-list label b,#sf-chat-widget-root .sf-chat-people-list label small{display:block}.sf-chat-people-list label small{color:var(--muted);margin-top:3px}
 #sf-chat-widget-root .sf-chat-start{height:39px}
 @media(max-width:620px){#sf-chat-widget-root .sf-chat-fab{right:16px;bottom:16px;width:56px;height:56px}#sf-chat-widget-root .sf-chat-popover{right:8px;bottom:82px;width:calc(100vw - 16px);height:calc(100vh - 100px);border-radius:13px}#sf-chat-widget-root .sf-chat-pop-body{grid-template-columns:1fr}#sf-chat-widget-root .sf-chat-list-pane{display:none}#sf-chat-widget-root .sf-chat-popover.show-list .sf-chat-list-pane{display:flex}#sf-chat-widget-root .sf-chat-thread{min-height:0}}
+
+/* Full Chat route */
+.sf-chat-page-shell{min-height:calc(100vh - 40px);padding:28px clamp(16px,3vw,38px);background:#F7F4EC;color:#292B25;font-family:Inter,Arial,sans-serif}
+.sf-chat-page-intro{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-bottom:22px}
+.sf-chat-page-eyebrow{font-size:10px;font-weight:800;letter-spacing:1.5px;color:#7A8660}
+.sf-chat-page-intro h1{margin:8px 0 7px;font-size:28px;color:#292B25}
+.sf-chat-page-intro p{margin:0;color:#77796F;font-size:13px}
+.sf-chat-back-dashboard{padding:10px 14px;border:1px solid #DADFD0;border-radius:8px;color:#59663A;text-decoration:none;font-size:12px;font-weight:700;background:#fff}
+.sf-chat-page-note{padding:18px 20px;border:1px solid #E5E2D8;border-radius:12px;background:#fff;color:#686B60;font-size:12px;line-height:1.6}
+@media(max-width:620px){.sf-chat-page-shell{padding:20px 12px}.sf-chat-page-intro h1{font-size:23px}}
