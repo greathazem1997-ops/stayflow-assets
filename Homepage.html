@@ -1094,91 +1094,50 @@ body.sf-home-page .sf-header {
 }
 </style>
 
-<!-- ================= HOSTAVATION TOP BAR ================= -->
-<header class="sfh-topbar">
- <div class="sfh-topbar-inner">
 
- <!-- Logo -->
- <a class="sfh-topbar-logo" href="/" aria-label="StayFlow Home">
- <img src="https://hostavation.com/logo.png" alt="StayFlow">
- </a>
-
- <!-- Mobile Menu Toggle -->
- <button class="sfh-topbar-toggle" type="button" aria-label="Open navigation menu" aria-expanded="false" aria-controls="sfh-main-nav">
- <svg viewBox="0 0 24 24" aria-hidden="true">
- <path d="M3 6h18M3 12h18M3 18h18"></path>
- </svg>
- </button>
-
- <!-- Navigation -->
- <nav class="sfh-topbar-nav" id="sfh-main-nav" aria-label="Main navigation">
-
- <a class="sfh-nav-item is-active" href="/" aria-current="page">
- <svg viewBox="0 0 24 24" aria-hidden="true">
- <rect x="3" y="3" width="7" height="7" rx="1"></rect>
- <rect x="14" y="3" width="7" height="7" rx="1"></rect>
- <rect x="3" y="14" width="7" height="7" rx="1"></rect>
- <rect x="14" y="14" width="7" height="7" rx="1"></rect>
- </svg>
- All
- </a>
-
- <a class="sfh-nav-item" href="/index/0-21">
- <svg viewBox="0 0 24 24" aria-hidden="true">
- <path d="M3 10.5 12 3l9 7.5V21H3z"></path>
- <path d="M9 21v-7h6v7"></path>
- </svg>
- Homes
- </a>
-
- <span class="sfh-nav-item is-coming" title="Coming soon" aria-disabled="true">
- <svg viewBox="0 0 24 24" aria-hidden="true">
- <path d="M3 21V7l9-4 9 4v14"></path>
- <path d="M9 21v-5h6v5M3 11h18"></path>
- <path d="M8 8h.01M12 8h.01M16 8h.01"></path>
- </svg>
- Hotels
- </span>
-
- <span class="sfh-nav-item is-coming" title="Coming soon" aria-disabled="true">
- <svg viewBox="0 0 24 24" aria-hidden="true">
- <circle cx="12" cy="12" r="9"></circle>
- <path d="m15.5 8.5-2.2 5.3-5.3 2.2 2.2-5.3z"></path>
- </svg>
- Experiences
- </span>
-
- <span class="sfh-nav-item is-coming" title="Coming soon" aria-disabled="true">
- <svg viewBox="0 0 24 24" aria-hidden="true">
- <rect x="3" y="7" width="18" height="13" rx="2"></rect>
- <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18M10 12v2h4v-2"></path>
- </svg>
- Services
- </span>
-
- <!-- Mobile SaaS link -->
- <a class="sfh-topbar-saas" href="https://stayflow.do.am/dashboard">
- <svg viewBox="0 0 24 24" aria-hidden="true">
- <rect x="3" y="3" width="18" height="18" rx="2"></rect>
- <path d="M3 9h18M9 21V9"></path>
- </svg>
- Property Management Software
- </a>
-
- </nav>
-
- <!-- Desktop SaaS link -->
- <a class="sfh-topbar-saas sfh-topbar-saas-desktop" href="https://stayflow.do.am/dashboard">
- <svg viewBox="0 0 24 24" aria-hidden="true">
- <rect x="3" y="3" width="18" height="18" rx="2"></rect>
- <path d="M3 9h18M9 21V9"></path>
- </svg>
- Property Management Software
- </a>
-
+<header class="hv-topbar" data-hv-topbar>
+ <div class="hv-topbar-inner">
+  <a class="hv-brand" href="/" aria-label="Hostavation home"><img src="https://hostavation.com/logo.png" alt="Hostavation"></a>
+  <nav class="hv-primary-nav" aria-label="Main navigation">
+   <a class="hv-nav-link is-active" href="/" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>All</span></a>
+   <a class="hv-nav-link " href="/index/0-21" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21H3z"/><path d="M9 21v-7h6v7"/></svg><span>Homes</span></a>
+   <span class="hv-nav-link is-coming" aria-disabled="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V7l9-4 9 4v14M3 11h18M9 21v-5h6v5"/></svg><span>Hotels<small>Coming Soon</small></span></span>
+   <span class="hv-nav-link is-coming" aria-disabled="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22V11"/><path d="M12 11C5 10 5 3 12 2c7 1 7 8 0 9z"/><path d="M12 22c-2-3-2-5 0-7"/></svg><span>Experiences<small>Coming Soon</small></span></span>
+   <span class="hv-nav-link is-coming" aria-disabled="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 14h18l-2-7H5zM5 14v5m14-5v5M8 7V5a4 4 0 0 1 8 0v2"/></svg><span>Services<small>Coming Soon</small></span></span>
+   <a class="hv-nav-link hv-saas-link" href="https://hostavation.com/dashboard"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="1.5"/><path d="M8 21h8m-4-4v4"/></svg><span>Property Management Software</span></a>
+  </nav>
+  <div class="hv-topbar-actions">
+   <a class="hv-become-host" href="/login?mode=signup">Become a host</a>
+   <button class="hv-icon-button hv-profile-trigger" type="button" aria-label="Profile" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="9" r="3"/><path d="M6.8 19c.8-2.7 2.6-4 5.2-4s4.4 1.3 5.2 4"/></svg></button>
+   <button class="hv-icon-button hv-menu-trigger" type="button" aria-label="Open menu" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+  </div>
+ </div>
+ <div class="hv-menu-panel" hidden>
+  <a href="/index/0-3"><span class="hv-menu-symbol">◎</span><span>Languages &amp; currency</span></a>
+  <a href="/index/0-3"><span class="hv-menu-symbol">?</span><span>Help Center</span></a>
+  <div class="hv-menu-feature"><a href="/login?mode=signup"><strong>Become a host</strong><span>It's easy to start hosting and earn extra income.</span></a><span class="hv-menu-feature-icon">⌂</span></div>
+  <a href="/index/0-3"><span class="hv-menu-symbol">♧</span><span>Refer a Host</span></a>
+  <a href="/index/0-3"><span class="hv-menu-symbol">♙</span><span>Find a co-host</span></a>
+  <a href="/index/0-3"><span class="hv-menu-symbol">♧</span><span>Gift cards</span></a>
+  <div class="hv-menu-divider"></div>
+  <a href="/login"><span class="hv-menu-symbol">↪</span><span>Log in or sign up</span></a>
+ </div>
+ <div class="hv-profile-panel" hidden>
+  <div class="hv-profile-summary"><strong class="hv-profile-name">Your account</strong><span class="hv-profile-email"></span></div>
+  <a href="/dashboard" class="hv-profile-dashboard">My dashboard</a>
+  <a href="/host-dashboard" class="hv-profile-host">Host dashboard</a>
+  <button type="button" class="hv-profile-logout">Log out</button>
+ </div>
+ <div class="hv-auth-backdrop" hidden>
+  <section class="hv-auth-dialog" role="dialog" aria-modal="true" aria-labelledby="hv-auth-title">
+   <button type="button" class="hv-auth-close" aria-label="Close">×</button>
+   <div class="hv-auth-mark">H</div><h2 id="hv-auth-title">Welcome to Hostavation</h2>
+   <p>Log in or create an account to continue.</p>
+   <a class="hv-auth-login" href="/login?mode=login">Log In</a>
+   <a class="hv-auth-signup" href="/login?mode=signup">Sign Up</a>
+  </section>
  </div>
 </header>
-<!-- ================= END HOSTAVATION TOP BAR ================= -->
 
 <!-- ================= SEARCH WIDGET ================= -->
 <div class="sfh-search-wrap" id="sfh-search">
