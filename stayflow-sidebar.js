@@ -865,7 +865,7 @@ async function initializeLayout(layout) {
         if (!window.StayFlowChatScriptLoading && !window.StayFlowChatLoaded) {
             window.StayFlowChatScriptLoading = true;
             const chatScript = document.createElement('script');
-            chatScript.src = 'https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-chat.js?v=1';
+            chatScript.src = 'https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-chat.js?v=2';
             chatScript.onload = function () { window.StayFlowChatScriptLoading = false; };
             chatScript.onerror = function () {
                 window.StayFlowChatScriptLoading = false;
