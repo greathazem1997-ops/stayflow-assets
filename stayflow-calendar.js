@@ -140,12 +140,10 @@
   function matchesFilters(property, items) {
     var search = ($('sf-cal-search').value || '').trim().toLowerCase();
     var propertyFilter = $('sf-cal-property-filter').value;
-    var typeFilter = $('sf-cal-type-filter').value;
     var statusFilter = $('sf-cal-status-filter').value;
     var sourceFilter = $('sf-cal-source-filter').value;
     if (selectedUnitIds.size && !selectedUnitIds.has(property.id)) return false;
     if (propertyFilter !== 'all' && property.id !== propertyFilter) return false;
-    if (typeFilter !== 'all' && property.property_type !== typeFilter) return false;
     if (statusFilter === 'maintenance' && property.status !== 'Maintenance') return false;
     if (statusFilter === 'pending' && !items.some(function (item) { return item.property_id === property.id && item.status === 'Pending'; })) return false;
     if (sourceFilter !== 'all' && !items.some(function (item) { return item.property_id === property.id && item.source === sourceFilter; })) return false;
