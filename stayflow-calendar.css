@@ -207,3 +207,23 @@
 @media(max-width:1200px){#sf-calendar-page .sf-cal-filters-hybrid{grid-template-columns:repeat(3,minmax(0,1fr))}#sf-calendar-page .sf-cal-content-layout{grid-template-columns:minmax(0,1fr) 220px}}
 @media(max-width:900px){#sf-calendar-page .sf-cal-content-layout{grid-template-columns:1fr;padding:8px}#sf-calendar-page .sf-cal-activity-panel{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}#sf-calendar-page .sf-cal-activity-panel>h3,#sf-calendar-page .sf-cal-activity-date,#sf-calendar-page .sf-cal-activity-link{grid-column:1/-1}}
 @media(max-width:620px){#sf-calendar-page .sf-cal-filters-hybrid{grid-template-columns:repeat(2,minmax(0,1fr))}#sf-calendar-page .sf-cal-search{grid-column:1/-1}#sf-calendar-page .sf-cal-clear-filters{width:100%}#sf-calendar-page .sf-cal-view-switch{width:100%;display:grid;grid-template-columns:repeat(4,1fr)}#sf-calendar-page .sf-cal-view-switch button{padding:0 5px;font-size:10px}#sf-calendar-page .sf-cal-activity-panel{display:block}}
+
+
+/* Collapsible arrivals and departures panel */
+#sf-calendar-page .sf-cal-activity-panel{transition:width .22s ease,padding .22s ease;overflow:hidden}
+#sf-calendar-page .sf-cal-activity-head{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+#sf-calendar-page .sf-cal-activity-head h3{min-width:0}
+#sf-calendar-page .sf-cal-activity-toggle{flex:0 0 28px;width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--sf-cal-line);border-radius:8px;background:var(--sf-cal-cream);color:var(--sf-cal-olive-dark);font-size:22px;line-height:1;cursor:pointer;transition:background .15s ease,transform .22s ease}
+#sf-calendar-page .sf-cal-activity-toggle:hover{background:#e9eadf}
+#sf-calendar-page .sf-cal-content-layout.is-activity-collapsed{grid-template-columns:minmax(0,1fr) 42px}
+#sf-calendar-page .sf-cal-content-layout.is-activity-collapsed .sf-cal-activity-panel{padding:7px 6px}
+#sf-calendar-page .sf-cal-content-layout.is-activity-collapsed .sf-cal-activity-head{justify-content:center}
+#sf-calendar-page .sf-cal-content-layout.is-activity-collapsed .sf-cal-activity-head h3,
+#sf-calendar-page .sf-cal-content-layout.is-activity-collapsed .sf-cal-activity-date,
+#sf-calendar-page .sf-cal-content-layout.is-activity-collapsed .sf-cal-activity-panel section,
+#sf-calendar-page .sf-cal-content-layout.is-activity-collapsed .sf-cal-activity-link{display:none}
+#sf-calendar-page .sf-cal-content-layout.is-activity-collapsed .sf-cal-activity-toggle{transform:rotate(180deg)}
+@media(max-width:900px){
+ #sf-calendar-page .sf-cal-content-layout.is-activity-collapsed{grid-template-columns:minmax(0,1fr) 42px}
+ #sf-calendar-page .sf-cal-content-layout.is-activity-collapsed .sf-cal-activity-panel{display:block}
+}
