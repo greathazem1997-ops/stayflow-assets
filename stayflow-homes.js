@@ -10,7 +10,7 @@ root.dataset.initialized='1';document.body.classList.add('sf-homes-page');
   var menuBtn=topbar.querySelector('.hv-menu-trigger'),profileBtn=topbar.querySelector('.hv-profile-trigger');
   var menuPanel=topbar.querySelector('.hv-menu-panel'),profilePanel=topbar.querySelector('.hv-profile-panel');
   var authBackdrop=topbar.querySelector('.hv-auth-backdrop');
-  var authClient=null,authSession=null;
+  var authClient=null,authSession=null,accountFlags={guest:false,host:false,saas:false};
   function closeTopbarPanels(){
    if(menuPanel)menuPanel.hidden=true;if(profilePanel)profilePanel.hidden=true;
    if(menuBtn)menuBtn.setAttribute('aria-expanded','false');
@@ -24,30 +24,17 @@ root.dataset.initialized='1';document.body.classList.add('sf-homes-page');
   var closeAuth=topbar.querySelector('.hv-auth-close');if(closeAuth)closeAuth.addEventListener('click',hideAuth);
   if(authBackdrop)authBackdrop.addEventListener('click',function(e){if(e.target===authBackdrop)hideAuth();});
   document.addEventListener('keydown',function(e){if(e.key==='Escape'){closeTopbarPanels();if(authBackdrop&&!authBackdrop.hidden)hideAuth();}});
-  async function updateBecomeHostVisibility(session){
-   var becomeHost=topbar.querySelector('.hv-become-host');
-   if(!becomeHost)return;
-   becomeHost.hidden=false;
-   becomeHost.style.display='';
-   if(!session||!session.user)return;
-   var userId=session.user.id,isHost=false;
-   try{
-    var signupResult=await authClient.from('account_signup_requests')
-     .select('account_type,status').eq('user_id',userId).maybeSingle();
-    if(!signupResult.error&&signupResult.data){
-     isHost=signupResult.data.account_type==='individual_host'&&signupResult.data.status==='registered';
-    }
-    if(!isHost){
-     var profileResult=await authClient.from('profiles')
-      .select('is_host').eq('id',userId).maybeSingle();
-     if(!profileResult.error&&profileResult.data)isHost=profileResult.data.is_host===true;
-    }
-   }catch(err){console.warn('Host account status could not be checked',err);}
-   if(isHost){becomeHost.hidden=true;becomeHost.style.display='none';}
+  async function resolveAccountTypes(session){
+   var flags={guest:false,host:false,saas:false};if(!session||!session.user)return flags;var uid=session.user.id;
+   try{var signup=await authClient.from('account_signup_requests').select('account_type,status').eq('user_id',uid).maybeSingle();if(!signup.error&&signup.data&&signup.data.status==='registered'){if(signup.data.account_type==='guest')flags.guest=true;if(signup.data.account_type==='individual_host')flags.host=true;}}catch(e){console.warn('Signup account type lookup failed',e);}
+   try{var host=await authClient.from('marketplace_host_accounts').select('status').eq('user_id',uid).maybeSingle();if(!host.error&&host.data&&host.data.status==='active')flags.host=true;}catch(e){console.warn('Marketplace host lookup failed',e);}
+   try{var profile=await authClient.from('profiles').select('company_id,role,is_active,is_platform_admin,is_super_admin').eq('id',uid).maybeSingle();if(!profile.error&&profile.data&&profile.data.is_active===true&&(profile.data.company_id||profile.data.is_platform_admin||profile.data.is_super_admin)&&['owner','admin','employee'].includes(profile.data.role))flags.saas=true;}catch(e){console.warn('SaaS profile lookup failed',e);}
+   return flags;
   }
+  function applyAccountMenu(flags,session){var signed=!!(session&&session.user);var become=topbar.querySelector('[data-menu-become-host]'),login=topbar.querySelector('[data-menu-login]'),divider=topbar.querySelector('[data-menu-auth-divider]'),roleLinks=topbar.querySelector('[data-menu-role-links]');if(become)become.hidden=signed&&(flags.host||flags.saas);if(login)login.hidden=signed;if(divider)divider.hidden=signed;if(roleLinks)roleLinks.hidden=!signed;[['guest',flags.guest],['host',flags.host],['saas',flags.saas]].forEach(function(pair){var a=topbar.querySelector('[data-role-'+pair[0]+']');if(a)a.hidden=!pair[1];var p=topbar.querySelector('[data-profile-'+pair[0]+']');if(p)p.hidden=!pair[1];});}
   function renderProfile(){
    if(!authSession){showAuth();return;}
-   var user=authSession.user||{},meta=user.user_metadata||{};
+   var user=authSession.user||{},meta=user.user_metadata||{};applyAccountMenu(accountFlags,authSession);
    var name=meta.full_name||meta.name||meta.first_name||'Your account';
    var nameEl=topbar.querySelector('.hv-profile-name'),emailEl=topbar.querySelector('.hv-profile-email');
    if(nameEl)nameEl.textContent=name;if(emailEl)emailEl.textContent=user.email||'';
@@ -74,10 +61,10 @@ root.dataset.initialized='1';document.body.classList.add('sf-homes-page');
     return authClient.auth.getSession();
    }).then(function(result){
     authSession=result.data.session;
-    updateBecomeHostVisibility(authSession);
+    return resolveAccountTypes(authSession).then(function(flags){accountFlags=flags;applyAccountMenu(flags,authSession);});
     authClient.auth.onAuthStateChange(function(_event,session){
      authSession=session;
-     updateBecomeHostVisibility(session);
+     resolveAccountTypes(session).then(function(flags){accountFlags=flags;applyAccountMenu(flags,session);});
     });
    }).catch(function(err){console.warn('Profile status could not be loaded',err);});
   }
