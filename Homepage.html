@@ -1166,6 +1166,8 @@ body.sf-home-page .sf-header {
  #stayflow-home .hv-menu-panel,#stayflow-homes .hv-menu-panel,#stayflow-home .hv-profile-panel,#stayflow-homes .hv-profile-panel{right:10px;top:calc(100% + 2px);width:320px}
 }
 
+
+#stayflow-home .hv-profile-summary,#stayflow-homes .hv-profile-summary{flex-direction:row;align-items:center;gap:12px}#stayflow-home .hv-profile-avatar,#stayflow-homes .hv-profile-avatar{width:46px;height:46px;flex:0 0 46px;border-radius:50%;overflow:hidden;background:#59663A;color:#fff;display:grid;place-items:center;font-weight:700;font-size:18px}#stayflow-home .hv-profile-avatar img,#stayflow-homes .hv-profile-avatar img{width:100%;height:100%;object-fit:cover}#stayflow-home .hv-profile-identity,#stayflow-homes .hv-profile-identity{display:flex;flex-direction:column;gap:3px;min-width:0}#stayflow-home .hv-profile-identity span,#stayflow-homes .hv-profile-identity span{font-size:12px;color:#74766c;overflow-wrap:anywhere}
 </style>
 
 
@@ -1197,7 +1199,7 @@ body.sf-home-page .sf-header {
   <a href="/login"><span class="hv-menu-symbol">↪</span><span>Log in or sign up</span></a>
  </div>
  <div class="hv-profile-panel" hidden>
-  <div class="hv-profile-summary"><strong class="hv-profile-name">Your account</strong><span class="hv-profile-email"></span></div>
+  <div class="hv-profile-summary"><div class="hv-profile-avatar"><img class="hv-profile-avatar-image" alt="Profile photo" hidden><span class="hv-profile-avatar-letter">H</span></div><div class="hv-profile-identity"><strong class="hv-profile-name">Your account</strong><span class="hv-profile-email"></span></div></div>
   <a href="/dashboard" class="hv-profile-dashboard">My dashboard</a>
   <a href="/account-settings" class="hv-profile-settings">Account settings</a>
   <button type="button" class="hv-profile-logout">Log out</button>
@@ -1499,6 +1501,8 @@ body.sf-home-page .sf-header {
    var name=meta.full_name||meta.name||meta.first_name||'Your account';
    var nameEl=topbar.querySelector('.hv-profile-name'),emailEl=topbar.querySelector('.hv-profile-email');
    if(nameEl)nameEl.textContent=name;if(emailEl)emailEl.textContent=user.email||'';
+   var avatarImg=topbar.querySelector('.hv-profile-avatar-image'),avatarLetter=topbar.querySelector('.hv-profile-avatar-letter');
+   if(avatarImg&&avatarLetter){if(meta.avatar_url){avatarImg.src=meta.avatar_url;avatarImg.hidden=false;avatarLetter.hidden=true;}else{avatarImg.removeAttribute('src');avatarImg.hidden=true;avatarLetter.hidden=false;avatarLetter.textContent=name.charAt(0).toUpperCase();}}
    closeTopbarPanels();profilePanel.hidden=false;profileBtn.setAttribute('aria-expanded','true');
   }
   if(profileBtn)profileBtn.addEventListener('click',renderProfile);
