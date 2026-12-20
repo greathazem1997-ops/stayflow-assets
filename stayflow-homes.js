@@ -24,6 +24,27 @@ root.dataset.initialized='1';document.body.classList.add('sf-homes-page');
   var closeAuth=topbar.querySelector('.hv-auth-close');if(closeAuth)closeAuth.addEventListener('click',hideAuth);
   if(authBackdrop)authBackdrop.addEventListener('click',function(e){if(e.target===authBackdrop)hideAuth();});
   document.addEventListener('keydown',function(e){if(e.key==='Escape'){closeTopbarPanels();if(authBackdrop&&!authBackdrop.hidden)hideAuth();}});
+  async function updateBecomeHostVisibility(session){
+   var becomeHost=topbar.querySelector('.hv-become-host');
+   if(!becomeHost)return;
+   becomeHost.hidden=false;
+   becomeHost.style.display='';
+   if(!session||!session.user)return;
+   var userId=session.user.id,isHost=false;
+   try{
+    var signupResult=await authClient.from('account_signup_requests')
+     .select('account_type,status').eq('user_id',userId).maybeSingle();
+    if(!signupResult.error&&signupResult.data){
+     isHost=signupResult.data.account_type==='individual_host'&&signupResult.data.status==='registered';
+    }
+    if(!isHost){
+     var profileResult=await authClient.from('profiles')
+      .select('is_host').eq('id',userId).maybeSingle();
+     if(!profileResult.error&&profileResult.data)isHost=profileResult.data.is_host===true;
+    }
+   }catch(err){console.warn('Host account status could not be checked',err);}
+   if(isHost){becomeHost.hidden=true;becomeHost.style.display='none';}
+  }
   function renderProfile(){
    if(!authSession){showAuth();return;}
    var user=authSession.user||{},meta=user.user_metadata||{};
@@ -53,7 +74,11 @@ root.dataset.initialized='1';document.body.classList.add('sf-homes-page');
     return authClient.auth.getSession();
    }).then(function(result){
     authSession=result.data.session;
-    authClient.auth.onAuthStateChange(function(_event,session){authSession=session;});
+    updateBecomeHostVisibility(authSession);
+    authClient.auth.onAuthStateChange(function(_event,session){
+     authSession=session;
+     updateBecomeHostVisibility(session);
+    });
    }).catch(function(err){console.warn('Profile status could not be loaded',err);});
   }
   loadTopbarAuth();
