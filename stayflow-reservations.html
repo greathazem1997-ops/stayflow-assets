@@ -1028,34 +1028,53 @@
 
  </div>
 
- <!-- Reservations Table -->
- <div class="sf-res-panel">
-
- <div class="sf-res-toolbar">
- <h2>All Reservations</h2>
-
- <div class="sf-res-filters">
-
- <input type="search" id="sf-res-search" class="sf-res-input sf-res-search" placeholder="Search guest, property...">
-
- <select id="sf-res-property-filter" class="sf-res-select">
- <option value="all">All Properties</option>
- </select>
-
- <select id="sf-res-status-filter" class="sf-res-select">
- <option value="all">All Statuses</option>
- <option value="Pending">Pending</option>
- <option value="Confirmed">Confirmed</option>
- <option value="Checked In">Checked In</option>
- <option value="Checked Out">Checked Out</option>
- <option value="Cancelled">Cancelled</option>
- <option value="No Show">No Show</option>
- </select>
-
+ <!-- Reservations Workspace -->
+ <div class="sf-res-panel sf-res-workspace">
+  <div class="sf-res-toolbar sf-res-workspace-toolbar">
+   <div><h2>Reservations</h2><p class="sf-res-workspace-subtitle">Track every booking from confirmation to check-out.</p></div>
+   <div class="sf-res-view-switch" role="group" aria-label="Reservation view">
+    <button type="button" class="active" data-res-view="board" aria-pressed="true">▦ Board</button>
+    <button type="button" data-res-view="list" aria-pressed="false">☷ List</button>
+   </div>
+  </div>
+  <div class="sf-res-status-tabs" role="tablist" aria-label="Filter reservations by status">
+   <button type="button" class="active" data-res-tab="all" role="tab" aria-selected="true">All <span id="sf-res-count-all">0</span></button>
+   <button type="button" data-res-tab="confirmed" role="tab" aria-selected="false">Confirmed <span id="sf-res-count-confirmed">0</span></button>
+   <button type="button" data-res-tab="checkedin" role="tab" aria-selected="false">Checked-in <span id="sf-res-count-checkedin">0</span></button>
+   <button type="button" data-res-tab="upcoming" role="tab" aria-selected="false">Upcoming <span id="sf-res-count-upcoming">0</span></button>
+   <button type="button" data-res-tab="completed" role="tab" aria-selected="false">Completed <span id="sf-res-count-completed">0</span></button>
+   <button type="button" data-res-tab="cancelled" role="tab" aria-selected="false">Cancelled <span id="sf-res-count-cancelled">0</span></button>
+  </div>
+  <div class="sf-res-filters sf-res-board-filters">
+   <input type="search" id="sf-res-search" class="sf-res-input sf-res-search" placeholder="Search guest, reservation, unit...">
+   <select id="sf-res-property-filter" class="sf-res-select"><option value="all">All Properties</option></select>
+   <select id="sf-res-source-filter" class="sf-res-select"><option value="all">All Sources</option></select>
+   <select id="sf-res-date-filter" class="sf-res-select" aria-label="Filter by stay dates">
+    <option value="all">Any stay date</option><option value="next7">Arrivals next 7 days</option><option value="next30">Arrivals next 30 days</option><option value="current">Currently staying</option><option value="past">Past stays</option>
+   </select>
+   <button type="button" class="sf-res-clear-filters" id="sf-res-clear-filters">Clear filters</button>
+  </div>
+  <div class="sf-res-board" id="sf-res-board" aria-live="polite">
+   <section class="sf-res-board-column confirmed"><header><span class="sf-res-column-icon">✓</span><h3>Confirmed</h3><b id="sf-res-board-confirmed-count">0</b></header><div class="sf-res-board-cards" id="sf-res-board-confirmed"></div></section>
+   <section class="sf-res-board-column checkedin"><header><span class="sf-res-column-icon">⌂</span><h3>Checked-in</h3><b id="sf-res-board-checkedin-count">0</b></header><div class="sf-res-board-cards" id="sf-res-board-checkedin"></div></section>
+   <section class="sf-res-board-column upcoming"><header><span class="sf-res-column-icon">◷</span><h3>Upcoming</h3><b id="sf-res-board-upcoming-count">0</b></header><div class="sf-res-board-cards" id="sf-res-board-upcoming"></div></section>
+   <section class="sf-res-board-column completed"><header><span class="sf-res-column-icon">✓</span><h3>Completed</h3><b id="sf-res-board-completed-count">0</b></header><div class="sf-res-board-cards" id="sf-res-board-completed"></div></section>
+  </div>
+  <div class="sf-res-table-wrap" id="sf-res-list-view" hidden>
+   <table class="sf-res-table"><thead><tr><th>GUEST</th><th>PROPERTY</th><th>CHECK-IN</th><th>CHECK-OUT</th><th>SOURCE</th><th>TOTAL AMOUNT</th><th>STATUS</th><th>PAYMENT</th><th>ACTIONS</th></tr></thead>
+    <tbody id="sf-res-tbody"><tr><td colspan="9" class="sf-res-empty">Loading reservations...</td></tr></tbody>
+   </table>
+  </div>
+  <div class="sf-res-pagination"><span id="sf-res-results-summary">Reservations are loaded from your company account.</span><span>Hostavation</span></div>
  </div>
- </div>
-
- <div class="sf-res-table-wrap">
+ <aside class="sf-res-detail-drawer" id="sf-res-detail-drawer" aria-hidden="true">
+  <div class="sf-res-drawer-backdrop" data-res-detail-close></div>
+  <section class="sf-res-drawer-panel" role="dialog" aria-modal="true" aria-labelledby="sf-res-detail-title">
+   <header><div><span class="sf-res-drawer-eyebrow">RESERVATION DETAILS</span><h2 id="sf-res-detail-title">Reservation</h2><p id="sf-res-detail-subtitle"></p></div><button type="button" data-res-detail-close aria-label="Close details">×</button></header>
+   <div class="sf-res-detail-content" id="sf-res-detail-content"></div>
+   <div class="sf-res-detail-actions" id="sf-res-detail-actions"></div>
+  </section>
+ </aside>
  <table class="sf-res-table">
 
  <thead>
