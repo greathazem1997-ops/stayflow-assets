@@ -3,6 +3,63 @@
 var root=document.getElementById('stayflow-homes');
 if(!root||root.dataset.initialized==='1')return;
 root.dataset.initialized='1';document.body.classList.add('sf-homes-page');
+ /* Profile, hamburger and authentication state for the shared marketplace header. */
+ var topbar=root.querySelector('[data-hv-topbar]');
+ if(topbar&&!topbar.dataset.bound){
+  topbar.dataset.bound='1';
+  var menuBtn=topbar.querySelector('.hv-menu-trigger'),profileBtn=topbar.querySelector('.hv-profile-trigger');
+  var menuPanel=topbar.querySelector('.hv-menu-panel'),profilePanel=topbar.querySelector('.hv-profile-panel');
+  var authBackdrop=topbar.querySelector('.hv-auth-backdrop');
+  var authClient=null,authSession=null;
+  function closeTopbarPanels(){
+   if(menuPanel)menuPanel.hidden=true;if(profilePanel)profilePanel.hidden=true;
+   if(menuBtn)menuBtn.setAttribute('aria-expanded','false');
+   if(profileBtn)profileBtn.setAttribute('aria-expanded','false');
+  }
+  if(menuBtn)menuBtn.addEventListener('click',function(){
+   var open=menuPanel.hidden;closeTopbarPanels();menuPanel.hidden=!open;menuBtn.setAttribute('aria-expanded',open?'true':'false');
+  });
+  function showAuth(){closeTopbarPanels();authBackdrop.hidden=false;document.body.style.overflow='hidden';}
+  function hideAuth(){authBackdrop.hidden=true;document.body.style.overflow='';}
+  var closeAuth=topbar.querySelector('.hv-auth-close');if(closeAuth)closeAuth.addEventListener('click',hideAuth);
+  if(authBackdrop)authBackdrop.addEventListener('click',function(e){if(e.target===authBackdrop)hideAuth();});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'){closeTopbarPanels();if(authBackdrop&&!authBackdrop.hidden)hideAuth();}});
+  function renderProfile(){
+   if(!authSession){showAuth();return;}
+   var user=authSession.user||{},meta=user.user_metadata||{};
+   var name=meta.full_name||meta.name||meta.first_name||'Your account';
+   var nameEl=topbar.querySelector('.hv-profile-name'),emailEl=topbar.querySelector('.hv-profile-email');
+   if(nameEl)nameEl.textContent=name;if(emailEl)emailEl.textContent=user.email||'';
+   var hostLink=topbar.querySelector('.hv-profile-host');
+   if(hostLink)hostLink.style.display=meta.account_type==='guest'?'none':'block';
+   closeTopbarPanels();profilePanel.hidden=false;profileBtn.setAttribute('aria-expanded','true');
+  }
+  if(profileBtn)profileBtn.addEventListener('click',renderProfile);
+  var logout=topbar.querySelector('.hv-profile-logout');
+  if(logout)logout.addEventListener('click',async function(){
+   if(authClient){logout.disabled=true;try{await authClient.auth.signOut();authSession=null;closeTopbarPanels();}catch(err){console.error('Hostavation sign out failed',err);}finally{logout.disabled=false;}}
+   window.location.href='/';
+  });
+  function loadTopbarAuth(){
+   var project='https://lgqqdtbctaabhvokztmh.supabase.co';
+   var key='sb_publishable_nPws8wXK9aHSvI9b2oHl6Q_6yGLpFkh';
+   function ready(){return new Promise(function(resolve,reject){
+    if(window.supabase&&window.supabase.createClient){resolve();return;}
+    var script=document.createElement('script');script.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
+    script.onload=resolve;script.onerror=reject;document.head.appendChild(script);
+   });}
+   ready().then(function(){
+    authClient=window.StayFlowSupabase&&window.StayFlowSupabase.auth?window.StayFlowSupabase:window.supabase.createClient(project,key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+    return authClient.auth.getSession();
+   }).then(function(result){
+    authSession=result.data.session;
+    authClient.auth.onAuthStateChange(function(_event,session){authSession=session;});
+   }).catch(function(err){console.warn('Profile status could not be loaded',err);});
+  }
+  loadTopbarAuth();
+  document.addEventListener('click',function(e){if(!topbar.contains(e.target))closeTopbarPanels();});
+ }
+
 var nav=root.querySelector('#sfhm-nav'),toggle=root.querySelector('.sfhm-menu-toggle');
 if(toggle&&nav)toggle.addEventListener('click',function(){var open=nav.classList.toggle('is-open');toggle.setAttribute('aria-expanded',open?'true':'false');toggle.textContent=open?'✕':'☰';});
 var searchArea=root.querySelector('.sfhm-search-area'),searchOpen=root.querySelector('#sfhm-search-open'),searchClose=root.querySelector('#sfhm-search-close');
