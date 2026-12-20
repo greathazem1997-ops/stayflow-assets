@@ -1170,6 +1170,16 @@ body.sf-home-page .sf-header {
 #stayflow-home .hv-profile-summary,#stayflow-homes .hv-profile-summary{flex-direction:row;align-items:center;gap:12px}#stayflow-home .hv-profile-avatar,#stayflow-homes .hv-profile-avatar{width:46px;height:46px;flex:0 0 46px;border-radius:50%;overflow:hidden;background:#59663A;color:#fff;display:grid;place-items:center;font-weight:700;font-size:18px}#stayflow-home .hv-profile-avatar img,#stayflow-homes .hv-profile-avatar img{width:100%;height:100%;object-fit:cover}#stayflow-home .hv-profile-identity,#stayflow-homes .hv-profile-identity{display:flex;flex-direction:column;gap:3px;min-width:0}#stayflow-home .hv-profile-identity span,#stayflow-homes .hv-profile-identity span{font-size:12px;color:#74766c;overflow-wrap:anywhere}
 
 #stayflow-home .hv-menu-role-links>a,#stayflow-homes .hv-menu-role-links>a{display:flex;align-items:center;gap:14px;padding:12px 10px;border-radius:10px;color:#262a20;text-decoration:none;font-size:15px}#stayflow-home .hv-menu-role-links>a:hover,#stayflow-homes .hv-menu-role-links>a:hover{background:#f2f0e7}#stayflow-home [data-menu-role-links][hidden],#stayflow-home [data-menu-role-links] [hidden],#stayflow-home [data-menu-become-host][hidden],#stayflow-home [data-menu-login][hidden],#stayflow-home [data-menu-auth-divider][hidden],#stayflow-home .hv-profile-panel>a[hidden],#stayflow-homes [data-menu-role-links][hidden],#stayflow-homes [data-menu-role-links] [hidden],#stayflow-homes [data-menu-become-host][hidden],#stayflow-homes [data-menu-login][hidden],#stayflow-homes [data-menu-auth-divider][hidden],#stayflow-homes .hv-profile-panel>a[hidden]{display:none!important}
+
+/* Account dropdown avatar: keep the profile image compact */
+#stayflow-home .hv-profile-summary,#stayflow-homes .hv-profile-summary{display:flex;flex-direction:row;align-items:center;gap:12px;min-width:0}
+#stayflow-home .hv-profile-avatar,#stayflow-homes .hv-profile-avatar{display:flex;align-items:center;justify-content:center;width:48px;height:48px;min-width:48px;max-width:48px;flex:0 0 48px;overflow:hidden;border-radius:50%;background:#59663A;color:#fff;font:700 18px Arial,sans-serif}
+#stayflow-home .hv-profile-avatar img,#stayflow-homes .hv-profile-avatar img{display:block;width:48px!important;height:48px!important;min-width:48px;max-width:48px;min-height:48px;max-height:48px;object-fit:cover;border-radius:50%}
+#stayflow-home .hv-profile-avatar img[hidden],#stayflow-homes .hv-profile-avatar img[hidden],#stayflow-home .hv-profile-avatar-letter[hidden],#stayflow-homes .hv-profile-avatar-letter[hidden]{display:none!important}
+#stayflow-home .hv-profile-identity,#stayflow-homes .hv-profile-identity{display:flex;flex:1;flex-direction:column;gap:3px;min-width:0}
+#stayflow-home .hv-profile-identity strong,#stayflow-homes .hv-profile-identity strong{font-size:15px;line-height:1.3}
+#stayflow-home .hv-profile-identity span,#stayflow-homes .hv-profile-identity span{font-size:12px;line-height:1.35;overflow-wrap:anywhere}
+
 </style>
 
 
@@ -1443,7 +1453,7 @@ body.sf-home-page .sf-header {
  </div>
 </div>
 
-<link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-homes.css?v=12">
+<link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-homes.css?v=13">
 <script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-marketplace-feed.js?v=6" defer></script>
 <script>
 (function () {
