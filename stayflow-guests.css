@@ -286,3 +286,26 @@
 #sf-guests .sf-guests-pagination button:disabled{opacity:.4;cursor:not-allowed}
 @media(max-width:1100px){#sf-guests .sf-guests-card-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:650px){#sf-guests .sf-guests-main{padding:16px 12px}#sf-guests .sf-guests-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}#sf-guests .sf-guest-stat-card{padding:14px}#sf-guests .sf-guests-list-section{padding:12px}#sf-guests .sf-guests-toolbar{display:grid;grid-template-columns:1fr 1fr}#sf-guests .sf-guests-toolbar input,#sf-guests .sf-guests-view-switch{grid-column:1/-1}#sf-guests .sf-guests-view-switch button{flex:1}#sf-guests .sf-guests-card-grid{grid-template-columns:1fr}}
+
+#sf-guest-profile-drawer{position:fixed;inset:0;z-index:999990}
+#sf-guest-profile-drawer .sf-guest-profile-backdrop{position:absolute;inset:0;background:rgba(30,37,23,.42)}
+#sf-guest-profile-drawer .sf-guest-profile-panel{position:absolute;right:0;top:0;width:min(460px,94vw);height:100%;height:100dvh;overflow-y:auto;background:#F9F7F0;padding:23px;box-shadow:-12px 0 35px rgba(20,30,15,.16);box-sizing:border-box}
+#sf-guest-profile-drawer header{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:1px solid #E5E2D7;padding-bottom:16px}
+#sf-guest-profile-drawer header small{font-size:9px;letter-spacing:1px;color:#7D8663;font-weight:800}
+#sf-guest-profile-drawer header h2{margin:5px 0;color:#343D29;font-size:21px}
+#sf-guest-profile-drawer header button{width:34px;height:34px;border:1px solid #DFDED3;border-radius:50%;background:#fff;color:#59663A;font-size:22px;cursor:pointer}
+#sf-guest-profile-drawer .sf-guest-profile-identity{display:flex;align-items:center;gap:13px;padding:20px 0}
+#sf-guest-profile-drawer .sf-guest-profile-identity h3{margin:0 0 5px;color:#303426;font-size:17px}
+#sf-guest-profile-drawer .sf-guest-profile-identity p{margin:0 0 7px;color:#777B6D;font-size:11px}
+#sf-guest-profile-drawer .sf-guest-profile-contact{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+#sf-guest-profile-drawer .sf-guest-profile-contact>div{padding:12px;background:#fff;border:1px solid #E8E5DC;border-radius:9px;min-width:0}
+#sf-guest-profile-drawer .sf-guest-profile-contact small{display:block;color:#888D7D;font-size:9px;margin-bottom:5px}
+#sf-guest-profile-drawer .sf-guest-profile-contact strong{display:block;color:#39432D;font-size:11px;overflow-wrap:anywhere}
+#sf-guest-profile-drawer .sf-guest-profile-section-title{margin:20px 0 10px;color:#59663A;font-size:14px}
+#sf-guest-profile-drawer .sf-guest-profile-bookings{display:flex;flex-direction:column;gap:8px}
+#sf-guest-profile-drawer .sf-guest-profile-bookings article{display:flex;flex-direction:column;gap:5px;padding:12px;background:#fff;border:1px solid #E8E5DC;border-radius:9px}
+#sf-guest-profile-drawer .sf-guest-profile-bookings strong{font-size:12px;color:#39432D}
+#sf-guest-profile-drawer .sf-guest-profile-bookings span,#sf-guest-profile-drawer .sf-guest-profile-bookings small{font-size:10px;color:#777B6D}
+#sf-guest-profile-drawer footer{position:sticky;bottom:-23px;display:flex;gap:9px;padding:16px 0 23px;margin-top:20px;background:#F9F7F0}
+#sf-guest-profile-drawer footer button{flex:1;min-height:42px;border:1px solid #59663A;border-radius:8px;background:#59663A;color:#fff;font-size:11px;font-weight:700;cursor:pointer}
+#sf-guest-profile-drawer footer button.sf-guest-profile-delete{background:#FFF7F5;color:#A15C50;border-color:#E8CFC9}
