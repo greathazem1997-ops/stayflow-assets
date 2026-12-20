@@ -11,7 +11,8 @@
   var reservations = [];
   var contracts = [];
   var guests = [];
-  var view = 'month';
+  var view = 'week';
+  var selectedUnitIds = new Set();
   var anchorDate = new Date();
   var filteredProperties = [];
   var visibleDays = [];
@@ -56,6 +57,10 @@
   }
   function periodDays() {
     if (view === 'day') return [new Date(anchorDate.getFullYear(), anchorDate.getMonth(), anchorDate.getDate())];
+    if (view === 'timeline') {
+      var timelineStart = startOfWeek(date);
+      return Array.from({ length: 14 }, function (_, i) { return addDays(timelineStart, i); });
+    }
     if (view === 'week') {
       var start = startOfWeek(anchorDate);
       return Array.from({ length: 7 }, function (_, i) { return addDays(start, i); });
@@ -137,9 +142,13 @@
     var propertyFilter = $('sf-cal-property-filter').value;
     var typeFilter = $('sf-cal-type-filter').value;
     var statusFilter = $('sf-cal-status-filter').value;
+    var sourceFilter = $('sf-cal-source-filter').value;
+    if (selectedUnitIds.size && !selectedUnitIds.has(property.id)) return false;
     if (propertyFilter !== 'all' && property.id !== propertyFilter) return false;
     if (typeFilter !== 'all' && property.property_type !== typeFilter) return false;
     if (statusFilter === 'maintenance' && property.status !== 'Maintenance') return false;
+    if (statusFilter === 'pending' && !items.some(function (item) { return item.property_id === property.id && item.status === 'Pending'; })) return false;
+    if (sourceFilter !== 'all' && !items.some(function (item) { return item.property_id === property.id && item.source === sourceFilter; })) return false;
     if (statusFilter === 'available' || statusFilter === 'occupied') {
       var today = dateKey(new Date());
       var isOccupied = items.some(function (item) {
@@ -240,7 +249,8 @@
           html += '<button type="button" class="sf-cal-booking ' + cssClass + '" style="left:' + bookingLeft + 'px;width:' + bookingWidth + 'px" data-stay-id="' +
             escapeHtml(item.id) + '" data-stay-kind="' + item.kind + '" title="' +
             escapeHtml(item.title + ' · ' + item.source) + '"><span>' +
-            escapeHtml(item.kind === 'long-term' ? 'LEASE · ' : '') + escapeHtml(item.title) + '</span></button>';
+            escapeHtml(item.kind === 'long-term' ? 'LEASE · ' : '') + escapeHtml(item.title) +
+            '<small>' + escapeHtml(item.source) + '</small></span></button>';
         });
         var todayIndex = visibleDays.findIndex(function (day) { return dateKey(day) === dateKey(new Date()); });
         if (todayIndex >= 0) {
@@ -250,7 +260,7 @@
       });
     }
     $('sf-cal-timeline').innerHTML = html;
-    $('sf-cal-timeline').querySelectorAll('[data-stay-id]').forEach(function (button) {
+    renderDailyActivity(items);\n    $('sf-cal-timeline').querySelectorAll('[data-stay-id]').forEach(function (button) {
       button.addEventListener('click', function () {
         var item = items.find(function (stay) { return stay.id === button.dataset.stayId && stay.kind === button.dataset.stayKind; });
         if (!item) return;
@@ -264,6 +274,42 @@
     select.innerHTML = '<option value="all">All Properties</option>' + properties.map(function (p) {
       return '<option value="' + escapeHtml(p.id) + '">' + escapeHtml(p.property_name) + '</option>';
     }).join('');
+    $('sf-cal-unit-options').innerHTML = properties.map(function (p) {
+      return '<label><input type="checkbox" value="' + escapeHtml(p.id) + '"><span>' + escapeHtml(p.property_name) +
+        '</span><small>' + escapeHtml([p.property_group,p.building,p.apartment].filter(Boolean).join(' · ')) + '</small></label>';
+    }).join('');
+    updateUnitSummary();
+  }
+  function updateUnitSummary() {
+    var summary = $('sf-cal-unit-summary');
+    if (!selectedUnitIds.size) { summary.textContent = 'All units'; return; }
+    summary.textContent = selectedUnitIds.size + ' unit' + (selectedUnitIds.size === 1 ? '' : 's') + ' selected';
+  }
+  function renderDailyActivity(items) {
+    var today = dateKey(new Date());
+    var arrivals = items.filter(function (item) { return item.kind === 'reservation' && item.start === today; });
+    var departures = items.filter(function (item) { return item.kind === 'reservation' && item.end === today; });
+    $('sf-cal-activity-date').textContent = new Date().toLocaleDateString('en-GB', { weekday:'short', day:'numeric', month:'short', year:'numeric' });
+    $('sf-cal-arrival-count').textContent = arrivals.length;
+    $('sf-cal-departure-count').textContent = departures.length;
+    function rows(list, emptyText) {
+      if (!list.length) return '<p class="sf-cal-activity-empty">' + emptyText + '</p>';
+      return list.map(function (item) {
+        var property = properties.find(function (p) { return p.id === item.property_id; });
+        return '<button type="button" class="sf-cal-activity-item" data-activity-id="' + escapeHtml(item.id) + '">' +
+          '<strong>' + escapeHtml(item.title) + '</strong><span>' + escapeHtml(property ? property.property_name : 'Property') +
+          '</span><small>' + escapeHtml(item.source) + '</small></button>';
+      }).join('');
+    }
+    $('sf-cal-arrivals').innerHTML = rows(arrivals, 'No check-ins today');
+    $('sf-cal-departures').innerHTML = rows(departures, 'No check-outs today');
+    root.querySelectorAll('[data-activity-id]').forEach(function (button) {
+      button.addEventListener('click', function () {
+        var item = items.find(function (stay) { return stay.id === button.dataset.activityId; });
+        var property = item && properties.find(function (p) { return p.id === item.property_id; });
+        if (item && property) openDrawer(item, property);
+      });
+    });
   }
   async function loadData() {
     showNotice('', 'info');
