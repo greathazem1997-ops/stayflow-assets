@@ -1267,6 +1267,43 @@ function openGuestProfile(guest) {
   var drawer=document.createElement('div');drawer.id='sf-guest-profile-drawer';drawer.className='sf-guest-profile-drawer open';
   drawer.innerHTML='<div class="sf-guest-profile-backdrop" data-guest-profile-close></div><aside class="sf-guest-profile-panel"><header><div><small>GUEST PROFILE</small><h2>Guest Details</h2></div><button type="button" data-guest-profile-close aria-label="Close">×</button></header><section class="sf-guest-profile-identity"><span class="sf-guest-avatar">'+escapeHTML(initials)+'</span><div><h3>'+escapeHTML(guest.full_name||'Guest')+'</h3><p>'+escapeHTML(guest.nationality||'Nationality not set')+'</p><span class="sf-guest-type '+(category.returning?'returning':'new')+'">'+(category.returning?'Returning Guest':'New Guest')+'</span></div></section><section class="sf-guest-profile-contact"><div><small>Phone</small><strong>'+escapeHTML(guest.phone||'—')+'</strong></div><div><small>Email</small><strong>'+escapeHTML(guest.email||'—')+'</strong></div><div><small>Guest Status</small><strong>'+(category.current?'Currently Staying':category.upcoming?'Upcoming':category.past?'Past Guest':'No Stay')+'</strong></div><div><small>Total Bookings</small><strong>'+category.count+'</strong></div></section><h3 class="sf-guest-profile-section-title">Booking History</h3><div class="sf-guest-profile-bookings">'+(stays.length?stays.map(function(stay){var p=Array.isArray(stay.properties)?(stay.properties[0]||{}):(stay.properties||{});return '<article><strong>'+escapeHTML(p.property_name||'Property')+'</strong><span>'+escapeHTML(stay.check_in||'—')+' – '+escapeHTML(stay.check_out||'—')+'</span><small>'+escapeHTML(stay.reservation_status||'Reservation')+'</small></article>';}).join(''):'<p>No booking history found.</p>')+'</div><footer><button type="button" class="sf-guest-profile-edit" data-profile-edit="'+escapeHTML(guest.id)+'">Edit Guest</button><button type="button" class="sf-guest-profile-delete" data-profile-delete="'+escapeHTML(guest.id)+'">Delete Guest</button></footer></aside>';
   document.body.appendChild(drawer);document.body.style.overflow='hidden';
+  var docsHost=document.createElement('section');
+  docsHost.className='sf-guest-profile-documents';
+  docsHost.innerHTML='<h3 class="sf-guest-profile-section-title">Documents</h3><div class="sf-guest-profile-doc-list"><p>Loading documents...</p></div>';
+  var bookingTitle=drawer.querySelector('.sf-guest-profile-section-title');
+  bookingTitle.parentNode.insertBefore(docsHost,bookingTitle);
+  (async function(){
+    var list=docsHost.querySelector('.sf-guest-profile-doc-list');
+    try{
+      var result=await db.from('guest_documents')
+        .select('id,file_name,storage_path,mime_type,file_size,created_at')
+        .eq('company_id',profile.company_id).eq('guest_id',guest.id)
+        .order('created_at',{ascending:false});
+      if(result.error)throw result.error;
+      var documents=result.data||[];
+      if(guest.id_document_path&&!documents.some(function(d){return d.storage_path===guest.id_document_path;})){
+        documents.unshift({id:'legacy-id',file_name:String(guest.id_document_path).split('/').pop()||'Identity document',storage_path:guest.id_document_path,mime_type:'',file_size:null,created_at:null});
+      }
+      if(!documents.length){list.innerHTML='<p class="sf-guest-doc-empty">No documents uploaded for this guest.</p>';return;}
+      list.innerHTML=documents.map(function(d,i){
+        return '<article class="sf-guest-profile-document"><span class="sf-guest-doc-icon">▤</span><div class="sf-guest-doc-copy"><strong>'+escapeHTML(d.file_name||'Guest document')+'</strong><small>'+(d.created_at?escapeHTML(String(d.created_at).substring(0,10)):'Guest ID document')+'</small></div><button type="button" data-profile-doc-index="'+i+'">View</button></article>';
+      }).join('');
+      list.querySelectorAll('[data-profile-doc-index]').forEach(function(button){
+        button.addEventListener('click',async function(){
+          var d=documents[Number(button.getAttribute('data-profile-doc-index'))];
+          try{
+            if(!d.storage_path||d.storage_path.indexOf(profile.company_id+'/'+guest.id+'/')!==0)throw new Error('Document path is not authorized for this guest.');
+            var signed=await db.storage.from(STORAGE_BUCKET).createSignedUrl(d.storage_path,60);
+            if(signed.error)throw signed.error;
+            window.open(signed.data.signedUrl,'_blank','noopener');
+          }catch(error){console.error('Guest document view error:',error);window.alert('Unable to open this document. Check the document access permissions.');}
+        });
+      });
+    }catch(error){
+      console.error('Guest profile documents error:',error);
+      list.innerHTML='<p class="sf-guest-doc-empty">Unable to load guest documents.</p>';
+    }
+  })();
   drawer.addEventListener('click',function(event){if(event.target.closest('[data-guest-profile-close]')){drawer.remove();document.body.style.overflow='';return;}var edit=event.target.closest('[data-profile-edit]');if(edit){drawer.remove();document.body.style.overflow='';openModal(guest);return;}var del=event.target.closest('[data-profile-delete]');if(del){drawer.remove();document.body.style.overflow='';deleteGuest(guest.id);}});
 }
 function renderTable() {
