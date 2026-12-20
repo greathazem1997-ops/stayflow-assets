@@ -1306,6 +1306,33 @@ function openGuestProfile(guest) {
   })();
   drawer.addEventListener('click',function(event){if(event.target.closest('[data-guest-profile-close]')){drawer.remove();document.body.style.overflow='';return;}var edit=event.target.closest('[data-profile-edit]');if(edit){drawer.remove();document.body.style.overflow='';openModal(guest);return;}var del=event.target.closest('[data-profile-delete]');if(del){drawer.remove();document.body.style.overflow='';deleteGuest(guest.id);}});
 }
+function getFilteredGuestsForExport(){
+ var q=searchInput?searchInput.value.trim().toLowerCase():'',nat=nationalityFilter?nationalityFilter.value:'',cat=activeGuestCategory||'all';
+ return guests.filter(function(g){var stays=guestReservations[String(g.id)]||[],pt=stays.map(function(s){var p=Array.isArray(s.properties)?(s.properties[0]||{}):(s.properties||{});return [p.property_name,p.building,p.apartment].join(' ');}).join(' ').toLowerCase(),m=!q||String(g.full_name||'').toLowerCase().includes(q)||String(g.phone||'').toLowerCase().includes(q)||String(g.email||'').toLowerCase().includes(q)||pt.includes(q),c=getGuestCategory(g),cm=cat==='all'||(cat==='new'&&c.count<2)||(cat==='returning'&&c.returning)||(cat==='current'&&c.current)||(cat==='past'&&c.past),v=statusFilter?statusFilter.value:'',sm=!v||(v==='inhouse'&&c.current)||(v==='upcoming'&&c.upcoming)||(v==='checkedout'&&c.past)||(v==='nostay'&&c.count===0);return m&&cm&&sm&&(!nat||String(g.nationality||'')===nat);});
+}
+function loadZipLibrary(){return new Promise(function(resolve,reject){if(window.JSZip){resolve(window.JSZip);return;}var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js';s.onload=function(){window.JSZip?resolve(window.JSZip):reject(new Error('ZIP library unavailable'));};s.onerror=function(){reject(new Error('Could not load ZIP library'));};document.head.appendChild(s);});}
+function exportCsvCell(v){var x=v==null?'':(typeof v==='object'?JSON.stringify(v):String(v));return '"'+x.replace(/"/g,'""')+'"';}
+async function exportGuestsBundle(button){
+ var original=button.textContent;
+ try{
+  button.disabled=true;button.textContent='Preparing export...';
+  var selected=getFilteredGuestsForExport();if(!selected.length){alert('No guests match the selected filters.');return;}
+  var JSZip=await loadZipLibrary(),zip=new JSZip(),idMap={};selected.forEach(function(g){idMap[String(g.id)]=true;});
+  var docs=[],offset=0,limit=500;
+  while(true){var dr=await db.from('guest_documents').select('id,guest_id,file_name,storage_path,mime_type,file_size,created_at').eq('company_id',profile.company_id).range(offset,offset+limit-1);if(dr.error)throw dr.error;var batch=dr.data||[];docs=docs.concat(batch.filter(function(d){return idMap[String(d.guest_id)];}));if(batch.length<limit)break;offset+=limit;}
+  var guestRows=selected.map(function(g){var c=getGuestCategory(g);return {guest_id:g.id,full_name:g.full_name,phone:g.phone,email:g.email,nationality:g.nationality,document_type:g.document_type,document_number:g.document_number,id_document_path:g.id_document_path,notes:g.notes,created_at:g.created_at,guest_type:c.returning?'Returning Guest':'New Guest',guest_status:c.current?'Currently Staying':c.upcoming?'Upcoming':c.past?'Past Guest':'No Stay',reservation_count:c.count,documents_count:guestDocumentCounts[String(g.id)]||0};});
+  var history=[];selected.forEach(function(g){(guestReservations[String(g.id)]||[]).forEach(function(s){var p=Array.isArray(s.properties)?(s.properties[0]||{}):(s.properties||{});history.push({guest_id:g.id,guest_name:g.full_name,property_name:p.property_name||'',building:p.building||'',apartment:p.apartment||'',check_in:s.check_in||'',check_out:s.check_out||'',status:s.reservation_status||''});});});
+  var gh=Object.keys(guestRows[0]),hh=['guest_id','guest_name','property_name','building','apartment','check_in','check_out','status'],nl=String.fromCharCode(10),bom=String.fromCharCode(65279);
+  zip.file('guests.csv',bom+[gh.map(exportCsvCell).join(',')].concat(guestRows.map(function(r){return gh.map(function(k){return exportCsvCell(r[k]);}).join(',');})).join(nl));
+  zip.file('booking-and-rental-history.csv',bom+[hh.map(exportCsvCell).join(',')].concat(history.map(function(r){return hh.map(function(k){return exportCsvCell(r[k]);}).join(',');})).join(nl));
+  zip.file('guest-data.json',JSON.stringify({exported_at:new Date().toISOString(),filters:{category:activeGuestCategory,search:searchInput?searchInput.value:'',stay_status:statusFilter?statusFilter.value:'',nationality:nationalityFilter?nationalityFilter.value:''},guests:guestRows,history:history,documents:docs},null,2));
+  var allDocs=docs.slice();selected.forEach(function(g){if(g.id_document_path&&!allDocs.some(function(d){return String(d.guest_id)===String(g.id)&&d.storage_path===g.id_document_path;}))allDocs.push({guest_id:g.id,file_name:'Identity document',storage_path:g.id_document_path});});
+  var folder=zip.folder('documents'),failed=[],done=0;
+  for(var i=0;i<allDocs.length;i++){var d=allDocs[i];if(!d.storage_path)continue;try{if(String(d.storage_path).indexOf(profile.company_id+'/'+d.guest_id+'/')!==0)throw new Error('Unauthorized path');var sr=await db.storage.from(STORAGE_BUCKET).createSignedUrl(d.storage_path,120);if(sr.error)throw sr.error;var response=await fetch(sr.data.signedUrl);if(!response.ok)throw new Error('HTTP '+response.status);var g=selected.find(function(x){return String(x.id)===String(d.guest_id);}),safe=function(x){return String(x||'Guest').replace(/[\\/:*?"<>|]/g,'_');};folder.folder(safe(g&&g.full_name)+'_'+String(d.guest_id).slice(0,8)).file(safe(d.file_name||('document-'+(i+1))),await response.blob());done++;}catch(e){failed.push({guest_id:d.guest_id,file_name:d.file_name||d.storage_path,error:e.message||String(e)});}button.textContent='Downloading documents '+(i+1)+'/'+allDocs.length;}
+  zip.file('export-summary.json',JSON.stringify({guests:selected.length,history_records:history.length,documents_found:allDocs.length,documents_downloaded:done,documents_failed:failed},null,2));
+  var blob=await zip.generateAsync({type:'blob',compression:'DEFLATE',compressionOptions:{level:6}}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='hostavation-guests-'+new Date().toISOString().slice(0,10)+'.zip';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url);},30000);if(failed.length)alert(failed.length+' document(s) could not be included. See export-summary.json in the ZIP.');
+ }catch(e){console.error('Guests export failed:',e);alert('Guest export failed: '+(e.message||'Unknown error'));}finally{button.disabled=false;button.textContent=original;}
+}
 function renderTable() {
   var search=searchInput?searchInput.value.trim().toLowerCase():'';
   var nationalityValue=nationalityFilter?nationalityFilter.value:'';
@@ -1452,6 +1479,7 @@ if (deleteButton) {
       }
     });
   }
+  var exportButton=document.getElementById('sf-guests-export-btn');if(exportButton)exportButton.addEventListener('click',function(){exportGuestsBundle(exportButton);});
   root.addEventListener('click',function(event){var categoryButton=event.target.closest('[data-guest-category]');if(categoryButton){activeGuestCategory=categoryButton.getAttribute('data-guest-category');currentPage=1;renderTable();return;}var viewButton=event.target.closest('[data-guest-view]');if(viewButton){activeGuestView=viewButton.getAttribute('data-guest-view');currentPage=1;renderTable();return;}var profileButton=event.target.closest('.sf-guest-card-view');var card=event.target.closest('[data-guest-card]');if(profileButton|| (card&&!event.target.closest('button'))){var guestId=profileButton?profileButton.getAttribute('data-guest-id'):card.getAttribute('data-guest-card');var g=guests.find(function(x){return String(x.id)===String(guestId);});if(g)openGuestProfile(g);}});
   if(searchInput)searchInput.addEventListener('input',function(){currentPage=1;renderTable();});
   if(statusFilter)statusFilter.addEventListener('change',function(){currentPage=1;renderTable();});
