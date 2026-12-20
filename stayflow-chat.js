@@ -34,10 +34,12 @@ async function boot() {
 
   const fab=$ (root,'.sf-chat-fab'), panel=$ (root,'.sf-chat-popover'), list=$ (root,'.sf-chat-conversations'), thread=$ (root,'.sf-chat-thread');
   let conversations=[], selected=null, people=[], channel=null, unread=0;
-  const ownPerson={user_id:user.id,full_name:profileResult.data.full_name||user.user_metadata?.full_name||user.email||'You',avatar_url:user.user_metadata?.avatar_url||''};
+  const ownPerson={user_id:user.id,full_name:profileResult.data.full_name||user.user_metadata?.full_name||user.email||'You',avatar_url:user.user_metadata?.avatar_url||'',avatar_path:user.user_metadata?.avatar_path||''};
   function personFor(id){return id===user.id?ownPerson:(people.find(p=>p.user_id===id)||{user_id:id,full_name:'Colleague',avatar_url:''});}
   function avatarMarkup(person,sizeClass=''){
-    const name=person?.full_name||'Colleague', url=safeAvatarUrl(person?.avatar_url);
+    const name=person?.full_name||'Colleague';
+    const storedUrl=person?.avatar_path?supabase.storage.from('user-avatars').getPublicUrl(person.avatar_path).data.publicUrl:'';
+    const url=safeAvatarUrl(person?.avatar_url||storedUrl);
     return '<span class="sf-chat-avatar '+sizeClass+'"><img alt="" loading="lazy" '+(url?'src="'+esc(url)+'"':'')+' '+(url?'':'hidden')+'><span class="sf-chat-avatar-fallback" '+(url?'hidden':'')+'>'+esc(initials(name))+'</span></span>';
   }
   function activateAvatarFallbacks(scope){scope.querySelectorAll('.sf-chat-avatar img').forEach(img=>{img.addEventListener('error',()=>{img.hidden=true;const fallback=img.parentElement.querySelector('.sf-chat-avatar-fallback');if(fallback)fallback.hidden=false;},{once:true});});}
