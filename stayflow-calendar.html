@@ -57,28 +57,45 @@
               <button type="button" data-view="month" class="active" aria-pressed="true">Month</button>
               <button type="button" data-view="week" aria-pressed="false">Week</button>
               <button type="button" data-view="day" aria-pressed="false">Day</button>
+              <button type="button" data-view="timeline" aria-pressed="false">Timeline</button>
             </div>
           </div>
 
-          <div class="sf-cal-filters">
+          <div class="sf-cal-filters sf-cal-filters-hybrid">
+            <label class="sf-cal-filter-field"><span>Property</span>
+              <select id="sf-cal-property-filter" aria-label="Filter by property">
+                <option value="all">All Properties</option>
+              </select>
+            </label>
+            <div class="sf-cal-filter-field sf-cal-unit-field"><span>Units</span>
+              <details class="sf-cal-unit-picker" id="sf-cal-unit-picker">
+                <summary id="sf-cal-unit-summary">All units</summary>
+                <div class="sf-cal-unit-options" id="sf-cal-unit-options"></div>
+              </details>
+            </div>
+            <label class="sf-cal-filter-field"><span>Status</span>
+              <select id="sf-cal-status-filter" aria-label="Filter by status">
+                <option value="all">All Statuses</option>
+                <option value="available">Available today</option>
+                <option value="occupied">Occupied today</option>
+                <option value="maintenance">Maintenance</option>
+                <option value="pending">Pending bookings</option>
+              </select>
+            </label>
+            <label class="sf-cal-filter-field"><span>Booking source</span>
+              <select id="sf-cal-source-filter" aria-label="Filter by booking source">
+                <option value="all">All Sources</option>
+                <option value="Airbnb">Airbnb</option>
+                <option value="Booking.com">Booking.com</option>
+                <option value="Direct">Direct</option>
+                <option value="Long-term rental">Long-term rental</option>
+              </select>
+            </label>
             <label class="sf-cal-search">
               <span aria-hidden="true">⌕</span>
-              <input id="sf-cal-search" type="search" placeholder="Search property, guest or booking…" autocomplete="off">
+              <input id="sf-cal-search" type="search" placeholder="Search unit, guest or booking…" autocomplete="off">
             </label>
-            <select id="sf-cal-property-filter" aria-label="Filter by property">
-              <option value="all">All Properties</option>
-            </select>
-            <select id="sf-cal-type-filter" aria-label="Filter by property type">
-              <option value="all">All Types</option>
-              <option value="Apartment">Apartments</option>
-              <option value="Villa">Villas</option>
-            </select>
-            <select id="sf-cal-status-filter" aria-label="Filter by availability">
-              <option value="all">All Statuses</option>
-              <option value="available">Available today</option>
-              <option value="occupied">Occupied today</option>
-              <option value="maintenance">Maintenance</option>
-            </select>
+            <button type="button" class="sf-cal-clear-filters" id="sf-cal-clear-filters">Clear filters</button>
           </div>
 
           <div class="sf-cal-legend">
@@ -89,12 +106,21 @@
             <span class="sf-cal-legend-note">Check-out date is not included in the stay.</span>
           </div>
 
-          <div class="sf-cal-timeline-shell" id="sf-cal-timeline-shell">
-            <div id="sf-cal-timeline" class="sf-cal-timeline">
-              <div class="sf-cal-loading">Loading properties and stays…</div>
+          <div class="sf-cal-content-layout">
+            <div class="sf-cal-timeline-shell" id="sf-cal-timeline-shell">
+              <div id="sf-cal-timeline" class="sf-cal-timeline">
+                <div class="sf-cal-loading">Loading properties and stays…</div>
+              </div>
             </div>
+            <aside class="sf-cal-activity-panel" aria-label="Arrivals and departures">
+              <h3>Arrivals &amp; Departures</h3>
+              <p class="sf-cal-activity-date" id="sf-cal-activity-date">Today</p>
+              <section><h4><span class="sf-cal-activity-arrow is-arrival">↘</span> Check-ins <b id="sf-cal-arrival-count">0</b></h4><div id="sf-cal-arrivals" class="sf-cal-activity-list"></div></section>
+              <section><h4><span class="sf-cal-activity-arrow is-departure">↗</span> Check-outs <b id="sf-cal-departure-count">0</b></h4><div id="sf-cal-departures" class="sf-cal-activity-list"></div></section>
+              <a href="/reservations" class="sf-cal-activity-link">View reservations <span>→</span></a>
+            </aside>
           </div>
-          <div class="sf-cal-footnote">Calendar availability is calculated from active reservations and active long-term contracts. Property maintenance status is shown as a current status; dated maintenance blocks are not yet configured.</div>
+          <div class="sf-cal-footnote">Availability is calculated from active reservations and active long-term contracts. Maintenance is shown from the current property status; dated maintenance blocks are not yet configured.</div>
         </section>
       </main>
     </div>
@@ -112,7 +138,7 @@
 </div>
 
 <link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-sidebar.css?v=13">
-<link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-calendar.css?v=1">
+<link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-calendar.css?v=2">
 <script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-auth.js?v=10"></script>
 <script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-sidebar.js?v=13"></script>
-<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-calendar.js?v=1" defer></script>
+<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-calendar.js?v=2" defer></script>
