@@ -1393,6 +1393,28 @@ if (deleteButton) {
     });
   }
 
+  var guestCardGrid=document.getElementById('sf-guests-card-grid');
+  if(guestCardGrid){
+    guestCardGrid.addEventListener('click',function(event){
+      var editButton=event.target.closest('.sf-guest-edit-btn');
+      if(editButton){
+        var editId=editButton.getAttribute('data-guest-id');
+        var editGuest=guests.find(function(item){return String(item.id)===String(editId);});
+        if(editGuest)openModal(editGuest);
+        return;
+      }
+      var deleteButton=event.target.closest('.sf-guest-delete-btn');
+      if(deleteButton){
+        deleteGuest(deleteButton.getAttribute('data-guest-id'));
+        return;
+      }
+      var downloadButton=event.target.closest('.sf-guest-download-btn');
+      if(downloadButton){
+        downloadGuestDocument(downloadButton.getAttribute('data-guest-id'));
+        return;
+      }
+    });
+  }
   root.addEventListener('click',function(event){var categoryButton=event.target.closest('[data-guest-category]');if(categoryButton){activeGuestCategory=categoryButton.getAttribute('data-guest-category');currentPage=1;renderTable();return;}var viewButton=event.target.closest('[data-guest-view]');if(viewButton){activeGuestView=viewButton.getAttribute('data-guest-view');currentPage=1;renderTable();return;}var profileButton=event.target.closest('.sf-guest-card-view');var card=event.target.closest('[data-guest-card]');if(profileButton|| (card&&!event.target.closest('button'))){var guestId=profileButton?profileButton.getAttribute('data-guest-id'):card.getAttribute('data-guest-card');var g=guests.find(function(x){return String(x.id)===String(guestId);});if(g)openGuestProfile(g);}});
   if(searchInput)searchInput.addEventListener('input',function(){currentPage=1;renderTable();});
   if(statusFilter)statusFilter.addEventListener('change',function(){currentPage=1;renderTable();});
