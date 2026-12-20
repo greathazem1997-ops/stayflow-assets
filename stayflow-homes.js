@@ -51,8 +51,6 @@ root.dataset.initialized='1';document.body.classList.add('sf-homes-page');
    var name=meta.full_name||meta.name||meta.first_name||'Your account';
    var nameEl=topbar.querySelector('.hv-profile-name'),emailEl=topbar.querySelector('.hv-profile-email');
    if(nameEl)nameEl.textContent=name;if(emailEl)emailEl.textContent=user.email||'';
-   var hostLink=topbar.querySelector('.hv-profile-host');
-   if(hostLink)hostLink.style.display=meta.account_type==='guest'?'none':'block';
    closeTopbarPanels();profilePanel.hidden=false;profileBtn.setAttribute('aria-expanded','true');
   }
   if(profileBtn)profileBtn.addEventListener('click',renderProfile);
