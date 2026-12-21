@@ -1011,3 +1011,8 @@
 #sf-housekeeping .sf-hk-page-controls button:disabled{opacity:.4;cursor:not-allowed}
 @media(max-width:1250px){#sf-housekeeping .sf-hk-board{grid-template-columns:repeat(2,minmax(240px,1fr))}}
 @media(max-width:650px){#sf-housekeeping .sf-hk-view-toolbar{padding:14px 12px 0;justify-content:space-between}#sf-housekeeping .sf-hk-board{grid-template-columns:minmax(0,1fr);padding:12px;overflow:visible}#sf-housekeeping .sf-hk-list-pagination{align-items:flex-start;flex-direction:column}#sf-housekeeping .sf-hk-page-controls{width:100%;justify-content:space-between}}
+
+/* Dirty unit rows integrated into the Cleaning Tasks list */
+#sf-housekeeping .sf-hk-dirty-unit-row{background:#fbfaf4}
+#sf-housekeeping .sf-hk-dirty-unit-row td:first-child{border-left:3px solid #b96b54}
+#sf-housekeeping .sf-hk-dirty-row-label{display:block;margin-top:5px;color:#9a654e;font-size:9px;font-weight:700;letter-spacing:.25px}
