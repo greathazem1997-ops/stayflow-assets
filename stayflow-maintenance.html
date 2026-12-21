@@ -1,6 +1,6 @@
 <link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-dashboard.css">
 <link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-sidebar.css?v=13">
-<link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-maintenance.css?v=3">
+<link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-maintenance.css?v=4">
 
 <div id="sf-dashboard">
   <div class="sf-shared-layout">
@@ -26,6 +26,16 @@
             <article class="sf-mn-kpi sf-mn-kpi-featured"><span>MAINTENANCE COST</span><strong id="sf-mn-cost">—</strong><small>Closed maintenance requests</small></article>
           </div>
 
+          <div class="sf-mn-overview">
+            <div class="sf-mn-overview-heading"><div><h2>Request Status Overview</h2><p>Current maintenance workload across your units</p></div></div>
+            <div class="sf-mn-overview-grid">
+              <article><span class="sf-mn-dot sf-mn-dot-new"></span><small>NEW</small><strong id="sf-mn-count-new">—</strong><em>Awaiting assignment</em></article>
+              <article><span class="sf-mn-dot sf-mn-dot-assigned"></span><small>ASSIGNED</small><strong id="sf-mn-count-assigned">—</strong><em>Technician assigned</em></article>
+              <article><span class="sf-mn-dot sf-mn-dot-progress"></span><small>IN PROGRESS</small><strong id="sf-mn-count-in-progress">—</strong><em>Work underway</em></article>
+              <article><span class="sf-mn-dot sf-mn-dot-parts"></span><small>WAITING FOR PARTS</small><strong id="sf-mn-count-parts">—</strong><em>Pending materials</em></article>
+            </div>
+          </div>
+
           <div class="sf-mn-panel">
             <div class="sf-mn-toolbar">
               <div><h2>Maintenance Requests</h2><p>Manage repair and maintenance work independently from housekeeping and general tasks.</p></div>
@@ -36,11 +46,22 @@
                 <select id="sf-mn-property"><option value="all">All properties</option></select>
               </div>
             </div>
+            <div class="sf-mn-view-toolbar">
+              <span>Request View</span>
+              <div class="sf-mn-view-switch" role="group" aria-label="Maintenance request view">
+                <button type="button" class="active" data-mn-view="board" aria-pressed="true">▦ Board</button>
+                <button type="button" data-mn-view="list" aria-pressed="false">☷ List</button>
+              </div>
+            </div>
+            <div id="sf-mn-board" class="sf-mn-board" aria-live="polite"></div>
+            <div id="sf-mn-list-view" hidden>
             <div class="sf-mn-table-wrap">
               <table class="sf-mn-table">
                 <thead><tr><th>PROPERTY / UNIT</th><th>ISSUE</th><th>PRIORITY</th><th>ASSIGNED TO</th><th>REQUESTED</th><th>STATUS</th><th>ACTUAL COST</th><th>ACTION</th></tr></thead>
                 <tbody id="sf-mn-tbody"><tr><td colspan="8" class="sf-mn-empty">Loading maintenance requests…</td></tr></tbody>
               </table>
+            </div>
+            <div id="sf-mn-list-pagination" class="sf-mn-list-pagination"></div>
             </div>
             <div class="sf-mn-foot">Maintenance records are isolated by company account.</div>
           </div>
@@ -82,4 +103,4 @@
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-sidebar.js?v=14"></script>
-<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-maintenance.js?v=3"></script>
+<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-maintenance.js?v=4"></script>
