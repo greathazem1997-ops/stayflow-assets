@@ -110,3 +110,28 @@
 
 /* Keep inactive maintenance sections hidden when purchasing is selected */
 .sf-mn-kpis[hidden],.sf-mn-overview[hidden],.sf-mn-panel[hidden],#sf-mn-create[hidden]{display:none!important}
+
+
+/* Purchasing Management: use the full available Maintenance content width */
+#sf-maintenance #sf-purchasing-panel{
+  display:block;
+  width:100%!important;
+  max-width:none!important;
+  min-width:0!important;
+  margin-left:0!important;
+  margin-right:0!important;
+}
+#sf-maintenance #sf-purchasing-panel .sf-pm-heading,
+#sf-maintenance #sf-purchasing-panel .sf-pm-kpis,
+#sf-maintenance #sf-purchasing-panel .sf-pm-list-wrap,
+#sf-maintenance #sf-purchasing-panel .sf-pm-workspace,
+#sf-maintenance #sf-purchasing-panel .sf-pm-toolbar,
+#sf-maintenance #sf-purchasing-panel .sf-pm-card-grid{
+  width:100%!important;
+  max-width:none!important;
+  min-width:0!important;
+}
+#sf-maintenance #sf-purchasing-panel .sf-pm-panel{
+  width:100%!important;
+  max-width:none!important;
+}
