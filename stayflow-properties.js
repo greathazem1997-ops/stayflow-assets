@@ -272,7 +272,7 @@ var occupancyCount = function (status) {
     var property = properties.find(function(item) { return item.id === propertyId; });
     if (!property) return;
     var statusType = window.prompt(
-      'Choose status to change:\\n1 = Operational Status\\n2 = Occupancy Status\\n3 = Housekeeping Status',
+      'Choose status to change:\n1 = Operational Status\n2 = Occupancy Status\n3 = Housekeeping Status',
       '1'
     );
     if (!statusType) return;
@@ -282,7 +282,7 @@ var occupancyCount = function (status) {
       '3': {type:'cleaning_status',label:'Housekeeping Status',values:['Dirty','Cleaning','Clean','Inspected'],current:property.cleaning_status || 'Dirty'}
     }[statusType];
     if (!config) { notice('Invalid status selection.', 'error'); return; }
-    var next = window.prompt(config.label + ' — choose value:\\n' + config.values.join(' / '), config.current);
+    var next = window.prompt(config.label + ' — choose value:\n' + config.values.join(' / '), config.current);
     if (!next) return;
     if (config.values.indexOf(next) === -1) { notice('Invalid ' + config.label + ' value.', 'error'); return; }
     var requestId = null;
@@ -299,7 +299,7 @@ var occupancyCount = function (status) {
         var choices = eligible.map(function(request,index) {
           return (index + 1) + ' = ' + request.title + ' (' + request.status.replace(/_/g,' ') + ')';
         });
-        var chosen = Number(window.prompt('Select the maintenance request:\\n' + choices.join('\\n'), '1'));
+        var chosen = Number(window.prompt('Select the maintenance request:\n' + choices.join('\n'), '1'));
         if (!Number.isInteger(chosen) || chosen < 1 || chosen > eligible.length) return;
         requestId = eligible[chosen - 1].id;
       }
@@ -1569,7 +1569,7 @@ if (copyBookingExportButton) {
         var unitOpen = openMaintenanceRequests.filter(function(request) { return request.property_id === id; });
         window.alert(unitOpen.map(function(request, index) {
           return (index + 1) + '. ' + request.title + ' — ' + request.status.replace(/_/g, ' ');
-        }).join('\\n') || 'No Open Request');
+        }).join('\n') || 'No Open Request');
         return;
       }
 
