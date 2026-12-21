@@ -268,26 +268,25 @@ var occupancyCount = function (status) {
     if (alert) alert.hidden = unclassified === 0;
   }
 
-  function showStatusDialog(property, eligible) {
-    return new Promise(function(resolve) {
-      var prior=document.getElementById('sf-property-status-modal');if(prior)prior.remove();
-      var types=[
-        {type:'operational_status',label:'Operational Status',values:['Active','Inactive','Maintenance'],current:property.status},
-        {type:'occupancy_status',label:'Occupancy Status',values:['Available','Reserved','Occupied'],current:property.occupancy_status||'Available'},
-        {type:'cleaning_status',label:'Housekeeping Status',values:['Dirty','Cleaning','Clean','Inspected'],current:property.cleaning_status||'Dirty'}
-      ];
-      var overlay=document.createElement('div');overlay.id='sf-property-status-modal';overlay.className='sf-property-status-modal';
-      overlay.innerHTML='<section class="sf-property-status-dialog" role="dialog" aria-modal="true" aria-labelledby="sf-status-modal-title"><header><div><small>HOSTAVATION · PROPERTY SETTINGS</small><h3 id="sf-status-modal-title">Manage Property Status</h3><p>'+escapeHTML(property.property_name||'')+'</p></div><button type="button" data-status-cancel aria-label="Close">×</button></header><div class="sf-status-modal-fields"><label>Choose status to change<select name="statusType">'+types.map(function(t,i){return '<option value="'+i+'">'+t.label+'</option>';}).join('')+'</select></label><label>New status<select name="statusValue"></select></label>'+(eligible&&eligible.length?'<label class="sf-status-maintenance-field">Related maintenance request<select name="maintenanceRequest"><option value="">Select maintenance request</option>'+eligible.map(function(r){return '<option value="'+escapeHTML(r.id)+'">'+escapeHTML(r.title)+' · '+escapeHTML(String(r.status||'').replace(/_/g,' '))+'</option>';}).join('')+'</select><small>Required when an employee changes property status.</small></label>':'')+'</div><footer><button type="button" class="sf-status-cancel" data-status-cancel>Cancel</button><button type="button" class="sf-status-save">Save status</button></footer></section>';
-      document.body.appendChild(overlay);
-      var typeSelect=overlay.querySelector('[name="statusType"]'),valueSelect=overlay.querySelector('[name="statusValue"]');
-      function updateValues(){var t=types[Number(typeSelect.value)];valueSelect.innerHTML=t.values.map(function(v){return '<option value="'+v+'" '+(v===t.current?'selected':'')+'>'+v+'</option>';}).join('');}
-      typeSelect.addEventListener('change',updateValues);updateValues();
-      function finish(value){overlay.remove();resolve(value);}
-      overlay.querySelectorAll('[data-status-cancel]').forEach(function(btn){btn.addEventListener('click',function(){finish(null);});});
-      overlay.addEventListener('click',function(e){if(e.target===overlay)finish(null);});
-      overlay.addEventListener('keydown',function(e){if(e.key==='Escape')finish(null);});
-      overlay.querySelector('.sf-status-save').addEventListener('click',function(){var t=types[Number(typeSelect.value)],request=overlay.querySelector('[name="maintenanceRequest"]');if(profile.role==='employee'&&(!request||!request.value)){notice('Select the related maintenance request.','error');return;}finish({type:t.type,label:t.label,value:valueSelect.value,requestId:request&&request.value||null});});
-      typeSelect.focus();
+  async function showStatusDialog(property, eligible) {
+    if(!window.HostavationModal) throw new Error('Hostavation Modal System is not loaded. Refresh the page and try again.');
+    var types=[
+      {type:'operational_status',label:'Operational Status',values:['Active','Inactive','Maintenance'],current:property.status},
+      {type:'occupancy_status',label:'Occupancy Status',values:['Available','Reserved','Occupied'],current:property.occupancy_status||'Available'},
+      {type:'cleaning_status',label:'Housekeeping Status',values:['Dirty','Cleaning','Clean','Inspected'],current:property.cleaning_status||'Dirty'}
+    ];
+    var fields=[
+      {name:'statusType',label:'Status category',type:'select',value:'operational_status',options:types.map(function(t){return {value:t.type,label:t.label};}),required:true},
+      {name:'statusValue',label:'New status',type:'select',value:property.status||'Active',options:['Active','Inactive','Maintenance','Available','Reserved','Occupied','Dirty','Cleaning','Clean','Inspected'],required:true}
+    ];
+    if(profile.role==='employee'){
+      fields.push({name:'maintenanceRequest',label:'Related maintenance request',type:'select',value:eligible.length===1?eligible[0].id:'',options:[{value:'',label:'Select maintenance request'}].concat(eligible.map(function(r){return {value:r.id,label:r.title+' · '+String(r.status||'').replace(/_/g,' ')};})),required:true,help:'Select the maintenance request assigned to you.'});
+    }
+    return window.HostavationModal.show({title:'Manage Property Status',description:property.property_name||'Update the status for this property.',confirmLabel:'Save status',fields:fields}).then(function(v){
+      if(!v)return null;
+      var selected=types.find(function(t){return t.type===v.statusType;});
+      if(!selected||selected.values.indexOf(v.statusValue)===-1){notice('The selected status does not match the status category.','error');return null;}
+      return {type:selected.type,label:selected.label,value:v.statusValue,requestId:v.maintenanceRequest||null};
     });
   }
 
