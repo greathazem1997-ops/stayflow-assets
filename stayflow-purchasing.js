@@ -30,7 +30,8 @@ async function loadReference(){
  var pq=db.from('properties').select('id,property_name,building,apartment,company_id,billing_account_id');
  if(scope.personal)pq=pq.eq('billing_account_id',scope.billingAccountId).is('company_id',null);else pq=pq.eq('company_id',scope.companyId);
  var p=await pq.order('property_name');if(p.error)throw p.error;properties=p.data||[];
- $('sf-pm-property').innerHTML='<option value="">No specific property</option>'+properties.map(function(x){return '<option value="'+esc(x.id)+'">'+esc([x.property_name,x.building?'Building '+x.building:'',x.apartment?'Unit '+x.apartment:''].filter(Boolean).join(' · '))+'</option>';}).join('');\n $('sf-pm-property-filter').innerHTML='<option value="all">All properties</option>'+properties.map(function(x){return '<option value="'+esc(x.id)+'">'+esc(x.property_name)+'</option>';}).join('');
+ $('sf-pm-property').innerHTML='<option value="">No specific property</option>'+properties.map(function(x){return '<option value="'+esc(x.id)+'">'+esc([x.property_name,x.building?'Building '+x.building:'',x.apartment?'Unit '+x.apartment:''].filter(Boolean).join(' · '))+'</option>';}).join('');
+ $('sf-pm-property-filter').innerHTML='<option value="all">All properties</option>'+properties.map(function(x){return '<option value="'+esc(x.id)+'">'+esc(x.property_name)+'</option>';}).join('');
  if(!scope.personal){
   var mq=db.from('maintenance_requests').select('id,title,property_id,assigned_to,created_by,status').eq('company_id',scope.companyId).not('status','in','(closed,cancelled)');
   if(role==='employee')mq=mq.or('assigned_to.eq.'+userId+',created_by.eq.'+userId);
@@ -46,10 +47,12 @@ async function loadAll(){
  var rs=await Promise.all([
   db.from('maintenance_purchase_items').select('*').in('purchase_request_id',ids),
   db.from('maintenance_purchase_payment_requests').select('*').in('purchase_request_id',ids),
-  db.from('maintenance_purchase_deliveries').select('*').in('purchase_request_id',ids),\n  db.from('maintenance_purchase_activity').select('*').in('purchase_request_id',ids)
+  db.from('maintenance_purchase_deliveries').select('*').in('purchase_request_id',ids),
+  db.from('maintenance_purchase_activity').select('*').in('purchase_request_id',ids)
  ]);
  rs.forEach(function(x){if(x.error)throw x.error;});
- items=rs[0].data||[];paymentRequests=rs[1].data||[];deliveries=rs[2].data||[];activities=rs[3].data||[];\n var itemIds=items.map(function(i){return i.id;});if(itemIds.length){var rec=await db.from('maintenance_purchase_receipts').select('*').in('purchase_item_id',itemIds);if(rec.error)throw rec.error;receipts=rec.data||[];}else receipts=[];
+ items=rs[0].data||[];paymentRequests=rs[1].data||[];deliveries=rs[2].data||[];activities=rs[3].data||[];
+ var itemIds=items.map(function(i){return i.id;});if(itemIds.length){var rec=await db.from('maintenance_purchase_receipts').select('*').in('purchase_item_id',itemIds);if(rec.error)throw rec.error;receipts=rec.data||[];}else receipts=[];
  var pids=paymentRequests.map(function(x){return x.id;});
  if(pids.length){var pay=await db.from('maintenance_purchase_payments').select('*').in('payment_request_id',pids);if(pay.error)throw pay.error;payments=pay.data||[];}else payments=[];
  render();
