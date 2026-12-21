@@ -15,12 +15,12 @@ async function init(){
  if(!profile||!profile.is_active){root.innerHTML='<p class="sf-pm-empty">An active SaaS account is required.</p>';return;}
  if(profile.company_id){
    role=profile.role;
-   var br=await db.from('billing_accounts').select('id').eq('company_id',profile.company_id).eq('account_type','company').eq('status','active').maybeSingle();
-   if(br.error)throw br.error;scope={billingAccountId:br.data&&br.data.id,companyId:profile.company_id,personal:false};
+   var br=await db.rpc('sf_pm_current_billing_account_id');
+   if(br.error)throw br.error;scope={billingAccountId:br.data||null,companyId:profile.company_id,personal:false};
  }else{
-   var prsn=await db.from('billing_accounts').select('id').eq('owner_user_id',userId).eq('account_type','personal').eq('status','active').maybeSingle();
+   var prsn=await db.rpc('sf_pm_current_billing_account_id');
    if(prsn.error)throw prsn.error;if(!prsn.data){root.innerHTML='<p class="sf-pm-empty">Purchasing Management is available to active SaaS accounts only.</p>';return;}
-   role='owner';scope={billingAccountId:prsn.data.id,companyId:null,personal:true};
+   role='owner';scope={billingAccountId:prsn.data,companyId:null,personal:true};
  }
  if(!scope.billingAccountId){root.innerHTML='<p class="sf-pm-empty">No active billing account is linked to this SaaS workspace.</p>';return;}
  if(!manager()&&!(role==='employee'&&String(profile.department||'').trim().toLowerCase()==='maintenance')){root.innerHTML='<p class="sf-pm-empty">You do not have permission to access Purchasing Management.</p>';return;}
