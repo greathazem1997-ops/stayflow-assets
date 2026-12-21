@@ -68,3 +68,16 @@
  #hv-guest-dashboard .hvg-payment-status{min-width:72px;padding:6px 7px}
  #hv-guest-dashboard .hvg-profile-grid{grid-template-columns:1fr}
 }
+
+
+/* Guest Saved Homes */
+#hv-guest-dashboard .hvg-saved-home-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+#hv-guest-dashboard .hvg-saved-home-card{overflow:hidden;border:1px solid var(--hvg-line);border-radius:15px;background:#fff;min-width:0}
+#hv-guest-dashboard .hvg-saved-home-card>img,#hv-guest-dashboard .hvg-saved-home-placeholder{width:100%;height:165px;object-fit:cover;display:grid;place-items:center;background:#e9ecdf;color:var(--hvg-olive);font-size:32px}
+#hv-guest-dashboard .hvg-saved-home-info{padding:14px}
+#hv-guest-dashboard .hvg-saved-home-info h3{margin:0 0 5px;font-size:14px}
+#hv-guest-dashboard .hvg-saved-home-info p{margin:0 0 10px;color:var(--hvg-muted);font-size:11px}
+#hv-guest-dashboard .hvg-saved-home-info strong{display:block;color:var(--hvg-olive);font-size:12px}
+#hv-guest-dashboard .hvg-saved-home-info button{margin-top:12px;border:1px solid #e4e0d5;border-radius:8px;padding:7px 10px;background:#faf9f5;color:#59663A;font-size:11px;font-weight:700;cursor:pointer}
+@media(max-width:900px){#hv-guest-dashboard .hvg-saved-home-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){#hv-guest-dashboard .hvg-saved-home-grid{grid-template-columns:1fr}#hv-guest-dashboard .hvg-saved-home-card>img,#hv-guest-dashboard .hvg-saved-home-placeholder{height:190px}}
