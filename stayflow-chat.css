@@ -197,3 +197,15 @@
 #sf-chat-widget-root .sf-chat-incoming-toast span{font-size:13px;overflow-wrap:anywhere}
 #sf-chat-widget-root .sf-chat-incoming-toast small{font-size:11px;color:#59663A;font-weight:700}
 @media(max-width:620px){#sf-chat-widget-root .sf-chat-incoming-toast{right:10px;bottom:12px;width:calc(100vw - 20px)}}
+
+
+/* Persistent unread indicators */
+#sf-chat-widget-root .sf-chat-fab-count{z-index:2}
+.sf-chat-page-intro h1{display:flex;align-items:center;gap:10px}
+.sf-chat-page-unread-badge,.sf-chat-nav-unread-badge{
+ display:inline-flex;align-items:center;justify-content:center;min-width:21px;height:21px;
+ padding:0 6px;border-radius:20px;background:#D94B45;color:#fff;font-size:11px;
+ line-height:1;font-weight:800;vertical-align:middle;
+}
+.sf-chat-page-unread-badge[hidden],.sf-chat-nav-unread-badge[hidden]{display:none!important}
+.sf-chat-nav-unread-badge{margin-left:auto;flex:0 0 auto}
