@@ -268,55 +268,42 @@ var occupancyCount = function (status) {
     if (alert) alert.hidden = unclassified === 0;
   }
 
+  function showStatusDialog(property, eligible) {
+    return new Promise(function(resolve) {
+      var prior=document.getElementById('sf-property-status-modal');if(prior)prior.remove();
+      var types=[
+        {type:'operational_status',label:'Operational Status',values:['Active','Inactive','Maintenance'],current:property.status},
+        {type:'occupancy_status',label:'Occupancy Status',values:['Available','Reserved','Occupied'],current:property.occupancy_status||'Available'},
+        {type:'cleaning_status',label:'Housekeeping Status',values:['Dirty','Cleaning','Clean','Inspected'],current:property.cleaning_status||'Dirty'}
+      ];
+      var overlay=document.createElement('div');overlay.id='sf-property-status-modal';overlay.className='sf-property-status-modal';
+      overlay.innerHTML='<section class="sf-property-status-dialog" role="dialog" aria-modal="true" aria-labelledby="sf-status-modal-title"><header><div><small>HOSTAVATION · PROPERTY SETTINGS</small><h3 id="sf-status-modal-title">Manage Property Status</h3><p>'+escapeHTML(property.property_name||'')+'</p></div><button type="button" data-status-cancel aria-label="Close">×</button></header><div class="sf-status-modal-fields"><label>Choose status to change<select name="statusType">'+types.map(function(t,i){return '<option value="'+i+'">'+t.label+'</option>';}).join('')+'</select></label><label>New status<select name="statusValue"></select></label>'+(eligible&&eligible.length?'<label class="sf-status-maintenance-field">Related maintenance request<select name="maintenanceRequest"><option value="">Select maintenance request</option>'+eligible.map(function(r){return '<option value="'+escapeHTML(r.id)+'">'+escapeHTML(r.title)+' · '+escapeHTML(String(r.status||'').replace(/_/g,' '))+'</option>';}).join('')+'</select><small>Required when an employee changes property status.</small></label>':'')+'</div><footer><button type="button" class="sf-status-cancel" data-status-cancel>Cancel</button><button type="button" class="sf-status-save">Save status</button></footer></section>';
+      document.body.appendChild(overlay);
+      var typeSelect=overlay.querySelector('[name="statusType"]'),valueSelect=overlay.querySelector('[name="statusValue"]');
+      function updateValues(){var t=types[Number(typeSelect.value)];valueSelect.innerHTML=t.values.map(function(v){return '<option value="'+v+'" '+(v===t.current?'selected':'')+'>'+v+'</option>';}).join('');}
+      typeSelect.addEventListener('change',updateValues);updateValues();
+      function finish(value){overlay.remove();resolve(value);}
+      overlay.querySelectorAll('[data-status-cancel]').forEach(function(btn){btn.addEventListener('click',function(){finish(null);});});
+      overlay.addEventListener('click',function(e){if(e.target===overlay)finish(null);});
+      overlay.addEventListener('keydown',function(e){if(e.key==='Escape')finish(null);});
+      overlay.querySelector('.sf-status-save').addEventListener('click',function(){var t=types[Number(typeSelect.value)],request=overlay.querySelector('[name="maintenanceRequest"]');if(profile.role==='employee'&&(!request||!request.value)){notice('Select the related maintenance request.','error');return;}finish({type:t.type,label:t.label,value:valueSelect.value,requestId:request&&request.value||null});});
+      typeSelect.focus();
+    });
+  }
+
   async function managePropertyStatus(propertyId) {
-    var property = properties.find(function(item) { return item.id === propertyId; });
-    if (!property) return;
-    var statusType = window.prompt(
-      'Choose status to change:\n1 = Operational Status\n2 = Occupancy Status\n3 = Housekeeping Status',
-      '1'
-    );
-    if (!statusType) return;
-    var config = {
-      '1': {type:'operational_status',label:'Operational Status',values:['Active','Inactive','Maintenance'],current:property.status},
-      '2': {type:'occupancy_status',label:'Occupancy Status',values:['Available','Reserved','Occupied'],current:property.occupancy_status || 'Available'},
-      '3': {type:'cleaning_status',label:'Housekeeping Status',values:['Dirty','Cleaning','Clean','Inspected'],current:property.cleaning_status || 'Dirty'}
-    }[statusType];
-    if (!config) { notice('Invalid status selection.', 'error'); return; }
-    var next = window.prompt(config.label + ' — choose value:\n' + config.values.join(' / '), config.current);
-    if (!next) return;
-    if (config.values.indexOf(next) === -1) { notice('Invalid ' + config.label + ' value.', 'error'); return; }
-    var requestId = null;
-    if (profile.role === 'employee') {
-      var eligible = openMaintenanceRequests.filter(function(request) {
-        return request.property_id === propertyId && request.assigned_to === profile.id;
-      });
-      if (!eligible.length) {
-        notice('You need an open maintenance request assigned to you for this unit.', 'error');
-        return;
-      }
-      if (eligible.length === 1) requestId = eligible[0].id;
-      else {
-        var choices = eligible.map(function(request,index) {
-          return (index + 1) + ' = ' + request.title + ' (' + request.status.replace(/_/g,' ') + ')';
-        });
-        var chosen = Number(window.prompt('Select the maintenance request:\n' + choices.join('\n'), '1'));
-        if (!Number.isInteger(chosen) || chosen < 1 || chosen > eligible.length) return;
-        requestId = eligible[chosen - 1].id;
-      }
+    var property=properties.find(function(item){return item.id===propertyId;});if(!property)return;
+    var eligible=[];
+    if(profile.role==='employee'){
+      eligible=openMaintenanceRequests.filter(function(request){return request.property_id===propertyId&&request.assigned_to===profile.id;});
+      if(!eligible.length){notice('You need an open maintenance request assigned to you for this unit.','error');return;}
     }
-    try {
-      var result = await db.rpc('sf_change_property_status', {
-        p_property_id: propertyId,
-        p_status_type: config.type,
-        p_new_value: next,
-        p_maintenance_request_id: requestId
-      });
-      if (result.error) throw result.error;
-      await loadProperties();
-      notice(config.label + ' updated successfully.', 'success');
-    } catch (error) {
-      notice(error.message || 'Could not update property status.', 'error');
-    }
+    var selection=await showStatusDialog(property,eligible);if(!selection)return;
+    try{
+      var result=await db.rpc('sf_change_property_status',{p_property_id:propertyId,p_status_type:selection.type,p_new_value:selection.value,p_maintenance_request_id:selection.requestId});
+      if(result.error)throw result.error;
+      await loadProperties();notice(selection.label+' updated successfully.','success');
+    }catch(error){notice(error.message||'Could not update property status.','error');}
   }
 
   async function refreshOccupancy() {
