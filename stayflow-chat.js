@@ -138,7 +138,35 @@ async function boot() {
       const participantResult=await supabase.from('chat_participants').select('conversation_id,user_id').in('conversation_id',visibleIds);
       if(participantResult.error) throw participantResult.error;
       const participants=participantResult.data||[];
-      conversations=(conversationResult.data||[]).map(c=>({...c,chat_participants:participants.filter(p=>p.conversation_id===c.id)}));
+      const messageResult=await supabase.from('chat_messages')
+        .select('id,conversation_id')
+        .in('conversation_id',visibleIds)
+        .neq('sender_user_id',user.id)
+        .order('created_at',{ascending:false})
+        .limit(2000);
+      if(messageResult.error) throw messageResult.error;
+      const incomingMessages=messageResult.data||[];
+      const incomingIds=incomingMessages.map(m=>m.id);
+      let readIds=new Set();
+      if(incomingIds.length){
+        const readResult=await supabase.from('chat_message_reads')
+          .select('message_id')
+          .eq('user_id',user.id)
+          .in('message_id',incomingIds);
+        if(readResult.error) throw readResult.error;
+        readIds=new Set((readResult.data||[]).map(r=>r.message_id));
+      }
+      const unreadByConversation={};
+      incomingMessages.forEach(m=>{
+        if(!readIds.has(m.id)) unreadByConversation[m.conversation_id]=(unreadByConversation[m.conversation_id]||0)+1;
+      });
+      conversations=(conversationResult.data||[]).map(c=>({
+        ...c,
+        chat_participants:participants.filter(p=>p.conversation_id===c.id),
+        unread_count:unreadByConversation[c.id]||0
+      }));
+      unread=Object.values(unreadByConversation).reduce((sum,count)=>sum+count,0);
+      updateUnreadUI();
       renderConversations();
       if(root.classList.contains('sf-chat-full-page') && fullPageConversationId && !fullPageAutoOpened && conversations.some(c=>c.id===fullPageConversationId)){
         fullPageAutoOpened=true;
@@ -150,7 +178,7 @@ async function boot() {
     const fullLink=$(root,'.sf-chat-open-full');
     if(fullLink) fullLink.href=fullChatUrl(selected);
     const rows=conversations.filter(c=>titleFor(c).toLowerCase().includes(filter.toLowerCase()));
-    list.innerHTML=rows.length?rows.map(c=>'<button class="sf-chat-conversation '+(selected===c.id?'active':'')+'" data-id="'+c.id+'">'+avatarMarkup(conversationPeer(c))+'<span class="sf-chat-conv-copy"><b>'+esc(titleFor(c))+'</b><small>'+(c.conversation_type==='group'?'Group':'Direct message')+'</small></span><time>'+time(c.last_message_at)+'</time></button>').join(''):'<div class="sf-chat-empty-list">No conversations yet.</div>';
+    list.innerHTML=rows.length?rows.map(c=>'<button class="sf-chat-conversation '+(selected===c.id?'active':'')+'" data-id="'+c.id+'">'+avatarMarkup(conversationPeer(c))+'<span class="sf-chat-conv-copy"><b>'+esc(titleFor(c))+'</b><small>'+(c.conversation_type==='group'?'Group':'Direct message')+'</small></span>'+(c.unread_count?'<span class="sf-chat-conv-unread" aria-label="'+c.unread_count+' unread messages">'+(c.unread_count>99?'99+':c.unread_count)+'</span>':'')+'<time>'+time(c.last_message_at)+'</time></button>').join(''):'<div class="sf-chat-empty-list">No conversations yet.</div>';
     activateAvatarFallbacks(list);
     list.querySelectorAll('[data-id]').forEach(b=>b.addEventListener('click',()=>openConversation(b.dataset.id)));
   }
