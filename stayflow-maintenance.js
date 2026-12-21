@@ -20,15 +20,16 @@
     if(!profile||!profile.is_active||!['owner','admin','employee'].includes(profile.role)){location.replace('/login');return;}
     companyId=profile.company_id||null;
     if(!companyId){
-      var ba=await db.from('billing_accounts').select('id,account_type,status').eq('owner_user_id',userId).eq('account_type','personal').eq('status','active').maybeSingle();
+      var ba=await db.rpc('sf_pm_current_billing_account_id');
       if(ba.error)throw ba.error;if(!ba.data){location.replace('/login');return;}
-      window.HostavationMaintenanceScope={billingAccountId:ba.data.id,companyId:null,personal:true,role:'owner'};
+      window.HostavationMaintenanceScope={billingAccountId:ba.data,companyId:null,personal:true,role:'owner'};
       isManager=true;canCreateRequest=false;isMaintenanceEmployee=false;
       $('sf-mn-create').style.display='none';
       $('sf-mn-header')?.classList.add('sf-mn-personal-scope');
     }else{
-      var ba2=await db.from('billing_accounts').select('id').eq('company_id',companyId).eq('account_type','company').eq('status','active').maybeSingle();
-      window.HostavationMaintenanceScope={billingAccountId:ba2.data?ba2.data.id:null,companyId:companyId,personal:false,role:profile.role};
+      var ba2=await db.rpc('sf_pm_current_billing_account_id');
+      if(ba2.error)throw ba2.error;
+      window.HostavationMaintenanceScope={billingAccountId:ba2.data||null,companyId:companyId,personal:false,role:profile.role};
       isManager=['owner','admin'].includes(profile.role)||profile.is_super_admin===true||profile.is_platform_admin===true;
       canCreateRequest=isManager||(profile.role==='employee'&&String(profile.department||'').trim().toLowerCase()==='maintenance');
       isMaintenanceEmployee=profile.role==='employee'&&String(profile.department||'').trim().toLowerCase()==='maintenance';
