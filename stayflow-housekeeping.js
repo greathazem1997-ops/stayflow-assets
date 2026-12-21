@@ -540,54 +540,7 @@ function renderCleaningOverview() {
   $('sf-hk-units-cleaning').textContent = counts.Cleaning;
   $('sf-hk-units-clean').textContent = counts.Clean;
   $('sf-hk-units-inspected').textContent = counts.Inspected;
-
-  renderDirtyUnits();
 }
-
-function renderDirtyUnits() {
-
-  var tbody = $('sf-hk-dirty-units-tbody');
-
-  if (!tbody) return;
-
-  var dirtyProperties = properties.filter(function (property) {
-    return property.cleaning_status === 'Dirty';
-  });
-
-  if (!dirtyProperties.length) {
-    tbody.innerHTML =
-      '<tr><td colspan="4" class="sf-hk-empty">' +
-      'No units currently require cleaning.' +
-      '</td></tr>';
-
-    return;
-  }
-
-  tbody.innerHTML = dirtyProperties.map(function (property) {
-
-    return '<tr>' +
-
-      '<td><strong>' +
-        escapeHTML(property.property_name || 'Unnamed Property') +
-      '</strong></td>' +
-
-      '<td>' +
-        escapeHTML(property.building || '—') +
-      '</td>' +
-
-      '<td>' +
-        escapeHTML(property.apartment || '—') +
-      '</td>' +
-
-      '<td><span class="sf-hk-cleaning-status sf-hk-cleaning-dirty">' +
-        'Dirty' +
-      '</span></td>' +
-
-    '</tr>';
-
-  }).join('');
-}
-
 
   /* ========================================
      RENDER TASK TABLE
@@ -600,7 +553,7 @@ function getFilteredTasks() {
   var cleaningFilter = $('sf-hk-cleaning-filter').value;
   var propertyFilter = $('sf-hk-property-filter').value;
   var employeeFilter = $('sf-hk-employee-filter').value;
-  return tasks.filter(function(task) {
+  var filteredTasks = tasks.filter(function(task) {
     var property=getProperty(task.property_id), hk=getHousekeeping(task.id);
     var unitName=getUnitName(property), title=task.title||'';
     var employee=task.assigned_to?getEmployee(task.assigned_to):null;
@@ -613,6 +566,19 @@ function getFilteredTasks() {
     if(employeeFilter!=='all'&&task.assigned_to!==employeeFilter) return false;
     return !!hk;
   });
+  var activePropertyIds = new Set(tasks.filter(function(task){
+    return task.status==='Pending'||task.status==='In Progress';
+  }).map(function(task){return task.property_id;}));
+  var dirtyUnits = properties.filter(function(property){
+    if(property.cleaning_status!=='Dirty'||activePropertyIds.has(property.id)) return false;
+    if(statusFilter!=='all'&&statusFilter!=='Pending') return false;
+    if(cleaningFilter!=='all'&&cleaningFilter!=='Dirty') return false;
+    if(propertyFilter!=='all'&&property.id!==propertyFilter) return false;
+    if(employeeFilter!=='all') return false;
+    var unitName=getUnitName(property);
+    return !search||unitName.toLowerCase().includes(search)||'units needing cleaning'.includes(search)||'dirty'.includes(search);
+  }).map(function(property){return {isDirtyUnit:true,property:property};});
+  return filteredTasks.concat(dirtyUnits);
 }
 var hkView='board', hkListPage=1, hkBoardPages={};
 function buildTaskActions(task,hk) {
@@ -651,9 +617,13 @@ function renderList(filtered) {
   var pageSize=5, pages=Math.max(1,Math.ceil(filtered.length/pageSize));
   hkListPage=Math.min(hkListPage,pages);
   var pageItems=filtered.slice((hkListPage-1)*pageSize,hkListPage*pageSize);
-  if(!filtered.length){tbody.innerHTML='<tr><td colspan="9" class="sf-hk-empty">No housekeeping tasks found.</td></tr>';}
-  else tbody.innerHTML=pageItems.map(function(task){
-    var property=getProperty(task.property_id), hk=getHousekeeping(task.id), employee=getEmployee(task.assigned_to);
+  if(!filtered.length){tbody.innerHTML='<tr><td colspan="9" class="sf-hk-empty">No housekeeping tasks or dirty units found.</td></tr>';}
+  else tbody.innerHTML=pageItems.map(function(item){
+    if(item.isDirtyUnit){
+      var property=item.property;
+      return '<tr class="sf-hk-dirty-unit-row"><td><strong>'+escapeHTML(getUnitName(property))+'</strong><span class="sf-hk-dirty-row-label">Units Needing Cleaning</span></td><td>Unit cleaning required</td><td>Unassigned</td><td>—</td><td><span class="sf-hk-status sf-hk-status-pending">Pending</span></td><td><span class="sf-hk-cleaning-status sf-hk-cleaning-dirty">Dirty</span></td><td>—</td><td>—</td><td>'+(isManager?'<button type="button" class="sf-hk-action-btn" data-action="create-for-unit" data-property-id="'+escapeHTML(property.id)+'">Create Task</button>':'—')+'</td></tr>';
+    }
+    var task=item, property=getProperty(task.property_id), hk=getHousekeeping(task.id), employee=getEmployee(task.assigned_to);
     var assignedName=task.assigned_to?(employee?(employee.full_name||employee.job_title||'Employee'):'Assigned Employee'):'Unassigned';
     var cleaningStatus=property?(property.cleaning_status||'Dirty'):'Dirty';
     return '<tr><td><strong>'+escapeHTML(getUnitName(property))+'</strong></td><td>'+escapeHTML(task.title||'Cleaning Task')+'</td><td>'+escapeHTML(assignedName)+'</td><td><span class="sf-hk-priority sf-hk-priority-'+escapeHTML(priorityClass(task.priority))+'">'+escapeHTML(task.priority||'Medium')+'</span></td><td><span class="sf-hk-status sf-hk-status-'+statusClass(task.status)+'">'+escapeHTML(task.status)+'</span></td><td><span class="sf-hk-cleaning-status sf-hk-cleaning-'+cleaningClass(cleaningStatus)+'">'+escapeHTML(cleaningStatus)+'</span></td><td>'+escapeHTML(formatDateTime(hk.started_at))+'</td><td>'+escapeHTML(formatDateTime(hk.ended_at))+'</td><td><div class="sf-hk-row-actions">'+buildTaskActions(task,hk).join(' ')+'</div></td></tr>';
@@ -1294,6 +1264,18 @@ function renderTasks() {
 
   function handleTaskAction(button) {
     var action=button.dataset.action, taskId=button.dataset.id;
+    if(action==='create-for-unit'){
+      if(!isManager)return;
+      var propertyId=button.dataset.propertyId;
+      var property=getProperty(propertyId);
+      if(!property)return;
+      $('sf-hk-form-property').value=propertyId;
+      $('sf-hk-form-title').value='Unit Cleaning - '+getUnitName(property);
+      $('sf-hk-form-description').value='Cleaning required for a unit currently marked as Dirty.';
+      $('sf-hk-form-priority').value='Medium';
+      showModal();
+      return;
+    }
     if(action==='start') updateTaskStatus(taskId,'In Progress');
     if(action==='complete') updateTaskStatus(taskId,'Completed');
     if(action==='financial-close') closeHousekeepingFinancially(taskId);
