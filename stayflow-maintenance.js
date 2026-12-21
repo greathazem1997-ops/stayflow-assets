@@ -3,7 +3,7 @@
   var root=document.getElementById('sf-maintenance');
   if(!root||root.dataset.initialized==='1')return;
   root.dataset.initialized='1';
-  var db,session,profile,companyId,userId,isManager=false,canCreateRequest=false,properties=[],employees=[],requests=[],activeRequest=null;
+  var db,session,profile,companyId,userId,isManager=false,canCreateRequest=false,isMaintenanceEmployee=false,properties=[],employees=[],requests=[],activeRequest=null;
   var $=function(id){return document.getElementById(id);};
   var esc=function(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});};
   var money=function(v){return new Intl.NumberFormat('en-US',{style:'currency',currency:'EGP',maximumFractionDigits:2}).format(Number(v||0));};
@@ -20,6 +20,7 @@
     if(!profile||!profile.is_active||!profile.company_id||!['owner','admin','employee'].includes(profile.role)){location.replace('/login');return;}
     companyId=profile.company_id;isManager=['owner','admin'].includes(profile.role)||profile.is_super_admin===true||profile.is_platform_admin===true;
     canCreateRequest=isManager||(profile.role==='employee'&&String(profile.department||'').trim().toLowerCase()==='maintenance');
+    isMaintenanceEmployee=profile.role==='employee'&&String(profile.department||'').trim().toLowerCase()==='maintenance';
     if(!canCreateRequest)$('sf-mn-create').style.display='none';
     await Promise.all([loadProperties(),loadEmployees()]);bind();await loadRequests();
   }
@@ -88,12 +89,21 @@
     $('sf-mn-detail-title').textContent=x.title;$('sf-mn-detail-subtitle').textContent=unit(p)+' · '+x.issue_type;
     var statusOptions=['new','assigned','in_progress','waiting_for_parts','completed','cancelled'];if(x.status==='closed')statusOptions.unshift('closed');
     var controls=isManager?'<div class="sf-mn-detail-section"><h3>Work management</h3><div class="sf-mn-detail-controls"><label>Status<select id="sf-mn-detail-status">'+statusOptions.map(function(s){return '<option value="'+s+'" '+(x.status===s?'selected':'')+' '+(s==='closed'?'disabled':'')+'>'+statusLabel(s)+'</option>';}).join('')+'</select></label><label>Assigned technician<select id="sf-mn-detail-assignee" '+(x.status==='closed'?'disabled':'')+'><option value="">Unassigned</option>'+employees.map(function(e){return '<option value="'+esc(e.id)+'" '+(x.assigned_to===e.id?'selected':'')+'>'+esc(e.full_name||'Employee')+'</option>';}).join('')+'</select></label><button class="sf-mn-primary" id="sf-mn-update-work" '+(x.status==='closed'?'disabled':'')+'>Save Work Status</button></div></div>':'';
+    var employeeActions=[];
+    if(isMaintenanceEmployee&&x.assigned_to===userId){
+      if(x.status==='new')employeeActions.push({status:'assigned',label:'Accept Request'});
+      if(x.status==='assigned')employeeActions.push({status:'in_progress',label:'Start Work'});
+      if(x.status==='in_progress')employeeActions.push({status:'waiting_for_parts',label:'Waiting for Parts'},{status:'completed',label:'Mark Completed'});
+      if(x.status==='waiting_for_parts')employeeActions.push({status:'in_progress',label:'Resume Work'},{status:'completed',label:'Mark Completed'});
+    }
+    var employeeStatusControls=employeeActions.length?'<div class="sf-mn-detail-section"><h3>Update request status</h3><p style="font-size:11px;color:#858579">You can update the status of this request because it is assigned to you.</p><div class="sf-mn-status-actions">'+employeeActions.map(function(a){return '<button type="button" class="sf-mn-status-btn" data-mn-status="'+a.status+'">'+a.label+'</button>';}).join('')+'</div></div>':'';
     var costControls=isManager?'<div class="sf-mn-detail-section"><h3>Close request and post expense</h3><p style="font-size:11px;color:#858579">The maintenance expense is created only when the request is closed. It remains unpaid until separately paid from Financial Management.</p><div class="sf-mn-detail-controls"><label>Actual cost (EGP)<input id="sf-mn-actual-cost" type="number" min="0.01" step="0.01" value="'+esc(x.actual_cost||'')+'"></label><label>Closure notes<input id="sf-mn-closure-notes" value="'+esc(x.closure_notes||'')+'"></label><button class="sf-mn-primary" id="sf-mn-close-request" '+(!['completed','closed'].includes(x.status)?'disabled':'')+'>Close & Create / Update Expense</button></div></div>':'';
     var photoStages=['before','during','after'].map(function(s){return '<div class="sf-mn-detail-section"><h3>'+s.charAt(0).toUpperCase()+s.slice(1)+' photos</h3><div class="sf-mn-photo-upload"><input type="file" accept="image/jpeg,image/png,image/webp" multiple data-photo-stage="'+s+'" '+(isManager||x.assigned_to===userId?'':'disabled')+'><small>Multiple JPG, PNG or WEBP files · max 10 MB each</small></div><div class="sf-mn-gallery" id="sf-mn-gallery-'+s+'">Loading photos…</div></div>';}).join('');
-    $('sf-mn-detail-body').innerHTML='<div class="sf-mn-detail-section"><div class="sf-mn-detail-meta"><div><span>STATUS</span><b>'+esc(statusLabel(x.status))+'</b></div><div><span>PRIORITY</span><b>'+esc(x.priority)+'</b></div><div><span>ASSIGNED TO</span><b>'+esc(person(x.assigned_to))+'</b></div><div><span>REQUESTED</span><b>'+dateTime(x.requested_at)+'</b></div><div><span>ESTIMATED COST</span><b>'+money(x.estimated_cost)+'</b></div><div><span>ACTUAL COST</span><b>'+money(x.actual_cost)+'</b></div></div><p style="font-size:12px;margin:14px 0 0">'+esc(x.description||'No description provided.')+'</p></div>'+controls+costControls+photoStages+'<div class="sf-mn-detail-section"><h3>Activity history</h3><div id="sf-mn-activity-list">Loading history…</div></div>';
+    $('sf-mn-detail-body').innerHTML='<div class="sf-mn-detail-section"><div class="sf-mn-detail-meta"><div><span>STATUS</span><b>'+esc(statusLabel(x.status))+'</b></div><div><span>PRIORITY</span><b>'+esc(x.priority)+'</b></div><div><span>ASSIGNED TO</span><b>'+esc(person(x.assigned_to))+'</b></div><div><span>REQUESTED</span><b>'+dateTime(x.requested_at)+'</b></div><div><span>ESTIMATED COST</span><b>'+money(x.estimated_cost)+'</b></div><div><span>ACTUAL COST</span><b>'+money(x.actual_cost)+'</b></div></div><p style="font-size:12px;margin:14px 0 0">'+esc(x.description||'No description provided.')+'</p></div>'+controls+employeeStatusControls+costControls+photoStages+'<div class="sf-mn-detail-section"><h3>Activity history</h3><div id="sf-mn-activity-list">Loading history…</div></div>';
     $('sf-mn-detail-modal').classList.add('open');$('sf-mn-detail-modal').setAttribute('aria-hidden','false');
     await Promise.all(['before','during','after'].map(loadPhotos));await loadActivity();
     var update=$('sf-mn-update-work');if(update)update.addEventListener('click',updateWork);
+    Array.prototype.forEach.call($('sf-mn-detail-body').querySelectorAll('[data-mn-status]'),function(btn){btn.addEventListener('click',function(){updateEmployeeStatus(btn.getAttribute('data-mn-status'),btn);});});
     var close=$('sf-mn-close-request');if(close)close.addEventListener('click',closeRequest);
     Array.prototype.forEach.call($('sf-mn-detail-body').querySelectorAll('[data-photo-stage]'),function(input){input.addEventListener('change',function(){uploadPhotos(input);});});
   }
@@ -110,6 +120,22 @@
       var logged=await logActivity('work_updated',{old_status:activeRequest.status,new_status:newStatus,old_assigned_to:activeRequest.assigned_to,new_assigned_to:newAssignee});
       await loadRequests();activeRequest=requests.find(function(x){return x.id===activeRequest.id;});await openDetail(activeRequest.id);notice(logged?'Maintenance request updated.':'Request updated, but activity history could not be updated.','success');
     }catch(e){notice(e.message||'Could not update request.','error');}finally{btn.disabled=false;}
+  }
+  async function updateEmployeeStatus(newStatus,btn){
+    var requestId=activeRequest.id;
+    btn.disabled=true;btn.textContent='Updating…';
+    try{
+      var r=await db.rpc('sf_maintenance_update_status',{p_request_id:requestId,p_new_status:newStatus});
+      if(r.error)throw r.error;
+      await loadRequests();
+      activeRequest=requests.find(function(x){return x.id===requestId;});
+      await openDetail(requestId);
+      notice('Request status updated to '+statusLabel(newStatus)+'.','success');
+    }catch(e){
+      notice(e.message||'Could not update request status.','error');
+      btn.disabled=false;
+      btn.textContent='Try Again';
+    }
   }
   async function closeRequest(){
     var btn=$('sf-mn-close-request'),cost=Number($('sf-mn-actual-cost').value),notes=$('sf-mn-closure-notes').value.trim();
@@ -159,6 +185,7 @@
     var box=$('sf-mn-activity-list');try{var r=await db.from('maintenance_request_activity').select('id,activity_type,details,actor_id,created_at').eq('maintenance_request_id',activeRequest.id).eq('company_id',companyId).order('created_at',{ascending:false});if(r.error)throw r.error;
       box.innerHTML=r.data&&r.data.length?r.data.map(function(a){var d=a.details||{},extra='';
         if(a.activity_type==='work_updated')extra='Status: '+(d.old_status||'—')+' → '+(d.new_status||'—')+' · Assignee: '+person(d.new_assigned_to);
+        else if(a.activity_type==='work_status_changed')extra='Status: '+(d.old_status||'—')+' → '+(d.new_status||'—');
         else if(a.activity_type==='photos_uploaded')extra=(d.count||0)+' photo(s) added to '+(d.stage||'')+' stage';
         else if(a.activity_type==='photo_deleted')extra='Photo removed from '+(d.stage||'')+' stage';
         else if(a.activity_type==='request_created')extra=(d.title||'')+' · '+(d.issue_type||'');
