@@ -73,7 +73,7 @@
     if(!title||!propertyId){formError('Property and request title are required.');return;}
     btn.disabled=true;btn.textContent='Saving…';
     try{
-      var payload={company_id:companyId,property_id:propertyId,title:title,issue_type:$('sf-mn-form-type').value,priority:$('sf-mn-form-priority').value,status:'new',assigned_to:$('sf-mn-form-assignee').value||null,created_by:userId,description:$('sf-mn-form-description').value.trim()||null,estimated_cost:$('sf-mn-form-estimate').value?Number($('sf-mn-form-estimate').value):null,requested_at:new Date().toISOString()};
+      var payload={company_id:companyId,property_id:propertyId,title:title,issue_type:$('sf-mn-form-type').value,priority:$('sf-mn-form-priority').value,status:$('sf-mn-form-assignee').value?'assigned':'new',assigned_to:$('sf-mn-form-assignee').value||null,created_by:userId,description:$('sf-mn-form-description').value.trim()||null,estimated_cost:$('sf-mn-form-estimate').value?Number($('sf-mn-form-estimate').value):null,requested_at:new Date().toISOString()};
       var r=await db.from('maintenance_requests').insert(payload).select('id').single();if(r.error)throw r.error;
       activeRequest={id:r.data.id};var logged=await logActivity('request_created',{title:title,property_id:propertyId,issue_type:payload.issue_type,priority:payload.priority});
       closeCreate();$('sf-mn-form-title').value='';$('sf-mn-form-description').value='';$('sf-mn-form-estimate').value='';$('sf-mn-form-assignee').value='';
@@ -100,7 +100,10 @@
   async function updateWork(){
     var btn=$('sf-mn-update-work');btn.disabled=true;
     try{
-      var newStatus=$('sf-mn-detail-status').value,newAssignee=$('sf-mn-detail-assignee').value||null,now=new Date().toISOString(),patch={status:newStatus,assigned_to:newAssignee,updated_at:now};
+      var newStatus=$('sf-mn-detail-status').value,newAssignee=$('sf-mn-detail-assignee').value||null,now=new Date().toISOString();
+      // Automatically move a New request to Assigned when a technician is selected.
+      if(newAssignee&&newStatus==='new')newStatus='assigned';
+      var patch={status:newStatus,assigned_to:newAssignee,updated_at:now};
       if(newStatus==='closed')throw new Error('Use Close & Create / Update Expense to close a request.');
       if(newAssignee&&!activeRequest.assigned_at)patch.assigned_at=now;if(newStatus==='in_progress'&&!activeRequest.started_at)patch.started_at=now;if(newStatus==='completed'&&!activeRequest.completed_at)patch.completed_at=now;
       var r=await db.from('maintenance_requests').update(patch).eq('id',activeRequest.id).eq('company_id',companyId);if(r.error)throw r.error;
