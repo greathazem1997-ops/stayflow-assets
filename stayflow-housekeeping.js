@@ -617,10 +617,22 @@ function renderDirtyUnitCard(item) {
 function renderBoard(filtered) {
   var board=$('sf-hk-board'); if(!board)return;
   var columns=[{status:'Pending',label:'Pending',icon:'◷'},{status:'In Progress',label:'In Progress',icon:'▷'},{status:'Completed',label:'Completed',icon:'✓'},{status:'Cancelled',label:'Cancelled',icon:'×'}];
+  var pageSize=3;
   board.innerHTML=columns.map(function(col){
     var items=filtered.filter(function(t){return col.status==='Pending'?(t.status==='Pending'||t.isDirtyUnit):t.status===col.status;});
-    var page=hkBoardPages[col.status]||1, visible=items.slice(0,page*3);
-    return '<section class="sf-hk-board-column sf-hk-column-'+statusClass(col.status)+'"><header class="sf-hk-column-header"><span class="sf-hk-column-icon">'+col.icon+'</span><strong>'+col.label+'</strong><span class="sf-hk-column-count">'+items.length+'</span></header><div class="sf-hk-column-cards">'+(visible.length?visible.map(function(item){return item.isDirtyUnit?renderDirtyUnitCard(item):renderTaskCard(item);}).join(''):'<div class="sf-hk-board-empty">No tasks in this stage</div>')+'</div>'+(visible.length<items.length?'<button type="button" class="sf-hk-load-more" data-board-more="'+col.status+'">Show more ('+(items.length-visible.length)+')</button>':'')+'</section>';
+    items.sort(function(a,b){
+      if(a.isDirtyUnit&&!b.isDirtyUnit)return 1;
+      if(!a.isDirtyUnit&&b.isDirtyUnit)return -1;
+      var dateA=new Date(a.created_at||0).getTime();
+      var dateB=new Date(b.created_at||0).getTime();
+      return dateB-dateA;
+    });
+    var pages=Math.max(1,Math.ceil(items.length/pageSize));
+    var page=Math.min(hkBoardPages[col.status]||1,pages);
+    hkBoardPages[col.status]=page;
+    var visible=items.slice((page-1)*pageSize,page*pageSize);
+    var pagination=pages>1?'<div class="sf-hk-board-pagination"><span>Page '+page+' of '+pages+'</span><div class="sf-hk-board-page-controls"><button type="button" data-board-page="'+col.status+'" data-page="'+(page-1)+'" '+(page<=1?'disabled':'')+'>Previous</button><button type="button" data-board-page="'+col.status+'" data-page="'+(page+1)+'" '+(page>=pages?'disabled':'')+'>Next</button></div></div>':'';
+    return '<section class="sf-hk-board-column sf-hk-column-'+statusClass(col.status)+'"><header class="sf-hk-column-header"><span class="sf-hk-column-icon">'+col.icon+'</span><strong>'+col.label+'</strong><span class="sf-hk-column-count">'+items.length+'</span></header><div class="sf-hk-column-cards">'+(visible.length?visible.map(function(item){return item.isDirtyUnit?renderDirtyUnitCard(item):renderTaskCard(item);}).join(''):'<div class="sf-hk-board-empty">No tasks in this stage</div>')+'</div>'+pagination+'</section>';
   }).join('');
 }
 function renderList(filtered) {
@@ -1351,8 +1363,12 @@ function renderTasks() {
     });
     var board=$('sf-hk-board');
     if(board) board.addEventListener('click',function(event){
-      var more=event.target.closest('[data-board-more]');
-      if(more){var key=more.dataset.boardMore;hkBoardPages[key]=(hkBoardPages[key]||1)+1;renderTasks();return;}
+      var pageButton=event.target.closest('[data-board-page]');
+      if(pageButton&&!pageButton.disabled){
+        hkBoardPages[pageButton.dataset.boardPage]=Number(pageButton.dataset.page);
+        renderTasks();
+        return;
+      }
       var actionButton=event.target.closest('[data-action][data-id]');
       if(actionButton) handleTaskAction(actionButton);
     });
