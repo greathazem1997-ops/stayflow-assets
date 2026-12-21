@@ -209,3 +209,14 @@
 }
 .sf-chat-page-unread-badge[hidden],.sf-chat-nav-unread-badge[hidden]{display:none!important}
 .sf-chat-nav-unread-badge{margin-left:auto;flex:0 0 auto}
+
+
+/* Per-conversation unread message count */
+#sf-chat-widget-root .sf-chat-conv-unread{
+  display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;
+  min-width:21px;height:21px;padding:0 6px;border-radius:20px;
+  background:#D94B45;color:#fff;font-size:10px;font-weight:800;line-height:1;
+}
+#sf-chat-widget-root .sf-chat-conversation.active .sf-chat-conv-unread{
+  background:#59663A;color:#F7F4EC;
+}
