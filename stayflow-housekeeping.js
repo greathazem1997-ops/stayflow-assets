@@ -603,13 +603,24 @@ function renderTaskCard(task) {
    '<div class="sf-hk-card-assignee"><span class="sf-hk-avatar">'+escapeHTML((assignedName||'U').trim().charAt(0).toUpperCase())+'</span><span>'+escapeHTML(assignedName)+'</span></div>'+
    '<div class="sf-hk-card-actions">'+buildTaskActions(task,hk).join(' ')+'</div></article>';
 }
+function renderDirtyUnitCard(item) {
+  var property=item.property;
+  return '<article class="sf-hk-task-card sf-hk-dirty-unit-card">'+
+   '<div class="sf-hk-card-top"><span class="sf-hk-status sf-hk-status-pending">Pending</span><span class="sf-hk-cleaning-status sf-hk-cleaning-dirty">Dirty</span></div>'+
+   '<div class="sf-hk-card-unit">'+escapeHTML(getUnitName(property))+'</div>'+
+   '<h3>Units Needing Cleaning</h3>'+
+   '<p class="sf-hk-card-description">This unit is marked Dirty and does not have an active cleaning task.</p>'+
+   '<div class="sf-hk-card-meta"><span>Cleaning required</span><span>Not assigned</span></div>'+
+   (isManager?'<div class="sf-hk-card-actions"><button type="button" class="sf-hk-action-btn" data-action="create-for-unit" data-property-id="'+escapeHTML(property.id)+'">Create Task</button></div>':'')+
+   '</article>';
+}
 function renderBoard(filtered) {
   var board=$('sf-hk-board'); if(!board)return;
   var columns=[{status:'Pending',label:'Pending',icon:'◷'},{status:'In Progress',label:'In Progress',icon:'▷'},{status:'Completed',label:'Completed',icon:'✓'},{status:'Cancelled',label:'Cancelled',icon:'×'}];
   board.innerHTML=columns.map(function(col){
-    var items=filtered.filter(function(t){return t.status===col.status;});
+    var items=filtered.filter(function(t){return col.status==='Pending'?(t.status==='Pending'||t.isDirtyUnit):t.status===col.status;});
     var page=hkBoardPages[col.status]||1, visible=items.slice(0,page*3);
-    return '<section class="sf-hk-board-column sf-hk-column-'+statusClass(col.status)+'"><header class="sf-hk-column-header"><span class="sf-hk-column-icon">'+col.icon+'</span><strong>'+col.label+'</strong><span class="sf-hk-column-count">'+items.length+'</span></header><div class="sf-hk-column-cards">'+(visible.length?visible.map(renderTaskCard).join(''):'<div class="sf-hk-board-empty">No tasks in this stage</div>')+'</div>'+(visible.length<items.length?'<button type="button" class="sf-hk-load-more" data-board-more="'+col.status+'">Show more ('+(items.length-visible.length)+')</button>':'')+'</section>';
+    return '<section class="sf-hk-board-column sf-hk-column-'+statusClass(col.status)+'"><header class="sf-hk-column-header"><span class="sf-hk-column-icon">'+col.icon+'</span><strong>'+col.label+'</strong><span class="sf-hk-column-count">'+items.length+'</span></header><div class="sf-hk-column-cards">'+(visible.length?visible.map(function(item){return item.isDirtyUnit?renderDirtyUnitCard(item):renderTaskCard(item);}).join(''):'<div class="sf-hk-board-empty">No tasks in this stage</div>')+'</div>'+(visible.length<items.length?'<button type="button" class="sf-hk-load-more" data-board-more="'+col.status+'">Show more ('+(items.length-visible.length)+')</button>':'')+'</section>';
   }).join('');
 }
 function renderList(filtered) {
