@@ -145,3 +145,43 @@
 @media(max-width:430px){
  #sf-maintenance .sf-mn-kpis{grid-template-columns:1fr}
 }
+
+/* Housekeeping-aligned overview and board/list layout */
+#sf-maintenance .sf-mn-overview{background:#fff;border:1px solid #eae7de;border-radius:14px;padding:22px;margin-bottom:22px;box-shadow:0 3px 12px rgba(40,45,30,.035)}
+#sf-maintenance .sf-mn-overview-heading h2{font-size:17px;color:#46532e;margin:0 0 6px}
+#sf-maintenance .sf-mn-overview-heading p{font-size:12px;color:#858779;margin:0 0 18px}
+#sf-maintenance .sf-mn-overview-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}
+#sf-maintenance .sf-mn-overview-grid article{position:relative;background:#fcfcfa;border:1px solid #e5e4da;border-radius:10px;padding:16px;min-height:112px}
+#sf-maintenance .sf-mn-overview-grid small{display:block;font-size:10px;font-weight:700;letter-spacing:.5px;color:#777b6e}
+#sf-maintenance .sf-mn-overview-grid strong{display:block;font-size:25px;color:#292b25;margin:9px 0 4px}
+#sf-maintenance .sf-mn-overview-grid em{font-size:10px;color:#858779;font-style:normal}
+#sf-maintenance .sf-mn-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin:0 0 10px;background:#8c907f}
+#sf-maintenance .sf-mn-dot-new{background:#9b9b8e}#sf-maintenance .sf-mn-dot-assigned{background:#6685a7}#sf-maintenance .sf-mn-dot-in_progress,.sf-mn-dot-progress{background:#78915d}#sf-maintenance .sf-mn-dot-waiting_for_parts,.sf-mn-dot-parts{background:#c28b38}
+#sf-maintenance .sf-mn-view-toolbar{display:flex;justify-content:space-between;align-items:center;margin:4px 0 15px;padding-top:14px;border-top:1px solid #eeede7;color:#777b6e;font-size:12px;font-weight:700}
+#sf-maintenance .sf-mn-view-switch{display:flex;gap:5px;background:#f1f2ea;padding:4px;border-radius:8px}
+#sf-maintenance .sf-mn-view-switch button{border:0;background:transparent;color:#656a5b;border-radius:6px;padding:8px 12px;font-size:11px;font-weight:700}
+#sf-maintenance .sf-mn-view-switch button.active{background:#59663a;color:#fff}
+#sf-maintenance .sf-mn-board{display:grid;grid-template-columns:repeat(3,minmax(220px,1fr));gap:12px;overflow-x:auto;padding:2px 1px 12px}
+#sf-maintenance .sf-mn-column{background:#f7f7f2;border:1px solid #e8e8df;border-radius:10px;padding:10px;min-width:0}
+#sf-maintenance .sf-mn-column>header{display:flex;align-items:center;justify-content:space-between;padding:4px 3px 11px;color:#414638;font-size:12px}
+#sf-maintenance .sf-mn-column>header>div{display:flex;align-items:center;gap:7px}
+#sf-maintenance .sf-mn-column-dot{width:8px;height:8px;border-radius:50%;background:#9b9b8e}
+#sf-maintenance .sf-mn-column>header>b{background:#e9eade;border-radius:20px;padding:3px 8px;font-size:10px}
+#sf-maintenance .sf-mn-column-cards{display:grid;gap:9px}
+#sf-maintenance .sf-mn-card{background:#fff;border:1px solid #e8e8df;border-radius:9px;padding:12px;box-shadow:0 2px 7px #292b2508}
+#sf-maintenance .sf-mn-card-top{display:flex;justify-content:space-between;align-items:center;gap:6px}
+#sf-maintenance .sf-mn-card-date{font-size:10px;color:#929287}
+#sf-maintenance .sf-mn-card h3{font-size:13px;color:#39442a;margin:11px 0 5px}
+#sf-maintenance .sf-mn-card-unit{font-size:11px;color:#777b6e;margin:0 0 7px}
+#sf-maintenance .sf-mn-card-type{font-size:10px;color:#8b8e82;text-transform:capitalize;margin-bottom:10px}
+#sf-maintenance .sf-mn-card-meta{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid #f0f0e9;font-size:10px}
+#sf-maintenance .sf-mn-card-meta span{color:#929287}#sf-maintenance .sf-mn-card-meta strong{color:#55594f;text-align:right}
+#sf-maintenance .sf-mn-card .sf-mn-action{width:100%;margin-top:8px}
+#sf-maintenance .sf-mn-column-empty{padding:22px 8px;text-align:center;color:#a0a195;font-size:11px;background:#fff;border:1px dashed #e3e3d9;border-radius:8px}
+#sf-maintenance .sf-mn-show-more{width:100%;border:0;background:transparent;color:#59663a;font-size:11px;font-weight:700;padding:10px 4px}
+#sf-maintenance .sf-mn-list-pagination{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 2px;color:#858779;font-size:11px}
+#sf-maintenance .sf-mn-list-pagination>div{display:flex;align-items:center;gap:10px}
+#sf-maintenance .sf-mn-list-pagination button{border:1px solid #e5e4da;border-radius:6px;background:#fff;color:#59663a;padding:7px 10px;font-size:10px;font-weight:700}
+#sf-maintenance .sf-mn-list-pagination button:disabled{opacity:.4;cursor:not-allowed}
+@media(max-width:1050px){#sf-maintenance .sf-mn-board{grid-template-columns:repeat(2,minmax(230px,1fr))}}
+@media(max-width:720px){#sf-maintenance{padding:16px 12px}#sf-maintenance .sf-mn-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#sf-maintenance .sf-mn-board{grid-template-columns:minmax(0,1fr);overflow:visible}#sf-maintenance .sf-mn-toolbar{display:block}#sf-maintenance .sf-mn-filters{justify-content:flex-start;margin-top:14px}#sf-maintenance .sf-mn-list-pagination{align-items:flex-start;flex-direction:column}}
