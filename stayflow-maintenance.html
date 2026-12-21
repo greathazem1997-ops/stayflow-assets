@@ -1,7 +1,7 @@
 <link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-dashboard.css">
 <link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-sidebar.css?v=13">
 <link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-maintenance.css?v=5">
-<link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-purchasing.css?v=1">
+<link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-purchasing.css?v=2">
 
 <style>
 @media(max-width:900px){
@@ -58,8 +58,18 @@
               <div id="sf-pm-form-error" role="status"></div>
             </div>
             <div class="sf-pm-list-wrap">
-              <div class="sf-pm-list-head"><h3>Purchase Requests</h3><span id="sf-pm-list-count">0 requests</span></div>
-              <div id="sf-pm-list"><div class="sf-pm-empty">Loading purchase requests…</div></div>
+              <div class="sf-pm-list-head"><div><h3>Purchase Requests</h3><span id="sf-pm-list-count">0 requests</span></div></div>
+              <div class="sf-pm-toolbar">
+                <input id="sf-pm-search" type="search" placeholder="Search by request, supplier or ID">
+                <select id="sf-pm-status-filter"><option value="all">All statuses</option><option value="draft">Draft</option><option value="pending_approval">Pending approval</option><option value="approved">Approved</option><option value="rejected">Rejected</option><option value="partially_paid">Partially paid</option><option value="paid">Paid</option></select>
+                <select id="sf-pm-property-filter"><option value="all">All properties</option></select>
+              </div>
+              <div class="sf-pm-workspace">
+                <div class="sf-pm-card-grid" id="sf-pm-list"><div class="sf-pm-empty">Loading purchase requests…</div></div>
+                <aside class="sf-pm-detail-panel" id="sf-pm-detail" hidden></aside>
+              </div>
+              <div class="sf-pm-pagination" id="sf-pm-pagination"></div>
+            </div>
             </div>
           </section>
           <div class="sf-mn-kpis">
@@ -147,4 +157,4 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-sidebar.js?v=14"></script>
 <script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-maintenance.js?v=6"></script>
-<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-purchasing.js?v=1"></script>
+<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-purchasing.js?v=2"></script>
