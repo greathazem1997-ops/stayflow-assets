@@ -39,13 +39,32 @@
   async function loadRequests(){
     clearNotice();var r=await db.from('maintenance_requests').select('id,company_id,property_id,title,issue_type,description,priority,status,assigned_to,created_by,estimated_cost,actual_cost,currency,requested_at,assigned_at,started_at,completed_at,closed_at,closure_notes,created_at,updated_at').eq('company_id',companyId).order('requested_at',{ascending:false});if(r.error)throw r.error;requests=r.data||[];render();
   }
+  var mnView='board',mnListPage=1,mnPageSize=5,mnBoardLimit=3;
+  var boardStatuses=[{id:'new',label:'New'},{id:'assigned',label:'Assigned'},{id:'in_progress',label:'In Progress'},{id:'waiting_for_parts',label:'Waiting for Parts'},{id:'completed',label:'Completed'},{id:'cancelled',label:'Cancelled'}];
+  function filteredRequests(){
+    var q=$('sf-mn-search').value.toLowerCase(),st=$('sf-mn-status').value,pri=$('sf-mn-priority').value,pid=$('sf-mn-property').value;
+    return requests.filter(function(x){var p=properties.find(function(y){return y.id===x.property_id;});return (!q||(x.title+' '+x.issue_type+' '+unit(p)+' '+person(x.assigned_to)).toLowerCase().includes(q))&&(st==='all'||x.status===st)&&(pri==='all'||x.priority===pri)&&(pid==='all'||x.property_id===pid);});
+  }
+  function requestCard(x){
+    var p=properties.find(function(y){return y.id===x.property_id;});
+    return '<article class="sf-mn-card"><div class="sf-mn-card-top"><span class="sf-mn-pill sf-mn-priority-'+esc(x.priority)+'">'+esc(x.priority)+'</span><span class="sf-mn-card-date">'+date(x.requested_at)+'</span></div><h3>'+esc(x.title)+'</h3><p class="sf-mn-card-unit">'+esc(unit(p))+'</p><div class="sf-mn-card-type">'+esc(String(x.issue_type||'Other').replace(/_/g,' '))+'</div><div class="sf-mn-card-meta"><span>Technician</span><strong>'+esc(person(x.assigned_to))+'</strong></div><div class="sf-mn-card-meta"><span>Actual cost</span><strong>'+money(x.actual_cost)+'</strong></div><button type="button" class="sf-mn-action" data-open="'+esc(x.id)+'">View / Manage</button></article>';
+  }
   function render(){
     var open=requests.filter(function(x){return ['new','assigned','in_progress','waiting_for_parts'].includes(x.status);}).length;
     $('sf-mn-open').textContent=open;$('sf-mn-progress').textContent=requests.filter(function(x){return x.status==='in_progress';}).length;$('sf-mn-completed').textContent=requests.filter(function(x){return x.status==='completed';}).length;
     $('sf-mn-cost').textContent=money(requests.filter(function(x){return x.status==='closed';}).reduce(function(s,x){return s+Number(x.actual_cost||0);},0));
-    var q=$('sf-mn-search').value.toLowerCase(),st=$('sf-mn-status').value,pri=$('sf-mn-priority').value,pid=$('sf-mn-property').value;
-    var rows=requests.filter(function(x){var p=properties.find(function(y){return y.id===x.property_id;});return (!q||(x.title+' '+x.issue_type+' '+unit(p)).toLowerCase().includes(q))&&(st==='all'||x.status===st)&&(pri==='all'||x.priority===pri)&&(pid==='all'||x.property_id===pid);});
-    $('sf-mn-tbody').innerHTML=rows.length?rows.map(function(x){var p=properties.find(function(y){return y.id===x.property_id;});return '<tr><td><span class="sf-mn-cell-icon">⌂</span><span class="sf-mn-unit">'+esc(unit(p))+'</span></td><td><span class="sf-mn-issue-icon">⚒</span><span class="sf-mn-issue">'+esc(x.title)+'</span><small class="sf-mn-muted">'+esc(x.issue_type)+'</small></td><td><span class="sf-mn-pill sf-mn-priority-'+esc(x.priority)+'"><span class="sf-mn-pill-icon">⚑</span>'+esc(x.priority)+'</span></td><td><span class="sf-mn-person-icon">♙</span>'+esc(person(x.assigned_to))+'</td><td><span class="sf-mn-date-icon">▦</span>'+date(x.requested_at)+'</td><td><span class="sf-mn-pill sf-mn-status-'+esc(x.status)+'">'+esc(x.status.replace(/_/g,' '))+'</span></td><td><span class="sf-mn-cost-icon">▤</span>'+money(x.actual_cost)+'</td><td><button type="button" class="sf-mn-action sf-mn-action-view" data-open="'+esc(x.id)+'" aria-label="View or manage request" title="View / Manage">◉</button></td></tr>';}).join(''):'<tr><td colspan="8" class="sf-mn-empty">No maintenance requests found.</td></tr>';
+    $('sf-mn-count-new').textContent=requests.filter(function(x){return x.status==='new';}).length;
+    $('sf-mn-count-assigned').textContent=requests.filter(function(x){return x.status==='assigned';}).length;
+    $('sf-mn-count-in-progress').textContent=requests.filter(function(x){return x.status==='in_progress';}).length;
+    $('sf-mn-count-parts').textContent=requests.filter(function(x){return x.status==='waiting_for_parts';}).length;
+    var rows=filteredRequests(),board=$('sf-mn-board'),list=$('sf-mn-list-view'),pager=$('sf-mn-list-pagination');
+    board.innerHTML=boardStatuses.map(function(col){var items=rows.filter(function(x){return x.status===col.id;}),shown=items.slice(0,mnBoardLimit);return '<section class="sf-mn-column"><header><div><span class="sf-mn-column-dot sf-mn-dot-'+col.id+'"></span><strong>'+col.label+'</strong></div><b>'+items.length+'</b></header><div class="sf-mn-column-cards">'+(shown.length?shown.map(requestCard).join(''):'<div class="sf-mn-column-empty">No requests</div>')+'</div>'+(items.length>mnBoardLimit?'<button type="button" class="sf-mn-show-more" data-mn-more="'+col.id+'">Show '+(items.length-mnBoardLimit)+' more</button>':'')+'</section>';}).join('');
+    var pages=Math.max(1,Math.ceil(rows.length/mnPageSize));if(mnListPage>pages)mnListPage=pages;
+    var start=(mnListPage-1)*mnPageSize,visible=rows.slice(start,start+mnPageSize);
+    $('sf-mn-tbody').innerHTML=visible.length?visible.map(function(x){var p=properties.find(function(y){return y.id===x.property_id;});return '<tr><td><span class="sf-mn-unit">'+esc(unit(p))+'</span></td><td><span class="sf-mn-issue">'+esc(x.title)+'</span><small class="sf-mn-muted">'+esc(x.issue_type)+'</small></td><td><span class="sf-mn-pill sf-mn-priority-'+esc(x.priority)+'">'+esc(x.priority)+'</span></td><td>'+esc(person(x.assigned_to))+'</td><td>'+date(x.requested_at)+'</td><td><span class="sf-mn-pill sf-mn-status-'+esc(x.status)+'">'+esc(statusLabel(x.status))+'</span></td><td>'+money(x.actual_cost)+'</td><td><button type="button" class="sf-mn-action" data-open="'+esc(x.id)+'">View</button></td></tr>';}).join(''):'<tr><td colspan="8" class="sf-mn-empty">No maintenance requests found.</td></tr>';
+    pager.innerHTML='<span>Showing '+(rows.length?start+1:0)+'–'+Math.min(start+mnPageSize,rows.length)+' of '+rows.length+'</span><div><button type="button" data-mn-page="'+(mnListPage-1)+'" '+(mnListPage<=1?'disabled':'')+'>Previous</button><span>Page '+mnListPage+' of '+pages+'</span><button type="button" data-mn-page="'+(mnListPage+1)+'" '+(mnListPage>=pages?'disabled':'')+'>Next</button></div>';
+    board.hidden=mnView!=='board';list.hidden=mnView!=='list';
+    root.querySelectorAll('[data-mn-view]').forEach(function(btn){var active=btn.dataset.mnView===mnView;btn.classList.toggle('active',active);btn.setAttribute('aria-pressed',active?'true':'false');});
   }
   function openCreate(){if(!canCreateRequest)return;$('sf-mn-form-message').style.display='none';$('sf-mn-modal').classList.add('open');$('sf-mn-modal').setAttribute('aria-hidden','false');}
   function closeCreate(){$('sf-mn-modal').classList.remove('open');$('sf-mn-modal').setAttribute('aria-hidden','true');}
@@ -151,8 +170,11 @@
     $('sf-mn-create').addEventListener('click',openCreate);$('sf-mn-save').addEventListener('click',saveRequest);
     Array.prototype.forEach.call(document.querySelectorAll('[data-mn-close]'),function(b){b.addEventListener('click',closeCreate);});
     Array.prototype.forEach.call(document.querySelectorAll('[data-mn-detail-close]'),function(b){b.addEventListener('click',function(){$('sf-mn-detail-modal').classList.remove('open');$('sf-mn-detail-modal').setAttribute('aria-hidden','true');});});
-    ['sf-mn-search','sf-mn-status','sf-mn-priority','sf-mn-property'].forEach(function(id){$(id).addEventListener(id==='sf-mn-search'?'input':'change',render);});
+    ['sf-mn-search','sf-mn-status','sf-mn-priority','sf-mn-property'].forEach(function(id){$(id).addEventListener(id==='sf-mn-search'?'input':'change',function(){mnListPage=1;render();});});
+    root.querySelectorAll('[data-mn-view]').forEach(function(btn){btn.addEventListener('click',function(){mnView=btn.dataset.mnView;render();});});
+    $('sf-mn-board').addEventListener('click',function(e){var more=e.target.closest('[data-mn-more]');if(more){mnBoardLimit+=3;render();return;}var open=e.target.closest('[data-open]');if(open)openDetail(open.getAttribute('data-open'));});
     $('sf-mn-tbody').addEventListener('click',function(e){var b=e.target.closest('[data-open]');if(b)openDetail(b.getAttribute('data-open'));});
+    $('sf-mn-list-pagination').addEventListener('click',function(e){var b=e.target.closest('[data-mn-page]');if(!b||b.disabled)return;mnListPage=Number(b.dataset.mnPage);render();});
   }
   initialize().catch(function(e){console.error('StayFlow Maintenance error:',e);notice(e.message||'Unable to initialize Maintenance.','error');});
 })();
