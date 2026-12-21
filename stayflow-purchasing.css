@@ -106,3 +106,7 @@
 .sf-pm-modal-dialog .sf-pm-wizard-head{position:sticky;top:0;z-index:2;background:#fff}
 .sf-pm-modal-dialog .sf-pm-wizard-actions{position:sticky;bottom:0;z-index:2}
 @media(max-width:700px){.sf-pm-create.sf-pm-modal-open{padding:0!important;align-items:stretch}.sf-pm-modal-dialog{width:100%;max-height:100%;max-height:100dvh;border:0;border-radius:0;min-height:100%;}.sf-pm-modal-dialog .sf-pm-wizard-head{padding-top:max(17px,env(safe-area-inset-top))}.sf-pm-modal-dialog .sf-pm-wizard-actions{padding-bottom:max(13px,env(safe-area-inset-bottom))}}
+
+
+/* Keep inactive maintenance sections hidden when purchasing is selected */
+.sf-mn-kpis[hidden],.sf-mn-overview[hidden],.sf-mn-panel[hidden],#sf-mn-create[hidden]{display:none!important}
