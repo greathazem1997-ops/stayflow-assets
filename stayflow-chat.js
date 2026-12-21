@@ -101,8 +101,8 @@ async function boot() {
   async function openConversation(id) {
     selected=id;renderConversations($(root,'.sf-chat-search').value);
     const c=conversations.find(x=>x.id===id);
-    thread.innerHTML='<div class="sf-chat-thread-head"><button type="button" class="sf-chat-mobile-back" aria-label="Back to conversations">←</button>'+avatarMarkup(conversationPeer(c),'sf-chat-avatar-large')+'<div class="sf-chat-thread-title"><b>'+esc(titleFor(c))+'</b><small>Internal conversation</small></div><a href="'+fullChatUrl(id)+'">Full view ↗</a></div>';
-    if(root.classList.contains('sf-chat-full-page')) root.classList.add('sf-chat-show-thread');<div class="sf-chat-messages"><div class="sf-chat-loading">Loading messages…</div></div><form class="sf-chat-compose"><textarea rows="1" maxlength="10000" placeholder="Write a message…"></textarea><button type="submit">Send</button></form>';
+    thread.innerHTML='<div class="sf-chat-thread-head"><button type="button" class="sf-chat-mobile-back" aria-label="Back to conversations">←</button>'+avatarMarkup(conversationPeer(c),'sf-chat-avatar-large')+'<div class="sf-chat-thread-title"><b>'+esc(titleFor(c))+'</b><small>Internal conversation</small></div><a href="'+fullChatUrl(id)+'">Full view ↗</a></div><div class="sf-chat-messages"><div class="sf-chat-loading">Loading messages…</div></div><form class="sf-chat-compose"><textarea rows="1" maxlength="10000" placeholder="Write a message…"></textarea><button type="submit">Send</button></form>';
+    if(root.classList.contains('sf-chat-full-page')) root.classList.add('sf-chat-show-thread');
     activateAvatarFallbacks(thread);
     const mobileBack=$(thread,'.sf-chat-mobile-back');
     if(mobileBack) mobileBack.addEventListener('click',()=>root.classList.remove('sf-chat-show-thread'));
@@ -162,8 +162,18 @@ async function boot() {
       loadConversations();
     }
   }
+  let toastTimer=null;
+  function showIncomingMessageToast(message){
+    let toast=$(root,'.sf-chat-incoming-toast');
+    if(!toast){toast=document.createElement('button');toast.type='button';toast.className='sf-chat-incoming-toast';toast.setAttribute('aria-live','polite');root.appendChild(toast);}
+    const sender=personFor(message.sender_user_id);
+    toast.innerHTML='<b>'+esc(sender.full_name||'New message')+'</b><span>'+esc(String(message.body||'').slice(0,110))+'</span><small>Open conversation →</small>';
+    toast.onclick=()=>{window.location.href=fullChatUrl(message.conversation_id);};
+    toast.classList.add('is-visible');
+    clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove('is-visible'),6500);
+  }
   const globalChannel=supabase.channel('sf-chat-global-'+user.id).on('postgres_changes',{event:'INSERT',schema:'public',table:'chat_messages'},payload=>{
-    if(payload.new.sender_user_id!==user.id){unread++;const badge=$(root,'.sf-chat-fab-count');badge.hidden=false;badge.textContent=unread>99?'99+':String(unread);if(!panel.classList.contains('is-open'))fab.classList.add('has-unread');}
+    if(payload.new.sender_user_id!==user.id){unread++;const badge=$(root,'.sf-chat-fab-count');badge.hidden=false;badge.textContent=unread>99?'99+':String(unread);if(!panel.classList.contains('is-open'))fab.classList.add('has-unread');showIncomingMessageToast(payload.new);}
   }).subscribe();
   window.addEventListener('beforeunload',()=>{if(channel)supabase.removeChannel(channel);supabase.removeChannel(globalChannel);});
 }
