@@ -17,7 +17,7 @@
   async function initialize(){
     db=await waitReady();var sr=await db.auth.getSession();if(sr.error)throw sr.error;session=sr.data.session;if(!session){location.replace('/login');return;}userId=session.user.id;
     var pr=await db.from('profiles').select('id,company_id,role,is_active,is_super_admin,is_platform_admin,full_name,department').eq('id',userId).maybeSingle();if(pr.error)throw pr.error;profile=pr.data;
-    if(!profile||!profile.is_active||!['owner','admin','employee'].includes(profile.role)){location.replace('/login');return;}
+    if(!profile||!profile.is_active){location.replace('/login');return;}
     companyId=profile.company_id||null;
     if(!companyId){
       var ba=await db.rpc('sf_pm_current_billing_account_id');
@@ -27,6 +27,7 @@
       $('sf-mn-create').style.display='none';
       $('sf-mn-header')?.classList.add('sf-mn-personal-scope');
     }else{
+      if(!['owner','admin','employee'].includes(profile.role)){location.replace('/login');return;}
       var ba2=await db.rpc('sf_pm_current_billing_account_id');
       if(ba2.error)throw ba2.error;
       window.HostavationMaintenanceScope={billingAccountId:ba2.data||null,companyId:companyId,personal:false,role:profile.role};
