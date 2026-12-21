@@ -1,6 +1,6 @@
 <link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-dashboard.css">
 <link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-sidebar.css?v=13">
-<link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-housekeeping.css?v=4">
+<link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-housekeeping.css?v=5">
 
 
 <style>
@@ -274,7 +274,16 @@
 
  </div>
 
- <!-- Tasks Table -->
+ <div class="sf-hk-view-toolbar">
+ <div class="sf-hk-view-label">Task View</div>
+ <div class="sf-hk-view-switch" role="group" aria-label="Task view">
+  <button type="button" class="sf-hk-view-btn active" data-view="board" aria-pressed="true">▦ Board</button>
+  <button type="button" class="sf-hk-view-btn" data-view="list" aria-pressed="false">☷ List</button>
+ </div>
+</div>
+<div id="sf-hk-board" class="sf-hk-board" aria-live="polite"></div>
+<div id="sf-hk-list-view" class="sf-hk-list-view" hidden>
+<!-- Tasks Table -->
  <div class="sf-hk-table-wrap">
 
  <table class="sf-hk-table">
@@ -305,6 +314,8 @@
 
  </table>
 
+ </div>
+ <div id="sf-hk-list-pagination" class="sf-hk-list-pagination"></div>
  </div>
 
  <div class="sf-hk-pagination">
@@ -443,4 +454,4 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-housekeeping.js?v=3"></script>
+<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-housekeeping.js?v=4"></script>
