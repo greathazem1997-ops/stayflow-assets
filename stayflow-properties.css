@@ -1349,3 +1349,23 @@
 #sf-properties .sf-inventory-fields .sf-inventory-guest input{accent-color:#59663a}
 #sf-properties .sf-inventory-row>button{border:0;background:#eceee5;color:#59663a;border-radius:6px;padding:8px 10px;font-size:11px}
 @media(max-width:650px){#sf-properties .sf-inventory-row{flex-direction:column}#sf-properties .sf-inventory-fields{grid-template-columns:1fr 1fr;width:100%}#sf-properties .sf-inventory-fields .sf-inventory-notes,#sf-properties .sf-inventory-fields .sf-inventory-guest{grid-column:1/-1}#sf-properties .sf-inventory-row>button{align-self:flex-end}}
+
+
+/* Hostavation Manage Property Status modal */
+#sf-property-status-modal.sf-property-status-modal{position:fixed;inset:0;z-index:1000000;display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box;background:rgba(25,28,20,.58)}
+#sf-property-status-modal .sf-property-status-dialog{width:min(500px,100%);max-height:90vh;overflow:auto;background:#fff;border:1px solid #e8e5da;border-radius:18px;box-shadow:0 24px 80px rgba(0,0,0,.25)}
+#sf-property-status-modal header{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding:22px 24px 18px;border-bottom:1px solid #ece9df}
+#sf-property-status-modal header small{font-size:10px;font-weight:800;letter-spacing:.12em;color:#7b865f}
+#sf-property-status-modal header h3{margin:7px 0 5px;color:#34372b;font-size:20px}
+#sf-property-status-modal header p{margin:0;color:#858779;font-size:13px}
+#sf-property-status-modal header>button{flex:0 0 34px;width:34px;height:34px;border:0;border-radius:50%;background:#f1f0e9;color:#59663a;font-size:22px;cursor:pointer}
+#sf-property-status-modal .sf-status-modal-fields{display:grid;gap:16px;padding:22px 24px}
+#sf-property-status-modal .sf-status-modal-fields label{display:grid;gap:7px;color:#596344;font-size:12px;font-weight:700}
+#sf-property-status-modal .sf-status-modal-fields select{width:100%;min-width:0;box-sizing:border-box;border:1px solid #deded2;border-radius:10px;padding:12px;background:#fffefa;color:#34372b;font:inherit;font-size:14px;outline:none}
+#sf-property-status-modal .sf-status-modal-fields select:focus{border-color:#87936a;box-shadow:0 0 0 3px #59663a18}
+#sf-property-status-modal .sf-status-modal-fields small{font-size:11px;color:#858779;font-weight:400}
+#sf-property-status-modal footer{display:flex;justify-content:flex-end;gap:9px;padding:16px 24px 22px;border-top:1px solid #ece9df}
+#sf-property-status-modal footer button{min-height:42px;padding:10px 17px;border-radius:9px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+#sf-property-status-modal .sf-status-cancel{border:1px solid #deded2;background:#fff;color:#626557}
+#sf-property-status-modal .sf-status-save{border:1px solid #59663a;background:#59663a;color:#f7f4ec}
+@media(max-width:600px){#sf-property-status-modal.sf-property-status-modal{padding:12px;align-items:flex-end}#sf-property-status-modal .sf-property-status-dialog{width:100%;max-height:88vh;border-radius:18px}#sf-property-status-modal header,#sf-property-status-modal .sf-status-modal-fields{padding-left:17px;padding-right:17px}#sf-property-status-modal footer{padding:14px 17px 18px}#sf-property-status-modal footer button{flex:1}}
