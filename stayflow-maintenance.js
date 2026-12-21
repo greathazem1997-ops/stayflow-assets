@@ -17,19 +17,34 @@
   async function initialize(){
     db=await waitReady();var sr=await db.auth.getSession();if(sr.error)throw sr.error;session=sr.data.session;if(!session){location.replace('/login');return;}userId=session.user.id;
     var pr=await db.from('profiles').select('id,company_id,role,is_active,is_super_admin,is_platform_admin,full_name,department').eq('id',userId).maybeSingle();if(pr.error)throw pr.error;profile=pr.data;
-    if(!profile||!profile.is_active||!profile.company_id||!['owner','admin','employee'].includes(profile.role)){location.replace('/login');return;}
-    companyId=profile.company_id;isManager=['owner','admin'].includes(profile.role)||profile.is_super_admin===true||profile.is_platform_admin===true;
-    canCreateRequest=isManager||(profile.role==='employee'&&String(profile.department||'').trim().toLowerCase()==='maintenance');
-    isMaintenanceEmployee=profile.role==='employee'&&String(profile.department||'').trim().toLowerCase()==='maintenance';
-    if(!canCreateRequest)$('sf-mn-create').style.display='none';
+    if(!profile||!profile.is_active||!['owner','admin','employee'].includes(profile.role)){location.replace('/login');return;}
+    companyId=profile.company_id||null;
+    if(!companyId){
+      var ba=await db.from('billing_accounts').select('id,account_type,status').eq('owner_user_id',userId).eq('account_type','personal').eq('status','active').maybeSingle();
+      if(ba.error)throw ba.error;if(!ba.data){location.replace('/login');return;}
+      window.HostavationMaintenanceScope={billingAccountId:ba.data.id,companyId:null,personal:true,role:'owner'};
+      isManager=true;canCreateRequest=false;isMaintenanceEmployee=false;
+      $('sf-mn-create').style.display='none';
+      $('sf-mn-header')?.classList.add('sf-mn-personal-scope');
+    }else{
+      var ba2=await db.from('billing_accounts').select('id').eq('company_id',companyId).eq('account_type','company').eq('status','active').maybeSingle();
+      window.HostavationMaintenanceScope={billingAccountId:ba2.data?ba2.data.id:null,companyId:companyId,personal:false,role:profile.role};
+      isManager=['owner','admin'].includes(profile.role)||profile.is_super_admin===true||profile.is_platform_admin===true;
+      canCreateRequest=isManager||(profile.role==='employee'&&String(profile.department||'').trim().toLowerCase()==='maintenance');
+      isMaintenanceEmployee=profile.role==='employee'&&String(profile.department||'').trim().toLowerCase()==='maintenance';
+      if(!canCreateRequest)$('sf-mn-create').style.display='none';
+    }
     await Promise.all([loadProperties(),loadEmployees()]);bind();await loadRequests();
   }
   async function loadProperties(){
-    var r=await db.from('properties').select('id,company_id,property_name,property_type,building,apartment,status').eq('company_id',companyId).order('property_name',{ascending:true});if(r.error)throw r.error;properties=r.data||[];
+    var query=db.from('properties').select('id,company_id,billing_account_id,property_name,property_type,building,apartment,status');
+    if(companyId)query=query.eq('company_id',companyId);else query=query.eq('billing_account_id',window.HostavationMaintenanceScope.billingAccountId).is('company_id',null);
+    var r=await query.order('property_name',{ascending:true});if(r.error)throw r.error;properties=r.data||[];
     var opts='<option value="">Select property</option>'+properties.map(function(p){return '<option value="'+esc(p.id)+'">'+esc(unit(p))+'</option>';}).join('');
     $('sf-mn-form-property').innerHTML=opts;$('sf-mn-property').innerHTML='<option value="all">All properties</option>'+properties.map(function(p){return '<option value="'+esc(p.id)+'">'+esc(unit(p))+'</option>';}).join('');
   }
   async function loadEmployees(){
+    if(!companyId){employees=[];$('sf-mn-form-assignee').innerHTML='<option value="">Unassigned</option>';return;}
     var r=await db.from('profiles').select('id,full_name,department,role,is_active').eq('company_id',companyId).eq('is_active',true).order('full_name',{ascending:true});if(r.error)throw r.error;employees=r.data||[];
     $('sf-mn-form-assignee').innerHTML='<option value="">Unassigned</option>'+employees.map(function(e){return '<option value="'+esc(e.id)+'">'+esc(e.full_name||'Employee')+'</option>';}).join('');
   }
@@ -38,7 +53,9 @@
     if(r.error){console.error('Maintenance activity log failed:',r.error);return false;}return true;
   }
   async function loadRequests(){
-    clearNotice();var r=await db.from('maintenance_requests').select('id,company_id,property_id,title,issue_type,description,priority,status,assigned_to,created_by,estimated_cost,actual_cost,currency,requested_at,assigned_at,started_at,completed_at,closed_at,closure_notes,created_at,updated_at').eq('company_id',companyId).order('requested_at',{ascending:false});if(r.error)throw r.error;requests=r.data||[];render();
+    clearNotice();
+    if(!companyId){requests=[];render();return;}
+    var r=await db.from('maintenance_requests').select('id,company_id,property_id,title,issue_type,description,priority,status,assigned_to,created_by,estimated_cost,actual_cost,currency,requested_at,assigned_at,started_at,completed_at,closed_at,closure_notes,created_at,updated_at').eq('company_id',companyId).order('requested_at',{ascending:false});if(r.error)throw r.error;requests=r.data||[];render();
   }
   var mnView='board',mnListPage=1,mnPageSize=5,mnBoardLimit=3;
   var boardStatuses=[{id:'new',label:'New'},{id:'assigned',label:'Assigned'},{id:'in_progress',label:'In Progress'},{id:'waiting_for_parts',label:'Waiting for Parts'},{id:'completed',label:'Completed'},{id:'closed',label:'Closed'},{id:'cancelled',label:'Cancelled'}];
