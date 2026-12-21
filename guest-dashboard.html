@@ -2,7 +2,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Guest Dashboard | Hostavation</title>
-<link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/guest-dashboard.css?v=5">
+<link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/guest-dashboard.css?v=6">
 
 <div id="hv-guest-dashboard" class="hvg-app">
   <aside class="hvg-sidebar" id="hvg-sidebar">
@@ -33,7 +33,7 @@
           <article class="hvg-stat hvg-stat-dark"><span>Upcoming Bookings</span><strong id="hvg-upcoming-count">—</strong><small>Confirmed future stays</small><b>▣</b></article>
           <article class="hvg-stat"><span>Completed Stays</span><strong id="hvg-completed-count">—</strong><small>Your travel history</small><b>✓</b></article>
           <article class="hvg-stat"><span>Total Trips</span><strong id="hvg-total-count">—</strong><small>All your bookings</small><b>⌁</b></article>
-          <article class="hvg-stat"><span>Saved Homes</span><strong>—</strong><small>Your wishlist</small><b>♡</b></article>
+          <article class="hvg-stat"><span>Saved Homes</span><strong id="hvg-saved-count">—</strong><small>Your wishlist</small><b>♡</b></article>
         </div>
         <div class="hvg-middle-grid"><section><div class="hvg-section-head"><div><h2>Your Next Stay</h2></div><button class="hvg-link-btn" data-go="bookings">View all →</button></div><div id="hvg-upcoming" class="hvg-upcoming"><div class="hvg-empty"><span>▣</span><b>Loading your bookings…</b></div></div></section><section class="hvg-card"><div class="hvg-card-head"><h2>Quick Actions</h2></div><div class="hvg-quick-actions"><button type="button" data-go="saved"><span>♡</span>Saved Homes</button><button type="button" data-go="messages"><span>▤</span>Messages</button><button type="button" data-go="payments"><span>▣</span>Payments</button><button type="button" onclick="window.location.href='/'"><span>⌕</span>Find a Stay</button></div></section></div>
         <div class="hvg-lower-grid">
@@ -42,7 +42,7 @@
         </div>
       </section>
       <section class="hvg-view" data-view-panel="bookings"><div class="hvg-heading"><div><span class="hvg-eyebrow">YOUR TRAVEL</span><h1>My Bookings</h1><p>Review your upcoming and past stays.</p></div></div><div class="hvg-card"><div id="hvg-all-bookings" class="hvg-list"><div class="hvg-empty">Loading bookings…</div></div></div></section>
-      <section class="hvg-view" data-view-panel="saved"><div class="hvg-heading"><div><span class="hvg-eyebrow">YOUR COLLECTION</span><h1>Saved Homes</h1><p>Homes you want to come back to.</p></div></div><div class="hvg-card hvg-empty">Your saved homes will appear here once the wishlist feature is connected.</div></section>
+      <section class="hvg-view" data-view-panel="saved"><div class="hvg-heading"><div><span class="hvg-eyebrow">YOUR COLLECTION</span><h1>Saved Homes</h1><p>Homes you want to come back to.</p></div></div><div class="hvg-card"><div id="hvg-saved-homes"><div class="hvg-empty">Loading saved homes…</div></div></div></section>
       <section class="hvg-view" data-view-panel="messages"><div class="hvg-heading"><div><span class="hvg-eyebrow">STAY IN TOUCH</span><h1>Messages</h1><p>Conversations related to your confirmed bookings.</p></div></div><div class="hvg-card hvg-empty">Your booking conversations will appear here when Marketplace messaging is connected.</div></section>
       <section class="hvg-view" data-view-panel="payments"><div class="hvg-heading"><div><span class="hvg-eyebrow">TRANSACTIONS</span><h1>Payments</h1><p>Review payments associated with your bookings.</p></div></div><div class="hvg-card hvg-empty">Payment details will appear here.</div></section>
       <section class="hvg-view" data-view-panel="reviews"><div class="hvg-heading"><div><span class="hvg-eyebrow">YOUR FEEDBACK</span><h1>My Reviews</h1><p>Share feedback after completing a stay.</p></div></div><div class="hvg-card hvg-empty">Reviews will appear here after eligible stays.</div></section>
@@ -53,4 +53,4 @@
   </main>
 </div>
 <script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-auth.js?v=11"></script>
-<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/guest-dashboard.js?v=5"></script>
+<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/guest-dashboard.js?v=6"></script>
