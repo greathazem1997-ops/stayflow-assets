@@ -87,7 +87,7 @@ async function boot() {
       if(!badge){badge=document.createElement('span');badge.className='sf-chat-page-unread-badge';badge.setAttribute('aria-live','polite');heading.appendChild(badge);}
       badge.textContent=count>99?'99+':String(count);badge.hidden=count===0;
     }
-    Array.from(document.querySelectorAll('a[href]')).filter(link=>{try{return new URL(link.href,window.location.origin).pathname.replace(/\\/+$/,'')==='/chat';}catch(_){return false;}}).forEach(link=>{
+    Array.from(document.querySelectorAll('a[href]')).filter(link=>{try{return new URL(link.href,window.location.origin).pathname.replace(/\/+$/,'')==='/chat';}catch(_){return false;}}).forEach(link=>{
       let badge=link.querySelector('.sf-chat-nav-unread-badge');
       if(!badge){badge=document.createElement('span');badge.className='sf-chat-nav-unread-badge';link.appendChild(badge);}
       badge.textContent=count>99?'99+':String(count);badge.hidden=count===0;
