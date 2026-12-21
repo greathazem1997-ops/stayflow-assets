@@ -185,3 +185,9 @@
 #sf-maintenance .sf-mn-list-pagination button:disabled{opacity:.4;cursor:not-allowed}
 @media(max-width:1050px){#sf-maintenance .sf-mn-board{grid-template-columns:repeat(2,minmax(230px,1fr))}}
 @media(max-width:720px){#sf-maintenance{padding:16px 12px}#sf-maintenance .sf-mn-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#sf-maintenance .sf-mn-board{grid-template-columns:minmax(0,1fr);overflow:visible}#sf-maintenance .sf-mn-toolbar{display:block}#sf-maintenance .sf-mn-filters{justify-content:flex-start;margin-top:14px}#sf-maintenance .sf-mn-list-pagination{align-items:flex-start;flex-direction:column}}
+
+/* Employee request status action buttons */
+#sf-maintenance .sf-mn-status-actions{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+#sf-maintenance .sf-mn-status-btn{border:1px solid #dfe4d2;border-radius:8px;background:#f1f3e9;color:#4c5a32;padding:10px 14px;font-size:12px;font-weight:700}
+#sf-maintenance .sf-mn-status-btn:hover{background:#e5ead8;border-color:#aab592}
+#sf-maintenance .sf-mn-status-btn:disabled{opacity:.55;cursor:wait}
