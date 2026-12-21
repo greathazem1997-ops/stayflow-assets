@@ -173,6 +173,7 @@
   <button type="button" data-property-tab="photos">Photos</button>
   <button type="button" data-property-tab="beds">Beds &amp; Amenities</button>
   <button type="button" data-property-tab="location">Location</button>
+  <button type="button" data-property-tab="utilities">Utilities &amp; Inventory</button>
   <button type="button" data-property-tab="activity">Activity</button>
  </div>
  <div id="sf-property-tab-overview" class="sf-property-tab-panel is-active">
@@ -210,6 +211,43 @@
    <div class="sf-field"><label for="sf-detail-district">District / Area</label><input id="sf-detail-district" type="text"></div><div class="sf-field"><label for="sf-detail-address">Full Address</label><input id="sf-detail-address" type="text"></div>
    <div class="sf-field full"><label for="sf-detail-building">Building Details</label><input id="sf-detail-building" type="text"></div>
    <div class="sf-field"><label for="sf-detail-latitude">Latitude</label><input id="sf-detail-latitude" type="number" step="any"></div><div class="sf-field"><label for="sf-detail-longitude">Longitude</label><input id="sf-detail-longitude" type="number" step="any"></div>
+  </div>
+ </div>
+ <div id="sf-property-tab-utilities" class="sf-property-tab-panel" hidden>
+  <div class="sf-detail-subsection">
+   <h3>Telephone</h3>
+   <div class="sf-form-grid">
+    <div class="sf-field full"><label for="sf-utility-landline">Landline Number</label><input id="sf-utility-landline" type="tel" placeholder="Enter landline number"></div>
+   </div>
+  </div>
+  <div class="sf-detail-subsection">
+   <h3>Internet</h3>
+   <div class="sf-form-grid">
+    <div class="sf-field"><label for="sf-utility-internet-type">Connection Type</label><select id="sf-utility-internet-type"><option value="">Select connection type</option><option value="ADSL">ADSL</option><option value="VDSL">VDSL</option><option value="Fiber">Fiber</option><option value="4G">4G</option><option value="5G">5G</option><option value="Other">Other</option></select></div>
+    <div class="sf-field"><label for="sf-utility-internet-provider">Provider</label><input id="sf-utility-internet-provider" type="text" placeholder="e.g. WE, Orange, Vodafone"></div>
+    <div class="sf-field"><label for="sf-utility-internet-package">Package Name</label><input id="sf-utility-internet-package" type="text" placeholder="Enter package name"></div>
+    <div class="sf-field"><label for="sf-utility-internet-speed">Package Speed</label><input id="sf-utility-internet-speed" type="text" placeholder="e.g. 70 Mbps"></div>
+   </div>
+  </div>
+  <div class="sf-detail-subsection">
+   <h3>Electricity &amp; Water</h3>
+   <div class="sf-form-grid">
+    <div class="sf-field"><label for="sf-utility-electricity">Electricity Charging Method</label><select id="sf-utility-electricity"><option value="">Select method</option><option value="Prepaid Card">Prepaid Card</option><option value="Monthly Bill">Monthly Bill</option><option value="Included">Included</option><option value="Other">Other</option></select></div>
+    <div class="sf-field"><label for="sf-utility-water">Water Charging Method</label><select id="sf-utility-water"><option value="">Select method</option><option value="Prepaid Meter">Prepaid Meter</option><option value="Monthly Bill">Monthly Bill</option><option value="Included">Included</option><option value="Other">Other</option></select></div>
+   </div>
+  </div>
+  <div class="sf-detail-subsection">
+   <h3>Unit Inventory</h3>
+   <p class="sf-field-hint">Add furniture, appliances, kitchenware and other items. Internal notes are not shown to guests.</p>
+   <div class="sf-inventory-entry sf-form-grid">
+    <div class="sf-field"><label for="sf-inventory-name">Item Name</label><input id="sf-inventory-name" type="text" placeholder="e.g. Smart TV"></div>
+    <div class="sf-field"><label for="sf-inventory-category">Category</label><select id="sf-inventory-category"><option>Furniture</option><option>Appliances</option><option>Kitchenware</option><option>Electronics</option><option>Bedding &amp; Linens</option><option>Bathroom Items</option><option>Other</option></select></div>
+    <div class="sf-field"><label for="sf-inventory-quantity">Quantity</label><input id="sf-inventory-quantity" type="number" min="1" value="1"></div>
+    <div class="sf-field"><label for="sf-inventory-condition">Condition</label><select id="sf-inventory-condition"><option>New</option><option selected>Good</option><option>Fair</option><option>Needs Replacement</option></select></div>
+    <div class="sf-field full"><label for="sf-inventory-notes">Internal Notes</label><input id="sf-inventory-notes" type="text" placeholder="Optional notes for company / host"></div>
+    <div class="sf-field full"><button type="button" class="sf-secondary" id="sf-add-inventory">+ Add Inventory Item</button></div>
+   </div>
+   <div id="sf-inventory-list" class="sf-detail-record-list"><span class="sf-photo-empty">No inventory items added yet.</span></div>
   </div>
  </div>
  <div id="sf-property-tab-activity" class="sf-property-tab-panel" hidden><div id="sf-property-activity" class="sf-property-activity"><span class="sf-photo-empty">Save the property to view its recorded activity.</span></div></div>
