@@ -973,3 +973,41 @@
     font-size:10px;
   }
 }
+
+/* =========================================
+   HOSTAVATION KANBAN BOARD + LIST VIEW
+========================================= */
+#sf-housekeeping .sf-hk-view-toolbar{display:flex;justify-content:flex-end;align-items:center;gap:12px;padding:16px 22px 0}
+#sf-housekeeping .sf-hk-view-label{font-size:11px;color:var(--muted);font-weight:700}
+#sf-housekeeping .sf-hk-view-switch{display:inline-flex;padding:4px;background:#efeee5;border:1px solid var(--border);border-radius:9px;gap:3px}
+#sf-housekeeping .sf-hk-view-btn{border:0;background:transparent;color:var(--olive-dark);padding:9px 16px;border-radius:7px;font-size:12px;font-weight:700;cursor:pointer}
+#sf-housekeeping .sf-hk-view-btn.active{background:var(--olive);color:#fff;box-shadow:0 2px 7px rgba(45,55,29,.16)}
+#sf-housekeeping .sf-hk-board{display:grid;grid-template-columns:repeat(4,minmax(235px,1fr));gap:13px;padding:18px 18px 22px;overflow-x:auto;align-items:start}
+#sf-housekeeping .sf-hk-board-column{min-width:0;border:1px solid var(--border);border-radius:13px;background:#f5f3eb;overflow:hidden}
+#sf-housekeeping .sf-hk-column-header{display:flex;align-items:center;gap:9px;padding:15px 13px;background:#efeddf;border-bottom:1px solid var(--border);color:var(--olive-dark);font-size:13px}
+#sf-housekeeping .sf-hk-column-icon{width:25px;height:25px;border-radius:50%;display:grid;place-items:center;background:#e3e6d7;color:var(--olive);font-weight:800}
+#sf-housekeeping .sf-hk-column-count{margin-left:auto;min-width:25px;height:25px;display:grid;place-items:center;border-radius:20px;background:rgba(255,255,255,.75);font-size:11px}
+#sf-housekeeping .sf-hk-column-progress .sf-hk-column-header{background:#edf0e5}
+#sf-housekeeping .sf-hk-column-completed .sf-hk-column-header{background:#e9efe3}
+#sf-housekeeping .sf-hk-column-cancelled .sf-hk-column-header{background:#f5eae6;color:#965047}
+#sf-housekeeping .sf-hk-column-cards{display:flex;flex-direction:column;gap:10px;padding:10px;min-height:145px}
+#sf-housekeeping .sf-hk-task-card{background:#fffefa;border:1px solid #e8e5d9;border-radius:11px;padding:13px;box-shadow:0 3px 10px rgba(48,49,34,.045);min-width:0}
+#sf-housekeeping .sf-hk-card-top{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:11px;flex-wrap:wrap}
+#sf-housekeeping .sf-hk-card-unit{font-size:12px;font-weight:800;color:var(--olive-dark);margin-bottom:5px}
+#sf-housekeeping .sf-hk-task-card h3{font-size:13px;line-height:1.4;margin:0 0 7px;color:var(--dark)}
+#sf-housekeeping .sf-hk-card-description{font-size:11px;line-height:1.5;color:var(--muted);margin:0 0 9px}
+#sf-housekeeping .sf-hk-card-meta{display:flex;flex-direction:column;gap:6px;color:var(--muted);font-size:10px;padding:9px 0;border-top:1px solid #f0eee6}
+#sf-housekeeping .sf-hk-card-assignee{display:flex;align-items:center;gap:8px;color:var(--dark);font-size:11px;margin:2px 0 10px}
+#sf-housekeeping .sf-hk-avatar{width:25px;height:25px;border-radius:50%;display:grid;place-items:center;background:#e7eadc;color:var(--olive-dark);font-size:10px;font-weight:800}
+#sf-housekeeping .sf-hk-card-actions{display:flex;flex-wrap:wrap;gap:6px;border-top:1px solid #f0eee6;padding-top:10px}
+#sf-housekeeping .sf-hk-card-actions .sf-hk-action-btn{font-size:10px;padding:7px 8px}
+#sf-housekeeping .sf-hk-board-empty{padding:30px 8px;text-align:center;color:var(--muted);font-size:11px}
+#sf-housekeeping .sf-hk-load-more{display:block;width:calc(100% - 20px);margin:0 10px 11px;border:1px solid #dfe2d4;border-radius:7px;background:#fffefa;color:var(--olive-dark);padding:9px;font-size:11px;font-weight:700;cursor:pointer}
+#sf-housekeeping .sf-hk-load-more:hover{background:#edf0e5;border-color:var(--sage)}
+#sf-housekeeping .sf-hk-list-view[hidden],#sf-housekeeping .sf-hk-board[hidden]{display:none!important}
+#sf-housekeeping .sf-hk-list-pagination{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:13px 18px;border-top:1px solid var(--border);color:var(--muted);font-size:11px}
+#sf-housekeeping .sf-hk-page-controls{display:flex;align-items:center;gap:10px}
+#sf-housekeeping .sf-hk-page-controls button{border:1px solid var(--border);border-radius:6px;background:#fffefa;color:var(--olive-dark);padding:7px 11px;font-size:11px;cursor:pointer}
+#sf-housekeeping .sf-hk-page-controls button:disabled{opacity:.4;cursor:not-allowed}
+@media(max-width:1250px){#sf-housekeeping .sf-hk-board{grid-template-columns:repeat(2,minmax(240px,1fr))}}
+@media(max-width:650px){#sf-housekeeping .sf-hk-view-toolbar{padding:14px 12px 0;justify-content:space-between}#sf-housekeeping .sf-hk-board{grid-template-columns:minmax(0,1fr);padding:12px;overflow:visible}#sf-housekeeping .sf-hk-list-pagination{align-items:flex-start;flex-direction:column}#sf-housekeeping .sf-hk-page-controls{width:100%;justify-content:space-between}}
