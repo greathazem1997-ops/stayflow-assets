@@ -87,7 +87,7 @@ async function boot() {
       if(!badge){badge=document.createElement('span');badge.className='sf-chat-page-unread-badge';badge.setAttribute('aria-live','polite');heading.appendChild(badge);}
       badge.textContent=count>99?'99+':String(count);badge.hidden=count===0;
     }
-    document.querySelectorAll('a[href="/chat"],a[href^="/chat?"]').forEach(link=>{
+    Array.from(document.querySelectorAll('a[href]')).filter(link=>{try{return new URL(link.href,window.location.origin).pathname.replace(/\\/+$/,'')==='/chat';}catch(_){return false;}}).forEach(link=>{
       let badge=link.querySelector('.sf-chat-nav-unread-badge');
       if(!badge){badge=document.createElement('span');badge.className='sf-chat-nav-unread-badge';link.appendChild(badge);}
       badge.textContent=count>99?'99+':String(count);badge.hidden=count===0;
@@ -101,7 +101,7 @@ async function boot() {
       if(membership.error)throw membership.error;
       const ids=[...new Set((membership.data||[]).map(x=>x.conversation_id).filter(Boolean))];
       if(!ids.length){unread=0;updateUnreadUI();return;}
-      const messages=await supabase.from('chat_messages').select('id,conversation_id').in('conversation_id',ids).neq('sender_user_id',user.id).order('created_at',{ascending:false}).limit(500);
+      const messages=await supabase.from('chat_messages').select('id,conversation_id').in('conversation_id',ids).neq('sender_user_id',user.id).order('created_at',{ascending:false}).limit(2000);
       if(messages.error)throw messages.error;
       const messageIds=(messages.data||[]).map(m=>m.id);
       if(!messageIds.length){unread=0;updateUnreadUI();return;}
@@ -232,7 +232,7 @@ async function boot() {
   const globalChannel=supabase.channel('sf-chat-global-'+user.id).on('postgres_changes',{event:'INSERT',schema:'public',table:'chat_messages'},payload=>{
     if(payload.new.sender_user_id!==user.id){
       if(selected===payload.new.conversation_id && panel.classList.contains('is-open')){
-        supabase.rpc('sf_internal_chat_mark_message_read',{p_message_id:payload.new.id}).finally(()=>refreshUnreadCount());
+        supabase.rpc('sf_internal_chat_mark_message_read',{p_message_id:payload.new.id}).then(()=>refreshUnreadCount(),()=>refreshUnreadCount());
       }else{
         unread++;updateUnreadUI();showIncomingMessageToast(payload.new);
         refreshUnreadCount();
