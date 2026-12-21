@@ -594,201 +594,82 @@ function renderDirtyUnits() {
   ======================================== */
 
   
-function renderTasks() {
-
-  var tbody = $('sf-hk-tbody');
-
-  if (!tbody) return;
-
-  var search = (
-    $('sf-hk-search').value || ''
-  ).toLowerCase().trim();
-
-  var statusFilter =
-    $('sf-hk-status-filter').value;
-
-  var cleaningFilter =
-    $('sf-hk-cleaning-filter').value;
-
-  var propertyFilter =
-    $('sf-hk-property-filter').value;
-
-  var employeeFilter =
-    $('sf-hk-employee-filter').value;
-
-  var filtered = tasks.filter(function (task) {
-
-    var property = getProperty(task.property_id);
-    var housekeeping = getHousekeeping(task.id);
-
-    var unitName = getUnitName(property);
-    var title = task.title || '';
-
-    var assignedName = '';
-
-    if (task.assigned_to) {
-      var employee = getEmployee(task.assigned_to);
-
-      assignedName = employee
-        ? (employee.full_name || employee.job_title || 'Employee')
-        : 'Assigned Employee';
-    }
-
-    var cleaningStatus = property
-      ? (property.cleaning_status || 'Dirty')
-      : 'Dirty';
-
-    if (
-      search &&
-      !(
-        unitName.toLowerCase().includes(search) ||
-        title.toLowerCase().includes(search) ||
-        assignedName.toLowerCase().includes(search)
-      )
-    ) {
-      return false;
-    }
-
-    if (
-      statusFilter !== 'all' &&
-      task.status !== statusFilter
-    ) {
-      return false;
-    }
-
-    if (
-      cleaningFilter !== 'all' &&
-      cleaningStatus !== cleaningFilter
-    ) {
-      return false;
-    }
-
-    if (
-      propertyFilter !== 'all' &&
-      task.property_id !== propertyFilter
-    ) {
-      return false;
-    }
-
-    if (
-      employeeFilter !== 'all' &&
-      task.assigned_to !== employeeFilter
-    ) {
-      return false;
-    }
-
-    return !!housekeeping;
+function getFilteredTasks() {
+  var search = ($('sf-hk-search').value || '').toLowerCase().trim();
+  var statusFilter = $('sf-hk-status-filter').value;
+  var cleaningFilter = $('sf-hk-cleaning-filter').value;
+  var propertyFilter = $('sf-hk-property-filter').value;
+  var employeeFilter = $('sf-hk-employee-filter').value;
+  return tasks.filter(function(task) {
+    var property=getProperty(task.property_id), hk=getHousekeeping(task.id);
+    var unitName=getUnitName(property), title=task.title||'';
+    var employee=task.assigned_to?getEmployee(task.assigned_to):null;
+    var assignedName=employee?(employee.full_name||employee.job_title||'Employee'):(task.assigned_to?'Assigned Employee':'Unassigned');
+    var cleaningStatus=property?(property.cleaning_status||'Dirty'):'Dirty';
+    if(search && !(unitName.toLowerCase().includes(search)||title.toLowerCase().includes(search)||assignedName.toLowerCase().includes(search))) return false;
+    if(statusFilter!=='all'&&task.status!==statusFilter) return false;
+    if(cleaningFilter!=='all'&&cleaningStatus!==cleaningFilter) return false;
+    if(propertyFilter!=='all'&&task.property_id!==propertyFilter) return false;
+    if(employeeFilter!=='all'&&task.assigned_to!==employeeFilter) return false;
+    return !!hk;
   });
-
-  if (!filtered.length) {
-    tbody.innerHTML =
-      '<tr><td colspan="9" class="sf-hk-empty">' +
-      'No housekeeping tasks found.' +
-      '</td></tr>';
-
-    return;
-  }
-
-  tbody.innerHTML = filtered.map(function (task) {
-
-    var property = getProperty(task.property_id);
-    var hk = getHousekeeping(task.id);
-
-    var employee = getEmployee(task.assigned_to);
-
-    var assignedName = task.assigned_to
-      ? (
-        employee
-          ? (employee.full_name || employee.job_title || 'Employee')
-          : 'Assigned Employee'
-      )
-      : 'Unassigned';
-
-    var cleaningStatus = property
-      ? (property.cleaning_status || 'Dirty')
-      : 'Dirty';
-
-    var actions = [];
-
-    if (task.status === 'Pending') {
-      actions.push(
-        '<button type="button" class="sf-hk-action-btn" data-action="start" data-id="' +
-        escapeHTML(task.id) +
-        '">Start</button>'
-      );
-    }
-
-    if (task.status === 'In Progress') {
-      actions.push(
-        '<button type="button" class="sf-hk-action-btn" data-action="complete" data-id="' +
-        escapeHTML(task.id) +
-        '">Complete</button>'
-      );
-    }
-
-    if (task.status === 'Completed' && isManager) {
-      actions.push(
-        '<button type="button" class="sf-hk-action-btn" data-action="financial-close" data-id="' +
-        escapeHTML(task.id) +
-        '">' + (hk.financially_closed_at ? 'Update Financial Close' : 'Close Financially') + '</button>'
-      );
-    }
-
-    actions.push(
-      '<button type="button" class="sf-hk-action-btn" data-action="photos" data-id="' +
-      escapeHTML(task.id) +
-      '">Upload Photo</button>'
-    );
-
-    return '<tr>' +
-
-      '<td><strong>' +
-        escapeHTML(getUnitName(property)) +
-      '</strong></td>' +
-
-      '<td>' +
-        escapeHTML(task.title || 'Cleaning Task') +
-      '</td>' +
-
-      '<td>' +
-        escapeHTML(assignedName) +
-      '</td>' +
-
-      '<td><span class="sf-hk-priority sf-hk-priority-' +
-        escapeHTML(priorityClass(task.priority)) +
-      '">' +
-        escapeHTML(task.priority || 'Medium') +
-      '</span></td>' +
-
-      '<td><span class="sf-hk-status sf-hk-status-' +
-        statusClass(task.status) +
-      '">' +
-        escapeHTML(task.status) +
-      '</span></td>' +
-
-      '<td><span class="sf-hk-cleaning-status sf-hk-cleaning-' +
-        cleaningClass(cleaningStatus) +
-      '">' +
-        escapeHTML(cleaningStatus) +
-      '</span></td>' +
-
-      '<td>' +
-        escapeHTML(formatDateTime(hk.started_at)) +
-      '</td>' +
-
-      '<td>' +
-        escapeHTML(formatDateTime(hk.ended_at)) +
-      '</td>' +
-
-      '<td><div class="sf-hk-row-actions">' +
-        actions.join(' ') +
-      '</div></td>' +
-
-    '</tr>';
-
+}
+var hkView='board', hkListPage=1, hkBoardPages={};
+function buildTaskActions(task,hk) {
+  var actions=[];
+  if(task.status==='Pending') actions.push('<button type="button" class="sf-hk-action-btn" data-action="start" data-id="'+escapeHTML(task.id)+'">Start</button>');
+  if(task.status==='In Progress') actions.push('<button type="button" class="sf-hk-action-btn" data-action="complete" data-id="'+escapeHTML(task.id)+'">Complete</button>');
+  if(task.status==='Completed'&&isManager) actions.push('<button type="button" class="sf-hk-action-btn" data-action="financial-close" data-id="'+escapeHTML(task.id)+'">'+(hk.financially_closed_at?'Update Financial Close':'Close Financially')+'</button>');
+  actions.push('<button type="button" class="sf-hk-action-btn" data-action="photos" data-id="'+escapeHTML(task.id)+'">Upload Photo</button>');
+  return actions;
+}
+function renderTaskCard(task) {
+  var property=getProperty(task.property_id), hk=getHousekeeping(task.id), employee=getEmployee(task.assigned_to);
+  var assignedName=task.assigned_to?(employee?(employee.full_name||employee.job_title||'Employee'):'Assigned Employee'):'Unassigned';
+  var cleaningStatus=property?(property.cleaning_status||'Dirty'):'Dirty';
+  var due=task.due_date?formatDate(task.due_date):'No due date';
+  return '<article class="sf-hk-task-card">'+
+   '<div class="sf-hk-card-top"><span class="sf-hk-priority sf-hk-priority-'+escapeHTML(priorityClass(task.priority))+'">'+escapeHTML(task.priority||'Medium')+'</span><span class="sf-hk-cleaning-status sf-hk-cleaning-'+cleaningClass(cleaningStatus)+'">'+escapeHTML(cleaningStatus)+'</span></div>'+
+   '<div class="sf-hk-card-unit">'+escapeHTML(getUnitName(property))+'</div>'+
+   '<h3>'+escapeHTML(task.title||'Cleaning Task')+'</h3>'+
+   (task.description?'<p class="sf-hk-card-description">'+escapeHTML(task.description)+'</p>':'')+
+   '<div class="sf-hk-card-meta"><span>▦ '+escapeHTML(due)+'</span><span>◷ '+escapeHTML(hk.started_at?'Started '+formatDateTime(hk.started_at):'Not started')+'</span></div>'+
+   '<div class="sf-hk-card-assignee"><span class="sf-hk-avatar">'+escapeHTML((assignedName||'U').trim().charAt(0).toUpperCase())+'</span><span>'+escapeHTML(assignedName)+'</span></div>'+
+   '<div class="sf-hk-card-actions">'+buildTaskActions(task,hk).join(' ')+'</div></article>';
+}
+function renderBoard(filtered) {
+  var board=$('sf-hk-board'); if(!board)return;
+  var columns=[{status:'Pending',label:'Pending',icon:'◷'},{status:'In Progress',label:'In Progress',icon:'▷'},{status:'Completed',label:'Completed',icon:'✓'},{status:'Cancelled',label:'Cancelled',icon:'×'}];
+  board.innerHTML=columns.map(function(col){
+    var items=filtered.filter(function(t){return t.status===col.status;});
+    var page=hkBoardPages[col.status]||1, visible=items.slice(0,page*3);
+    return '<section class="sf-hk-board-column sf-hk-column-'+statusClass(col.status)+'"><header class="sf-hk-column-header"><span class="sf-hk-column-icon">'+col.icon+'</span><strong>'+col.label+'</strong><span class="sf-hk-column-count">'+items.length+'</span></header><div class="sf-hk-column-cards">'+(visible.length?visible.map(renderTaskCard).join(''):'<div class="sf-hk-board-empty">No tasks in this stage</div>')+'</div>'+(visible.length<items.length?'<button type="button" class="sf-hk-load-more" data-board-more="'+col.status+'">Show more ('+(items.length-visible.length)+')</button>':'')+'</section>';
   }).join('');
 }
-
+function renderList(filtered) {
+  var tbody=$('sf-hk-tbody'), pager=$('sf-hk-list-pagination'); if(!tbody)return;
+  var pageSize=5, pages=Math.max(1,Math.ceil(filtered.length/pageSize));
+  hkListPage=Math.min(hkListPage,pages);
+  var pageItems=filtered.slice((hkListPage-1)*pageSize,hkListPage*pageSize);
+  if(!filtered.length){tbody.innerHTML='<tr><td colspan="9" class="sf-hk-empty">No housekeeping tasks found.</td></tr>';}
+  else tbody.innerHTML=pageItems.map(function(task){
+    var property=getProperty(task.property_id), hk=getHousekeeping(task.id), employee=getEmployee(task.assigned_to);
+    var assignedName=task.assigned_to?(employee?(employee.full_name||employee.job_title||'Employee'):'Assigned Employee'):'Unassigned';
+    var cleaningStatus=property?(property.cleaning_status||'Dirty'):'Dirty';
+    return '<tr><td><strong>'+escapeHTML(getUnitName(property))+'</strong></td><td>'+escapeHTML(task.title||'Cleaning Task')+'</td><td>'+escapeHTML(assignedName)+'</td><td><span class="sf-hk-priority sf-hk-priority-'+escapeHTML(priorityClass(task.priority))+'">'+escapeHTML(task.priority||'Medium')+'</span></td><td><span class="sf-hk-status sf-hk-status-'+statusClass(task.status)+'">'+escapeHTML(task.status)+'</span></td><td><span class="sf-hk-cleaning-status sf-hk-cleaning-'+cleaningClass(cleaningStatus)+'">'+escapeHTML(cleaningStatus)+'</span></td><td>'+escapeHTML(formatDateTime(hk.started_at))+'</td><td>'+escapeHTML(formatDateTime(hk.ended_at))+'</td><td><div class="sf-hk-row-actions">'+buildTaskActions(task,hk).join(' ')+'</div></td></tr>';
+  }).join('');
+  if(pager) pager.innerHTML='<span>Showing '+(filtered.length?(hkListPage-1)*pageSize+1:0)+'–'+Math.min(hkListPage*pageSize,filtered.length)+' of '+filtered.length+'</span><div class="sf-hk-page-controls"><button type="button" data-list-page="'+(hkListPage-1)+'" '+(hkListPage<=1?'disabled':'')+'>Previous</button><span>Page '+hkListPage+' of '+pages+'</span><button type="button" data-list-page="'+(hkListPage+1)+'" '+(hkListPage>=pages?'disabled':'')+'>Next</button></div>';
+}
+function renderTasks() {
+  var filtered=getFilteredTasks();
+  renderBoard(filtered); renderList(filtered);
+  var board=$('sf-hk-board'), list=$('sf-hk-list-view');
+  if(board) board.hidden=hkView!=='board';
+  if(list) list.hidden=hkView!=='list';
+  document.querySelectorAll('#sf-housekeeping .sf-hk-view-btn').forEach(function(btn){
+    var active=btn.dataset.view===hkView; btn.classList.toggle('active',active); btn.setAttribute('aria-pressed',active?'true':'false');
+  });
+}
   /* ========================================
      AUTOMATIC EMPLOYEE ASSIGNMENT
   ======================================== */
@@ -1411,6 +1292,14 @@ function renderTasks() {
      EVENT BINDING
   ======================================== */
 
+  function handleTaskAction(button) {
+    var action=button.dataset.action, taskId=button.dataset.id;
+    if(action==='start') updateTaskStatus(taskId,'In Progress');
+    if(action==='complete') updateTaskStatus(taskId,'Completed');
+    if(action==='financial-close') closeHousekeepingFinancially(taskId);
+    if(action==='photos') uploadTaskPhoto(taskId);
+  }
+
   function bindEvents() {
 
     var newButton = $('sf-hk-new-btn');
@@ -1464,34 +1353,29 @@ function renderTasks() {
       );
     });
 
+    root.querySelectorAll('.sf-hk-view-btn').forEach(function(btn){
+      btn.addEventListener('click',function(){hkView=btn.dataset.view;renderTasks();});
+    });
+    var board=$('sf-hk-board');
+    if(board) board.addEventListener('click',function(event){
+      var more=event.target.closest('[data-board-more]');
+      if(more){var key=more.dataset.boardMore;hkBoardPages[key]=(hkBoardPages[key]||1)+1;renderTasks();return;}
+      var actionButton=event.target.closest('[data-action][data-id]');
+      if(actionButton) handleTaskAction(actionButton);
+    });
+    var listPager=$('sf-hk-list-pagination');
+    if(listPager) listPager.addEventListener('click',function(event){
+      var pageButton=event.target.closest('[data-list-page]');
+      if(!pageButton||pageButton.disabled)return;
+      hkListPage=Number(pageButton.dataset.listPage);renderTasks();
+    });
     var tbody = $('sf-hk-tbody');
 
     if (tbody) {
 
       tbody.addEventListener('click', function (event) {
-
-        var button = event.target.closest('[data-action][data-id]');
-
-        if (!button) return;
-
-        var action = button.dataset.action;
-        var taskId = button.dataset.id;
-
-        if (action === 'start') {
-          updateTaskStatus(taskId, 'In Progress');
-        }
-
-        if (action === 'complete') {
-          updateTaskStatus(taskId, 'Completed');
-        }
-
-        if (action === 'financial-close') {
-          closeHousekeepingFinancially(taskId);
-        }
-
-        if (action === 'photos') {
-          uploadTaskPhoto(taskId);
-        }
+        var button=event.target.closest('[data-action][data-id]');
+        if(button) handleTaskAction(button);
       });
     }
 
