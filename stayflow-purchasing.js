@@ -24,7 +24,7 @@ async function init(){
  }
  if(!scope.billingAccountId){root.innerHTML='<p class="sf-pm-empty">No active billing account is linked to this SaaS workspace.</p>';return;}
  if(!manager()&&!(role==='employee'&&String(profile.department||'').trim().toLowerCase()==='maintenance')){root.innerHTML='<p class="sf-pm-empty">You do not have permission to access Purchasing Management.</p>';return;}
- await loadReference();bind();addItemRow();await loadAll();
+ buildForm();await loadReference();bind();addItemRow();await loadAll();
 }
 async function loadReference(){
  var pq=db.from('properties').select('id,property_name,building,apartment,company_id,billing_account_id');
@@ -54,13 +54,31 @@ async function loadAll(){
  if(pids.length){var pay=await db.from('maintenance_purchase_payments').select('*').in('payment_request_id',pids);if(pay.error)throw pay.error;payments=pay.data||[];}else payments=[];
  render();
 }
-function addItemRow(){
- var wrap=$('sf-pm-item-rows'),n=wrap.children.length;
- var row=document.createElement('div');row.className='sf-pm-item-row';
- row.innerHTML='<input data-item-name placeholder="Item name *" aria-label="Item name"><input data-item-qty type="number" min="0.001" step="0.001" value="1" aria-label="Quantity"><input data-item-unit value="piece" aria-label="Unit"><input data-item-price type="number" min="0" step="0.01" placeholder="Unit price" aria-label="Unit price"><button type="button" class="sf-pm-remove-item" aria-label="Remove item">×</button>';
- row.querySelector('button').addEventListener('click',function(){if(wrap.children.length>1)row.remove();});
- wrap.appendChild(row);
+function buildForm(){
+ $('sf-pm-create-box').innerHTML=`
+ <div class="sf-pm-wizard-head"><div><span class="sf-pm-eyebrow">PURCHASE WORKFLOW</span><h3>New Purchase Request</h3><p>Enter details, add items, then review before submitting.</p></div><button type="button" class="sf-pm-close" id="sf-pm-cancel">×</button></div>
+ <div class="sf-pm-steps"><div class="sf-pm-step active" data-step-indicator="1"><b>1</b><span>Request details</span></div><i></i><div class="sf-pm-step" data-step-indicator="2"><b>2</b><span>Items & supplier</span></div><i></i><div class="sf-pm-step" data-step-indicator="3"><b>3</b><span>Review</span></div></div>
+ <section class="sf-pm-step-panel" data-step-panel="1"><div class="sf-pm-section-title"><b>01</b><div><strong>Request information</strong><small>What do you need to purchase?</small></div></div><div class="sf-pm-form-grid">
+ <label class="sf-pm-field-wide">Request title *<input id="sf-pm-title" maxlength="160" placeholder="e.g. AC compressor replacement"></label>
+ <label>Property / Unit<select id="sf-pm-property"><option value="">No specific property</option></select></label><label>Currency<select id="sf-pm-currency"><option>EGP</option><option>USD</option><option>EUR</option><option>SAR</option><option>AED</option><option>GBP</option></select></label>
+ <label class="sf-pm-field-wide">Maintenance request<select id="sf-pm-maintenance"><option value="">Not linked</option></select><small>Link this purchase to a maintenance task when applicable.</small></label>
+ <label class="sf-pm-field-wide">Purpose / Notes<textarea id="sf-pm-purpose" rows="3" placeholder="Explain why this purchase is needed..."></textarea></label></div></section>
+ <section class="sf-pm-step-panel" data-step-panel="2" hidden><div class="sf-pm-section-title"><b>02</b><div><strong>Purchase items</strong><small>Add each item, its quantity and unit price.</small></div></div>
+ <div class="sf-pm-items-head"><h4>Items list</h4><button type="button" class="sf-pm-secondary" id="sf-pm-add-item">+ Add item</button></div><div id="sf-pm-item-rows"></div>
+ <div class="sf-pm-form-grid sf-pm-supplier-grid"><label>Supplier name<input id="sf-pm-supplier" maxlength="160" placeholder="Supplier / vendor"></label><label>Expected delivery date<input id="sf-pm-expected" type="date"></label><label class="sf-pm-field-wide">Supplier reference / notes<input id="sf-pm-supplier-notes" maxlength="240" placeholder="Optional reference or delivery note"></label></div>
+ <div class="sf-pm-live-total"><span>Estimated request total</span><strong id="sf-pm-live-total">EGP 0.00</strong></div></section>
+ <section class="sf-pm-step-panel" data-step-panel="3" hidden><div class="sf-pm-section-title"><b>03</b><div><strong>Review request</strong><small>Check the information before sending it for approval.</small></div></div><div id="sf-pm-review-summary" class="sf-pm-review"></div></section>
+ <div id="sf-pm-form-error" class="sf-pm-form-error" role="alert"></div><div class="sf-pm-wizard-actions"><button type="button" class="sf-pm-secondary" id="sf-pm-back" hidden>Back</button><span class="sf-pm-action-spacer"></span><button type="button" class="sf-pm-secondary" id="sf-pm-draft">Save draft</button><button type="button" class="sf-pm-primary" id="sf-pm-next">Continue</button><button type="button" class="sf-pm-primary" id="sf-pm-save" hidden>Submit for approval</button></div>`;
+ setWizardStep(1);
 }
+var wizardStep=1;
+function setWizardStep(n){wizardStep=n;document.querySelectorAll('[data-step-panel]').forEach(function(p){p.hidden=Number(p.dataset.stepPanel)!==n;});document.querySelectorAll('[data-step-indicator]').forEach(function(p){var v=Number(p.dataset.stepIndicator);p.classList.toggle('active',v===n);p.classList.toggle('done',v<n);});$('sf-pm-back').hidden=n===1;$('sf-pm-next').hidden=n===3;$('sf-pm-save').hidden=n!==3;$('sf-pm-draft').hidden=n!==1;if(n===3)renderReview();message('');}
+function itemValues(){return Array.prototype.slice.call($('sf-pm-item-rows').querySelectorAll('.sf-pm-item-row')).map(function(r){return {name:r.querySelector('[data-item-name]').value.trim(),quantity:Number(r.querySelector('[data-item-qty]').value),unit:r.querySelector('[data-item-unit]').value.trim()||'piece',unit_price:Number(r.querySelector('[data-item-price]').value)};});}
+function itemTotal(){return itemValues().reduce(function(s,i){return s+(Number.isFinite(i.quantity)&&Number.isFinite(i.unit_price)?i.quantity*i.unit_price:0);},0);}
+function updateItemTotals(){ $('sf-pm-item-rows').querySelectorAll('.sf-pm-item-row').forEach(function(r){var q=Number(r.querySelector('[data-item-qty]').value),p=Number(r.querySelector('[data-item-price]').value);r.querySelector('[data-line-total]').textContent=money(q>0&&p>=0?q*p:0,$('sf-pm-currency').value);});$('sf-pm-live-total').textContent=money(itemTotal(),$('sf-pm-currency').value);}
+function addItemRow(){var wrap=$('sf-pm-item-rows'),row=document.createElement('div');row.className='sf-pm-item-row';row.innerHTML='<div class="sf-pm-item-main"><label>Item name *<input data-item-name placeholder="e.g. AC compressor"></label><div class="sf-pm-item-fields"><label>Quantity<input data-item-qty type="number" min="0.001" step="0.001" value="1"></label><label>Unit<select data-item-unit><option value="piece">Piece</option><option value="set">Set</option><option value="meter">Meter</option><option value="kg">Kg</option><option value="liter">Liter</option><option value="box">Box</option><option value="other">Other</option></select></label><label>Unit price<input data-item-price type="number" min="0" step="0.01" placeholder="0.00"></label></div><div class="sf-pm-line-total"><span>Line total</span><strong data-line-total>—</strong></div></div><button type="button" class="sf-pm-remove-item">×</button>';row.querySelectorAll('input,select').forEach(function(el){el.addEventListener('input',updateItemTotals);el.addEventListener('change',updateItemTotals);});row.querySelector('button').addEventListener('click',function(){if(wrap.children.length>1){row.remove();updateItemTotals();}});wrap.appendChild(row);updateItemTotals();}
+function validateStep(n){if(n===1){if(!$('sf-pm-title').value.trim()){message('Enter a request title before continuing.');return false;}if(role==='employee'&&!$('sf-pm-maintenance').value){message('Select the maintenance request this purchase belongs to.');return false;}}if(n===2){var a=itemValues();if(!a.length||a.some(function(i){return !i.name||!Number.isFinite(i.quantity)||i.quantity<=0||!Number.isFinite(i.unit_price)||i.unit_price<0;})){message('Complete every item with a name, valid quantity and unit price.');return false;}}return true;}
+function renderReview(){var c=$('sf-pm-currency').value,p=$('sf-pm-property'),m=$('sf-pm-maintenance'),ih=itemValues().map(function(i){return '<div class="sf-pm-review-item"><span>'+esc(i.name)+' · '+esc(i.quantity)+' '+esc(i.unit)+'</span><strong>'+money(i.quantity*i.unit_price,c)+'</strong></div>';}).join('');$('sf-pm-review-summary').innerHTML='<div class="sf-pm-review-grid"><div><small>Request title</small><strong>'+esc($('sf-pm-title').value)+'</strong></div><div><small>Property / Unit</small><strong>'+esc(p.options[p.selectedIndex].text)+'</strong></div><div><small>Maintenance request</small><strong>'+esc(m.options[m.selectedIndex].text)+'</strong></div><div><small>Supplier</small><strong>'+esc($('sf-pm-supplier').value||'Not specified')+'</strong></div><div><small>Expected delivery</small><strong>'+esc($('sf-pm-expected').value||'Not specified')+'</strong></div></div><h4>Items</h4>'+ih+'<div class="sf-pm-review-total"><span>Estimated total</span><strong>'+money(itemTotal(),c)+'</strong></div><p>'+esc($('sf-pm-purpose').value||'No additional notes')+'</p>';}
 function statusLabel(s){return String(s||'').replace(/_/g,' ');}
 function render(){
  var total=requests.length,pending=requests.filter(function(x){return x.status==='pending_approval';}).length;
@@ -90,20 +108,7 @@ function renderCard(x){
  var itemHtml=its.map(function(i){return '<div class="sf-pm-item-display"><span>'+esc(i.item_name)+' · '+esc(i.quantity)+' '+esc(i.unit)+' × '+money(i.unit_price,x.currency)+'</span><strong>'+money(i.line_total,x.currency)+'</strong><button data-action="receive" data-id="'+i.id+'">Receive</button></div>';}).join('');
  return '<article class="sf-pm-card"><div class="sf-pm-card-top"><div><h4>'+esc(x.request_title)+'</h4><small>'+esc(prop?[prop.property_name,prop.building,prop.apartment].filter(Boolean).join(' · '):'No property linked')+' · '+new Date(x.created_at).toLocaleDateString()+'</small></div><span class="sf-pm-status sf-pm-status-'+esc(x.status)+'">'+esc(statusLabel(x.status))+'</span></div><div class="sf-pm-values"><div><small>Requested</small><strong>'+money(x.requested_total,x.currency)+'</strong></div><div><small>Approved</small><strong>'+money(x.approved_total,x.currency)+'</strong></div><div><small>Supplier</small><strong>'+esc(del&&del.supplier_name||x.supplier_name||'—')+'</strong></div><div><small>Expected delivery</small><strong>'+date(del&&del.expected_delivery_date||x.expected_delivery_date)+'</strong></div></div><div class="sf-pm-items">'+itemHtml+'</div>'+paymentHtml+'<div class="sf-pm-actions">'+action+'</div></article>';
 }
-async function createRequest(){
- message('');var rows=Array.prototype.slice.call($('sf-pm-item-rows').querySelectorAll('.sf-pm-item-row'));
- var list=rows.map(function(r){return {name:r.querySelector('[data-item-name]').value.trim(),quantity:Number(r.querySelector('[data-item-qty]').value),unit:r.querySelector('[data-item-unit]').value.trim()||'piece',unit_price:Number(r.querySelector('[data-item-price]').value)};});
- if(!$('sf-pm-title').value.trim()){message('Enter a request title.');return;}
- if(list.some(function(i){return !i.name||!Number.isFinite(i.quantity)||i.quantity<=0||!Number.isFinite(i.unit_price)||i.unit_price<0;})){message('Complete each item with a valid name, quantity and unit price.');return;}
- if(role==='employee'&&!$('sf-pm-maintenance').value){message('Select the maintenance request this purchase belongs to.');return;}
- var btn=$('sf-pm-save');btn.disabled=true;btn.textContent='Submitting…';
- try{
-  var r=await db.rpc('sf_pm_create_purchase_request',{p_billing_account_id:scope.billingAccountId,p_property_id:$('sf-pm-property').value||null,p_maintenance_request_id:$('sf-pm-maintenance').value||null,p_request_title:$('sf-pm-title').value.trim(),p_purpose:$('sf-pm-purpose').value.trim()||null,p_currency:$('sf-pm-currency').value,p_items:list});
-  if(r.error)throw r.error;
-  var sub=await db.rpc('sf_pm_submit_purchase_request',{p_purchase_request_id:r.data});if(sub.error)throw sub.error;
-  $('sf-pm-title').value='';$('sf-pm-purpose').value='';$('sf-pm-item-rows').innerHTML='';addItemRow();$('sf-pm-create-box').hidden=true;await loadAll();
- }catch(e){message(e.message||'Could not create purchase request.');}finally{btn.disabled=false;btn.textContent='Create & Submit Request';}
-}
+async function createRequest(saveDraft){message('');if(!validateStep(1)||!validateStep(2))return;var list=itemValues(),btn=$('sf-pm-save');btn.disabled=true;$('sf-pm-draft').disabled=true;btn.textContent=saveDraft?'Saving…':'Submitting…';try{var r=await db.rpc('sf_pm_create_purchase_request',{p_billing_account_id:scope.billingAccountId,p_property_id:$('sf-pm-property').value||null,p_maintenance_request_id:$('sf-pm-maintenance').value||null,p_request_title:$('sf-pm-title').value.trim(),p_purpose:$('sf-pm-purpose').value.trim()||null,p_currency:$('sf-pm-currency').value,p_items:list});if(r.error)throw r.error;var supplier=$('sf-pm-supplier').value.trim(),expected=$('sf-pm-expected').value||null,tracking=$('sf-pm-supplier-notes').value.trim()||null;if(supplier||expected||tracking){var d=await db.rpc('sf_pm_update_delivery',{p_purchase_request_id:r.data,p_supplier_name:supplier||null,p_expected_delivery_date:expected,p_delivery_status:'not_ordered',p_tracking_reference:tracking,p_notes:null});if(d.error)throw d.error;}if(!saveDraft){var sub=await db.rpc('sf_pm_submit_purchase_request',{p_purchase_request_id:r.data});if(sub.error)throw sub.error;}$('sf-pm-title').value='';$('sf-pm-purpose').value='';$('sf-pm-supplier').value='';$('sf-pm-expected').value='';$('sf-pm-supplier-notes').value='';$('sf-pm-item-rows').innerHTML='';addItemRow();$('sf-pm-create-box').hidden=true;setWizardStep(1);await loadAll();}catch(e){message(e.message||'Could not save purchase request.');}finally{btn.disabled=false;$('sf-pm-draft').disabled=false;btn.textContent='Submit for approval';}}
 async function act(action,id){
  var x=requests.find(function(z){return z.id===id;});var r;
  if(action==='submit'){r=await db.rpc('sf_pm_submit_purchase_request',{p_purchase_request_id:id});}
@@ -132,20 +137,6 @@ async function act(action,id){
  }
  if(r&&r.error)throw r.error;await loadAll();
 }
-function bind(){
- $('sf-pm-toggle-form').addEventListener('click',function(){$('sf-pm-create-box').hidden=!$('sf-pm-create-box').hidden;});
- $('sf-pm-add-item').addEventListener('click',addItemRow);
- $('sf-pm-cancel').addEventListener('click',function(){$('sf-pm-create-box').hidden=true;message('');});
- $('sf-pm-save').addEventListener('click',createRequest);
- $('sf-pm-list').addEventListener('click',function(e){var b=e.target.closest('[data-action]');if(!b)return;b.disabled=true;act(b.dataset.action,b.dataset.id).catch(function(err){alert(err.message||'Action failed.');}).finally(function(){b.disabled=false;});});
- document.querySelectorAll('[data-mn-main-tab]').forEach(function(b){b.addEventListener('click',function(){
-  var tab=b.dataset.mnMainTab;document.querySelectorAll('[data-mn-main-tab]').forEach(function(t){t.classList.toggle('active',t===b);});
-  root.hidden=tab!=='purchasing';
-  ['.sf-mn-kpis','.sf-mn-overview','.sf-mn-panel'].forEach(function(sel){document.querySelectorAll(sel).forEach(function(el){el.hidden=tab==='purchasing';});});
-  var create=$('sf-mn-create');if(create)create.hidden=tab==='purchasing'||scope.personal;
-  if(tab==='purchasing')loadAll().catch(function(e){alert(e.message);});
- });
- });
-}
+function bind(){$('sf-pm-toggle-form').addEventListener('click',function(){$('sf-pm-create-box').hidden=!$('sf-pm-create-box').hidden;if(!$('sf-pm-create-box').hidden)setWizardStep(1);});$('sf-pm-cancel').addEventListener('click',function(){$('sf-pm-create-box').hidden=true;message('');});$('sf-pm-next').addEventListener('click',function(){if(validateStep(wizardStep))setWizardStep(Math.min(3,wizardStep+1));});$('sf-pm-back').addEventListener('click',function(){setWizardStep(Math.max(1,wizardStep-1));});$('sf-pm-add-item').addEventListener('click',addItemRow);$('sf-pm-save').addEventListener('click',function(){createRequest(false);});$('sf-pm-draft').addEventListener('click',function(){if(validateStep(1)&&validateStep(2))createRequest(true);});$('sf-pm-currency').addEventListener('change',updateItemTotals);$('sf-pm-list').addEventListener('click',function(e){var b=e.target.closest('[data-action]');if(!b)return;b.disabled=true;act(b.dataset.action,b.dataset.id).catch(function(err){alert(err.message||'Action failed.');}).finally(function(){b.disabled=false;});});document.querySelectorAll('[data-mn-main-tab]').forEach(function(b){b.addEventListener('click',function(){var tab=b.dataset.mnMainTab;document.querySelectorAll('[data-mn-main-tab]').forEach(function(t){t.classList.toggle('active',t===b);});root.hidden=tab!=='purchasing';['.sf-mn-kpis','.sf-mn-overview','.sf-mn-panel'].forEach(function(sel){document.querySelectorAll(sel).forEach(function(el){el.hidden=tab==='purchasing';});});var create=$('sf-mn-create');if(create)create.hidden=tab==='purchasing'||scope.personal;if(tab==='purchasing')loadAll().catch(function(e){alert(e.message);});});});}
 init().catch(function(e){console.error('Purchasing Management:',e);root.innerHTML='<p class="sf-pm-empty">Unable to load Purchasing Management: '+esc(e.message)+'</p>';});
 })();
