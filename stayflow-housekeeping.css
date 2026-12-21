@@ -1016,3 +1016,10 @@
 #sf-housekeeping .sf-hk-dirty-unit-row{background:#fbfaf4}
 #sf-housekeeping .sf-hk-dirty-unit-row td:first-child{border-left:3px solid #b96b54}
 #sf-housekeeping .sf-hk-dirty-row-label{display:block;margin-top:5px;color:#9a654e;font-size:9px;font-weight:700;letter-spacing:.25px}
+
+
+/* Board view pagination */
+#sf-housekeeping .sf-hk-board-pagination{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px;border-top:1px solid var(--border);color:var(--muted);font-size:10px}
+#sf-housekeeping .sf-hk-board-page-controls{display:flex;gap:6px}
+#sf-housekeeping .sf-hk-board-page-controls button{border:1px solid var(--border);border-radius:6px;background:#fffefa;color:var(--olive-dark);padding:6px 8px;font-size:10px;font-weight:700;cursor:pointer}
+#sf-housekeeping .sf-hk-board-page-controls button:disabled{opacity:.4;cursor:not-allowed}
