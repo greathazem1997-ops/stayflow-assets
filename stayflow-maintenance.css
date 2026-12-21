@@ -191,3 +191,13 @@
 #sf-maintenance .sf-mn-status-btn{border:1px solid #dfe4d2;border-radius:8px;background:#f1f3e9;color:#4c5a32;padding:10px 14px;font-size:12px;font-weight:700}
 #sf-maintenance .sf-mn-status-btn:hover{background:#e5ead8;border-color:#aab592}
 #sf-maintenance .sf-mn-status-btn:disabled{opacity:.55;cursor:wait}
+
+
+/* Expand Maintenance into the full dashboard content width */
+@media(min-width:901px){
+  #sf-dashboard .sf-shared-layout{display:flex!important;width:100%!important;max-width:none!important;align-items:stretch!important}
+  #sf-dashboard .sf-shared-layout > .sf-page-content{flex:1 1 0%!important;width:calc(100% - 245px)!important;max-width:none!important;min-width:0!important}
+  #sf-dashboard .sf-page-content > .sf-dashboard-main{display:block!important;width:100%!important;max-width:none!important;min-width:0!important}
+  #sf-maintenance{width:100%!important;max-width:none!important;margin:0!important;padding:24px 30px!important}
+  #sf-maintenance .sf-pm-panel{width:100%!important;max-width:none!important}
+}
