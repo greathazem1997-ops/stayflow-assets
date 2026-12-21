@@ -68,7 +68,7 @@ async function boot() {
   let originalDocumentTitle=document.title;
   let chatFaviconLink=null;
   function setChatTabIndicator(count){
-    if(window.location.pathname.replace(/\\/+$/,'')!=='/chat') return;
+    if(window.location.pathname.replace(/\/+$/,'')!=='/chat') return;
     document.title=count>0?'('+count+') Internal Chat':'Internal Chat';
     if(!chatFaviconLink){
       chatFaviconLink=document.querySelector('link[rel~="icon"]');
@@ -87,7 +87,7 @@ async function boot() {
       if(!badge){badge=document.createElement('span');badge.className='sf-chat-page-unread-badge';badge.setAttribute('aria-live','polite');heading.appendChild(badge);}
       badge.textContent=count>99?'99+':String(count);badge.hidden=count===0;
     }
-    Array.from(document.querySelectorAll('a[href]')).filter(link=>{try{return new URL(link.href,window.location.origin).pathname.replace(/\\/+$/,'')==='/chat';}catch(_){return false;}}).forEach(link=>{
+    Array.from(document.querySelectorAll('a[href]')).filter(link=>{try{return new URL(link.href,window.location.origin).pathname.replace(/\/+$/+$/,'')==='/chat';}catch(_){return false;}}).forEach(link=>{
       let badge=link.querySelector('.sf-chat-nav-unread-badge');
       if(!badge){badge=document.createElement('span');badge.className='sf-chat-nav-unread-badge';link.appendChild(badge);}
       badge.textContent=count>99?'99+':String(count);badge.hidden=count===0;
