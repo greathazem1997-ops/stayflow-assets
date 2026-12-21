@@ -30,7 +30,7 @@ async function loadReference(){
  var pq=db.from('properties').select('id,property_name,building,apartment,company_id,billing_account_id');
  if(scope.personal)pq=pq.eq('billing_account_id',scope.billingAccountId).is('company_id',null);else pq=pq.eq('company_id',scope.companyId);
  var p=await pq.order('property_name');if(p.error)throw p.error;properties=p.data||[];
- $('sf-pm-property').innerHTML='<option value="">No specific property</option>'+properties.map(function(x){return '<option value="'+esc(x.id)+'">'+esc([x.property_name,x.building?'Building '+x.building:'',x.apartment?'Unit '+x.apartment:''].filter(Boolean).join(' · '))+'</option>';}).join('');
+ $('sf-pm-property').innerHTML='<option value="">No specific property</option>'+properties.map(function(x){return '<option value="'+esc(x.id)+'">'+esc([x.property_name,x.building?'Building '+x.building:'',x.apartment?'Unit '+x.apartment:''].filter(Boolean).join(' · '))+'</option>';}).join('');\n $('sf-pm-property-filter').innerHTML='<option value="all">All properties</option>'+properties.map(function(x){return '<option value="'+esc(x.id)+'">'+esc(x.property_name)+'</option>';}).join('');
  if(!scope.personal){
   var mq=db.from('maintenance_requests').select('id,title,property_id,assigned_to,created_by,status').eq('company_id',scope.companyId).not('status','in','(closed,cancelled)');
   if(role==='employee')mq=mq.or('assigned_to.eq.'+userId+',created_by.eq.'+userId);
@@ -42,7 +42,7 @@ async function loadReference(){
 async function loadAll(){
  var a=await db.from('maintenance_purchase_requests').select('*').eq('billing_account_id',scope.billingAccountId).order('created_at',{ascending:false});if(a.error)throw a.error;requests=a.data||[];
  var ids=requests.map(function(x){return x.id;});
- if(!ids.length){items=[];paymentRequests=[];payments=[];deliveries=[];render();return;}
+ if(!ids.length){items=[];paymentRequests=[];payments=[];deliveries=[];receipts=[];activities=[];render();return;}
  var rs=await Promise.all([
   db.from('maintenance_purchase_items').select('*').in('purchase_request_id',ids),
   db.from('maintenance_purchase_payment_requests').select('*').in('purchase_request_id',ids),
