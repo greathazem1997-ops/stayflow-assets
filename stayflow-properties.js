@@ -275,19 +275,16 @@ var occupancyCount = function (status) {
       {type:'occupancy_status',label:'Occupancy Status',values:['Available','Reserved','Occupied'],current:property.occupancy_status||'Available'},
       {type:'cleaning_status',label:'Housekeeping Status',values:['Dirty','Cleaning','Clean','Inspected'],current:property.cleaning_status||'Dirty'}
     ];
-    var fields=[
-      {name:'statusType',label:'Status category',type:'select',value:'operational_status',options:types.map(function(t){return {value:t.type,label:t.label};}),required:true},
-      {name:'statusValue',label:'New status',type:'select',value:property.status||'Active',options:['Active','Inactive','Maintenance','Available','Reserved','Occupied','Dirty','Cleaning','Clean','Inspected'],required:true}
-    ];
+    var chosen=await window.HostavationModal.show({title:'Manage Property Status',description:(property.property_name||'Property')+' · Choose which status you want to update.',confirmLabel:'Continue',fields:[{name:'statusType',label:'Status category',type:'select',value:'operational_status',options:types.map(function(t){return {value:t.type,label:t.label};}),required:true}]});
+    if(!chosen)return null;
+    var selected=types.find(function(t){return t.type===chosen.statusType;});if(!selected)return null;
+    var fields=[{name:'statusValue',label:'New '+selected.label,type:'select',value:selected.current,options:selected.values,required:true}];
     if(profile.role==='employee'){
       fields.push({name:'maintenanceRequest',label:'Related maintenance request',type:'select',value:eligible.length===1?eligible[0].id:'',options:[{value:'',label:'Select maintenance request'}].concat(eligible.map(function(r){return {value:r.id,label:r.title+' · '+String(r.status||'').replace(/_/g,' ')};})),required:true,help:'Select the maintenance request assigned to you.'});
     }
-    return window.HostavationModal.show({title:'Manage Property Status',description:property.property_name||'Update the status for this property.',confirmLabel:'Save status',fields:fields}).then(function(v){
-      if(!v)return null;
-      var selected=types.find(function(t){return t.type===v.statusType;});
-      if(!selected||selected.values.indexOf(v.statusValue)===-1){notice('The selected status does not match the status category.','error');return null;}
-      return {type:selected.type,label:selected.label,value:v.statusValue,requestId:v.maintenanceRequest||null};
-    });
+    var update=await window.HostavationModal.show({title:'Update '+selected.label,description:property.property_name||'Confirm the new status.',confirmLabel:'Save status',fields:fields});
+    if(!update)return null;
+    return {type:selected.type,label:selected.label,value:update.statusValue,requestId:update.maintenanceRequest||null};
   }
 
   async function managePropertyStatus(propertyId) {
