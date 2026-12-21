@@ -1369,7 +1369,7 @@ function renderTasks() {
         renderTasks();
         return;
       }
-      var actionButton=event.target.closest('[data-action][data-id]');
+      var actionButton=event.target.closest('[data-action]');
       if(actionButton) handleTaskAction(actionButton);
     });
     var listPager=$('sf-hk-list-pagination');
