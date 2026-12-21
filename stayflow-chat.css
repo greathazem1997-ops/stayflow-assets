@@ -182,3 +182,18 @@
   #sf-chat-widget-root.sf-chat-full-page .sf-chat-compose button{min-width:64px;padding:0 12px}
 }
 @media(min-width:621px){#sf-chat-widget-root.sf-chat-full-page .sf-chat-mobile-back{display:none!important}}
+
+
+/* Incoming message toast */
+#sf-chat-widget-root .sf-chat-incoming-toast{
+ position:fixed;right:22px;bottom:22px;z-index:1000001;display:flex;flex-direction:column;gap:5px;
+ width:min(340px,calc(100vw - 28px));padding:14px 16px;text-align:left;
+ color:#303629;background:#F7F4EC;border:1px solid #D9DDCE;border-left:4px solid #59663A;
+ border-radius:12px;box-shadow:0 12px 34px rgba(0,0,0,.18);cursor:pointer;
+ opacity:0;visibility:hidden;transform:translateY(12px);transition:opacity .18s ease,transform .18s ease,visibility .18s;
+}
+#sf-chat-widget-root .sf-chat-incoming-toast.is-visible{opacity:1;visibility:visible;transform:translateY(0)}
+#sf-chat-widget-root .sf-chat-incoming-toast b{font-size:14px}
+#sf-chat-widget-root .sf-chat-incoming-toast span{font-size:13px;overflow-wrap:anywhere}
+#sf-chat-widget-root .sf-chat-incoming-toast small{font-size:11px;color:#59663A;font-weight:700}
+@media(max-width:620px){#sf-chat-widget-root .sf-chat-incoming-toast{right:10px;bottom:12px;width:calc(100vw - 20px)}}
