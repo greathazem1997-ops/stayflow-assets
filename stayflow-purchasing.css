@@ -135,3 +135,22 @@
   width:100%!important;
   max-width:none!important;
 }
+
+
+/* Branded approval/rejection dialog */
+.sf-pm-action-modal{position:fixed;inset:0;z-index:1000000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(25,28,20,.58);box-sizing:border-box}
+.sf-pm-action-dialog{width:min(520px,100%);max-height:min(90vh,760px);overflow:auto;background:#fff;border:1px solid #e8e5da;border-radius:18px;box-shadow:0 24px 80px rgba(0,0,0,.25)}
+.sf-pm-action-head{display:flex;justify-content:space-between;gap:18px;align-items:flex-start;padding:22px 24px 18px;border-bottom:1px solid #ece9df}
+.sf-pm-action-head small{font-size:10px;font-weight:800;letter-spacing:.12em;color:#7b865f}
+.sf-pm-action-head h3{margin:7px 0 5px;color:#34372b;font-size:20px}
+.sf-pm-action-head p{margin:0;color:#858779;font-size:13px;line-height:1.5}
+.sf-pm-action-head>button{flex:0 0 34px;width:34px;height:34px;border:0;border-radius:50%;background:#f1f0e9;color:#59663a;font-size:22px;cursor:pointer}
+.sf-pm-action-form{padding:20px 24px 22px}
+.sf-pm-action-fields{display:grid;gap:15px}
+.sf-pm-action-fields label{display:grid;gap:7px;color:#596344;font-size:12px;font-weight:700}
+.sf-pm-action-fields input,.sf-pm-action-fields textarea{width:100%;min-width:0;box-sizing:border-box;border:1px solid #deded2;border-radius:10px;padding:12px;background:#fffefa;color:#34372b;font:inherit;font-size:14px;outline:none}
+.sf-pm-action-fields input:focus,.sf-pm-action-fields textarea:focus{border-color:#87936a;box-shadow:0 0 0 3px #59663a18}
+.sf-pm-action-fields textarea{resize:vertical}
+.sf-pm-action-buttons{display:flex;justify-content:flex-end;gap:9px;margin-top:22px;padding-top:16px;border-top:1px solid #ece9df}
+.sf-pm-action-buttons button{min-height:42px;padding:10px 16px;border-radius:9px}
+@media(max-width:600px){.sf-pm-action-modal{padding:12px;align-items:flex-end}.sf-pm-action-dialog{width:100%;max-height:88vh;border-radius:18px}.sf-pm-action-head,.sf-pm-action-form{padding-left:17px;padding-right:17px}.sf-pm-action-buttons button{flex:1}}
