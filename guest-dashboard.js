@@ -4,7 +4,7 @@ var root=document.getElementById('hv-guest-dashboard');
 if(!root||root.dataset.ready==='1')return;
 root.dataset.ready='1';
 
-var client=null,user=null,bookings=[];
+var client=null,user=null,bookings=[],savedHomes=[];
 var IMAGE_BUCKETS=['property-media','marketplace-listing-media'];
 
 function el(id){return root.querySelector('#'+id)}
@@ -65,6 +65,9 @@ function unitDetailsMarkup(data){
  var fields=[['Landline Number',u.landline_number],['Internet Connection',u.internet_connection_type],['Internet Provider',u.internet_provider],['Internet Package',u.internet_package_name],['Internet Speed',u.internet_speed],['Electricity Charging',u.electricity_charging_method],['Water Charging',u.water_charging_method]].filter(function(x){return x[1]});
  return '<div class="hvg-unit-details-card"><h4>Unit Utilities</h4>'+(fields.length?'<dl>'+fields.map(function(x){return '<div><dt>'+safe(x[0])+'</dt><dd>'+safe(x[1])+'</dd></div>'}).join('')+'</dl>':'<p class="hvg-unit-empty">Utility details have not been added yet.</p>')+'<h4>Unit Inventory</h4>'+(inventory.length?'<ul>'+inventory.map(function(x){return '<li><span><b>'+safe(x.item_name)+'</b><small>'+safe(x.category||'Other')+' · '+safe(x.condition||'')+'</small></span><strong>× '+safe(x.quantity)+'</strong></li>'}).join('')+'</ul>':'<p class="hvg-unit-empty">No guest-visible inventory items have been added.</p>')+'</div>';
 }
+function savedHomeCard(item){var listing=item.marketplace_listings||{},data=listing.listing_data||{},photos=Array.isArray(data.photos)?data.photos:[];return '<article class="hvg-saved-home-card">'+(item.cover_image_url?'<img src="'+safe(item.cover_image_url)+'" alt="'+safe(listing.title||'Saved home')+'">':'<div class="hvg-saved-home-placeholder">⌂</div>')+'<div class="hvg-saved-home-info"><h3>'+safe(listing.title||'Saved home')+'</h3><p>'+safe((data.location&&(data.location.city||data.location.neighborhood))||'')+'</p><strong>'+safe(money(data.pricing&&data.pricing.nightly_price,data.pricing&&data.pricing.currency||listing.listing_currency||'EGP'))+' / night</strong><button type="button" data-remove-saved="'+safe(item.id)+'">Remove</button></div></article>';}
+async function loadSavedHomes(){var result=await client.from('guest_saved_homes').select('id,listing_id,created_at,marketplace_listings(id,title,listing_data,listing_currency,source_property_id)').eq('guest_user_id',user.id).order('created_at',{ascending:false});if(result.error)throw result.error;savedHomes=(result.data||[]).filter(function(x){return x.marketplace_listings;});await Promise.all(savedHomes.map(async function(item){var data=item.marketplace_listings.listing_data||{},photos=Array.isArray(data.photos)?data.photos:[],cover=photos.find(function(p){return p&&p.is_cover&&p.path})||photos.find(function(p){return p&&p.path});if(!cover||!cover.path)return;var buckets=item.marketplace_listings.source_property_id?['property-media','marketplace-listing-media']:['marketplace-listing-media','property-media'];for(var i=0;i<buckets.length;i++){try{var signed=await client.storage.from(buckets[i]).createSignedUrl(cover.path,3600);if(!signed.error&&signed.data&&signed.data.signedUrl){item.cover_image_url=signed.data.signedUrl;break;}}catch(e){}}}));renderSavedHomes();}
+function renderSavedHomes(){var target=el('hvg-saved-homes');if(!target)return;el('hvg-saved-count').textContent=savedHomes.length;target.innerHTML=savedHomes.length?'<div class="hvg-saved-home-grid">'+savedHomes.map(savedHomeCard).join('')+'</div>':'<div class="hvg-empty"><span>♡</span><b>No saved homes yet</b><p>Explore Homes and tap the heart icon to save places you like.</p><a class="hvg-link-btn" href="/">Explore Homes →</a></div>';}
 function renderProfile(){
  var metadata=user&&user.user_metadata||{};
  var fullName=metadata.full_name||metadata.name||metadata.display_name||'';
@@ -122,7 +125,7 @@ async function start(){
    el('hvg-upcoming').innerHTML='<div class="hvg-empty"><b>Admin Preview</b><p>Guest booking data is not available in preview mode.</p></div>';
    el('hvg-recent-bookings').innerHTML='<div class="hvg-empty">Guest booking data is hidden in Admin Preview.</div>';
    el('hvg-all-bookings').innerHTML='<div class="hvg-empty">Guest booking data is hidden in Admin Preview.</div>';
-   el('hvg-profile-details').textContent='Admin Preview — no guest data is loaded.';
+   el('hvg-profile-details').textContent='Admin Preview — no guest data is loaded.';el('hvg-saved-count').textContent='—';el('hvg-saved-homes').innerHTML='<div class="hvg-empty">Saved homes are hidden in Admin Preview.</div>';
    return;
   }
   renderProfile();
@@ -133,6 +136,7 @@ async function start(){
   bookings=result.data||[];
   await attachCoverImages(bookings);
   renderBookings();
+  await loadSavedHomes();
  }catch(err){
   console.error('Guest Dashboard initialization:',err);
   notice(err.message||'Unable to load your dashboard.');
@@ -152,6 +156,7 @@ root.querySelectorAll('[data-go]').forEach(function(btn){
  btn.addEventListener('click',function(){var target=btn.getAttribute('data-go');var nav=root.querySelector('[data-view="'+target+'"]');if(nav)nav.click()});
 });
 root.addEventListener('click',async function(event){
+ var removeSaved=event.target.closest('[data-remove-saved]');if(removeSaved){removeSaved.disabled=true;try{var del=await client.from('guest_saved_homes').delete().eq('id',removeSaved.getAttribute('data-remove-saved')).eq('guest_user_id',user.id);if(del.error)throw del.error;savedHomes=savedHomes.filter(function(x){return x.id!==removeSaved.getAttribute('data-remove-saved')});renderSavedHomes();}catch(err){notice(err.message||'Unable to remove saved home.');removeSaved.disabled=false;}return;}
  var button=event.target.closest('[data-booking-details]');if(!button)return;
  var wrap=button.closest('.hvg-booking-unit-access');if(!wrap)return;
  var panel=wrap.querySelector('.hvg-unit-details-panel');if(!panel)return;
