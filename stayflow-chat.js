@@ -210,13 +210,25 @@ async function boot() {
       await loadConversations();
     });
     if(channel) await supabase.removeChannel(channel);
-    channel=supabase.channel('sf-chat-'+id).on('postgres_changes',{event:'INSERT',schema:'public',table:'chat_messages',filter:'conversation_id=eq.'+id},payload=>{
-      if(payload.new.sender_user_id!==user.id){renderMessages(box,[...(box._rows||[]),payload.new]);supabase.rpc('sf_internal_chat_mark_message_read',{p_message_id:payload.new.id}).catch(()=>{});}
-      loadConversations();
+    channel=supabase.channel('sf-chat-'+id).on('postgres_changes',{event:'INSERT',schema:'public',table:'chat_messages',filter:'conversation_id=eq.'+id},async payload=>{
+      if(payload.new.sender_user_id!==user.id){
+        renderMessages(box,[...(box._rows||[]),payload.new]);
+        const {error:readError}=await supabase.rpc('sf_internal_chat_mark_message_read',{p_message_id:payload.new.id});
+        if(readError) console.error('Chat mark incoming message read:',readError);
+        await refreshUnreadCount();
+        await loadConversations();
+      }else{
+        loadConversations();
+      }
     }).subscribe();
     const unreadMessages=(data||[]).filter(m=>m.sender_user_id!==user.id);
-    unreadMessages.forEach(m=>supabase.rpc('sf_internal_chat_mark_message_read',{p_message_id:m.id}).catch(()=>{}));
-    setTimeout(refreshUnreadCount,250);
+    const readResults=await Promise.all(unreadMessages.map(m=>
+      supabase.rpc('sf_internal_chat_mark_message_read',{p_message_id:m.id})
+    ));
+    const readErrors=readResults.filter(result=>result.error);
+    if(readErrors.length) console.error('Chat mark messages read:',readErrors.map(result=>result.error));
+    await refreshUnreadCount();
+    await loadConversations();
   }
   function renderMessages(box,rows) {
     const unique=[];const seen=new Set();rows.forEach(m=>{if(m&&!seen.has(m.id)){seen.add(m.id);unique.push(m);}});
