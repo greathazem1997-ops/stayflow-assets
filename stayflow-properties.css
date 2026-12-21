@@ -1337,3 +1337,15 @@
 #sf-properties .sf-publish-review-note{background:#f0f1e8;border-left:3px solid #59663a;padding:11px 13px;border-radius:7px;color:#505842;font-size:12px;line-height:1.5;margin:4px 0 18px}
 #sf-properties .sf-publish-homes-content .sf-form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media(max-width:600px){#sf-properties .sf-publish-homes-content .sf-form-grid{grid-template-columns:1fr}#sf-properties .sf-publish-homes-content .sf-form-actions{display:flex;gap:8px}#sf-properties .sf-publish-homes-content .sf-form-actions button{flex:1}}
+
+
+/* Utilities & Inventory tab */
+#sf-properties .sf-inventory-row{display:flex;align-items:flex-start;gap:12px;padding:13px;border:1px solid #e9e8df;border-radius:9px;background:#fafaf6}
+#sf-properties .sf-inventory-fields{display:grid;grid-template-columns:1.2fr 1fr .45fr 1fr;gap:10px;flex:1;min-width:0}
+#sf-properties .sf-inventory-fields label{display:flex;flex-direction:column;gap:5px;font-size:11px;font-weight:700;color:#737568}
+#sf-properties .sf-inventory-fields input:not([type=checkbox]),#sf-properties .sf-inventory-fields select{width:100%;height:36px;min-width:0;border:1px solid #deded5;border-radius:6px;padding:0 8px;background:#fff;font:inherit;color:#292b25}
+#sf-properties .sf-inventory-fields .sf-inventory-notes{grid-column:span 2}
+#sf-properties .sf-inventory-fields .sf-inventory-guest{grid-column:span 2;flex-direction:row;align-items:center;font-weight:500}
+#sf-properties .sf-inventory-fields .sf-inventory-guest input{accent-color:#59663a}
+#sf-properties .sf-inventory-row>button{border:0;background:#eceee5;color:#59663a;border-radius:6px;padding:8px 10px;font-size:11px}
+@media(max-width:650px){#sf-properties .sf-inventory-row{flex-direction:column}#sf-properties .sf-inventory-fields{grid-template-columns:1fr 1fr;width:100%}#sf-properties .sf-inventory-fields .sf-inventory-notes,#sf-properties .sf-inventory-fields .sf-inventory-guest{grid-column:1/-1}#sf-properties .sf-inventory-row>button{align-self:flex-end}}
