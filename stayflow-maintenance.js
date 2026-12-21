@@ -40,7 +40,7 @@
     clearNotice();var r=await db.from('maintenance_requests').select('id,company_id,property_id,title,issue_type,description,priority,status,assigned_to,created_by,estimated_cost,actual_cost,currency,requested_at,assigned_at,started_at,completed_at,closed_at,closure_notes,created_at,updated_at').eq('company_id',companyId).order('requested_at',{ascending:false});if(r.error)throw r.error;requests=r.data||[];render();
   }
   var mnView='board',mnListPage=1,mnPageSize=5,mnBoardLimit=3;
-  var boardStatuses=[{id:'new',label:'New'},{id:'assigned',label:'Assigned'},{id:'in_progress',label:'In Progress'},{id:'waiting_for_parts',label:'Waiting for Parts'},{id:'completed',label:'Completed'},{id:'cancelled',label:'Cancelled'}];
+  var boardStatuses=[{id:'new',label:'New'},{id:'assigned',label:'Assigned'},{id:'in_progress',label:'In Progress'},{id:'waiting_for_parts',label:'Waiting for Parts'},{id:'completed',label:'Completed'},{id:'closed',label:'Closed'},{id:'cancelled',label:'Cancelled'}];
   function filteredRequests(){
     var q=$('sf-mn-search').value.toLowerCase(),st=$('sf-mn-status').value,pri=$('sf-mn-priority').value,pid=$('sf-mn-property').value;
     return requests.filter(function(x){var p=properties.find(function(y){return y.id===x.property_id;});return (!q||(x.title+' '+x.issue_type+' '+unit(p)+' '+person(x.assigned_to)).toLowerCase().includes(q))&&(st==='all'||x.status===st)&&(pri==='all'||x.priority===pri)&&(pid==='all'||x.property_id===pid);});
