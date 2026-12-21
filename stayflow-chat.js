@@ -64,6 +64,62 @@ async function boot() {
     const names=others.map(p=>people.find(x=>x.user_id===p.user_id)?.full_name).filter(Boolean);
     return names.join(', ') || 'Direct message';
   }
+  let unreadRefreshBusy=false;
+  let originalDocumentTitle=document.title;
+  let chatFaviconLink=null;
+  function setChatTabIndicator(count){
+    if(window.location.pathname.replace(/\\/+$/,'')!=='/chat') return;
+    document.title=count>0?'('+count+') Internal Chat':'Internal Chat';
+    if(!chatFaviconLink){
+      chatFaviconLink=document.querySelector('link[rel~="icon"]');
+      if(!chatFaviconLink){chatFaviconLink=document.createElement('link');chatFaviconLink.rel='icon';document.head.appendChild(chatFaviconLink);}
+      chatFaviconLink.dataset.sfChatOriginal=chatFaviconLink.href||'';
+    }
+    const canvas=document.createElement('canvas');canvas.width=64;canvas.height=64;
+    const ctx=canvas.getContext('2d');
+    ctx.fillStyle='#59663A';ctx.beginPath();ctx.arc(32,32,29,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#F7F4EC';ctx.font='bold 35px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('H',32,34);
+    if(count>0){ctx.fillStyle='#D94B45';ctx.beginPath();ctx.arc(51,13,11,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.stroke();}
+    chatFaviconLink.href=canvas.toDataURL('image/png');
+    const heading=document.querySelector('[data-sf-chat-page] h1');
+    if(heading){
+      let badge=heading.querySelector('.sf-chat-page-unread-badge');
+      if(!badge){badge=document.createElement('span');badge.className='sf-chat-page-unread-badge';badge.setAttribute('aria-live','polite');heading.appendChild(badge);}
+      badge.textContent=count>99?'99+':String(count);badge.hidden=count===0;
+    }
+    document.querySelectorAll('a[href="/chat"],a[href^="/chat?"]').forEach(link=>{
+      let badge=link.querySelector('.sf-chat-nav-unread-badge');
+      if(!badge){badge=document.createElement('span');badge.className='sf-chat-nav-unread-badge';link.appendChild(badge);}
+      badge.textContent=count>99?'99+':String(count);badge.hidden=count===0;
+    });
+  }
+  async function refreshUnreadCount(){
+    if(unreadRefreshBusy)return;
+    unreadRefreshBusy=true;
+    try{
+      const membership=await supabase.from('chat_participants').select('conversation_id').eq('user_id',user.id).limit(200);
+      if(membership.error)throw membership.error;
+      const ids=[...new Set((membership.data||[]).map(x=>x.conversation_id).filter(Boolean))];
+      if(!ids.length){unread=0;updateUnreadUI();return;}
+      const messages=await supabase.from('chat_messages').select('id,conversation_id').in('conversation_id',ids).neq('sender_user_id',user.id).order('created_at',{ascending:false}).limit(500);
+      if(messages.error)throw messages.error;
+      const messageIds=(messages.data||[]).map(m=>m.id);
+      if(!messageIds.length){unread=0;updateUnreadUI();return;}
+      const reads=await supabase.from('chat_message_reads').select('message_id').eq('user_id',user.id).in('message_id',messageIds);
+      if(reads.error)throw reads.error;
+      const readIds=new Set((reads.data||[]).map(r=>r.message_id));
+      unread=messageIds.reduce((n,id)=>n+(readIds.has(id)?0:1),0);
+      updateUnreadUI();
+    }catch(e){console.warn('Chat unread count:',e.message||e);}
+    finally{unreadRefreshBusy=false;}
+  }
+  function updateUnreadUI(){
+    const badge=$(root,'.sf-chat-fab-count');
+    if(badge){badge.hidden=unread===0;badge.textContent=unread>99?'99+':String(unread);}
+    fab.classList.toggle('has-unread',unread>0&&!panel.classList.contains('is-open'));
+    setChatTabIndicator(unread);
+  }
+
   async function loadConversations() {
     list.innerHTML='<div class="sf-chat-loading">Loading conversations…</div>';
     try {
@@ -126,7 +182,8 @@ async function boot() {
       loadConversations();
     }).subscribe();
     const unreadMessages=(data||[]).filter(m=>m.sender_user_id!==user.id);
-    unreadMessages.slice(-30).forEach(m=>supabase.rpc('sf_internal_chat_mark_message_read',{p_message_id:m.id}).catch(()=>{}));
+    unreadMessages.forEach(m=>supabase.rpc('sf_internal_chat_mark_message_read',{p_message_id:m.id}).catch(()=>{}));
+    setTimeout(refreshUnreadCount,250);
   }
   function renderMessages(box,rows) {
     const unique=[];const seen=new Set();rows.forEach(m=>{if(m&&!seen.has(m.id)){seen.add(m.id);unique.push(m);}});
@@ -173,8 +230,18 @@ async function boot() {
     clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove('is-visible'),6500);
   }
   const globalChannel=supabase.channel('sf-chat-global-'+user.id).on('postgres_changes',{event:'INSERT',schema:'public',table:'chat_messages'},payload=>{
-    if(payload.new.sender_user_id!==user.id){unread++;const badge=$(root,'.sf-chat-fab-count');badge.hidden=false;badge.textContent=unread>99?'99+':String(unread);if(!panel.classList.contains('is-open'))fab.classList.add('has-unread');showIncomingMessageToast(payload.new);}
+    if(payload.new.sender_user_id!==user.id){
+      if(selected===payload.new.conversation_id && panel.classList.contains('is-open')){
+        supabase.rpc('sf_internal_chat_mark_message_read',{p_message_id:payload.new.id}).finally(()=>refreshUnreadCount());
+      }else{
+        unread++;updateUnreadUI();showIncomingMessageToast(payload.new);
+        refreshUnreadCount();
+      }
+    }
   }).subscribe();
+  refreshUnreadCount();
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshUnreadCount();});
+  window.addEventListener('focus',refreshUnreadCount);
   window.addEventListener('beforeunload',()=>{if(channel)supabase.removeChannel(channel);supabase.removeChannel(globalChannel);});
 }
 if(window.StayFlowReady){boot().catch(e=>console.error('Hostavation Chat:',e));}
