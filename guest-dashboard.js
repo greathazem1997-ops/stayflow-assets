@@ -129,6 +129,18 @@ async function start(){
    return;
   }
   renderProfile();
+
+  // Load saved homes independently so a bookings query failure cannot hide the wishlist.
+  try {
+   await loadSavedHomes();
+  } catch(savedError) {
+   console.error('Saved Homes loading:',savedError);
+   var savedTarget=el('hvg-saved-homes');
+   if(savedTarget)savedTarget.innerHTML='<div class="hvg-empty">Saved homes are temporarily unavailable. Please refresh the page.</div>';
+   var savedCount=el('hvg-saved-count');
+   if(savedCount)savedCount.textContent='—';
+  }
+
   var result=await client.from('booking_core')
    .select('id,listing_id,check_in,check_out,booking_status,payment_status,listing_currency,booking_currency,total_amount,created_at,marketplace_listings(title,listing_data)')
    .eq('guest_user_id',user.id).order('created_at',{ascending:false}).limit(100);
@@ -136,7 +148,6 @@ async function start(){
   bookings=result.data||[];
   await attachCoverImages(bookings);
   renderBookings();
-  await loadSavedHomes();
  }catch(err){
   console.error('Guest Dashboard initialization:',err);
   notice(err.message||'Unable to load your dashboard.');
