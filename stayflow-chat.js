@@ -101,8 +101,11 @@ async function boot() {
   async function openConversation(id) {
     selected=id;renderConversations($(root,'.sf-chat-search').value);
     const c=conversations.find(x=>x.id===id);
-    thread.innerHTML='<div class="sf-chat-thread-head">'+avatarMarkup(conversationPeer(c),'sf-chat-avatar-large')+'<div class="sf-chat-thread-title"><b>'+esc(titleFor(c))+'</b><small>Internal conversation</small></div><a href="'+fullChatUrl(id)+'">Full view ↗</a></div><div class="sf-chat-messages"><div class="sf-chat-loading">Loading messages…</div></div><form class="sf-chat-compose"><textarea rows="1" maxlength="10000" placeholder="Write a message…"></textarea><button type="submit">Send</button></form>';
+    thread.innerHTML='<div class="sf-chat-thread-head"><button type="button" class="sf-chat-mobile-back" aria-label="Back to conversations">←</button>'+avatarMarkup(conversationPeer(c),'sf-chat-avatar-large')+'<div class="sf-chat-thread-title"><b>'+esc(titleFor(c))+'</b><small>Internal conversation</small></div><a href="'+fullChatUrl(id)+'">Full view ↗</a></div>';
+    if(root.classList.contains('sf-chat-full-page')) root.classList.add('sf-chat-show-thread');<div class="sf-chat-messages"><div class="sf-chat-loading">Loading messages…</div></div><form class="sf-chat-compose"><textarea rows="1" maxlength="10000" placeholder="Write a message…"></textarea><button type="submit">Send</button></form>';
     activateAvatarFallbacks(thread);
+    const mobileBack=$(thread,'.sf-chat-mobile-back');
+    if(mobileBack) mobileBack.addEventListener('click',()=>root.classList.remove('sf-chat-show-thread'));
     const box=$ (thread,'.sf-chat-messages');
     const {data,error}=await supabase.from('chat_messages').select('id,conversation_id,sender_user_id,body,created_at,deleted_at').eq('conversation_id',id).order('created_at',{ascending:true}).limit(100);
     if(error){box.innerHTML='<div class="sf-chat-error">'+esc(error.message)+'</div>';return;}
