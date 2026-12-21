@@ -154,3 +154,16 @@
 .sf-pm-action-buttons{display:flex;justify-content:flex-end;gap:9px;margin-top:22px;padding-top:16px;border-top:1px solid #ece9df}
 .sf-pm-action-buttons button{min-height:42px;padding:10px 16px;border-radius:9px}
 @media(max-width:600px){.sf-pm-action-modal{padding:12px;align-items:flex-end}.sf-pm-action-dialog{width:100%;max-height:88vh;border-radius:18px}.sf-pm-action-head,.sf-pm-action-form{padding-left:17px;padding-right:17px}.sf-pm-action-buttons button{flex:1}}
+
+
+/* Critical tab visibility fix: never let layout styles override the hidden attribute */
+#sf-maintenance #sf-purchasing-panel[hidden],
+#sf-maintenance .sf-mn-kpis[hidden],
+#sf-maintenance .sf-mn-overview[hidden],
+#sf-maintenance .sf-mn-panel[hidden],
+#sf-maintenance #sf-mn-create[hidden]{
+  display:none!important;
+}
+#sf-maintenance #sf-purchasing-panel:not([hidden]){
+  display:block!important;
+}
