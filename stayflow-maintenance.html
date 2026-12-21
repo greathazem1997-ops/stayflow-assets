@@ -1,6 +1,7 @@
 <link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-dashboard.css">
 <link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-sidebar.css?v=13">
 <link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-maintenance.css?v=5">
+<link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-purchasing.css?v=1">
 
 <style>
 @media(max-width:900px){
@@ -30,6 +31,37 @@
           </div>
           <div class="sf-mn-notice" id="sf-mn-notice" role="status"></div>
 
+          <div class="sf-mn-main-tabs" role="tablist" aria-label="Maintenance workspace">
+            <button type="button" class="active" data-mn-main-tab="requests">Maintenance Requests</button>
+            <button type="button" data-mn-main-tab="purchasing">Purchasing Management</button>
+          </div>
+          <section id="sf-purchasing-panel" class="sf-pm-panel" hidden>
+            <div class="sf-pm-heading"><div><h2>Purchasing Management</h2><p>Purchase requests, approvals, advance payments, disbursements and receiving.</p></div><button type="button" class="sf-pm-primary" id="sf-pm-toggle-form">+ New Purchase Request</button></div>
+            <div class="sf-pm-kpis">
+              <article><span>REQUESTS</span><strong id="sf-pm-kpi-total">—</strong></article>
+              <article><span>AWAITING APPROVAL</span><strong id="sf-pm-kpi-pending">—</strong></article>
+              <article><span>APPROVED VALUE</span><strong id="sf-pm-kpi-approved">—</strong></article>
+              <article><span>PAID</span><strong id="sf-pm-kpi-paid">—</strong></article>
+            </div>
+            <div class="sf-pm-create" id="sf-pm-create-box" hidden>
+              <h3>New Purchase Request</h3>
+              <div class="sf-pm-form-grid">
+                <label>Request title *<input id="sf-pm-title" maxlength="160" placeholder="e.g. AC compressor replacement"></label>
+                <label>Property / Unit<select id="sf-pm-property"><option value="">No specific property</option></select></label>
+                <label>Maintenance request<select id="sf-pm-maintenance"><option value="">Not linked</option></select></label>
+                <label>Currency<select id="sf-pm-currency"><option>EGP</option><option>USD</option><option>EUR</option><option>SAR</option><option>AED</option><option>GBP</option></select></label>
+                <label class="sf-pm-wide">Purpose / notes<textarea id="sf-pm-purpose" rows="2" placeholder="Why is this purchase needed?"></textarea></label>
+              </div>
+              <div class="sf-pm-items-head"><h4>Purchase Items</h4><button type="button" class="sf-pm-secondary" id="sf-pm-add-item">+ Add Item</button></div>
+              <div id="sf-pm-item-rows"></div>
+              <div class="sf-pm-form-actions"><button type="button" class="sf-pm-secondary" id="sf-pm-cancel">Cancel</button><button type="button" class="sf-pm-primary" id="sf-pm-save">Create & Submit Request</button></div>
+              <div id="sf-pm-form-error" role="status"></div>
+            </div>
+            <div class="sf-pm-list-wrap">
+              <div class="sf-pm-list-head"><h3>Purchase Requests</h3><span id="sf-pm-list-count">0 requests</span></div>
+              <div id="sf-pm-list"><div class="sf-pm-empty">Loading purchase requests…</div></div>
+            </div>
+          </section>
           <div class="sf-mn-kpis">
             <article class="sf-mn-kpi"><span>OPEN REQUESTS</span><strong id="sf-mn-open">—</strong><small>New, assigned or in progress</small></article>
             <article class="sf-mn-kpi"><span>IN PROGRESS</span><strong id="sf-mn-progress">—</strong><small>Work currently underway</small></article>
@@ -114,4 +146,5 @@
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-sidebar.js?v=14"></script>
-<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-maintenance.js?v=5"></script>
+<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-maintenance.js?v=6"></script>
+<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-purchasing.js?v=1"></script>
