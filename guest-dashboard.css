@@ -41,3 +41,30 @@
 #hv-guest-dashboard .hvg-unit-details-card li>strong{color:var(--hvg-olive);white-space:nowrap}
 #hv-guest-dashboard .hvg-unit-empty{font-size:12px;color:var(--hvg-muted);margin:0}
 @media(max-width:600px){#hv-guest-dashboard .hvg-unit-details-card dl{grid-template-columns:1fr}#hv-guest-dashboard .hvg-booking-unit-access{margin-left:0}}
+
+
+/* Guest dashboard phase 1: booking media, payment status and profile */
+#hv-guest-dashboard .hvg-booking-cover{width:200px;height:150px;object-fit:cover;border-radius:15px;display:block;background:#e7e9dc}
+#hv-guest-dashboard .hvg-booking-thumb{width:48px;height:48px;object-fit:cover;border-radius:12px;display:block;flex-shrink:0;background:#eff1e5}
+#hv-guest-dashboard .hvg-booking-row-main{min-width:0;display:block}
+#hv-guest-dashboard .hvg-booking-row-main strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#hv-guest-dashboard .hvg-row-status{margin-left:auto;flex-shrink:0}
+#hv-guest-dashboard .hvg-payment-status{display:inline-flex;flex-direction:column;gap:3px;padding:7px 10px;border-radius:10px;background:#f0f1e9;color:#46532d;min-width:82px}
+#hv-guest-dashboard .hvg-payment-status small{font-size:9px;color:#77796d;font-weight:500}
+#hv-guest-dashboard .hvg-payment-status b{font-size:10px;font-weight:800;text-transform:capitalize}
+#hv-guest-dashboard .hvg-payment-paid,#hv-guest-dashboard .hvg-payment-succeeded{background:#eaf2df;color:#40562a}
+#hv-guest-dashboard .hvg-payment-failed,#hv-guest-dashboard .hvg-payment-rejected{background:#fbe9e5;color:#8b382c}
+#hv-guest-dashboard .hvg-payment-pending,#hv-guest-dashboard .hvg-payment-partially_paid{background:#fff3dc;color:#805b20}
+#hv-guest-dashboard .hvg-profile-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+#hv-guest-dashboard .hvg-profile-field{padding:16px;border:1px solid var(--hvg-line);border-radius:13px;background:#fff}
+#hv-guest-dashboard .hvg-profile-field span,#hv-guest-dashboard .hvg-profile-field strong{display:block}
+#hv-guest-dashboard .hvg-profile-field span{font-size:11px;color:var(--hvg-muted);margin-bottom:7px}
+#hv-guest-dashboard .hvg-profile-field strong{font-size:13px;color:var(--hvg-ink);overflow-wrap:anywhere}
+#hv-guest-dashboard .hvg-profile-note{font-size:11px;color:var(--hvg-muted);margin:16px 2px 0}
+@media(max-width:700px){
+ #hv-guest-dashboard .hvg-booking-cover{width:100%;height:145px}
+ #hv-guest-dashboard .hvg-booking-row{gap:9px}
+ #hv-guest-dashboard .hvg-booking-thumb{width:42px;height:42px}
+ #hv-guest-dashboard .hvg-payment-status{min-width:72px;padding:6px 7px}
+ #hv-guest-dashboard .hvg-profile-grid{grid-template-columns:1fr}
+}
