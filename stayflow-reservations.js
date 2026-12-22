@@ -48,6 +48,11 @@
   var formProperty = document.getElementById('sf-res-form-property');
   var formGuest = document.getElementById('sf-res-form-guest');
   var newGuestFields = document.getElementById('sf-res-new-guest-fields');
+  var guestDocumentsInput = document.getElementById('sf-res-guest-documents-input');
+  var guestDocumentsList = document.getElementById('sf-res-guest-documents-list');
+  var GUEST_DOCUMENTS_BUCKET = 'guest-documents';
+  var GUEST_DOCUMENTS_MAX_FILES = 10;
+  var GUEST_DOCUMENTS_MAX_SIZE = 10 * 1024 * 1024;
   var formMessage = document.getElementById('sf-res-form-message');
   var reservationCurrency = document.getElementById('sf-res-currency');
 var depositCurrency = document.getElementById('sf-res-deposit-currency');
@@ -180,6 +185,8 @@ function syncDepositCurrency() {
     if (newGuestFields) {
       newGuestFields.style.display = 'none';
     }
+    if(guestDocumentsInput)guestDocumentsInput.value='';
+    if(guestDocumentsList)guestDocumentsList.innerHTML='';
 
     var checkout = document.getElementById('sf-res-checkout');
     if (checkout) checkout.removeAttribute('min');
@@ -1537,6 +1544,60 @@ if (!Number.isFinite(depositAmount) || depositAmount < 0) {
     return !!(result.data && result.data.length);
   }
 
+
+  function getGuestDocumentExtension(file) {
+    var mime=String(file.type||'').toLowerCase(),name=String(file.name||'').toLowerCase();
+    if(mime==='application/pdf'&&name.endsWith('.pdf'))return 'pdf';
+    if(mime==='image/jpeg'&&(name.endsWith('.jpg')||name.endsWith('.jpeg')))return 'jpg';
+    if(mime==='image/png'&&name.endsWith('.png'))return 'png';
+    if(mime==='image/webp'&&name.endsWith('.webp'))return 'webp';
+    return null;
+  }
+  function guestDocumentFiles(){return guestDocumentsInput&&guestDocumentsInput.files?Array.prototype.slice.call(guestDocumentsInput.files):[];}
+  function formatGuestDocumentSize(bytes){return bytes>=1048576?(bytes/1048576).toFixed(1)+' MB':Math.max(1,Math.round(bytes/1024))+' KB';}
+  function renderGuestDocumentFiles(){
+    if(!guestDocumentsList)return;
+    guestDocumentsList.innerHTML=guestDocumentFiles().map(function(file,index){
+      return '<div class="sf-res-guest-document-row"><span aria-hidden="true">📄</span><span class="sf-res-guest-document-name">'+escapeHTML(file.name)+'</span><span class="sf-res-guest-document-size">'+formatGuestDocumentSize(file.size)+'</span><button type="button" class="sf-res-guest-document-remove" data-file-index="'+index+'" aria-label="Remove '+escapeHTML(file.name)+'">×</button></div>';
+    }).join('');
+  }
+  function validateGuestDocumentFiles(){
+    var files=guestDocumentFiles();
+    if(files.length>GUEST_DOCUMENTS_MAX_FILES)return 'You can attach up to 10 guest documents.';
+    for(var i=0;i<files.length;i++){
+      if(files[i].size>GUEST_DOCUMENTS_MAX_SIZE)return 'Each guest document must not exceed 10 MB: '+files[i].name;
+      if(!getGuestDocumentExtension(files[i]))return 'Unsupported document: '+files[i].name+'. Use PDF, JPG, PNG or WEBP.';
+    }
+    return '';
+  }
+  async function uploadGuestDocuments(guestId){
+    var files=guestDocumentFiles();if(!files.length)return;
+    var validation=validateGuestDocumentFiles();if(validation)throw new Error(validation);
+    var uploaded=[];
+    try{
+      for(var i=0;i<files.length;i++){
+        var file=files[i],ext=getGuestDocumentExtension(file);
+        var unique=(window.crypto&&typeof window.crypto.randomUUID==='function')?window.crypto.randomUUID():(Date.now().toString(36)+'-'+Math.random().toString(36).slice(2));
+        var path=profile.company_id+'/'+guestId+'/'+unique+'.'+ext;
+        var result=await db.storage.from(GUEST_DOCUMENTS_BUCKET).upload(path,file,{cacheControl:'3600',upsert:false,contentType:file.type});
+        if(result.error)throw new Error('Could not upload '+file.name+': '+result.error.message);
+        uploaded.push({path:path,file:file});
+      }
+      var rows=uploaded.map(function(item){return {company_id:profile.company_id,guest_id:guestId,file_name:item.file.name,storage_path:item.path,mime_type:item.file.type||null,file_size:item.file.size};});
+      var insertResult=await db.from('guest_documents').insert(rows);
+      if(insertResult.error)throw insertResult.error;
+    }catch(error){
+      if(uploaded.length){var paths=uploaded.map(function(item){return item.path;});var cleanup=await db.storage.from(GUEST_DOCUMENTS_BUCKET).remove(paths);if(cleanup.error)console.error('Guest document cleanup failed:',cleanup.error);}
+      throw error;
+    }
+  }
+  function removeGuestDocumentFile(index){
+    if(!guestDocumentsInput||typeof DataTransfer==='undefined')return;
+    var transfer=new DataTransfer();
+    guestDocumentFiles().forEach(function(file,i){if(i!==index)transfer.items.add(file);});
+    guestDocumentsInput.files=transfer.files;renderGuestDocumentFiles();
+  }
+
   /* ==============================
      CREATE NEW GUEST
   ============================== */
@@ -1663,6 +1724,10 @@ async function saveSecurityDeposit(reservationId, reservationCurrency) {
 
     var propertyId = getValue('sf-res-form-property');
     var guestSelection = getValue('sf-res-form-guest');
+    if(guestSelection==='new'){
+      var documentError=validateGuestDocumentFiles();
+      if(documentError){showFormMessage(documentError,'error');return;}
+    }
 
     isSaving = true;
 
@@ -1700,6 +1765,10 @@ async function saveSecurityDeposit(reservationId, reservationCurrency) {
 
         guestId = await createGuest();
         guestWasCreated = true;
+        if(guestDocumentFiles().length){
+          showFormMessage('Uploading guest documents...', 'success');
+          await uploadGuestDocuments(guestId);
+        }
       }
 
       var reservationData = buildReservationData(guestId);
@@ -2234,6 +2303,19 @@ if (checkinConfirmButton) {
     });
     if (formGuest) {
       formGuest.addEventListener('change', toggleNewGuestFields);
+    }
+    if(guestDocumentsInput){
+      guestDocumentsInput.addEventListener('change',function(){
+        var validation=validateGuestDocumentFiles();
+        if(validation){showFormMessage(validation,'error');guestDocumentsInput.value='';}
+        renderGuestDocumentFiles();
+      });
+    }
+    if(guestDocumentsList){
+      guestDocumentsList.addEventListener('click',function(event){
+        var remove=event.target.closest('[data-file-index]');
+        if(remove)removeGuestDocumentFile(Number(remove.getAttribute('data-file-index')));
+      });
     }
 
     if (form) {
