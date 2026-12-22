@@ -587,3 +587,155 @@ html[dir="rtl"] .sf-ltr-logo-bar .sf-language-switch-fixed {
         max-width: 270px;
     }
 }
+
+
+/* =========================================================
+   HOSTAVATION — MOBILE SaaS BOTTOM NAVIGATION
+   Desktop sidebar remains unchanged.
+========================================================= */
+.sf-mobile-bottom-nav,
+.sf-mobile-more-menu { display: none; }
+
+@media (max-width: 900px) {
+    .sf-shared-mobile-header,
+    .sf-shared-mobile-overlay,
+    .sf-shared-sidebar {
+        display: none !important;
+    }
+
+    .sf-mobile-bottom-nav {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 1000000;
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        align-items: stretch;
+        min-height: calc(64px + env(safe-area-inset-bottom));
+        padding: 6px 7px calc(6px + env(safe-area-inset-bottom));
+        background: rgba(255,255,255,.97);
+        border-top: 1px solid #E5E4D9;
+        box-shadow: 0 -5px 22px rgba(36,44,27,.09);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        font-family: Inter, Arial, sans-serif;
+    }
+
+    .sf-mobile-nav-item {
+        min-width: 0;
+        min-height: 50px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 3px;
+        padding: 4px 2px;
+        border: 0;
+        border-radius: 10px;
+        background: transparent;
+        color: #747A68;
+        text-decoration: none !important;
+        font: 600 10px/1.2 Inter, Arial, sans-serif;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    .sf-mobile-nav-icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 23px;
+        font-size: 21px;
+        line-height: 1;
+        font-weight: 700;
+    }
+
+    .sf-mobile-nav-item.active {
+        color: #59663A;
+        background: #F0F2E9;
+    }
+
+    .sf-mobile-nav-item.active .sf-mobile-nav-icon { color: #59663A; }
+
+    .sf-mobile-more-menu {
+        position: fixed;
+        left: 10px;
+        right: 10px;
+        bottom: calc(76px + env(safe-area-inset-bottom));
+        z-index: 1000001;
+        display: block;
+        max-height: min(68dvh, 560px);
+        overflow-y: auto;
+        padding: 14px;
+        background: #FDFCF8;
+        border: 1px solid #E5E4D9;
+        border-radius: 17px;
+        box-shadow: 0 14px 42px rgba(31,39,23,.2);
+        overscroll-behavior: contain;
+    }
+
+    .sf-mobile-more-menu[hidden] { display: none !important; }
+
+    .sf-mobile-more-section + .sf-mobile-more-section {
+        margin-top: 14px;
+        padding-top: 13px;
+        border-top: 1px solid #EAE9E1;
+    }
+
+    .sf-mobile-more-heading {
+        margin: 0 3px 8px;
+        color: #8A907D;
+        font-size: 10px;
+        font-weight: 800;
+        letter-spacing: 1px;
+    }
+
+    .sf-mobile-more-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+
+    .sf-mobile-more-link {
+        min-width: 0;
+        min-height: 46px;
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        padding: 9px 10px;
+        border: 1px solid #E9E9E0;
+        border-radius: 10px;
+        background: #fff;
+        color: #3F4931 !important;
+        text-decoration: none !important;
+        font: 600 11px/1.3 Inter, Arial, sans-serif;
+        text-align: left;
+        cursor: pointer;
+    }
+
+    .sf-mobile-more-link-icon {
+        flex: 0 0 23px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: #59663A;
+        font-size: 17px;
+    }
+
+    .sf-mobile-more-link small {
+        margin-left: auto;
+        color: #9A9D91;
+        font-size: 8px;
+        font-weight: 800;
+    }
+
+    .sf-mobile-more-link.disabled { opacity: .55; }
+    .sf-mobile-notifications-link,
+    .sf-mobile-logout-link { width: 100%; margin-top: 8px; }
+    .sf-mobile-logout-link { color: #A45C51 !important; }
+
+    .sf-shared-layout { padding-bottom: calc(76px + env(safe-area-inset-bottom)) !important; }
+    body { padding-bottom: env(safe-area-inset-bottom); }
+}
+
+@media (max-width: 380px) {
+    .sf-mobile-more-links { grid-template-columns: 1fr; }
+    .sf-mobile-nav-item { font-size: 9px; }
+}
