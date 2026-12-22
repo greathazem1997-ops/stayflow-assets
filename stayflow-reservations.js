@@ -540,10 +540,9 @@ function renderStats() {
     return '<article class="sf-res-booking-card" tabindex="0" role="button" data-reservation-card="' + escapeHTML(reservation.id) + '" aria-label="View reservation for ' + escapeHTML(guestName) + '">' +
       '<div class="sf-res-card-cover">' + coverMarkup + '</div><div class="sf-res-card-content">' +
       '<div class="sf-res-card-top"><span class="sf-res-source-mark" title="' + escapeHTML(reservation.booking_source || 'Direct') + '">' + sourceMark(reservation.booking_source) + '</span>' +
-      '<div class="sf-res-card-guest"><strong>' + escapeHTML(guestName) + '</strong><span class="sf-res-card-unit">' + escapeHTML(propertyName) + '</span></div>' +
-      '<span class="sf-res-card-amount">' + formatMoney(reservation.total_amount, reservation.currency) + '</span></div>' +
+      '<div class="sf-res-card-guest"><strong>' + escapeHTML(guestName) + '</strong><span class="sf-res-card-unit">' + escapeHTML(propertyName) + '</span></div></div>' +
       '<div class="sf-res-card-meta"><span>▣ ' + formatDate(reservation.check_in) + ' – ' + formatDate(reservation.check_out) + '</span><span>◷ ' + nights + ' nights</span><span>♙ ' + guestsCount + ' guests</span></div>' +
-      '<div class="sf-res-card-footer"><span class="sf-res-card-status ' + statusClass + '">' + escapeHTML(status) + '</span><span class="sf-res-card-payment">' + escapeHTML(reservation.payment_status || 'Unpaid') + '</span></div>' +
+      '<div class="sf-res-card-footer"><span class="sf-res-card-amount">' + formatMoney(reservation.total_amount, reservation.currency) + '</span><span class="sf-res-card-status ' + statusClass + '">' + escapeHTML(status) + '</span><span class="sf-res-card-payment">' + escapeHTML(reservation.payment_status || 'Unpaid') + '</span></div>' +
       '<div class="sf-res-card-actions">' + actions + '</div></div></article>';
   }
 
