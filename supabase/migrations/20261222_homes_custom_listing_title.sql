@@ -9,7 +9,7 @@ create or replace function public.hv_publish_company_property_to_homes(
   p_minimum_nights integer default 1,
   p_maximum_nights integer default 365,
   p_booking_mode text default 'anytime',
-  p_listing_title text default null
+  p_listing_title text
 )
 returns jsonb
 language plpgsql
