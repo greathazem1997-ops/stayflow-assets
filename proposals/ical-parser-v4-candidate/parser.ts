@@ -65,8 +65,11 @@ export function parseCalendar(input:string):EventItem[]{
   if(rid){
    const k=toDateKey(rid);
    if(k){
-    overrides.set(uid+"|"+k,e);
-    if(rid.params.RANGE?.toUpperCase()==="THISANDFUTURE")rangeOverrides.push({uid,recurrenceKey:k,event:e});
+    if(rid.params.RANGE?.toUpperCase()==="THISANDFUTURE"){
+     rangeOverrides.push({uid,recurrenceKey:k,event:e});
+    }else{
+     overrides.set(uid+"|"+k,e);
+    }
    }
   }else masters.set(uid,e);
  }
