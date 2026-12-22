@@ -10,7 +10,7 @@ class FakeQuery {
   insert(value: any) { this.action="insert"; this.payload=value; return this; }
   update(value: any) { this.action="update"; this.payload=value; return this; }
   async single() { return this.execute(true); }
-  async maybeSingle() { return this.execute(false); }
+  async maybeSingle() { return this.execute(true); }
   then(resolve: (v:any)=>any, reject?: (e:any)=>any) { return this.execute(false).then(resolve,reject); }
   async execute(single: boolean) {
     const rows=this.db.tables[this.table] ||= [];
