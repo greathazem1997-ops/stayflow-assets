@@ -1,5 +1,5 @@
 <p>
- <link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-reservations.css?v=10">
+ <link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-reservations.css?v=11">
 </p>
 
 <style>
@@ -638,6 +638,20 @@
  </div>
 
  </div>
+
+ <div class="sf-res-guest-documents">
+   <div class="sf-res-guest-documents-heading">
+     <div><strong>Guest Documents</strong><span>Attach identity documents or other files to this guest profile.</span></div>
+     <span class="sf-res-guest-documents-limit">Up to 10 files · 10 MB each</span>
+   </div>
+   <label class="sf-res-guest-documents-drop" for="sf-res-guest-documents-input">
+     <span class="sf-res-guest-documents-icon" aria-hidden="true">↑</span>
+     <strong>Choose documents</strong>
+     <span>PDF, JPG, PNG or WEBP</span>
+   </label>
+   <input id="sf-res-guest-documents-input" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" multiple>
+   <div id="sf-res-guest-documents-list" class="sf-res-guest-documents-list" aria-live="polite"></div>
+ </div>
  </div>
  </div>
 
@@ -1103,5 +1117,5 @@
 
 
  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
- <script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-reservations.js?v=13"></script>
+ <script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-reservations.js?v=14"></script>
 </div>
