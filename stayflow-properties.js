@@ -226,6 +226,7 @@ var occupancyCount = function (status) {
     function actionButtons(p) {
       var id = escapeHTML(p.id);
       return '<div class="sf-action-group">' +
+        '<button type="button" class="sf-booking-link-btn" data-action="generate-booking-link" data-id="' + id + '"' + (p.status==='Active'?'':' disabled title="Only active properties can receive booking links"') + '>Generate Booking Link</button>' +
         '<button type="button" class="sf-status-manage-btn" data-action="manage-status" data-id="' + id + '">Manage Status</button>' +
         '<button type="button" class="sf-publish-homes-btn" data-action="publish-homes" data-id="' + id + '"' + (p.status==='Active'?'':' disabled title="Only active properties can be published"') + '>Publish to Homes</button>' +
         '<button type="button" class="sf-action-btn sf-edit-btn" title="Edit Property" aria-label="Edit Property" data-action="edit" data-id="' + id + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L9 17l-4 1 1-4Z"/></svg></button>' +
@@ -1624,6 +1625,49 @@ if (copyBookingExportButton) {
   if(publishCancel)publishCancel.addEventListener('click',closePublishHomesModal);
   if(publishSubmit)publishSubmit.addEventListener('click',submitPublishHomes);
 
+  function ensureBookingLinkModal() {
+    var existing=get('sf-direct-booking-link-modal');
+    if(existing)return existing;
+    var modal=document.createElement('div');
+    modal.id='sf-direct-booking-link-modal';
+    modal.className='sf-booking-link-overlay';
+    modal.setAttribute('aria-hidden','true');
+    modal.innerHTML='<section class="sf-booking-link-dialog" role="dialog" aria-modal="true" aria-labelledby="sf-booking-link-title">'+
+      '<header><div><small>DIRECT BOOKING · SAAS</small><h2 id="sf-booking-link-title">Generate Booking Link</h2><p id="sf-booking-link-property"></p></div><button type="button" data-booking-link-close aria-label="Close">×</button></header>'+
+      '<div class="sf-booking-link-body"><div class="sf-booking-link-info"><strong>Set booking price and terms</strong><span>The link will be shareable with your guest after secure link creation is connected.</span></div>'+
+      '<div class="sf-booking-link-fields">'+
+      '<label>Currency<select id="sf-booking-currency"><option value="EGP">EGP</option><option value="USD">USD</option><option value="EUR">EUR</option><option value="SAR">SAR</option><option value="AED">AED</option><option value="GBP">GBP</option></select></label>'+
+      '<label>Nightly rate *<input id="sf-booking-nightly" type="number" min="0.01" step="0.01" placeholder="0.00"></label>'+
+      '<label>Cleaning fee<input id="sf-booking-cleaning" type="number" min="0" step="0.01" value="0"></label>'+
+      '<label>Discount<input id="sf-booking-discount" type="number" min="0" step="0.01" value="0"></label>'+
+      '<label>Security deposit<input id="sf-booking-deposit" type="number" min="0" step="0.01" value="0"></label>'+
+      '<label>Link validity<select id="sf-booking-validity"><option value="48">48 hours (default)</option><option value="24">24 hours</option><option value="72">72 hours</option><option value="168">7 days</option></select></label>'+
+      '</div><div class="sf-booking-link-note"><strong>Payment terms</strong><p>Guest pays the accommodation, cleaning fee and any security deposit in advance by bank transfer. The guest uploads the transfer receipt. A submitted request holds the dates for up to 12 hours while your team verifies payment.</p></div>'+
+      '<div class="sf-booking-link-warning">Link creation is not enabled yet. The secure database function and permission checks must be completed before a live link can be issued.</div></div>'+
+      '<footer><button type="button" class="sf-booking-link-cancel" data-booking-link-close>Cancel</button><button type="button" class="sf-booking-link-create" disabled title="Waiting for secure link creation function">Create Booking Link</button></footer></section>';
+    root.appendChild(modal);
+    modal.addEventListener('click',function(e){if(e.target===modal||e.target.closest('[data-booking-link-close]'))closeBookingLinkModal();});
+    return modal;
+  }
+  function openBookingLinkModal(propertyId){
+    var property=properties.find(function(p){return String(p.id)===String(propertyId);});
+    if(!property){notice('Property not found.','error');return;}
+    if(property.status!=='Active'){notice('Only Active properties can receive booking links.','error');return;}
+    var modal=ensureBookingLinkModal();
+    modal.dataset.propertyId=property.id;
+    get('sf-booking-link-property').textContent=[property.property_name,property.property_type,property.location].filter(Boolean).join(' · ');
+    ['sf-booking-nightly','sf-booking-cleaning','sf-booking-discount','sf-booking-deposit'].forEach(function(id){var el=get(id);if(el)el.value=id==='sf-booking-cleaning'||id==='sf-booking-discount'||id==='sf-booking-deposit'?'0':'';});
+    get('sf-booking-currency').value='EGP';
+    get('sf-booking-validity').value='48';
+    modal.classList.add('is-open');
+    modal.setAttribute('aria-hidden','false');
+    get('sf-booking-nightly').focus();
+  }
+  function closeBookingLinkModal(){
+    var modal=get('sf-direct-booking-link-modal');
+    if(modal){modal.classList.remove('is-open');modal.setAttribute('aria-hidden','true');}
+  }
+
   if (root) {
     root.addEventListener('click', function (event) {
       var button = event.target.closest(
@@ -1634,6 +1678,8 @@ if (copyBookingExportButton) {
 
       var id = button.getAttribute('data-id');
       var action = button.getAttribute('data-action');
+
+      if (action === 'generate-booking-link') { openBookingLinkModal(id); return; }
 
       if (action === 'open-requests') {
         var unitOpen = openMaintenanceRequests.filter(function(request) { return request.property_id === id; });
