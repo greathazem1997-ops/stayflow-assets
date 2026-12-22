@@ -22,3 +22,8 @@ The isolated parser snapshot passed five targeted advanced tests. This candidate
 - End-to-end idempotency against existing imported reservations.
 
 No Production resources were changed by creating this candidate.
+
+
+## Test harness
+
+The parser has been extracted to `parser.ts` and the Edge Function entrypoint imports that exact module. GitHub Actions runs the advanced regression tests directly against `parser.ts` on this review branch.
