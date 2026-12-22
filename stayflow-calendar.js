@@ -487,7 +487,7 @@
   var activeFilterCount = document.createElement('b');
   activeFilterCount.className = 'sf-cal-mobile-filter-count';
   mobileFilterButton.appendChild(activeFilterCount);
-  $('sf-cal-toolbar')?.appendChild(mobileFilterButton);
+  root.querySelector('.sf-cal-toolbar').appendChild(mobileFilterButton);
 
   var filterSheetBackdrop = document.createElement('button');
   filterSheetBackdrop.type = 'button';
@@ -498,7 +498,7 @@
   var filterSheetActions = document.createElement('div');
   filterSheetActions.className = 'sf-cal-mobile-filter-actions';
   filterSheetActions.innerHTML = '<button type="button" class="sf-cal-filter-cancel">Close</button><button type="button" class="sf-cal-filter-apply">Apply filters</button>';
-  $('sf-cal-filters').appendChild(filterSheetActions);
+  root.querySelector('.sf-cal-filters').appendChild(filterSheetActions);
 
   function refreshMobileFilterCount() {
     var count = 0;
