@@ -604,12 +604,12 @@ html[dir="rtl"] .sf-ltr-logo-bar .sf-language-switch-fixed {
     }
 
     .sf-mobile-bottom-nav {
-        position: fixed;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        z-index: 1000000;
-        display: grid;
+        position: fixed !important;
+        left: 0 !important;
+        right: 0 !important;
+        bottom: 0 !important;
+        z-index: 1000000 !important;
+        display: grid !important;
         grid-template-columns: repeat(5, minmax(0, 1fr));
         align-items: stretch;
         min-height: calc(64px + env(safe-area-inset-bottom));
