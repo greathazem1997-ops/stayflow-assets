@@ -959,3 +959,52 @@
     font-weight: 500;
   }
 }
+
+
+/* Short-term only calendar filter */
+#sf-calendar-page .sf-cal-short-term-toggle {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  min-height:37px;
+  padding:0 13px;
+  border:1px solid var(--sf-cal-line);
+  border-radius:9px;
+  background:#fff;
+  color:var(--sf-cal-olive-dark);
+  font:700 11px/1 inherit;
+  white-space:nowrap;
+  cursor:pointer;
+  transition:background .16s ease,border-color .16s ease,color .16s ease;
+}
+#sf-calendar-page .sf-cal-short-term-toggle .sf-cal-short-term-check {
+  display:grid;
+  place-items:center;
+  width:18px;
+  height:18px;
+  border:1px solid #C9CEBD;
+  border-radius:5px;
+  color:transparent;
+  background:#fff;
+  font-size:12px;
+  line-height:1;
+}
+#sf-calendar-page .sf-cal-short-term-toggle.is-active {
+  color:#fff;
+  background:var(--sf-cal-olive);
+  border-color:var(--sf-cal-olive);
+}
+#sf-calendar-page .sf-cal-short-term-toggle.is-active .sf-cal-short-term-check {
+  color:var(--sf-cal-olive-dark);
+  background:#E8EDDC;
+  border-color:#E8EDDC;
+}
+@media(max-width:620px) {
+  #sf-calendar-page .sf-cal-short-term-toggle {
+    width:100%;
+    min-height:42px;
+    justify-content:flex-start;
+    padding:0 12px;
+  }
+}
