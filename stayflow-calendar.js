@@ -224,11 +224,14 @@
       days.forEach(function (day) {
         var key = dateKey(day);
         var inMonth = day.getMonth() === anchorDate.getMonth();
-        var count = items.filter(function (item) { return itemIsOnDate(item, key); }).length;
+        var dayItems = items.filter(function (item) { return itemIsOnDate(item, key); });
+        var dots = dayItems.slice(0, 3).map(function (item) {
+          return '<b class="' + (item.kind === 'long-term' ? 'long-term' : item.status === 'Pending' ? 'pending' : 'confirmed') + '"></b>';
+        }).join('');
         html += '<button type="button" class="sf-cal-mobile-date ' + (!inMonth ? 'is-outside ' : '') +
           (key === dateKey(new Date()) ? 'is-today ' : '') + (key === selectedKey ? 'is-selected' : '') +
           '" data-mobile-date="' + key + '"><span>' + day.getDate() + '</span>' +
-          '<i class="sf-cal-mobile-dots">' + (count ? '<b class="has-bookings"></b>' : '') + '</i></button>';
+          '<i class="sf-cal-mobile-dots">' + dots + '</i></button>';
       });
       html += '</div>';
       html += '<div class="sf-cal-mobile-agenda-heading"><div><small>SELECTED DATE</small><h3>' +
