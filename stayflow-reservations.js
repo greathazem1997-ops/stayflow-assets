@@ -643,6 +643,25 @@ function renderStats() {
 
   function renderReservationViews(resetPage) {
     if (resetPage === true) reservationsPage = 1;
+    var isPaymentVerificationTab = activeReservationTab === 'payment_verification';
+    var verificationSection = document.getElementById('sf-res-payment-verification');
+    if (verificationSection) {
+      verificationSection.hidden = !isPaymentVerificationTab;
+      verificationSection.style.display = isPaymentVerificationTab ? 'block' : 'none';
+    }
+    var filterBar = root.querySelector('.sf-res-filters');
+    if (filterBar) filterBar.style.display = isPaymentVerificationTab ? 'none' : '';
+    var pagination = root.querySelector('.sf-res-pagination');
+    if (pagination) pagination.style.display = isPaymentVerificationTab ? 'none' : '';
+    if (isPaymentVerificationTab) {
+      if (boardElement) boardElement.style.display = 'none';
+      if (listViewElement) listViewElement.style.display = 'none';
+      var outstandingPanel = document.getElementById('sf-res-outstanding');
+      if (outstandingPanel) outstandingPanel.style.display = 'none';
+      var switcher = root.querySelector('.sf-res-view-switch');
+      if (switcher) switcher.style.display = 'none';
+      return;
+    }
     var filtered = getFilteredReservations();
     var totalPages;
 
@@ -692,7 +711,7 @@ function renderStats() {
       listViewElement.style.display = !isOutstandingTab && activeReservationView === 'list' ? 'block' : 'none';
     }
     var viewSwitch = root.querySelector('.sf-res-view-switch');
-    if (viewSwitch) viewSwitch.style.visibility = isOutstandingTab ? 'hidden' : 'visible';
+    if (viewSwitch) { viewSwitch.style.visibility = isOutstandingTab ? 'hidden' : 'visible'; viewSwitch.style.display = isOutstandingTab ? 'none' : ''; }
 
     root.querySelectorAll('[data-res-view]').forEach(function(button){
       var active=button.getAttribute('data-res-view')===activeReservationView;
@@ -2148,6 +2167,143 @@ async function deleteReservation(id) {
     finally{extendBusy=false;if(b){b.disabled=false;b.textContent='Confirm Extension';}}
   }
 
+  var canManagePaymentVerification = false;
+  var paymentVerificationItems = [];
+  var paymentVerificationBusy = false;
+
+  function paymentVerificationMessage(message, isError) {
+    var el = document.getElementById('sf-res-payment-verification-message');
+    if (!el) return;
+    el.textContent = message;
+    el.hidden = false;
+    el.className = 'sf-res-payment-verification-message ' + (isError ? 'is-error' : 'is-success');
+  }
+
+  function paymentReviewCountdown(deadline) {
+    var ms = new Date(deadline).getTime() - Date.now();
+    if (!Number.isFinite(ms) || ms <= 0) return 'Review deadline passed';
+    var hours = Math.floor(ms / 3600000);
+    var minutes = Math.floor((ms % 3600000) / 60000);
+    return hours + 'h ' + minutes + 'm remaining';
+  }
+
+  async function loadPaymentVerification() {
+    var list = document.getElementById('sf-res-payment-verification-list');
+    var count = document.getElementById('sf-res-count-payment-verification');
+    if (!canManagePaymentVerification || !list) return;
+    list.innerHTML = '<div class="sf-res-payment-verification-empty">Loading payment requests…</div>';
+    try {
+      var result = await db.from('reservation_payment_verifications')
+        .select('id,company_id,reservation_id,payment_method_id,submitted_amount,currency,receipt_storage_path,status,submitted_at,review_deadline,attempt_number')
+        .eq('company_id', profile.company_id)
+        .eq('status', 'pending')
+        .order('submitted_at', { ascending: true });
+      if (result.error) throw result.error;
+      paymentVerificationItems = result.data || [];
+      if (count) count.textContent = String(paymentVerificationItems.length);
+      var methodIds = Array.from(new Set(paymentVerificationItems.map(function(x){return x.payment_method_id;}).filter(Boolean)));
+      var methodsById = {};
+      if (methodIds.length) {
+        var methodsResult = await db.from('company_payment_methods').select('id,display_name').in('id', methodIds);
+        if (methodsResult.error) throw methodsResult.error;
+        (methodsResult.data || []).forEach(function(m){methodsById[String(m.id)] = m.display_name;});
+      }
+      if (!paymentVerificationItems.length) {
+        list.innerHTML = '<div class="sf-res-payment-verification-empty">No payment receipts are waiting for review.</div>';
+        return;
+      }
+      list.innerHTML = paymentVerificationItems.map(function(item) {
+        var reservation = reservations.find(function(r){return String(r.id)===String(item.reservation_id);}) || {};
+        var guest = getGuest(reservation.guest_id) || {};
+        var property = getProperty(reservation.property_id) || {};
+        var amount = formatMoney(item.submitted_amount,item.currency);
+        var dates = formatDate(reservation.check_in) + ' – ' + formatDate(reservation.check_out);
+        return '<article class="sf-res-payment-review-card" data-verification-id="' + escapeHTML(item.id) + '">' +
+          '<div class="sf-res-payment-review-main"><div class="sf-res-payment-review-title"><div><strong>' + escapeHTML(guest.full_name || 'Guest') + '</strong><small>' + escapeHTML(property.property_name || 'Property') + '</small></div><span class="sf-res-payment-review-status">Pending Review</span></div>' +
+          '<div class="sf-res-payment-review-meta"><span><small>Stay</small><strong>' + escapeHTML(dates) + '</strong></span><span><small>Payment method</small><strong>' + escapeHTML(methodsById[String(item.payment_method_id)] || 'Transfer') + '</strong></span><span><small>Submitted</small><strong>' + escapeHTML(new Date(item.submitted_at).toLocaleString()) + '</strong></span><span><small>Review deadline</small><strong class="sf-res-payment-review-countdown">' + escapeHTML(paymentReviewCountdown(item.review_deadline)) + '</strong></span></div></div>' +
+          '<div class="sf-res-payment-review-amount"><small>Amount submitted</small><strong>' + escapeHTML(amount) + '</strong></div>' +
+          '<div class="sf-res-payment-review-actions"><button type="button" class="sf-res-payment-view-receipt" data-review-action="receipt" data-id="' + escapeHTML(item.id) + '">View Receipt</button><button type="button" class="sf-res-payment-approve" data-review-action="approve" data-id="' + escapeHTML(item.id) + '">Approve Payment</button><button type="button" class="sf-res-payment-reject" data-review-action="reject" data-id="' + escapeHTML(item.id) + '">Reject Payment</button></div></article>';
+      }).join('');
+    } catch (error) {
+      list.innerHTML = '<div class="sf-res-payment-verification-empty is-error">' + escapeHTML(error.message || 'Could not load payment requests.') + '</div>';
+    }
+  }
+
+  async function reviewDirectBookingPayment(id, decision) {
+    if (paymentVerificationBusy) return;
+    var reason = null;
+    if (decision === 'reject') {
+      reason = window.prompt('Enter the reason for rejecting this transfer receipt:');
+      if (reason === null) return;
+      reason = reason.trim();
+      if (!reason) {
+        paymentVerificationMessage('A rejection reason is required.', true);
+        return;
+      }
+    }
+    var card = root.querySelector('[data-verification-id="' + CSS.escape(String(id)) + '"]');
+    var buttons = card ? card.querySelectorAll('button') : [];
+    paymentVerificationBusy = true;
+    buttons.forEach(function(b){b.disabled=true;});
+    try {
+      var result = await db.rpc('sf_review_direct_booking_payment', {
+        p_verification_id: id,
+        p_decision: decision,
+        p_rejection_reason: reason
+      });
+      if (result.error) throw result.error;
+      paymentVerificationMessage(decision === 'approve' ? 'Payment approved. The reservation is now confirmed.' : 'Receipt rejected. The pending reservation was cancelled and dates released.', false);
+      await loadReservations();
+      await loadPaymentVerification();
+    } catch (error) {
+      paymentVerificationMessage(error.message || 'Payment review failed.', true);
+    } finally {
+      paymentVerificationBusy = false;
+      buttons.forEach(function(b){b.disabled=false;});
+    }
+  }
+
+  async function openDirectBookingReceipt(id) {
+    try {
+      var result = await db.functions.invoke('direct-booking-receipt-view', { body: { verification_id: id } });
+      if (result.error) throw result.error;
+      if (!result.data || !result.data.url) throw new Error('Receipt link was not returned.');
+      window.open(result.data.url, '_blank', 'noopener,noreferrer');
+    } catch (error) {
+      paymentVerificationMessage(error.message || 'Could not open the receipt.', true);
+    }
+  }
+
+  function bindPaymentVerificationEvents() {
+    var list = document.getElementById('sf-res-payment-verification-list');
+    if (list) list.addEventListener('click', function(event) {
+      var button = event.target.closest('button[data-review-action]');
+      if (!button || paymentVerificationBusy) return;
+      var action = button.getAttribute('data-review-action');
+      var id = button.getAttribute('data-id');
+      if (action === 'receipt') openDirectBookingReceipt(id);
+      if (action === 'approve') reviewDirectBookingPayment(id, 'approve');
+      if (action === 'reject') reviewDirectBookingPayment(id, 'reject');
+    });
+    var refresh = document.getElementById('sf-res-payment-verification-refresh');
+    if (refresh) refresh.addEventListener('click', loadPaymentVerification);
+  }
+
+  async function checkPaymentVerificationPermission(userId) {
+    if (!profile || !profile.company_id) return false;
+    var result = await db.rpc('sf_has_company_permission', {
+      p_company_id: profile.company_id,
+      p_user_id: userId,
+      p_module: 'payment_verification',
+      p_action: 'manage'
+    });
+    if (result.error) {
+      console.warn('Payment verification permission check failed:', result.error);
+      return false;
+    }
+    return result.data === true;
+  }
+
   function bindEvents() {
 
 
@@ -2205,6 +2361,7 @@ if (reservationCurrency) {
         });
         if(statusFilter)statusFilter.value='all';
         renderReservationViews(true);
+        if (activeReservationTab === 'payment_verification') loadPaymentVerification();
       });
     });
     root.querySelectorAll('[data-res-view]').forEach(function(button){
@@ -2660,6 +2817,10 @@ if (checkinConfirmButton) {
         return;
       }
 
+      canManagePaymentVerification = await checkPaymentVerificationPermission(session.user.id);
+      var verificationTab = document.getElementById('sf-res-tab-payment-verification');
+      if (verificationTab) verificationTab.hidden = !canManagePaymentVerification;
+      if (canManagePaymentVerification) bindPaymentVerificationEvents();
       bindEvents();
 
       // Recalculate date-dependent occupancy statuses.
@@ -2679,6 +2840,15 @@ if (checkinConfirmButton) {
       );
     }
   }
+
+  window.setInterval(function() {
+    if (activeReservationTab !== 'payment_verification') return;
+    root.querySelectorAll('.sf-res-payment-review-card').forEach(function(card) {
+      var item = paymentVerificationItems.find(function(x){return String(x.id)===String(card.getAttribute('data-verification-id'));});
+      var label = card.querySelector('.sf-res-payment-review-countdown');
+      if (item && label) label.textContent = paymentReviewCountdown(item.review_deadline);
+    });
+  }, 30000);
 
   initialize();
 
