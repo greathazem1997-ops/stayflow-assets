@@ -1,0 +1,86 @@
+<link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/hostavation-direct-booking.css?v=1">
+<div id="hv-direct-booking" class="hv-booking" aria-live="polite">
+  <header class="hv-booking-header">
+    <a class="hv-brand" href="/" aria-label="Hostavation home"><span class="hv-brand-mark">H</span><span>Hostavation</span></a>
+    <div class="hv-company-chip"><span class="hv-company-symbol">▥</span><span id="hv-company-name">Your Host</span></div>
+    <button class="hv-menu" type="button" aria-label="Menu">☰</button>
+  </header>
+  <section class="hv-hero">
+    <div class="hv-hero-copy"><span class="hv-eyebrow">Direct Booking</span><h1>Book Your Stay</h1><p>Complete your reservation directly and securely with your verified host.</p></div>
+  </section>
+  <div class="hv-booking-content">
+    <nav class="hv-steps" aria-label="Booking steps">
+      <div class="hv-step is-active"><span>1</span><b>Stay Details</b></div><i>›</i>
+      <div class="hv-step"><span>2</span><b>Guest Info</b></div><i>›</i>
+      <div class="hv-step"><span>3</span><b>Payment</b></div><i>›</i>
+      <div class="hv-step"><span>4</span><b>Review</b></div>
+    </nav>
+    <div id="hv-booking-error" class="hv-error" hidden></div>
+    <div id="hv-booking-loading" class="hv-loading">Loading secure booking details…</div>
+    <div id="hv-booking-invalid" class="hv-invalid" hidden><span class="hv-invalid-icon">!</span><h2>Booking link unavailable</h2><p id="hv-invalid-message">This link may have expired or been cancelled. Please contact your host for a new link.</p></div>
+    <div id="hv-booking-app" hidden>
+      <div class="hv-layout">
+        <main class="hv-main-column">
+          <article class="hv-property-card">
+            <img id="hv-property-image" src="https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=700&q=85" alt="Apartment interior">
+            <div class="hv-property-copy"><h2 id="hv-property-name">Your accommodation</h2><p id="hv-property-location">Location details</p><div class="hv-property-features"><span>⌂ <b id="hv-property-type">Property</b></span><span>♙ <b>Direct host booking</b></span></div></div><span class="hv-property-arrow">›</span>
+          </article>
+          <section class="hv-section hv-stay-section">
+            <button class="hv-section-heading" type="button" aria-expanded="true" data-panel="stay"><span class="hv-heading-icon">▦</span><span>Stay Details</span><span class="hv-chevron">⌃</span></button>
+            <div class="hv-section-body" data-body="stay">
+              <div class="hv-date-grid">
+                <label>Check-in <em>*</em><input id="hv-checkin" type="date" required></label>
+                <label>Check-out <em>*</em><input id="hv-checkout" type="date" required></label>
+              </div>
+              <label class="hv-field hv-guests-field">Guests <em>*</em><select id="hv-guests"><option value="1">1 Guest</option><option value="2" selected>2 Guests</option><option value="3">3 Guests</option><option value="4">4 Guests</option><option value="5">5 Guests</option><option value="6">6 Guests</option><option value="7">7 Guests</option><option value="8">8 Guests</option></select></label>
+              <p class="hv-hint" id="hv-night-count">Select your dates to calculate your stay.</p>
+            </div>
+          </section>
+          <section class="hv-section">
+            <button class="hv-section-heading" type="button" aria-expanded="false" data-panel="guest"><span class="hv-heading-icon">♙</span><span>Guest Information</span><span class="hv-chevron">⌄</span></button>
+            <div class="hv-section-body" data-body="guest" hidden>
+              <div class="hv-form-grid">
+                <label class="hv-field">Full Name <em>*</em><input id="hv-guest-name" type="text" autocomplete="name" placeholder="Primary guest full name" required></label>
+                <label class="hv-field">Phone Number <em>*</em><input id="hv-guest-phone" type="tel" autocomplete="tel" placeholder="+20" required></label>
+                <label class="hv-field">Email Address<input id="hv-guest-email" type="email" autocomplete="email" placeholder="name@example.com"></label>
+                <label class="hv-field">Nationality<input id="hv-guest-nationality" type="text" placeholder="Nationality"></label>
+              </div>
+              <div class="hv-companions-head"><b>Companions</b><button type="button" id="hv-add-companion" class="hv-text-button">＋ Add Companion</button></div>
+              <div id="hv-companions"></div>
+              <p class="hv-hint">Guest identity documents will be requested as part of the secure registration process.</p>
+            </div>
+          </section>
+          <section class="hv-section">
+            <button class="hv-section-heading" type="button" aria-expanded="false" data-panel="payment"><span class="hv-heading-icon">▤</span><span>Payment</span><span class="hv-chevron">⌄</span></button>
+            <div class="hv-section-body" data-body="payment" hidden>
+              <p class="hv-payment-intro">Choose a transfer method provided by your host, then upload your payment receipt.</p>
+              <div id="hv-payment-methods" class="hv-payment-methods"></div>
+              <label class="hv-field hv-upload-label">Upload Transfer Receipt <em>*</em><input id="hv-receipt" type="file" accept="image/jpeg,image/png,image/webp,application/pdf"><small>JPG, PNG, WEBP or PDF · Maximum 10 MB</small></label>
+              <div id="hv-receipt-name" class="hv-receipt-name" hidden></div>
+            </div>
+          </section>
+          <section class="hv-section">
+            <button class="hv-section-heading" type="button" aria-expanded="false" data-panel="terms"><span class="hv-heading-icon">♧</span><span>Booking Terms</span><span class="hv-chevron">⌄</span></button>
+            <div class="hv-section-body" data-body="terms" hidden><div id="hv-booking-terms" class="hv-terms-copy">Please review the booking terms provided by your host.</div><div id="hv-cancellation-policy" class="hv-cancellation-copy"></div></div>
+          </section>
+          <div class="hv-submit-wrap"><button type="button" id="hv-review-submit" class="hv-submit" disabled>Review &amp; Submit Request <span>→</span></button><p class="hv-submit-note">Secure booking request. Submission will be enabled after availability and payment verification services are connected.</p></div>
+        </main>
+        <aside class="hv-summary-column">
+          <section class="hv-summary-card"><h2><span>◇</span> Price Summary</h2>
+            <div class="hv-summary-line"><span>Nightly Rate <small id="hv-nightly-label"></small></span><b id="hv-nightly-total">—</b></div>
+            <div class="hv-summary-line"><span>Cleaning Fee</span><b id="hv-cleaning">—</b></div>
+            <div class="hv-summary-line"><span>Discount</span><b id="hv-discount">—</b></div>
+            <div class="hv-summary-line"><span>Accommodation Total</span><b id="hv-accommodation">—</b></div>
+            <div class="hv-summary-line"><span>Security Deposit <span class="hv-info" title="Shown separately from accommodation charges">ⓘ</span></span><b id="hv-deposit">—</b></div>
+            <div class="hv-total-line"><span>Total to Transfer</span><b id="hv-total">—</b></div>
+            <p class="hv-summary-foot">The security deposit is displayed separately from accommodation charges.</p>
+          </section>
+          <div class="hv-trust-card"><span>♢</span><div><b>Secure &amp; Verified Booking</b><p>Your booking details and payment information are handled securely.</p></div></div>
+        </aside>
+      </div>
+    </div>
+  </div>
+  <footer class="hv-booking-footer">Powered by <b>Hostavation</b></footer>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/hostavation-direct-booking.js?v=1"></script>
