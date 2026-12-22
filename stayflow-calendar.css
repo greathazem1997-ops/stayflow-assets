@@ -1287,3 +1287,52 @@
  #sf-calendar-page .sf-cal-mobile-booking-photo.sf-cal-mobile-photo-placeholder { display:grid; place-items:center; color:#59663A; font-size:20px; }
 }
 
+
+
+/* Fix mobile month calendar layout: keep week rows stacked, not in a 7-column parent grid */
+@media (max-width:620px) {
+  #sf-calendar-page .sf-cal-mobile-month-grid {
+    display:block!important;
+    width:100%;
+    min-width:0;
+    overflow:hidden;
+  }
+  #sf-calendar-page .sf-cal-mobile-weekdays,
+  #sf-calendar-page .sf-cal-mobile-month-dates,
+  #sf-calendar-page .sf-cal-mobile-month-bars {
+    display:grid!important;
+    grid-template-columns:repeat(7,minmax(0,1fr))!important;
+    width:100%;
+  }
+  #sf-calendar-page .sf-cal-mobile-month-week {
+    display:block!important;
+    width:100%;
+    min-width:0;
+  }
+  #sf-calendar-page .sf-cal-mobile-month-dates {
+    min-height:38px;
+    align-items:center;
+  }
+  #sf-calendar-page .sf-cal-mobile-date {
+    width:100%;
+    min-width:0;
+    justify-self:stretch;
+  }
+  #sf-calendar-page .sf-cal-mobile-month-bars {
+    grid-auto-flow:row;
+    grid-auto-rows:15px;
+    gap:2px 0;
+    margin-top:2px;
+  }
+  #sf-calendar-page .sf-cal-mobile-month-bar {
+    min-width:0;
+    max-width:100%;
+    align-self:center;
+  }
+  #sf-calendar-page .sf-cal-mobile-unit-head {
+    display:grid;
+    grid-template-columns:76px minmax(0,1fr) auto;
+    align-items:center;
+  }
+}
+
