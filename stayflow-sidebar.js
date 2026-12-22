@@ -976,17 +976,6 @@ async function initializeLayout(layout) {
                 `;
             }).join('');
 
-            const notification = document.createElement('button');
-            notification.type = 'button';
-            notification.className = 'sf-mobile-more-link sf-mobile-notifications-link';
-            notification.innerHTML = '<span class="sf-mobile-more-link-icon">♧</span><span>Notifications</span><span class="sf-mobile-notification-count"></span>';
-            notification.addEventListener('click', function () {
-                const originalTrigger = sidebar.querySelector('#sf-notification-trigger');
-                if (originalTrigger) originalTrigger.click();
-                closeMoreMenu();
-            });
-            moreMenu.appendChild(notification);
-
             const logout = document.createElement('button');
             logout.type = 'button';
             logout.className = 'sf-mobile-more-link sf-mobile-logout-link';
