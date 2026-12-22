@@ -16,7 +16,7 @@ Deno.test("TZID daily recurrence keeps local calendar dates across DST boundary"
   const ics = calendar(`BEGIN:VEVENT
 UID:tzid-dst-1
 DTSTART;TZID=America/New_York:20270313T090000
-DTEND;TZID=America/New_York:20270313T100000
+DTEND;TZID=America/New_York:20270314T100000
 RRULE:FREQ=DAILY;COUNT=3
 SUMMARY:TZID DST test
 END:VEVENT`);
@@ -28,7 +28,7 @@ Deno.test("EXDATE with TZID excludes only its local recurrence date", () => {
   const ics = calendar(`BEGIN:VEVENT
 UID:tzid-exdate-1
 DTSTART;TZID=America/New_York:20270313T090000
-DTEND;TZID=America/New_York:20270313T100000
+DTEND;TZID=America/New_York:20270314T100000
 RRULE:FREQ=DAILY;COUNT=3
 EXDATE;TZID=America/New_York:20270314T090000
 SUMMARY:EXDATE TZID
@@ -41,7 +41,7 @@ Deno.test("RECURRENCE-ID RANGE=THISANDFUTURE shifts this and later occurrences",
   const ics = calendar(`BEGIN:VEVENT
 UID:range-future-1
 DTSTART;TZID=America/New_York:20270310T090000
-DTEND;TZID=America/New_York:20270310T100000
+DTEND;TZID=America/New_York:20270311T100000
 RRULE:FREQ=DAILY;COUNT=4
 SUMMARY:Series
 END:VEVENT
@@ -49,7 +49,7 @@ BEGIN:VEVENT
 UID:range-future-1
 RECURRENCE-ID;RANGE=THISANDFUTURE;TZID=America/New_York:20270311T090000
 DTSTART;TZID=America/New_York:20270312T110000
-DTEND;TZID=America/New_York:20270312T120000
+DTEND;TZID=America/New_York:20270313T120000
 SUMMARY:Moved forward
 END:VEVENT`);
   const result = parseCalendar(ics);
@@ -61,13 +61,13 @@ Deno.test("override is applied even when it appears before the master event", ()
 UID:override-order-1
 RECURRENCE-ID;TZID=America/New_York:20270311T090000
 DTSTART;TZID=America/New_York:20270312T110000
-DTEND;TZID=America/New_York:20270312T120000
+DTEND;TZID=America/New_York:20270313T120000
 SUMMARY:Moved
 END:VEVENT
 BEGIN:VEVENT
 UID:override-order-1
 DTSTART;TZID=America/New_York:20270310T090000
-DTEND;TZID=America/New_York:20270310T100000
+DTEND;TZID=America/New_York:20270311T100000
 RRULE:FREQ=DAILY;COUNT=3
 SUMMARY:Series
 END:VEVENT`);
@@ -80,7 +80,7 @@ Deno.test("orphan RECURRENCE-ID does not create a standalone booking", () => {
 UID:orphan-override-1
 RECURRENCE-ID;TZID=America/New_York:20270311T090000
 DTSTART;TZID=America/New_York:20270312T110000
-DTEND;TZID=America/New_York:20270312T120000
+DTEND;TZID=America/New_York:20270313T120000
 SUMMARY:Orphan override
 END:VEVENT`);
   assertArrayEquals(parseCalendar(ics).map(x => x.start), []);
