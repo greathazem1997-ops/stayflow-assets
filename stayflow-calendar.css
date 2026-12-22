@@ -714,3 +714,10 @@
   #sf-calendar-page .sf-cal-filter-backdrop,
   #sf-calendar-page .sf-cal-mobile-filter-actions { display: none !important; }
 }
+
+@media (max-width: 620px) {
+  #sf-calendar-page .sf-cal-mobile-dots b.confirmed { background: #8FA780; }
+  #sf-calendar-page .sf-cal-mobile-dots b.pending { background: #D7B76F; }
+  #sf-calendar-page .sf-cal-mobile-dots b.long-term { background: #A79BC5; }
+  #sf-calendar-page .sf-cal-mobile-date.is-selected .sf-cal-mobile-dots b { background: #F7F4EC; }
+}
