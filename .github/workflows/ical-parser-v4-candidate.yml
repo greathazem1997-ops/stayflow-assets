@@ -17,4 +17,4 @@ jobs:
         with:
           deno-version: v2.x
       - name: Run candidate parser tests
-        run: deno test --no-check --allow-net tests/ical-parser-v4-candidate/parser_test.ts
+        run: deno test --no-check --allow-net tests/ical-parser-v4-candidate/parser_test.ts tests/ical-parser-v4-candidate/sync_integration_test.ts
