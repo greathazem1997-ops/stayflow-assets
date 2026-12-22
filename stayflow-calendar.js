@@ -21,6 +21,7 @@
   var mobileAgendaPage = 1;
   var mobileAgendaSignature = '';
   var mobileSelectedUnitId = null;
+  var mobileUnitExplicitlyChosen = false;
   document.querySelectorAll('#sf-calendar-page [data-view]').forEach(function (button) {
     var active = button.dataset.view === view;
     button.classList.toggle('active', active);
@@ -403,6 +404,7 @@
       unitMenu.querySelectorAll('[data-mobile-unit]').forEach(function(option){
         option.addEventListener('click',function(){
           mobileSelectedUnitId=option.dataset.mobileUnit;
+          mobileUnitExplicitlyChosen=true;
           mobileAgendaSignature='';
           render();
         });
@@ -443,8 +445,8 @@
     var isMobileCalendar = window.matchMedia && window.matchMedia('(max-width: 620px)').matches;
     filteredProperties = properties.filter(function (property) { return matchesFilters(property, items); });
     if (isMobileCalendar) {
-      if (!mobileSelectedUnitId) {
-        var firstActiveUnit = properties.find(function (property) { return property.status === 'Active'; }) || properties[0];
+      if (!mobileUnitExplicitlyChosen || !mobileSelectedUnitId) {
+        var firstActiveUnit = properties.find(function (property) { return String(property.status || '').toLowerCase() === 'active'; }) || properties[0];
         mobileSelectedUnitId = firstActiveUnit ? firstActiveUnit.id : 'all';
       }
       if (mobileSelectedUnitId !== 'all') filteredProperties = filteredProperties.filter(function (property) { return property.id === mobileSelectedUnitId; });
@@ -827,7 +829,8 @@
   });
   $('sf-cal-clear-filters').addEventListener('click', function () {
     $('sf-cal-property-filter').value = 'all';
-    mobileSelectedUnitId = 'all';
+    mobileSelectedUnitId = null;
+    mobileUnitExplicitlyChosen = false;
     shortTermOnly = false;
     updateShortTermOnlyButton();
     refreshMobileFilterCount();
