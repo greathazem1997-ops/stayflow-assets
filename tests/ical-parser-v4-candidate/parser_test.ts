@@ -161,3 +161,20 @@ END:VEVENT`);
     "2027-03-16"
   ]);
 });
+
+
+Deno.test("daily recurrence includes today's occurrence after midnight has passed", () => {
+  const today = new Date();
+  const startKey = today.toISOString().slice(0, 10).replace(/-/g, "");
+  const tomorrow = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() + 1));
+  const endKey = tomorrow.toISOString().slice(0, 10).replace(/-/g, "");
+  const ics = calendar(`BEGIN:VEVENT
+UID:today-midnight-1
+DTSTART:${startKey}T000000Z
+DTEND:${endKey}T000000Z
+RRULE:FREQ=DAILY;COUNT=2
+SUMMARY:Today check-in
+END:VEVENT`);
+  const result = parseCalendar(ics);
+  assertArrayEquals(result.map(x => x.start), [today.toISOString().slice(0, 10), tomorrow.toISOString().slice(0, 10)]);
+});
