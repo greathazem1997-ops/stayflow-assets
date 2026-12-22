@@ -739,3 +739,43 @@ html[dir="rtl"] .sf-ltr-logo-bar .sf-language-switch-fixed {
     .sf-mobile-more-links { grid-template-columns: 1fr; }
     .sf-mobile-nav-item { font-size: 9px; }
 }
+
+
+/* Approved Hostavation mobile navigation labels and five-column sizing */
+@media (max-width: 900px) {
+  .sf-mobile-bottom-nav {
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+    width: 100% !important;
+    min-height: calc(68px + env(safe-area-inset-bottom)) !important;
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom)) !important;
+    box-sizing: border-box !important;
+  }
+  .sf-mobile-bottom-nav .sf-mobile-nav-item {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    overflow: hidden !important;
+    white-space: nowrap !important;
+    gap: 4px !important;
+    font-size: 11px !important;
+    line-height: 1.15 !important;
+    letter-spacing: 0 !important;
+    text-align: center !important;
+    box-sizing: border-box !important;
+  }
+  .sf-mobile-bottom-nav .sf-mobile-nav-item > span:last-child {
+    display: block !important;
+    width: 100% !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+    word-break: normal !important;
+    overflow-wrap: normal !important;
+  }
+  .sf-mobile-bottom-nav .sf-mobile-nav-icon {
+    flex: 0 0 24px !important;
+    min-height: 24px !important;
+    font-size: 22px !important;
+    line-height: 24px !important;
+  }
+}
