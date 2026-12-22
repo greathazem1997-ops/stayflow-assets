@@ -480,6 +480,59 @@
       });
     });
   }
+  function formatSyncTime(value) {
+    if (!value) return 'Never synced';
+    var date = new Date(value);
+    if (Number.isNaN(date.getTime())) return 'Date unavailable';
+    return date.toLocaleString('en-GB', { day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit' });
+  }
+  function syncStatusLabel(status) {
+    return ({ success:'Successful', partial:'Completed with issues', failed:'Failed', running:'In progress' })[status] || 'Not synced yet';
+  }
+  function renderCalendarSyncStatus(connections, errorMessage) {
+    var host = $('sf-cal-sync-list');
+    if (!host) return;
+    if (errorMessage) {
+      host.innerHTML = '<div class="sf-cal-sync-empty">Synchronization status is temporarily unavailable. ' + escapeHtml(errorMessage) + '</div>';
+      return;
+    }
+    if (!connections.length) {
+      host.innerHTML = '<div class="sf-cal-sync-empty">No active Airbnb or Booking.com iCal imports are connected to this company.</div>';
+      return;
+    }
+    host.innerHTML = connections.map(function (connection) {
+      var property = properties.find(function (item) { return item.id === connection.property_id; });
+      var propertyName = property ? propertyLabel(property) : 'Property unavailable';
+      var status = connection.last_sync_status || 'never';
+      var statusClass = ['success','partial','failed','running'].includes(status) ? status : 'never';
+      var detail = connection.last_sync_error ? '<p class="sf-cal-sync-error" title="' + escapeHtml(connection.last_sync_error) + '">' + escapeHtml(connection.last_sync_error) + '</p>' : '';
+      return '<article class="sf-cal-sync-card">' +
+        '<div class="sf-cal-sync-card-top"><strong>' + escapeHtml(connection.provider) + '</strong>' +
+        '<span class="sf-cal-sync-status is-' + statusClass + '"><i></i>' + escapeHtml(syncStatusLabel(status)) + '</span></div>' +
+        '<div class="sf-cal-sync-property">' + escapeHtml(propertyName) + '</div>' +
+        '<div class="sf-cal-sync-time"><span>Last sync</span><strong>' + escapeHtml(formatSyncTime(connection.last_sync_at)) + '</strong></div>' +
+        detail + '</article>';
+    }).join('');
+  }
+  async function loadCalendarSyncStatus() {
+    try {
+      var result = await db.from('calendar_connections')
+        .select('id,property_id,provider,last_sync_at,last_sync_status,last_sync_error,import_enabled,inbound_ical_url')
+        .eq('company_id', companyId)
+        .eq('import_enabled', true)
+        .not('inbound_ical_url', 'is', null)
+        .order('provider');
+      if (result.error) throw result.error;
+      var connections = (result.data || []).filter(function (item) {
+        return ['Airbnb','Booking.com'].includes(item.provider) && String(item.inbound_ical_url || '').trim();
+      });
+      renderCalendarSyncStatus(connections);
+    } catch (error) {
+      console.warn('Calendar sync status could not be loaded:', error);
+      renderCalendarSyncStatus([], error.message || 'Please refresh the page.');
+    }
+  }
+
   async function loadData() {
     showNotice('', 'info');
     $('sf-cal-timeline').innerHTML = '<div class="sf-cal-loading">Loading properties and stays…</div>';
@@ -506,6 +559,7 @@
     guests = results[3].data || [];
     populatePropertyFilter();
     render();
+    await loadCalendarSyncStatus();
   }
   function movePeriod(direction) {
     if (view === 'day') anchorDate = addDays(anchorDate, direction);
