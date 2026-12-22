@@ -1045,3 +1045,18 @@
 #sf-calendar-page .sf-cal-sync-panel.is-collapsed .sf-cal-sync-heading{margin-bottom:0}
 #sf-calendar-page .sf-cal-sync-toggle:focus-visible{outline:2px solid #59663A;outline-offset:5px;border-radius:6px}
 @media(max-width:620px){#sf-calendar-page .sf-cal-sync-heading{align-items:flex-start}#sf-calendar-page .sf-cal-sync-frequency{font-size:9px;padding:6px 8px}}
+
+
+/* Hostavation calendar connections action button */
+#sf-calendar-page .sf-cal-sync-intro{display:flex;flex-direction:column;gap:3px;min-width:0}
+#sf-calendar-page .sf-cal-sync-actions{display:flex;align-items:center;justify-content:flex-end;gap:10px;flex:none}
+#sf-calendar-page .sf-cal-sync-toggle{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:38px;padding:0 14px;border:1px solid #59663A;border-radius:8px;background:#59663A;color:#F7F4EC;font-size:11px;font-weight:750;letter-spacing:.01em;white-space:nowrap;cursor:pointer;transition:background .18s ease,border-color .18s ease,box-shadow .18s ease}
+#sf-calendar-page .sf-cal-sync-toggle:hover{background:#46522D;border-color:#46522D;box-shadow:0 3px 9px rgba(51,62,31,.16)}
+#sf-calendar-page .sf-cal-sync-toggle:focus-visible{outline:2px solid #59663A;outline-offset:3px}
+#sf-calendar-page .sf-cal-sync-button-icon{display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px;border-radius:4px;background:rgba(247,244,236,.16);font-size:13px;line-height:1}
+#sf-calendar-page .sf-cal-sync-toggle[aria-expanded="true"]{background:#46522D;border-color:#46522D}
+@media(max-width:620px){
+  #sf-calendar-page .sf-cal-sync-heading{align-items:flex-start;flex-direction:column}
+  #sf-calendar-page .sf-cal-sync-actions{width:100%;justify-content:space-between;flex-wrap:wrap}
+  #sf-calendar-page .sf-cal-sync-toggle{min-height:40px;flex:1}
+}
