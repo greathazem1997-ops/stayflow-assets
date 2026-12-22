@@ -19,3 +19,8 @@
 #hv-direct-booking .hv-success-details b{font-size:13px;overflow-wrap:anywhere}
 #hv-direct-booking .hv-success-note{background:#f2f3e9;border-radius:10px;padding:13px;font-size:12px}
 @media(max-width:760px){#hv-direct-booking .hv-companion-card{padding:11px}#hv-direct-booking .hv-review-panel{padding:14px}#hv-direct-booking .hv-success-card{padding:24px 16px;margin:12px auto}#hv-direct-booking .hv-success-card h1{font-size:25px}#hv-direct-booking .hv-success-details{grid-template-columns:1fr}}
+
+#hv-direct-booking .hv-document-upload input{height:auto;padding:12px;background:#fff}
+#hv-direct-booking .hv-document-upload small{font-size:11px;font-weight:400;color:var(--muted);line-height:1.5}
+#hv-direct-booking .hv-doc-success{margin-top:12px;padding:12px;border-radius:9px;background:#edf2e6;color:var(--olive);font-size:13px}
+#hv-direct-booking .hv-doc-warning{margin-top:12px;padding:12px;border-radius:9px;background:#fff0e8;color:#8b3c20;font-size:13px;line-height:1.5}
