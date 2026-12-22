@@ -178,3 +178,42 @@ END:VEVENT`);
   const result = parseCalendar(ics);
   assertArrayEquals(result.map(x => x.start), [today.toISOString().slice(0, 10), tomorrow.toISOString().slice(0, 10)]);
 });
+
+
+Deno.test("multiple EXDATE values exclude only their matching recurrence dates", () => {
+  const ics = calendar(`BEGIN:VEVENT
+UID:exdate-multiple-1
+DTSTART;VALUE=DATE:20270310
+DTEND;VALUE=DATE:20270311
+RRULE:FREQ=DAILY;COUNT=5
+EXDATE;VALUE=DATE:20270311,20270313
+SUMMARY:Multiple exclusions
+END:VEVENT`);
+  const result = parseCalendar(ics);
+  assertArrayEquals(result.map(x => x.start), ["2027-03-10", "2027-03-12", "2027-03-14"]);
+});
+
+Deno.test("TZID daily recurrence preserves local dates across spring DST transition", () => {
+  const ics = calendar(`BEGIN:VEVENT
+UID:tzid-spring-edge-1
+DTSTART;TZID=America/New_York:20270313T233000
+DTEND;TZID=America/New_York:20270314T233000
+RRULE:FREQ=DAILY;COUNT=3
+SUMMARY:Late local check-in
+END:VEVENT`);
+  const result = parseCalendar(ics);
+  assertArrayEquals(result.map(x => x.start), ["2027-03-13", "2027-03-14", "2027-03-15"]);
+});
+
+Deno.test("RDATE adds an explicit recurrence date alongside RRULE instances", () => {
+  const ics = calendar(`BEGIN:VEVENT
+UID:rdate-explicit-1
+DTSTART;VALUE=DATE:20270310
+DTEND;VALUE=DATE:20270311
+RRULE:FREQ=DAILY;COUNT=2
+RDATE;VALUE=DATE:20270315
+SUMMARY:Rule plus explicit date
+END:VEVENT`);
+  const result = parseCalendar(ics);
+  assertArrayEquals(result.map(x => x.start), ["2027-03-10", "2027-03-11", "2027-03-15"]);
+});
