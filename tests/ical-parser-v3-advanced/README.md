@@ -17,3 +17,5 @@ Run:
 ```sh
 deno test --no-check --allow-net tests/ical-parser-v3-advanced/parser_test.ts
 ```
+
+Harness note: the extracted parser snapshot includes MAX_EVENTS from the deployed function.
