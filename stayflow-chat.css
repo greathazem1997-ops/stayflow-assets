@@ -220,3 +220,23 @@
 #sf-chat-widget-root .sf-chat-conversation.active .sf-chat-conv-unread{
   background:#59663A;color:#F7F4EC;
 }
+
+
+/* Hostavation mobile: keep the floating chat launcher clear of bottom navigation */
+@media (max-width: 900px) {
+  #sf-chat-widget-root .sf-chat-fab {
+    right: 16px;
+    bottom: calc(84px + env(safe-area-inset-bottom));
+  }
+  #sf-chat-widget-root .sf-chat-popover {
+    right: 12px;
+    bottom: calc(160px + env(safe-area-inset-bottom));
+    width: calc(100vw - 24px);
+    max-height: calc(100dvh - 190px - env(safe-area-inset-bottom));
+  }
+  #sf-chat-widget-root .sf-chat-incoming-toast {
+    right: 10px;
+    bottom: calc(84px + env(safe-area-inset-bottom));
+    width: calc(100vw - 20px);
+  }
+}
