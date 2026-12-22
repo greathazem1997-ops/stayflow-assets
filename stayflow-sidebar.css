@@ -859,3 +859,36 @@ html[dir="rtl"] .sf-ltr-logo-bar .sf-language-switch-fixed {
     padding-bottom: calc(116px + env(safe-area-inset-bottom)) !important;
   }
 }
+
+
+/* Compact mobile navigation sizing — match approved reference proportions */
+@media (max-width: 900px) {
+  .sf-mobile-bottom-nav {
+    height: calc(92px + env(safe-area-inset-bottom)) !important;
+    min-height: calc(92px + env(safe-area-inset-bottom)) !important;
+    max-height: calc(92px + env(safe-area-inset-bottom)) !important;
+    padding: 6px 8px calc(8px + env(safe-area-inset-bottom)) !important;
+    align-items: center !important;
+    box-sizing: border-box !important;
+  }
+  .sf-mobile-bottom-nav .sf-mobile-nav-item {
+    height: 66px !important;
+    min-height: 66px !important;
+    max-height: 66px !important;
+    padding: 5px 2px !important;
+    gap: 3px !important;
+    border-radius: 999px !important;
+  }
+  .sf-mobile-bottom-nav .sf-mobile-nav-icon {
+    min-height: 23px !important;
+    flex-basis: 23px !important;
+    font-size: 22px !important;
+    line-height: 23px !important;
+  }
+  .sf-mobile-more-menu {
+    bottom: calc(100px + env(safe-area-inset-bottom)) !important;
+  }
+  .sf-shared-layout {
+    padding-bottom: calc(104px + env(safe-area-inset-bottom)) !important;
+  }
+}
