@@ -932,3 +932,43 @@ html[dir="rtl"] .sf-ltr-logo-bar .sf-language-switch-fixed {
     padding-bottom: calc(84px + env(safe-area-inset-bottom)) !important;
   }
 }
+
+
+/* Reference-scale final sizing: shorter bar and smaller active capsule */
+@media (max-width: 900px) {
+  .sf-mobile-bottom-nav {
+    height: calc(58px + env(safe-area-inset-bottom)) !important;
+    min-height: calc(58px + env(safe-area-inset-bottom)) !important;
+    max-height: calc(58px + env(safe-area-inset-bottom)) !important;
+    padding: 3px 8px env(safe-area-inset-bottom) !important;
+    border-radius: 20px 20px 0 0 !important;
+    align-items: center !important;
+    box-sizing: border-box !important;
+  }
+  .sf-mobile-bottom-nav .sf-mobile-nav-item {
+    height: 46px !important;
+    min-height: 46px !important;
+    max-height: 46px !important;
+    padding: 2px 2px !important;
+    gap: 1px !important;
+    border-radius: 999px !important;
+    font-size: 10px !important;
+    line-height: 1 !important;
+  }
+  .sf-mobile-bottom-nav .sf-mobile-nav-icon {
+    min-height: 19px !important;
+    flex-basis: 19px !important;
+    font-size: 19px !important;
+    line-height: 19px !important;
+  }
+  .sf-mobile-bottom-nav .sf-mobile-nav-item > span:last-child {
+    font-size: 10px !important;
+    line-height: 1 !important;
+  }
+  .sf-mobile-more-menu {
+    bottom: calc(66px + env(safe-area-inset-bottom)) !important;
+  }
+  .sf-shared-layout {
+    padding-bottom: calc(70px + env(safe-area-inset-bottom)) !important;
+  }
+}
