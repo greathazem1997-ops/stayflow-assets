@@ -914,29 +914,42 @@ async function initializeLayout(layout) {
         const mobileNav = document.createElement('nav');
         mobileNav.className = 'sf-mobile-bottom-nav';
         mobileNav.setAttribute('aria-label', 'Main mobile navigation');
-        mobileNav.innerHTML = `
-            <a class="sf-mobile-nav-item" href="/dashboard" data-mobile-route="/dashboard">
-                <span class="sf-mobile-nav-icon" aria-hidden="true">⌂</span>
-                <span>Home</span>
-            </a>
-            <a class="sf-mobile-nav-item" href="/calendar" data-mobile-route="/calendar">
-                <span class="sf-mobile-nav-icon" aria-hidden="true">▦</span>
-                <span>Calendar</span>
-            </a>
-            <a class="sf-mobile-nav-item" href="/reservations" data-mobile-route="/reservations">
-                <span class="sf-mobile-nav-icon" aria-hidden="true">▣</span>
-                <span>Bookings</span>
-            </a>
-            <a class="sf-mobile-nav-item" href="/chat" data-mobile-route="/chat">
-                <span class="sf-mobile-nav-icon" aria-hidden="true">✉</span>
-                <span>Chat</span>
-            </a>
+
+        /* Use the first four actual sidebar links in their original order. */
+        const sidebarNavigationLinks = Array.from(
+            sidebar.querySelectorAll('.sf-shared-nav-link')
+        );
+        const bottomNavigationLinks = sidebarNavigationLinks.slice(0, 4);
+
+        mobileNav.innerHTML = bottomNavigationLinks.map(link => {
+            const icon = link.querySelector('.sf-shared-nav-icon');
+            const textNode = Array.from(link.querySelectorAll('span'))
+                .find(node => !node.classList.contains('sf-shared-nav-icon'));
+            const href = link.getAttribute('href') || '#';
+            const disabled = link.classList.contains('disabled');
+            const active = link.classList.contains('active');
+            const label = textNode ? textNode.textContent.trim() : link.textContent.trim();
+
+            return `
+                <a class="sf-mobile-nav-item ${active ? 'active' : ''} ${disabled ? 'disabled' : ''}"
+                   href="${href}"
+                   ${active ? 'aria-current="page"' : ''}
+                   ${disabled ? 'aria-disabled="true"' : ''}>
+                    <span class="sf-mobile-nav-icon" aria-hidden="true">${icon ? icon.textContent.trim() : '•'}</span>
+                    <span>${label}</span>
+                </a>
+            `;
+        }).join('') + `
             <button class="sf-mobile-nav-item sf-mobile-more-trigger" type="button"
                 aria-expanded="false" aria-controls="sf-mobile-more-menu">
                 <span class="sf-mobile-nav-icon" aria-hidden="true">•••</span>
                 <span>More</span>
             </button>
         `;
+
+        mobileNav.querySelectorAll('a.disabled').forEach(link => {
+            link.addEventListener('click', event => event.preventDefault());
+        });
 
         const moreMenu = document.createElement('div');
         moreMenu.className = 'sf-mobile-more-menu';
@@ -950,7 +963,7 @@ async function initializeLayout(layout) {
                 const nav = label.nextElementSibling;
                 if (!nav || !nav.classList.contains('sf-shared-nav')) return '';
                 const links = Array.from(nav.querySelectorAll('.sf-shared-nav-link'))
-                    .filter(link => !['/dashboard','/calendar','/reservations','/chat'].includes(link.getAttribute('href')));
+                    .filter(link => !bottomNavigationLinks.includes(link));
                 if (!links.length) return '';
                 return `
                     <section class="sf-mobile-more-section">
@@ -1009,8 +1022,9 @@ async function initializeLayout(layout) {
             moreTrigger.classList.toggle('active', open);
         });
 
-        mobileNav.querySelectorAll('a[data-mobile-route]').forEach(link => {
-            if (currentPath === link.getAttribute('data-mobile-route')) {
+        mobileNav.querySelectorAll('a.sf-mobile-nav-item[href]').forEach(link => {
+            const route = new URL(link.getAttribute('href'), window.location.origin).pathname.replace(/\\/+$/, '') || '/dashboard';
+            if (currentPath === route) {
                 link.classList.add('active');
                 link.setAttribute('aria-current', 'page');
             }
