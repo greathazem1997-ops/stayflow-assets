@@ -92,6 +92,20 @@ export function parseCalendar(input:string):EventItem[]{
     starts=parsed.between(rangeStart,horizon,true);
    }catch(err){console.error("RRULE_PARSE_ERROR", err);continue;}
   }else{const d=wallClockDate(sp);if(d)starts=[d];}
+  // RDATE contributes additional recurrence instances to the DTSTART/RRULE set.
+  const recurrenceWindowStart=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate()));
+  for(const rdate of e.props.RDATE||[]){
+   for(const value of rdate.value.split(",")){
+    const d=wallClockDate({value,params:rdate.params});
+    if(d&&d>=recurrenceWindowStart&&d<=horizon)starts.push(d);
+   }
+  }
+  const uniqueStarts=new Map<string,Date>();
+  for(const d of starts){
+   const key=localDateFromParts(d.getUTCFullYear(),d.getUTCMonth()+1,d.getUTCDate());
+   if(key&&!uniqueStarts.has(key))uniqueStarts.set(key,d);
+  }
+  starts=[...uniqueStarts.values()].sort((a,b)=>a.getTime()-b.getTime());
   for(const occurrence of starts){
    const key=localDateFromParts(occurrence.getUTCFullYear(),occurrence.getUTCMonth()+1,occurrence.getUTCDate());if(!key)continue;
    const override=overrides.get(uid+"|"+key);if(exdates.has(key)&&!override)continue;
