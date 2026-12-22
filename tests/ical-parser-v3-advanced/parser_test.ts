@@ -1,8 +1,15 @@
-import { assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import { parseCalendar } from "./parser.ts";
 
 function calendar(events: string) {
   return "BEGIN:VCALENDAR\r\nVERSION:2.0\r\n" + events + "\r\nEND:VCALENDAR";
+}
+
+function assertArrayEquals(actual: string[], expected: string[]) {
+  const actualJson = JSON.stringify(actual);
+  const expectedJson = JSON.stringify(expected);
+  if (actualJson !== expectedJson) {
+    throw new Error("Array mismatch.\nExpected: " + expectedJson + "\nActual:   " + actualJson);
+  }
 }
 
 Deno.test("TZID daily recurrence keeps local calendar dates across DST boundary", () => {
@@ -14,7 +21,7 @@ RRULE:FREQ=DAILY;COUNT=3
 SUMMARY:TZID DST test
 END:VEVENT`);
   const result = parseCalendar(ics);
-  assertEquals(result.map(x => x.start), ["2027-03-13", "2027-03-14", "2027-03-15"]);
+  assertArrayEquals(result.map(x => x.start), ["2027-03-13", "2027-03-14", "2027-03-15"]);
 });
 
 Deno.test("EXDATE with TZID excludes only its local recurrence date", () => {
@@ -27,7 +34,7 @@ EXDATE;TZID=America/New_York:20270314T090000
 SUMMARY:EXDATE TZID
 END:VEVENT`);
   const result = parseCalendar(ics);
-  assertEquals(result.map(x => x.start), ["2027-03-13", "2027-03-15"]);
+  assertArrayEquals(result.map(x => x.start), ["2027-03-13", "2027-03-15"]);
 });
 
 Deno.test("RECURRENCE-ID RANGE=THISANDFUTURE shifts this and later occurrences", () => {
@@ -46,7 +53,7 @@ DTEND;TZID=America/New_York:20270312T120000
 SUMMARY:Moved forward
 END:VEVENT`);
   const result = parseCalendar(ics);
-  assertEquals(result.map(x => x.start), ["2027-03-10", "2027-03-12", "2027-03-13", "2027-03-14"]);
+  assertArrayEquals(result.map(x => x.start), ["2027-03-10", "2027-03-12", "2027-03-13", "2027-03-14"]);
 });
 
 Deno.test("override is applied even when it appears before the master event", () => {
@@ -65,7 +72,7 @@ RRULE:FREQ=DAILY;COUNT=3
 SUMMARY:Series
 END:VEVENT`);
   const result = parseCalendar(ics);
-  assertEquals(result.map(x => x.start), ["2027-03-10", "2027-03-12", "2027-03-12"]);
+  assertArrayEquals(result.map(x => x.start), ["2027-03-10", "2027-03-12", "2027-03-12"]);
 });
 
 Deno.test("orphan RECURRENCE-ID does not create a standalone booking", () => {
@@ -76,5 +83,5 @@ DTSTART;TZID=America/New_York:20270312T110000
 DTEND;TZID=America/New_York:20270312T120000
 SUMMARY:Orphan override
 END:VEVENT`);
-  assertEquals(parseCalendar(ics), []);
+  assertArrayEquals(parseCalendar(ics).map(x => x.start), []);
 });
