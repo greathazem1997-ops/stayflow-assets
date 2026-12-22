@@ -1,5 +1,5 @@
 <p>
- <link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-reservations.css?v=7">
+ <link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-reservations.css?v=8">
 </p>
 
 <style>
@@ -1044,6 +1044,7 @@
    <button type="button" data-res-tab="upcoming" role="tab" aria-selected="false">Upcoming <span id="sf-res-count-upcoming">0</span></button>
    <button type="button" data-res-tab="completed" role="tab" aria-selected="false">Completed <span id="sf-res-count-completed">0</span></button>
    <button type="button" data-res-tab="cancelled" role="tab" aria-selected="false">Cancelled <span id="sf-res-count-cancelled">0</span></button>
+   <button type="button" data-res-tab="outstanding" role="tab" aria-selected="false">Outstanding Payments <span id="sf-res-count-outstanding">0</span></button>
   </div>
   <div class="sf-res-filters sf-res-board-filters">
    <input type="search" id="sf-res-search" class="sf-res-input sf-res-search" placeholder="Search guest, reservation, unit...">
@@ -1054,6 +1055,19 @@
    </select>
    <button type="button" class="sf-res-clear-filters" id="sf-res-clear-filters">Clear filters</button>
   </div>
+  <section class="sf-res-outstanding" id="sf-res-outstanding" hidden aria-live="polite">
+   <div class="sf-res-outstanding-summary">
+    <div class="sf-res-outstanding-stat"><span>Unpaid reservations</span><strong id="sf-res-outstanding-count">0</strong></div>
+    <div class="sf-res-outstanding-stat"><span>Total outstanding</span><strong id="sf-res-outstanding-total">—</strong></div>
+   </div>
+   <div class="sf-res-outstanding-table-wrap">
+    <table class="sf-res-outstanding-table">
+     <thead><tr><th>GUEST / UNIT</th><th>STAY DATES</th><th>RESERVATION STATUS</th><th>TOTAL</th><th>PAID</th><th>REMAINING</th><th>ACTION</th></tr></thead>
+     <tbody id="sf-res-outstanding-tbody"><tr><td colspan="7">Loading outstanding payments…</td></tr></tbody>
+    </table>
+   </div>
+   <div class="sf-res-outstanding-mobile" id="sf-res-outstanding-mobile"></div>
+  </section>
   <div class="sf-res-board" id="sf-res-board" aria-live="polite">
    <section class="sf-res-board-column confirmed"><header><span class="sf-res-column-icon">✓</span><h3>Confirmed</h3><b id="sf-res-board-confirmed-count">0</b></header><div class="sf-res-board-cards" id="sf-res-board-confirmed"></div></section>
    <section class="sf-res-board-column checkedin"><header><span class="sf-res-column-icon">⌂</span><h3>Checked-in</h3><b id="sf-res-board-checkedin-count">0</b></header><div class="sf-res-board-cards" id="sf-res-board-checkedin"></div></section>
@@ -1089,5 +1103,5 @@
 
 
  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
- <script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-reservations.js?v=11"></script>
+ <script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-reservations.js?v=12"></script>
 </div>
