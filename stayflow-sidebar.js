@@ -1023,7 +1023,7 @@ async function initializeLayout(layout) {
         });
 
         mobileNav.querySelectorAll('a.sf-mobile-nav-item[href]').forEach(link => {
-            const route = new URL(link.getAttribute('href'), window.location.origin).pathname.replace(/\\/+$/, '') || '/dashboard';
+            const route = new URL(link.getAttribute('href'), window.location.origin).pathname.replace(/\/+$/, '') || '/dashboard';
             if (currentPath === route) {
                 link.classList.add('active');
                 link.setAttribute('aria-current', 'page');
