@@ -1,0 +1,20 @@
+name: iCal Parser v4 Candidate Tests
+on:
+  push:
+    branches:
+      - review/ical-parser-v4-candidate-20261222
+    paths:
+      - "proposals/ical-parser-v4-candidate/**"
+      - "tests/ical-parser-v4-candidate/**"
+      - ".github/workflows/ical-parser-v4-candidate.yml"
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Run candidate parser tests
+        run: deno test --no-check --allow-net tests/ical-parser-v4-candidate/parser_test.ts
