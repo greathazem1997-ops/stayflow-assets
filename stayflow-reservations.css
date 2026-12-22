@@ -1856,3 +1856,22 @@
  #sf-reservations .sf-res-card-guest strong{font-size:12px!important}
  #sf-reservations .sf-res-card-meta{font-size:9px!important}
 }
+
+
+/* New Reservation - multiple guest documents */
+#sf-reservations .sf-res-guest-documents{margin-top:16px;padding:16px;background:#F7F4EC;border:1px solid #DDDCCF;border-radius:12px}
+#sf-reservations .sf-res-guest-documents-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:13px}
+#sf-reservations .sf-res-guest-documents-heading strong{display:block;color:#59663A;font-size:13px;margin-bottom:4px}
+#sf-reservations .sf-res-guest-documents-heading span{display:block;color:#858B70;font-size:11px}
+#sf-reservations .sf-res-guest-documents-heading .sf-res-guest-documents-limit{white-space:nowrap;color:#777D68;font-size:10px}
+#sf-reservations .sf-res-guest-documents-drop{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:5px;min-height:104px;padding:16px;border:1px dashed #A5AE8B;border-radius:9px;background:#fff;cursor:pointer;text-align:center}
+#sf-reservations .sf-res-guest-documents-drop:hover{border-color:#59663A;background:#FBFAF6}
+#sf-reservations .sf-res-guest-documents-drop strong{color:#59663A;font-size:12px}
+#sf-reservations .sf-res-guest-documents-drop span:last-child{color:#858B70;font-size:10px}
+#sf-reservations .sf-res-guest-documents-icon{display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:#E9EBDD;color:#59663A;font-size:20px}
+#sf-reservations #sf-res-guest-documents-input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+#sf-reservations .sf-res-guest-document-row{display:flex;align-items:center;gap:10px;padding:9px 10px;margin-top:7px;background:#fff;border:1px solid #E8E5DC;border-radius:8px;min-width:0}
+#sf-reservations .sf-res-guest-document-row .sf-res-guest-document-name{flex:1;min-width:0;overflow-wrap:anywhere;color:#46532E;font-size:11px}
+#sf-reservations .sf-res-guest-document-row .sf-res-guest-document-size{color:#858B70;font-size:10px;white-space:nowrap}
+#sf-reservations .sf-res-guest-document-remove{border:0;background:transparent;color:#9A5548;font-size:17px;cursor:pointer;padding:2px 6px}
+@media(max-width:600px){#sf-reservations .sf-res-guest-documents-heading{flex-direction:column;gap:5px}#sf-reservations .sf-res-guest-documents-drop{min-height:90px}}
