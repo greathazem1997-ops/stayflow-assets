@@ -1008,3 +1008,27 @@
     padding:0 12px;
   }
 }
+
+/* Automatic iCal synchronization status panel */
+#sf-calendar-page .sf-cal-sync-panel{margin:0 0 18px;padding:17px 18px;border:1px solid #E6E8DE;border-radius:13px;background:#fff}
+#sf-calendar-page .sf-cal-sync-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:13px}
+#sf-calendar-page .sf-cal-sync-heading h2{margin:3px 0 4px;color:#30362A;font-size:16px;font-weight:750}
+#sf-calendar-page .sf-cal-sync-heading p{margin:0;color:#858A7D;font-size:11px}
+#sf-calendar-page .sf-cal-sync-frequency{display:inline-flex;align-items:center;gap:7px;flex:none;padding:7px 10px;border:1px solid #E4E8DA;border-radius:20px;background:#F7F8F3;color:#59663A;font-size:10px;font-weight:700}
+#sf-calendar-page .sf-cal-sync-frequency i,#sf-calendar-page .sf-cal-sync-status i{width:7px;height:7px;display:inline-block;border-radius:50%;background:currentColor}
+#sf-calendar-page .sf-cal-sync-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:9px}
+#sf-calendar-page .sf-cal-sync-card{min-width:0;padding:12px;border:1px solid #ECEDE7;border-radius:10px;background:#FCFCFA}
+#sf-calendar-page .sf-cal-sync-card-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#sf-calendar-page .sf-cal-sync-card-top>strong{color:#343A2E;font-size:12px}
+#sf-calendar-page .sf-cal-sync-status{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;font-size:9px;font-weight:750;color:#8B907F}
+#sf-calendar-page .sf-cal-sync-status.is-success{color:#547442}
+#sf-calendar-page .sf-cal-sync-status.is-partial{color:#A77A2E}
+#sf-calendar-page .sf-cal-sync-status.is-failed{color:#B34F45}
+#sf-calendar-page .sf-cal-sync-status.is-running{color:#687A9A}
+#sf-calendar-page .sf-cal-sync-property{margin:8px 0 10px;color:#747A6D;font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#sf-calendar-page .sf-cal-sync-time{display:flex;flex-direction:column;gap:3px;padding-top:8px;border-top:1px solid #ECEDE7}
+#sf-calendar-page .sf-cal-sync-time span{color:#929789;font-size:9px}
+#sf-calendar-page .sf-cal-sync-time strong{color:#454C3D;font-size:10px;font-weight:700}
+#sf-calendar-page .sf-cal-sync-error{margin:8px 0 0;color:#A64D43;font-size:9px;line-height:1.4;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+#sf-calendar-page .sf-cal-sync-empty,#sf-calendar-page .sf-cal-sync-loading{padding:12px;border-radius:9px;background:#F8F8F4;color:#7C8274;font-size:11px}
+@media(max-width:620px){#sf-calendar-page .sf-cal-sync-panel{padding:13px;margin-bottom:13px}#sf-calendar-page .sf-cal-sync-heading{align-items:flex-start;flex-direction:column;gap:9px}#sf-calendar-page .sf-cal-sync-heading h2{font-size:15px}#sf-calendar-page .sf-cal-sync-list{grid-template-columns:1fr}#sf-calendar-page .sf-cal-sync-card{padding:11px}}
