@@ -85,3 +85,78 @@ SUMMARY:Orphan override
 END:VEVENT`);
   assertArrayEquals(parseCalendar(ics).map(x => x.start), []);
 });
+
+
+Deno.test("single RECURRENCE-ID cancellation marks only the targeted occurrence", () => {
+  const ics = calendar(`BEGIN:VEVENT
+UID:cancel-one-1
+DTSTART;TZID=America/New_York:20270310T090000
+DTEND;TZID=America/New_York:20270311T100000
+RRULE:FREQ=DAILY;COUNT=3
+SUMMARY:Series
+END:VEVENT
+BEGIN:VEVENT
+UID:cancel-one-1
+RECURRENCE-ID;TZID=America/New_York:20270311T090000
+DTSTART;TZID=America/New_York:20270311T090000
+DTEND;TZID=America/New_York:20270312T100000
+STATUS:CANCELLED
+SUMMARY:Cancelled instance
+END:VEVENT`);
+  const result = parseCalendar(ics);
+  assertArrayEquals(result.map(x => x.cancelled ? "cancelled" : "active"), ["active", "cancelled", "active"]);
+});
+
+Deno.test("THISANDFUTURE carries the override duration to later instances", () => {
+  const ics = calendar(`BEGIN:VEVENT
+UID:range-duration-1
+DTSTART;TZID=America/New_York:20270310T090000
+DTEND;TZID=America/New_York:20270311T100000
+RRULE:FREQ=DAILY;COUNT=3
+SUMMARY:Series
+END:VEVENT
+BEGIN:VEVENT
+UID:range-duration-1
+RECURRENCE-ID;RANGE=THISANDFUTURE;TZID=America/New_York:20270311T090000
+DTSTART;TZID=America/New_York:20270312T110000
+DTEND;TZID=America/New_York:20270315T120000
+SUMMARY:Longer stay
+END:VEVENT`);
+  const result = parseCalendar(ics);
+  assertArrayEquals(result.map(x => x.start + "/" + x.end), [
+    "2027-03-10/2027-03-11",
+    "2027-03-12/2027-03-15",
+    "2027-03-13/2027-03-16"
+  ]);
+});
+
+Deno.test("later THISANDFUTURE override supersedes an earlier range shift", () => {
+  const ics = calendar(`BEGIN:VEVENT
+UID:multiple-ranges-1
+DTSTART;TZID=America/New_York:20270310T090000
+DTEND;TZID=America/New_York:20270311T100000
+RRULE:FREQ=DAILY;COUNT=4
+SUMMARY:Series
+END:VEVENT
+BEGIN:VEVENT
+UID:multiple-ranges-1
+RECURRENCE-ID;RANGE=THISANDFUTURE;TZID=America/New_York:20270311T090000
+DTSTART;TZID=America/New_York:20270312T110000
+DTEND;TZID=America/New_York:20270313T120000
+SUMMARY:First move
+END:VEVENT
+BEGIN:VEVENT
+UID:multiple-ranges-1
+RECURRENCE-ID;RANGE=THISANDFUTURE;TZID=America/New_York:20270313T090000
+DTSTART;TZID=America/New_York:20270315T110000
+DTEND;TZID=America/New_York:20270316T120000
+SUMMARY:Second move
+END:VEVENT`);
+  const result = parseCalendar(ics);
+  assertArrayEquals(result.map(x => x.start), [
+    "2027-03-10",
+    "2027-03-12",
+    "2027-03-15",
+    "2027-03-16"
+  ]);
+});
