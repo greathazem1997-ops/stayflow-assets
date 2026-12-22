@@ -342,17 +342,29 @@ var occupancyCount = function (status) {
     properties = (result.data || []).map(function (p) {
       return {
         ...p,
-        occupancy_status: p.occupancy_status || 'Available'
+        occupancy_status: p.occupancy_status || 'Available',
+        gallery_photos: [],
+        cover_photo_url: null,
+        card_photo_index: 0,
+        _gallery_media: [],
+        _gallery_loaded: false
       };
     });
-    await loadPropertyCoverPhotos(properties);
 
+    // Render database-backed data immediately. Image delivery must never block
+    // the unit list, counters, filters, or status information.
     console.log('StayFlow Properties Loaded:', properties);
-
     renderProperties();
 
     var box = get('sf-page-notice');
     if (box) box.style.display = 'none';
+
+    // Load only cover images in the background with bounded concurrency.
+    loadPropertyCoverPhotos(properties).then(function () {
+      renderProperties();
+    }).catch(function (photoError) {
+      console.warn('StayFlow cover photos are temporarily unavailable:', photoError);
+    });
   }
 
   function formatBytes(bytes) {
@@ -460,30 +472,93 @@ var occupancyCount = function (status) {
     }
   }
 
+  async function signPropertyMediaWithLimit(mediaItems, concurrency) {
+    var nextIndex = 0;
+    var workers = [];
+    var limit = Math.max(1, Math.min(Number(concurrency) || 3, 4));
+
+    async function worker() {
+      while (nextIndex < mediaItems.length) {
+        var index = nextIndex++;
+        var item = mediaItems[index];
+        try {
+          var result = await db.storage
+            .from('property-media')
+            .createSignedUrl(item.storage_path, 3600);
+          if (!result.error && result.data && result.data.signedUrl) {
+            item.signed_url = result.data.signedUrl;
+          } else {
+            item.signed_url = null;
+            console.warn('StayFlow image URL unavailable:', item.id, result.error || 'No signed URL');
+          }
+        } catch (error) {
+          item.signed_url = null;
+          console.warn('StayFlow image URL request failed:', item.id, error);
+        }
+      }
+    }
+
+    for (var i = 0; i < Math.min(limit, mediaItems.length); i++) {
+      workers.push(worker());
+    }
+    await Promise.all(workers);
+    return mediaItems.filter(function(item) { return !!item.signed_url; });
+  }
+
   async function loadPropertyCoverPhotos(propertyList) {
     if (!propertyList.length) return;
-    var ids = propertyList.map(function(p) { return p.id; });
-    var mediaResult = await db.from('property_media')
-      .select('id,property_id,storage_path,display_order,is_cover')
-      .eq('company_id', profile.company_id)
-      .in('property_id', ids)
-      .order('display_order', {ascending:true});
-    if (mediaResult.error) {
-      console.warn('StayFlow property photos could not be loaded:', mediaResult.error);
-      return;
+
+    try {
+      var ids = propertyList.map(function(p) { return p.id; });
+      var mediaResult = await db.from('property_media')
+        .select('id,property_id,storage_path,display_order,is_cover')
+        .eq('company_id', profile.company_id)
+        .in('property_id', ids)
+        .order('display_order', {ascending:true});
+
+      if (mediaResult.error) throw mediaResult.error;
+
+      var media = mediaResult.data || [];
+      propertyList.forEach(function(property) {
+        var items = media.filter(function(item) {
+          return String(item.property_id) === String(property.id);
+        });
+        items.sort(function(a,b) {
+          if (a.is_cover !== b.is_cover) return a.is_cover ? -1 : 1;
+          return (a.display_order || 0) - (b.display_order || 0);
+        });
+        property._gallery_media = items;
+        property.gallery_photos = [];
+        property._gallery_loaded = false;
+      });
+
+      // Only one cover image per unit is signed during initial page loading.
+      var covers = [];
+      propertyList.forEach(function(property) {
+        if (property._gallery_media.length) covers.push(property._gallery_media[0]);
+      });
+
+      await signPropertyMediaWithLimit(covers, 3);
+
+      propertyList.forEach(function(property) {
+        var cover = property._gallery_media.length ? property._gallery_media[0] : null;
+        if (cover && cover.signed_url) {
+          property.cover_photo_url = cover.signed_url;
+          property.gallery_photos = [cover];
+        } else {
+          property.cover_photo_url = null;
+          property.gallery_photos = [];
+        }
+        property.card_photo_index = 0;
+      });
+    } catch (error) {
+      // Storage or media-query failures are isolated from property data.
+      console.warn('StayFlow cover photos could not be loaded:', error);
+      propertyList.forEach(function(property) {
+        property.cover_photo_url = null;
+        property.gallery_photos = [];
+      });
     }
-    var media = mediaResult.data || [];
-    await Promise.all(media.map(async function(item) {
-      var signed = await db.storage.from('property-media').createSignedUrl(item.storage_path, 3600);
-      if (!signed.error && signed.data && signed.data.signedUrl) item.signed_url = signed.data.signedUrl;
-    }));
-    propertyList.forEach(function(property) {
-      var photos = media.filter(function(item) { return item.property_id === property.id && item.signed_url; });
-      photos.sort(function(a,b) { if (a.is_cover !== b.is_cover) return a.is_cover ? -1 : 1; return (a.display_order||0)-(b.display_order||0); });
-      property.gallery_photos = photos;
-      property.cover_photo_url = photos.length ? photos[0].signed_url : null;
-      property.card_photo_index = 0;
-    });
   }
 
 
@@ -1594,10 +1669,10 @@ if (action === 'calendar-sync') {
 
 
   var activeGallery = null;
-  function showPropertyGallery(propertyId) {
+  async function showPropertyGallery(propertyId) {
     var property = properties.find(function(p){return String(p.id)===String(propertyId);});
-    var photos = property && property.gallery_photos ? property.gallery_photos : [];
-    if (!photos.length) return;
+    if (!property || !property._gallery_media || !property._gallery_media.length) return;
+
     var overlay = root.querySelector('.sf-property-gallery-overlay');
     if (!overlay) {
       overlay = document.createElement('div');
@@ -1608,9 +1683,23 @@ if (action === 'calendar-sync') {
       overlay.querySelector('.sf-gallery-prev').addEventListener('click',function(){stepGallery(-1);});
       overlay.querySelector('.sf-gallery-next').addEventListener('click',function(){stepGallery(1);});
     }
-    activeGallery={property:property,index:property.card_photo_index||0};
-    renderGallery();
+
     overlay.classList.add('is-open');
+    overlay.querySelector('.sf-gallery-caption').textContent = 'Loading photos…';
+
+    if (!property._gallery_loaded) {
+      var signedPhotos = await signPropertyMediaWithLimit(property._gallery_media.slice(), 3);
+      property.gallery_photos = signedPhotos;
+      property._gallery_loaded = true;
+    }
+
+    if (!property.gallery_photos.length) {
+      overlay.querySelector('.sf-gallery-caption').textContent = 'Photos are temporarily unavailable.';
+      return;
+    }
+
+    activeGallery={property:property,index:0};
+    renderGallery();
   }
   function renderGallery() {
     if(!activeGallery)return;
