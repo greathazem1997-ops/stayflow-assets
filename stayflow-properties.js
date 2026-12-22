@@ -1555,6 +1555,11 @@ if (copyBookingExportButton) {
     var modal=get('sf-publish-homes-modal');
     if(!modal){notice('Publish form is unavailable. Refresh the page.','error');return;}
     get('sf-publish-property-name').textContent=property.property_name;
+    get('sf-publish-property-preview-title').textContent=property.property_name;
+    get('sf-publish-property-preview-details').textContent=[property.property_type,property.building?'Building '+property.building:'',property.apartment?'Unit '+property.apartment:'',property.location].filter(Boolean).join(' · ') || 'Property details from Properties';
+    get('sf-publish-property-reference').textContent=property.id?'Property ID: '+String(property.id).slice(0,8):'';
+    get('sf-publish-listing-title').value='';
+    get('sf-publish-title-count').textContent='0';
     get('sf-publish-notice').style.display='none';
     get('sf-publish-nightly').value='';
     get('sf-publish-weekend').value='';
@@ -1565,7 +1570,7 @@ if (copyBookingExportButton) {
     get('sf-publish-booking-mode').value='instant';
     modal.classList.add('open');
     modal.setAttribute('aria-hidden','false');
-    get('sf-publish-nightly').focus();
+    get('sf-publish-listing-title').focus();
     modal.dataset.propertyId=property.id;
   }
 
@@ -1577,12 +1582,15 @@ if (copyBookingExportButton) {
   async function submitPublishHomes(){
     var modal=get('sf-publish-homes-modal');
     var button=get('sf-publish-submit');
+    var listingTitle=get('sf-publish-listing-title').value.trim();
     var nightly=Number(get('sf-publish-nightly').value);
     var weekendValue=get('sf-publish-weekend').value.trim();
     var weekend=weekendValue===''?null:Number(weekendValue);
     var cleaning=Number(get('sf-publish-cleaning').value||0);
     var minNights=Number(get('sf-publish-min-nights').value||1);
     var maxNights=Number(get('sf-publish-max-nights').value||365);
+    if(!listingTitle){notice('Enter a listing title for Homes.','error','sf-publish-notice');get('sf-publish-listing-title').focus();return;}
+    if(listingTitle.length>100){notice('Listing title must be 100 characters or fewer.','error','sf-publish-notice');return;}
     if(!Number.isFinite(nightly)||nightly<=0){notice('Enter a valid nightly price.','error','sf-publish-notice');return;}
     if(weekend!==null&&(!Number.isFinite(weekend)||weekend<0)){notice('Enter a valid weekend price.','error','sf-publish-notice');return;}
     if(!Number.isFinite(cleaning)||cleaning<0||minNights<1||maxNights<minNights){notice('Check the cleaning fee and minimum/maximum nights.','error','sf-publish-notice');return;}
@@ -1597,7 +1605,8 @@ if (copyBookingExportButton) {
         p_cleaning_fee:cleaning,
         p_minimum_nights:minNights,
         p_maximum_nights:maxNights,
-        p_booking_mode:get('sf-publish-booking-mode').value
+        p_booking_mode:get('sf-publish-booking-mode').value,
+        p_listing_title:listingTitle
       });
       if(result.error)throw result.error;
       var status=result.data&&result.data.publication_status;
@@ -1609,6 +1618,8 @@ if (copyBookingExportButton) {
   }
 
   var publishClose=get('sf-publish-close'),publishCancel=get('sf-publish-cancel'),publishSubmit=get('sf-publish-submit');
+  var publishTitleInput=get('sf-publish-listing-title'),publishTitleCount=get('sf-publish-title-count');
+  if(publishTitleInput&&publishTitleCount)publishTitleInput.addEventListener('input',function(){publishTitleCount.textContent=String(publishTitleInput.value.length);});
   if(publishClose)publishClose.addEventListener('click',closePublishHomesModal);
   if(publishCancel)publishCancel.addEventListener('click',closePublishHomesModal);
   if(publishSubmit)publishSubmit.addEventListener('click',submitPublishHomes);
