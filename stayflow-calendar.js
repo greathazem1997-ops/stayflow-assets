@@ -125,14 +125,36 @@
     var end = item.end ? parseDate(item.end) : new Date(9999, 0, 1);
     return start < lastExclusive && end > first;
   }
+  function getTodayPropertyState(propertyId, items, today) {
+    var propertyItems = items.filter(function (item) {
+      return item.property_id === propertyId;
+    });
+    var isOccupied = propertyItems.some(function (item) {
+      var coversToday = item.start <= today && (!item.end || item.end > today);
+      if (!coversToday) return false;
+      return item.kind === 'long-term' ||
+        (item.kind === 'reservation' && item.status === 'Checked In');
+    });
+    if (isOccupied) return 'Occupied';
+
+    var isReserved = propertyItems.some(function (item) {
+      return item.kind === 'reservation' &&
+        ['Pending', 'Confirmed'].indexOf(item.status) !== -1 &&
+        item.end > today;
+    });
+    return isReserved ? 'Reserved' : 'Available';
+  }
+
   function updateKpis(items) {
     var today = dateKey(new Date());
     var total = properties.length;
-    var occupiedIds = new Set(items.filter(function (item) {
-      return item.start <= today && (!item.end || item.end > today);
-    }).map(function (item) { return item.property_id; }));
-    var available = properties.filter(function (p) {
-      return p.status === 'Active' && !occupiedIds.has(p.id);
+    var occupiedIds = new Set(properties.filter(function (property) {
+      return property.status === 'Active' &&
+        getTodayPropertyState(property.id, items, today) === 'Occupied';
+    }).map(function (property) { return property.id; }));
+    var available = properties.filter(function (property) {
+      return property.status === 'Active' &&
+        getTodayPropertyState(property.id, items, today) === 'Available';
     }).length;
     var upcoming = items.filter(function (item) {
       return item.kind === 'reservation' && item.start >= today && item.start <= dateKey(addDays(new Date(), view === 'day' ? 1 : view === 'week' ? 7 : view === 'timeline' ? 14 : 35));
@@ -154,11 +176,9 @@
     if (sourceFilter !== 'all' && !items.some(function (item) { return item.property_id === property.id && item.source === sourceFilter; })) return false;
     if (statusFilter === 'available' || statusFilter === 'occupied') {
       var today = dateKey(new Date());
-      var isOccupied = items.some(function (item) {
-        return item.property_id === property.id && item.start <= today && (!item.end || item.end > today);
-      });
-      if (statusFilter === 'available' && (isOccupied || property.status !== 'Active')) return false;
-      if (statusFilter === 'occupied' && !isOccupied) return false;
+      var todayState = getTodayPropertyState(property.id, items, today);
+      if (statusFilter === 'available' && (todayState !== 'Available' || property.status !== 'Active')) return false;
+      if (statusFilter === 'occupied' && todayState !== 'Occupied') return false;
     }
     if (search) {
       var haystack = [property.property_name, property.location, property.property_group, property.building, property.apartment]
