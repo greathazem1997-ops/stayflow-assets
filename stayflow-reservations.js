@@ -2229,13 +2229,10 @@ async function deleteReservation(id) {
     }
   }
 
-  async function reviewDirectBookingPayment(id, decision) {
+  async function reviewDirectBookingPayment(id, decision, reason) {
     if (paymentVerificationBusy) return;
-    var reason = null;
     if (decision === 'reject') {
-      reason = window.prompt('Enter the reason for rejecting this transfer receipt:');
-      if (reason === null) return;
-      reason = reason.trim();
+      reason = String(reason || '').trim();
       if (!reason) {
         paymentVerificationMessage('A rejection reason is required.', true);
         return;
@@ -2283,7 +2280,26 @@ async function deleteReservation(id) {
       var id = button.getAttribute('data-id');
       if (action === 'receipt') openDirectBookingReceipt(id);
       if (action === 'approve') reviewDirectBookingPayment(id, 'approve');
-      if (action === 'reject') reviewDirectBookingPayment(id, 'reject');
+      if (action === 'reject') {
+        var card = button.closest('.sf-res-payment-review-card');
+        if (!card) return;
+        var existing = card.querySelector('.sf-res-payment-reject-editor');
+        if (existing) { existing.remove(); return; }
+        var editor = document.createElement('div');
+        editor.className = 'sf-res-payment-reject-editor';
+        editor.innerHTML = '<label>Reason for rejection <textarea rows="3" maxlength="1000" placeholder="Explain why this transfer receipt is being rejected"></textarea></label><div><button type="button" data-review-action="reject-cancel">Cancel</button><button type="button" data-review-action="reject-confirm" data-id="' + escapeHTML(id) + '">Confirm Rejection</button></div>';
+        card.appendChild(editor);
+        editor.querySelector('textarea').focus();
+      }
+      if (action === 'reject-cancel') {
+        var editorToClose = button.closest('.sf-res-payment-reject-editor');
+        if (editorToClose) editorToClose.remove();
+      }
+      if (action === 'reject-confirm') {
+        var editorCard = button.closest('.sf-res-payment-review-card');
+        var reasonField = editorCard && editorCard.querySelector('.sf-res-payment-reject-editor textarea');
+        reviewDirectBookingPayment(id, 'reject', reasonField ? reasonField.value : '');
+      }
     });
     var refresh = document.getElementById('sf-res-payment-verification-refresh');
     if (refresh) refresh.addEventListener('click', loadPaymentVerification);
@@ -2291,12 +2307,7 @@ async function deleteReservation(id) {
 
   async function checkPaymentVerificationPermission(userId) {
     if (!profile || !profile.company_id) return false;
-    var result = await db.rpc('sf_has_company_permission', {
-      p_company_id: profile.company_id,
-      p_user_id: userId,
-      p_module: 'payment_verification',
-      p_action: 'manage'
-    });
+    var result = await db.rpc('sf_can_manage_payment_verification');
     if (result.error) {
       console.warn('Payment verification permission check failed:', result.error);
       return false;
