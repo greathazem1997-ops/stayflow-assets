@@ -312,7 +312,7 @@ function syncDepositCurrency() {
       else if (activeReservationTab === 'cancelled') matchesStatus = state === 'Cancelled' || state === 'No Show';
       else if (activeReservationTab === 'outstanding') {
         var outstandingBalance = Math.max(0, Number(reservation.total_amount || 0) - Number(reservation.paid_amount || 0));
-        matchesStatus = ['Checked In', 'Checked Out'].indexOf(state) !== -1 && outstandingBalance > 0.009;
+        matchesStatus = ['Confirmed', 'Checked In', 'Checked Out'].indexOf(state) !== -1 && outstandingBalance > 0.009;
       }
       else if (activeReservationTab === 'all') matchesStatus = true;
 
@@ -570,7 +570,7 @@ function renderStats() {
       }).length,
       completed: reservations.filter(function(r){return r.reservation_status==='Checked Out';}).length,
       cancelled: reservations.filter(function(r){return r.reservation_status==='Cancelled'||r.reservation_status==='No Show';}).length,
-      outstanding: reservations.filter(function(r){return ['Checked In','Checked Out'].indexOf(r.reservation_status)!==-1 && Number(r.total_amount||0)-Number(r.paid_amount||0)>0.009;}).length
+      outstanding: reservations.filter(function(r){return ['Confirmed','Checked In','Checked Out'].indexOf(r.reservation_status)!==-1 && Number(r.total_amount||0)-Number(r.paid_amount||0)>0.009;}).length
     };
     Object.keys(counts).forEach(function(key){var el=document.getElementById('sf-res-count-'+key);if(el)el.textContent=counts[key];});
     var summary=document.getElementById('sf-res-results-summary');
@@ -610,7 +610,7 @@ function renderStats() {
         '<td><button type="button" data-action="payments" data-id="' + escapeHTML(r.id) + '">Record payment</button></td></tr>';
     }
     tbody.innerHTML = eligible.length ? eligible.map(row).join('') :
-      '<tr><td colspan="7" class="sf-res-empty">No outstanding payments for checked-in or checked-out reservations.</td></tr>';
+      '<tr><td colspan="7" class="sf-res-empty">No outstanding payments for confirmed, checked-in, or checked-out reservations.</td></tr>';
     mobile.innerHTML = eligible.length ? eligible.map(function(r) {
       var guest = getGuest(r.guest_id);
       var remaining = Math.max(0, Number(r.total_amount || 0) - Number(r.paid_amount || 0));
@@ -619,7 +619,7 @@ function renderStats() {
         '<div class="sf-res-outstanding-dates">' + formatDate(r.check_in) + ' – ' + formatDate(r.check_out) + '</div>' +
         '<div class="sf-res-outstanding-card-values"><div><small>Total</small><strong>' + formatMoney(r.total_amount,r.currency) + '</strong></div><div><small>Paid</small><strong>' + formatMoney(paid,r.currency) + '</strong></div><div><small>Remaining</small><strong class="sf-res-outstanding-balance">' + formatMoney(remaining,r.currency) + '</strong></div></div>' +
         '<button type="button" data-action="payments" data-id="' + escapeHTML(r.id) + '">Record payment</button></article>';
-    }).join('') : '<div class="sf-res-board-empty">No outstanding payments for checked-in or checked-out reservations.</div>';
+    }).join('') : '<div class="sf-res-board-empty">No outstanding payments for confirmed, checked-in, or checked-out reservations.</div>';
   }
 
   function renderReservationViews(resetPage) {
