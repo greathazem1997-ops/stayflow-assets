@@ -908,6 +908,134 @@ async function initializeLayout(layout) {
         layout.appendChild(overlay);
 
         /* ========================================
+           MOBILE BOTTOM NAVIGATION + MORE MENU
+        ======================================== */
+
+        const mobileNav = document.createElement('nav');
+        mobileNav.className = 'sf-mobile-bottom-nav';
+        mobileNav.setAttribute('aria-label', 'Main mobile navigation');
+        mobileNav.innerHTML = `
+            <a class="sf-mobile-nav-item" href="/dashboard" data-mobile-route="/dashboard">
+                <span class="sf-mobile-nav-icon" aria-hidden="true">⌂</span>
+                <span>Home</span>
+            </a>
+            <a class="sf-mobile-nav-item" href="/calendar" data-mobile-route="/calendar">
+                <span class="sf-mobile-nav-icon" aria-hidden="true">▦</span>
+                <span>Calendar</span>
+            </a>
+            <a class="sf-mobile-nav-item" href="/reservations" data-mobile-route="/reservations">
+                <span class="sf-mobile-nav-icon" aria-hidden="true">▣</span>
+                <span>Bookings</span>
+            </a>
+            <a class="sf-mobile-nav-item" href="/chat" data-mobile-route="/chat">
+                <span class="sf-mobile-nav-icon" aria-hidden="true">✉</span>
+                <span>Chat</span>
+            </a>
+            <button class="sf-mobile-nav-item sf-mobile-more-trigger" type="button"
+                aria-expanded="false" aria-controls="sf-mobile-more-menu">
+                <span class="sf-mobile-nav-icon" aria-hidden="true">•••</span>
+                <span>More</span>
+            </button>
+        `;
+
+        const moreMenu = document.createElement('div');
+        moreMenu.className = 'sf-mobile-more-menu';
+        moreMenu.id = 'sf-mobile-more-menu';
+        moreMenu.setAttribute('aria-label', 'More workspace pages');
+        moreMenu.hidden = true;
+
+        function renderMobileMoreMenu() {
+            const sections = Array.from(sidebar.querySelectorAll('.sf-shared-nav-label'));
+            moreMenu.innerHTML = sections.map(label => {
+                const nav = label.nextElementSibling;
+                if (!nav || !nav.classList.contains('sf-shared-nav')) return '';
+                const links = Array.from(nav.querySelectorAll('.sf-shared-nav-link'))
+                    .filter(link => !['/dashboard','/calendar','/reservations','/chat'].includes(link.getAttribute('href')));
+                if (!links.length) return '';
+                return `
+                    <section class="sf-mobile-more-section">
+                        <div class="sf-mobile-more-heading">${label.textContent.trim()}</div>
+                        <div class="sf-mobile-more-links">
+                            ${links.map(link => {
+                                const icon = link.querySelector('.sf-shared-nav-icon');
+                                const textNode = Array.from(link.querySelectorAll('span'))
+                                    .find(node => !node.classList.contains('sf-shared-nav-icon'));
+                                const soon = link.classList.contains('disabled');
+                                return `
+                                    <a href="${link.getAttribute('href') || '#'}"
+                                       class="sf-mobile-more-link ${soon ? 'disabled' : ''}"
+                                       ${soon ? 'aria-disabled="true"' : ''}>
+                                        <span class="sf-mobile-more-link-icon">${icon ? icon.textContent.trim() : '•'}</span>
+                                        <span>${textNode ? textNode.textContent.trim() : link.textContent.trim()}</span>
+                                        ${soon ? '<small>SOON</small>' : ''}
+                                    </a>
+                                `;
+                            }).join('')}
+                        </div>
+                    </section>
+                `;
+            }).join('');
+
+            const notification = document.createElement('button');
+            notification.type = 'button';
+            notification.className = 'sf-mobile-more-link sf-mobile-notifications-link';
+            notification.innerHTML = '<span class="sf-mobile-more-link-icon">♧</span><span>Notifications</span><span class="sf-mobile-notification-count"></span>';
+            notification.addEventListener('click', function () {
+                const originalTrigger = sidebar.querySelector('#sf-notification-trigger');
+                if (originalTrigger) originalTrigger.click();
+                closeMoreMenu();
+            });
+            moreMenu.appendChild(notification);
+
+            const logout = document.createElement('button');
+            logout.type = 'button';
+            logout.className = 'sf-mobile-more-link sf-mobile-logout-link';
+            logout.innerHTML = '<span class="sf-mobile-more-link-icon">↪</span><span>Log out</span>';
+            logout.addEventListener('click', function () {
+                closeMoreMenu();
+                handleLogout(
+                    sidebar.querySelector('#sf-shared-logout-button'),
+                    sidebar.querySelector('#sf-shared-logout-message')
+                );
+            });
+            moreMenu.appendChild(logout);
+
+            moreMenu.querySelectorAll('a.disabled').forEach(link => {
+                link.addEventListener('click', event => event.preventDefault());
+            });
+        }
+
+        function closeMoreMenu() {
+            moreMenu.hidden = true;
+            mobileNav.querySelector('.sf-mobile-more-trigger').setAttribute('aria-expanded', 'false');
+            mobileNav.querySelector('.sf-mobile-more-trigger').classList.remove('active');
+        }
+
+        const moreTrigger = mobileNav.querySelector('.sf-mobile-more-trigger');
+        moreTrigger.addEventListener('click', function () {
+            const open = moreMenu.hidden;
+            if (open) renderMobileMoreMenu();
+            moreMenu.hidden = !open;
+            moreTrigger.setAttribute('aria-expanded', String(open));
+            moreTrigger.classList.toggle('active', open);
+        });
+
+        mobileNav.querySelectorAll('a[data-mobile-route]').forEach(link => {
+            if (currentPath === link.getAttribute('data-mobile-route')) {
+                link.classList.add('active');
+                link.setAttribute('aria-current', 'page');
+            }
+        });
+
+        layout.appendChild(moreMenu);
+        layout.appendChild(mobileNav);
+
+        document.addEventListener('click', function (event) {
+            if (!moreMenu.hidden && !moreMenu.contains(event.target) &&
+                !mobileNav.contains(event.target)) closeMoreMenu();
+        });
+
+        /* ========================================
            MOBILE CONTROLS
         ======================================== */
 
@@ -1032,6 +1160,7 @@ async function initializeLayout(layout) {
         document.addEventListener('keydown', event => {
             if (event.key === 'Escape') {
                 closeSidebar();
+                closeMoreMenu();
 
                 notificationPanel.classList.remove(
                     'sf-notification-open'
