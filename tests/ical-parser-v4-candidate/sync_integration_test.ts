@@ -54,7 +54,7 @@ Deno.test("sync integration creates once, remains idempotent, updates dates, and
   globalThis.fetch=(async()=>new Response(calendar,{status:200,headers:{"content-type":"text/calendar"}})) as typeof fetch;
   try {
     const first=await syncOne(admin as any,connection);
-    if(first.reservations_created!==1) throw new Error("First sync should create exactly one reservation.");
+    if(first.reservations_created!==1) throw new Error("First sync should create exactly one reservation. Result="+JSON.stringify(first)+" logs="+JSON.stringify(admin.tables.calendar_sync_logs));
     if(admin.tables.reservations.length!==1) throw new Error("Expected one stored reservation after first sync.");
 
     const second=await syncOne(admin as any,connection);
