@@ -310,6 +310,10 @@ function syncDepositCurrency() {
       }
       else if (activeReservationTab === 'completed') matchesStatus = state === 'Checked Out';
       else if (activeReservationTab === 'cancelled') matchesStatus = state === 'Cancelled' || state === 'No Show';
+      else if (activeReservationTab === 'outstanding') {
+        var outstandingBalance = Math.max(0, Number(reservation.total_amount || 0) - Number(reservation.paid_amount || 0));
+        matchesStatus = ['Checked In', 'Checked Out'].indexOf(state) !== -1 && outstandingBalance > 0.009;
+      }
       else if (activeReservationTab === 'all') matchesStatus = true;
 
       var matchesProperty = propertyId === 'all' || String(reservation.property_id) === String(propertyId);
@@ -566,11 +570,56 @@ function renderStats() {
         return r.reservation_status==='Confirmed'&&r.check_in&&r.check_in>key;
       }).length,
       completed: reservations.filter(function(r){return r.reservation_status==='Checked Out';}).length,
-      cancelled: reservations.filter(function(r){return r.reservation_status==='Cancelled'||r.reservation_status==='No Show';}).length
+      cancelled: reservations.filter(function(r){return r.reservation_status==='Cancelled'||r.reservation_status==='No Show';}).length,
+      outstanding: reservations.filter(function(r){return ['Checked In','Checked Out'].indexOf(r.reservation_status)!==-1 && Number(r.total_amount||0)-Number(r.paid_amount||0)>0.009;}).length
     };
     Object.keys(counts).forEach(function(key){var el=document.getElementById('sf-res-count-'+key);if(el)el.textContent=counts[key];});
     var summary=document.getElementById('sf-res-results-summary');
     if(summary)summary.textContent=filtered.length+' reservation'+(filtered.length===1?'':'s')+' shown';
+  }
+
+  function renderOutstandingPayments(items) {
+    var section = document.getElementById('sf-res-outstanding');
+    var tbody = document.getElementById('sf-res-outstanding-tbody');
+    var mobile = document.getElementById('sf-res-outstanding-mobile');
+    if (!section || !tbody || !mobile) return;
+    var eligible = items || getFilteredReservations();
+    var totalOutstanding = eligible.reduce(function(sum, r) {
+      return sum + Math.max(0, Number(r.total_amount || 0) - Number(r.paid_amount || 0));
+    }, 0);
+    var countEl = document.getElementById('sf-res-outstanding-count');
+    var totalEl = document.getElementById('sf-res-outstanding-total');
+    if (countEl) countEl.textContent = String(eligible.length);
+    var currencies = {};
+    eligible.forEach(function(r){ currencies[String(r.currency || 'EGP')] = true; });
+    var currencyKeys = Object.keys(currencies);
+    if (totalEl) totalEl.textContent = currencyKeys.length <= 1
+      ? formatMoney(totalOutstanding, currencyKeys[0] || 'EGP')
+      : 'Multiple currencies';
+    function row(r) {
+      var guest = getGuest(r.guest_id);
+      var remaining = Math.max(0, Number(r.total_amount || 0) - Number(r.paid_amount || 0));
+      var paid = Number(r.paid_amount || 0);
+      var guestName = guest ? guest.full_name : 'Unknown Guest';
+      var paymentState = paid > 0.009 ? 'Partially paid' : 'Unpaid';
+      return '<tr><td><strong>' + escapeHTML(guestName) + '</strong><small>' + escapeHTML(getPropertyName(r.property_id)) + '</small></td>' +
+        '<td>' + formatDate(r.check_in) + ' – ' + formatDate(r.check_out) + '</td>' +
+        '<td><span class="sf-res-outstanding-status">' + escapeHTML(r.reservation_status) + '</span><small>' + paymentState + '</small></td>' +
+        '<td>' + formatMoney(r.total_amount, r.currency) + '</td><td>' + formatMoney(paid, r.currency) + '</td>' +
+        '<td class="sf-res-outstanding-balance">' + formatMoney(remaining, r.currency) + '</td>' +
+        '<td><button type="button" data-action="payments" data-id="' + escapeHTML(r.id) + '">Record payment</button></td></tr>';
+    }
+    tbody.innerHTML = eligible.length ? eligible.map(row).join('') :
+      '<tr><td colspan="7" class="sf-res-empty">No outstanding payments for checked-in or checked-out reservations.</td></tr>';
+    mobile.innerHTML = eligible.length ? eligible.map(function(r) {
+      var guest = getGuest(r.guest_id);
+      var remaining = Math.max(0, Number(r.total_amount || 0) - Number(r.paid_amount || 0));
+      var paid = Number(r.paid_amount || 0);
+      return '<article class="sf-res-outstanding-card"><header><div><strong>' + escapeHTML(guest ? guest.full_name : 'Unknown Guest') + '</strong><small>' + escapeHTML(getPropertyName(r.property_id)) + '</small></div><span>' + escapeHTML(r.reservation_status) + '</span></header>' +
+        '<div class="sf-res-outstanding-dates">' + formatDate(r.check_in) + ' – ' + formatDate(r.check_out) + '</div>' +
+        '<div class="sf-res-outstanding-card-values"><div><small>Total</small><strong>' + formatMoney(r.total_amount,r.currency) + '</strong></div><div><small>Paid</small><strong>' + formatMoney(paid,r.currency) + '</strong></div><div><small>Remaining</small><strong class="sf-res-outstanding-balance">' + formatMoney(remaining,r.currency) + '</strong></div></div>' +
+        '<button type="button" data-action="payments" data-id="' + escapeHTML(r.id) + '">Record payment</button></article>';
+    }).join('') : '<div class="sf-res-board-empty">No outstanding payments for checked-in or checked-out reservations.</div>';
   }
 
   function renderReservationViews(resetPage) {
@@ -578,7 +627,16 @@ function renderStats() {
     var filtered = getFilteredReservations();
     var totalPages;
 
-    if (activeReservationView === 'board') {
+    if (activeReservationTab === 'outstanding') {
+      reservationsPageSize = 5;
+      totalPages = Math.max(1, Math.ceil(filtered.length / 5));
+      if (reservationsPage > totalPages) reservationsPage = totalPages;
+      if (reservationsPage < 1) reservationsPage = 1;
+      var outstandingStart = (reservationsPage - 1) * 5;
+      renderOutstandingPayments(filtered.slice(outstandingStart, outstandingStart + 5));
+      renderBoard([]);
+      renderTable([]);
+    } else if (activeReservationView === 'board') {
       // Each board column paginates independently in groups of three.
       reservationsPageSize = 3;
       var groupedCounts = {confirmed:0,checkedin:0,upcoming:0,completed:0,cancelled:0};
@@ -600,14 +658,22 @@ function renderStats() {
       renderBoard([]);
     }
 
+    var isOutstandingTab = activeReservationTab === 'outstanding';
+    var outstandingSection = document.getElementById('sf-res-outstanding');
+    if (outstandingSection) {
+      outstandingSection.hidden = !isOutstandingTab;
+      outstandingSection.style.display = isOutstandingTab ? 'block' : 'none';
+    }
     if (boardElement) {
-      boardElement.hidden = activeReservationView !== 'board';
-      boardElement.style.display = activeReservationView === 'board' ? 'grid' : 'none';
+      boardElement.hidden = isOutstandingTab || activeReservationView !== 'board';
+      boardElement.style.display = !isOutstandingTab && activeReservationView === 'board' ? 'grid' : 'none';
     }
     if (listViewElement) {
-      listViewElement.hidden = activeReservationView !== 'list';
-      listViewElement.style.display = activeReservationView === 'list' ? 'block' : 'none';
+      listViewElement.hidden = isOutstandingTab || activeReservationView !== 'list';
+      listViewElement.style.display = !isOutstandingTab && activeReservationView === 'list' ? 'block' : 'none';
     }
+    var viewSwitch = root.querySelector('.sf-res-view-switch');
+    if (viewSwitch) viewSwitch.style.visibility = isOutstandingTab ? 'hidden' : 'visible';
 
     root.querySelectorAll('[data-res-view]').forEach(function(button){
       var active=button.getAttribute('data-res-view')===activeReservationView;
@@ -621,7 +687,9 @@ function renderStats() {
     var next = document.getElementById('sf-res-page-next');
     var paginationControls = root.querySelector('.sf-res-pagination-controls');
     if (summary) {
-      summary.textContent = activeReservationView === 'board'
+      summary.textContent = activeReservationTab === 'outstanding'
+        ? 'Showing ' + (filtered.length ? (reservationsPage - 1) * 5 + 1 : 0) + '–' + Math.min(reservationsPage * 5, filtered.length) + ' of ' + filtered.length + ' outstanding reservations'
+        : activeReservationView === 'board'
         ? 'Showing 3 per status · ' + filtered.length + ' matching reservations'
         : 'Showing ' + (filtered.length ? (reservationsPage - 1) * 5 + 1 : 0) + '–' + Math.min(reservationsPage * 5, filtered.length) + ' of ' + filtered.length + ' reservations';
     }
