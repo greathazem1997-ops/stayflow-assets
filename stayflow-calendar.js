@@ -478,6 +478,63 @@
     });
   }
 
+  /* Mobile filter sheet controls */
+  var mobileFilterButton = document.createElement('button');
+  mobileFilterButton.type = 'button';
+  mobileFilterButton.className = 'sf-cal-mobile-filter-trigger';
+  mobileFilterButton.innerHTML = '☷ <span>Filters</span>';
+  mobileFilterButton.setAttribute('aria-expanded', 'false');
+  var activeFilterCount = document.createElement('b');
+  activeFilterCount.className = 'sf-cal-mobile-filter-count';
+  mobileFilterButton.appendChild(activeFilterCount);
+  $('sf-cal-toolbar')?.appendChild(mobileFilterButton);
+
+  var filterSheetBackdrop = document.createElement('button');
+  filterSheetBackdrop.type = 'button';
+  filterSheetBackdrop.className = 'sf-cal-filter-backdrop';
+  filterSheetBackdrop.setAttribute('aria-label', 'Close filters');
+  $('sf-cal-workspace').appendChild(filterSheetBackdrop);
+
+  var filterSheetActions = document.createElement('div');
+  filterSheetActions.className = 'sf-cal-mobile-filter-actions';
+  filterSheetActions.innerHTML = '<button type="button" class="sf-cal-filter-cancel">Close</button><button type="button" class="sf-cal-filter-apply">Apply filters</button>';
+  $('sf-cal-filters').appendChild(filterSheetActions);
+
+  function refreshMobileFilterCount() {
+    var count = 0;
+    if ($('sf-cal-property-filter').value !== 'all') count++;
+    if (selectedUnitIds.size) count++;
+    if ($('sf-cal-status-filter').value !== 'all') count++;
+    if ($('sf-cal-source-filter').value !== 'all') count++;
+    if ($('sf-cal-search').value.trim()) count++;
+    activeFilterCount.textContent = count ? String(count) : '';
+    activeFilterCount.hidden = !count;
+  }
+  function closeMobileFilters() {
+    root.classList.remove('sf-cal-filters-open');
+    mobileFilterButton.setAttribute('aria-expanded', 'false');
+  }
+  mobileFilterButton.addEventListener('click', function () {
+    root.classList.add('sf-cal-filters-open');
+    mobileFilterButton.setAttribute('aria-expanded', 'true');
+    refreshMobileFilterCount();
+  });
+  filterSheetBackdrop.addEventListener('click', closeMobileFilters);
+  filterSheetActions.querySelector('.sf-cal-filter-cancel').addEventListener('click', closeMobileFilters);
+  filterSheetActions.querySelector('.sf-cal-filter-apply').addEventListener('click', function () {
+    closeMobileFilters();
+    refreshMobileFilterCount();
+    render();
+  });
+  ['sf-cal-property-filter','sf-cal-status-filter','sf-cal-source-filter','sf-cal-search'].forEach(function (id) {
+    $(id).addEventListener('change', refreshMobileFilterCount);
+    $(id).addEventListener('input', refreshMobileFilterCount);
+  });
+  var mobileOriginalRender = render;
+  window.addEventListener('resize', function () {
+    if (window.matchMedia && window.matchMedia('(max-width: 620px)').matches) mobileOriginalRender();
+  });
+
   $('sf-cal-prev').addEventListener('click', function () { movePeriod(-1); });
   $('sf-cal-next').addEventListener('click', function () { movePeriod(1); });
   $('sf-cal-today').addEventListener('click', function () { anchorDate = new Date(); render(); });
@@ -491,6 +548,7 @@
   });
   $('sf-cal-clear-filters').addEventListener('click', function () {
     $('sf-cal-property-filter').value = 'all';
+    refreshMobileFilterCount();
     $('sf-cal-status-filter').value = 'all';
     $('sf-cal-source-filter').value = 'all';
     $('sf-cal-search').value = '';
