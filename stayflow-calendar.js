@@ -17,6 +17,8 @@
   var filteredProperties = [];
   var visibleDays = [];
   var mobileSelectedDate = dateKey(new Date());
+  var mobileAgendaPage = 1;
+  var mobileAgendaSignature = '';
 
   function $(id) { return document.getElementById(id); }
   function pad(value) { return String(value).padStart(2, '0'); }
@@ -260,35 +262,62 @@
 
     var agendaDates = monthMode ? [parseDate(selectedKey)] : days;
     var firstAgendaKey = dateKey(agendaDates[0]);
+    var agendaGroups = [];
     agendaDates.forEach(function (day) {
       var key = dateKey(day);
-      /* Daily rows show arrivals/contract starts only, never repeat an ongoing stay each day. */
       var dayItems = items.filter(function (item) { return item.start === key; })
         .filter(function (item) { return filteredProperties.some(function (property) { return property.id === item.property_id; }); });
-      if (!monthMode && view !== 'day') {
-        html += '<div class="sf-cal-mobile-day-heading"><strong>' + escapeHtml(mobileDateLabel(key)) +
-          '</strong><span>' + dayItems.length + ' arrivals</span></div>';
-      }
-      if (!dayItems.length) {
-        html += '<div class="sf-cal-mobile-empty">No check-ins or new stays for this date.</div>';
-      } else {
-        dayItems.forEach(function (item) { html += renderBookingCard(item); });
-      }
+      if (dayItems.length) agendaGroups.push({ key: key, label: mobileDateLabel(key), type: 'arrivals', items: dayItems });
     });
-
     if (!monthMode) {
       var ongoingItems = items.filter(function (item) {
         return item.start < firstAgendaKey && (!item.end || item.end > firstAgendaKey) &&
           filteredProperties.some(function (property) { return property.id === item.property_id; });
       });
-      if (ongoingItems.length) {
-        html += '<div class="sf-cal-mobile-day-heading sf-cal-mobile-ongoing-heading"><strong>Already in progress</strong><span>' +
-          ongoingItems.length + ' stays</span></div>';
-        ongoingItems.forEach(function (item) { html += renderBookingCard(item); });
+      if (ongoingItems.length) agendaGroups.push({ key: 'ongoing', label: 'Already in progress', type: 'ongoing', items: ongoingItems });
+    }
+    var totalAgendaCards = agendaGroups.reduce(function (total, group) { return total + group.items.length; }, 0);
+    var signature = view + '|' + (days.length ? dateKey(days[0]) + '|' + dateKey(days[days.length - 1]) : '') +
+      '|' + selectedKey + '|' + filteredProperties.map(function (property) { return property.id; }).sort().join(',');
+    if (signature !== mobileAgendaSignature) { mobileAgendaSignature = signature; mobileAgendaPage = 1; }
+    var totalAgendaPages = Math.max(1, Math.ceil(totalAgendaCards / 5));
+    mobileAgendaPage = Math.min(Math.max(1, mobileAgendaPage), totalAgendaPages);
+    var firstCardIndex = (mobileAgendaPage - 1) * 5;
+    var lastCardIndex = Math.min(firstCardIndex + 5, totalAgendaCards);
+    var cursor = 0;
+    agendaGroups.forEach(function (group) {
+      var groupStart = cursor, groupEnd = cursor + group.items.length;
+      cursor = groupEnd;
+      var visibleStart = Math.max(firstCardIndex, groupStart), visibleEnd = Math.min(lastCardIndex, groupEnd);
+      if (visibleStart >= visibleEnd) return;
+      if (!monthMode && view !== 'day') {
+        var countLabel = group.type === 'ongoing' ? 'stays' : 'arrivals';
+        html += '<div class="sf-cal-mobile-day-heading' + (group.type === 'ongoing' ? ' sf-cal-mobile-ongoing-heading' : '') +
+          '"><strong>' + escapeHtml(group.label) + '</strong><span>' + group.items.length + ' ' + countLabel + '</span></div>';
       }
+      for (var cardIndex = visibleStart - groupStart; cardIndex < visibleEnd - groupStart; cardIndex++) html += renderBookingCard(group.items[cardIndex]);
+    });
+    if (!totalAgendaCards) {
+      html += '<div class="sf-cal-mobile-empty">No check-ins or stays for this period.</div>';
+    } else if (totalAgendaPages > 1) {
+      html += '<nav class="sf-cal-mobile-pagination" aria-label="Calendar reservations pages">' +
+        '<button type="button" class="sf-cal-mobile-page-btn" data-agenda-page="prev" ' + (mobileAgendaPage === 1 ? 'disabled' : '') + '>Previous</button>' +
+        '<span class="sf-cal-mobile-page-info">Page ' + mobileAgendaPage + ' of ' + totalAgendaPages +
+        '<small>' + (firstCardIndex + 1) + '–' + lastCardIndex + ' of ' + totalAgendaCards + ' stays</small></span>' +
+        '<button type="button" class="sf-cal-mobile-page-btn" data-agenda-page="next" ' + (mobileAgendaPage === totalAgendaPages ? 'disabled' : '') + '>Next</button>' +
+        '</nav>';
     }
     html += '</div>';
     $('sf-cal-timeline').innerHTML = html;
+
+    $('sf-cal-timeline').querySelectorAll('[data-agenda-page]').forEach(function (button) {
+      button.addEventListener('click', function () {
+        if (button.disabled) return;
+        mobileAgendaPage += button.dataset.agendaPage === 'next' ? 1 : -1;
+        renderMobileCalendar(items, days);
+        renderDailyActivity(items);
+      });
+    });
 
     $('sf-cal-timeline').querySelectorAll('[data-mobile-date]').forEach(function (button) {
       button.addEventListener('click', function () {
