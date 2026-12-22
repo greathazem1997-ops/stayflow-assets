@@ -227,134 +227,188 @@
   }
   function renderMobileCalendar(items, days) {
     var monthMode = view === 'month';
+    var dayMode = view === 'day';
     var selectedKey = mobileSelectedDate;
     if (monthMode) {
       var monthStart = new Date(anchorDate.getFullYear(), anchorDate.getMonth(), 1);
       var monthEnd = new Date(anchorDate.getFullYear(), anchorDate.getMonth() + 1, 0);
-      if (selectedKey.slice(0, 7) !== dateKey(monthStart).slice(0, 7)) selectedKey = dateKey(new Date(anchorDate.getFullYear(), anchorDate.getMonth(), Math.min(new Date().getDate(), monthEnd.getDate())));
+      if (selectedKey.slice(0, 7) !== dateKey(monthStart).slice(0, 7)) {
+        selectedKey = dateKey(new Date(anchorDate.getFullYear(), anchorDate.getMonth(), Math.min(new Date().getDate(), monthEnd.getDate())));
+      }
       mobileSelectedDate = selectedKey;
-    } else if (view === 'day') {
+    } else if (dayMode) {
       selectedKey = dateKey(anchorDate);
       mobileSelectedDate = selectedKey;
     }
 
-    var html = '<div class="sf-cal-mobile-agenda">';
+    function statusClass(item) {
+      return item.kind === 'long-term' ? 'long-term' : item.status === 'Pending' ? 'pending' : 'confirmed';
+    }
+    function statusLabel(item) {
+      return item.kind === 'long-term' ? 'Long-term rent' : (item.status || 'Confirmed');
+    }
+    function sourceLabel(item) {
+      return item.source === 'Booking.com' ? 'Booking.com' : item.source === 'Airbnb' ? 'Airbnb' : item.source;
+    }
+    function bookingCard(item) {
+      var property = properties.find(function (p) { return p.id === item.property_id; });
+      return '<button type="button" class="sf-cal-mobile-booking ' + statusClass(item) +
+        '" data-stay-id="' + escapeHtml(item.id) + '" data-stay-kind="' + item.kind + '">' +
+        '<span class="sf-cal-mobile-booking-icon">' + (item.source === 'Airbnb' ? 'A' : item.source === 'Booking.com' ? 'B.' : '⌂') + '</span>' +
+        '<span class="sf-cal-mobile-booking-copy"><strong>' + escapeHtml(item.title) + '</strong>' +
+        '<span>' + escapeHtml(property ? property.property_name : 'Property') + '</span><small>' +
+        (item.kind === 'long-term' ? 'Long-term stay · ' : '') +
+        escapeHtml(item.start) + ' – ' + escapeHtml(item.end || 'Ongoing') + ' · ' + escapeHtml(sourceLabel(item)) +
+        '</small></span><span class="sf-cal-mobile-status">' + escapeHtml(statusLabel(item)) +
+        '</span><span class="sf-cal-mobile-chevron">›</span></button>';
+    }
+
+    var selectedItems = items.filter(function (item) {
+      return itemIsOnDate(item, selectedKey) &&
+        filteredProperties.some(function (property) { return property.id === item.property_id; });
+    });
+    var html = '<div class="sf-cal-mobile-agenda">' +
+      '<div class="sf-cal-mobile-controls">' +
+        '<label class="sf-cal-mobile-select-wrap"><span>PROPERTY</span><select id="sf-cal-mobile-property"><option value="all">All properties</option>' +
+        properties.map(function (p) { return '<option value="' + escapeHtml(p.id) + '">' + escapeHtml(p.property_name) + '</option>'; }).join('') +
+        '</select></label>' +
+        '<label class="sf-cal-mobile-select-wrap"><span>UNITS</span><select id="sf-cal-mobile-units"><option value="all">All units (' + properties.length + ')</option>' +
+        properties.map(function (p) { return '<option value="' + escapeHtml(p.id) + '">' + escapeHtml(propertyLabel(p)) + '</option>'; }).join('') +
+        '</select></label>' +
+      '</div>' +
+      '<div class="sf-cal-mobile-quick-row">' +
+        '<button type="button" class="sf-cal-mobile-shortcut ' + (shortTermOnly ? 'is-active' : '') + '" id="sf-cal-mobile-short-term">✓ Short-term only</button>' +
+        '<span class="sf-cal-mobile-filter-hint">' + filteredProperties.length + ' units</span>' +
+      '</div>';
+
     if (monthMode) {
-      html += '<div class="sf-cal-mobile-month-grid">';
+      html += '<div class="sf-cal-mobile-month-head"><strong>' + escapeHtml(anchorDate.toLocaleDateString('en-GB',{month:'long',year:'numeric'})) +
+        '</strong><span>Choose a date to see stays</span></div><div class="sf-cal-mobile-month-grid">';
       ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].forEach(function (name) {
         html += '<div class="sf-cal-mobile-weekday">' + name + '</div>';
       });
       days.forEach(function (day) {
         var key = dateKey(day);
         var inMonth = day.getMonth() === anchorDate.getMonth();
-        var dayItems = items.filter(function (item) { return itemIsOnDate(item, key); });
-        var dots = dayItems.slice(0, 3).map(function (item) {
-          return '<b class="' + (item.kind === 'long-term' ? 'long-term' : item.status === 'Pending' ? 'pending' : 'confirmed') + '"></b>';
-        }).join('');
+        var dayItems = items.filter(function (item) {
+          return itemIsOnDate(item,key) && filteredProperties.some(function (p) { return p.id === item.property_id; });
+        });
+        var dots = dayItems.slice(0,3).map(function (item) { return '<b class="' + statusClass(item) + '"></b>'; }).join('');
         html += '<button type="button" class="sf-cal-mobile-date ' + (!inMonth ? 'is-outside ' : '') +
           (key === dateKey(new Date()) ? 'is-today ' : '') + (key === selectedKey ? 'is-selected' : '') +
-          '" data-mobile-date="' + key + '"><span>' + day.getDate() + '</span>' +
-          '<i class="sf-cal-mobile-dots">' + dots + '</i></button>';
+          '" data-mobile-date="' + key + '"><span>' + day.getDate() + '</span><i class="sf-cal-mobile-dots">' + dots + '</i></button>';
+      });
+      html += '</div><div class="sf-cal-mobile-agenda-heading"><div><small>SELECTED DATE</small><h3>' +
+        escapeHtml(mobileDateLabel(selectedKey,{weekday:'long',day:'numeric',month:'long',year:'numeric'})) +
+        '</h3></div><span>' + selectedItems.length + ' stays</span></div>';
+      if (selectedItems.length) selectedItems.forEach(function (item) { html += bookingCard(item); });
+      else html += '<div class="sf-cal-mobile-empty">No stays on this date.</div>';
+    } else if (dayMode) {
+      html += '<div class="sf-cal-mobile-agenda-heading"><div><small>DAILY SCHEDULE</small><h3>' +
+        escapeHtml(mobileDateLabel(selectedKey,{weekday:'long',day:'numeric',month:'long',year:'numeric'})) +
+        '</h3></div><span>' + selectedItems.length + ' stays</span></div>';
+      if (selectedItems.length) selectedItems.forEach(function (item) { html += bookingCard(item); });
+      else html += '<div class="sf-cal-mobile-empty">No stays scheduled for this day.</div>';
+    } else {
+      var weekDays = days.slice(0,7);
+      html += '<div class="sf-cal-mobile-agenda-heading"><div><small>WEEKLY CALENDAR</small><h3>' +
+        escapeHtml(rangeLabel(weekDays)) + '</h3></div><span>' + filteredProperties.length + ' units</span></div>';
+      html += '<div class="sf-cal-mobile-week-legend"><span><i class="confirmed"></i> Confirmed</span><span><i class="pending"></i> Pending</span><span><i class="long-term"></i> Long-term</span></div>';
+      html += '<div class="sf-cal-mobile-week-scroll"><div class="sf-cal-mobile-week-grid">';
+      html += '<div class="sf-cal-mobile-week-header"><span>UNIT</span>';
+      weekDays.forEach(function (day) {
+        html += '<span class="' + (dateKey(day) === dateKey(new Date()) ? 'is-today' : '') + '">' +
+          day.toLocaleDateString('en-GB',{weekday:'short'}) + '<b>' + day.getDate() + '</b></span>';
       });
       html += '</div>';
-      html += '<div class="sf-cal-mobile-agenda-heading"><div><small>SELECTED DATE</small><h3>' +
-        escapeHtml(mobileDateLabel(selectedKey, { weekday:'long', day:'numeric', month:'long', year:'numeric' })) +
-        '</h3></div><span>' + items.filter(function (item) { return itemIsOnDate(item, selectedKey); }).length + ' stays</span></div>';
-    } else {
-      html += '<div class="sf-cal-mobile-agenda-heading"><div><small>' +
-        (view === 'day' ? 'DAILY SCHEDULE' : view === 'week' ? 'WEEKLY AGENDA' : '14-DAY TIMELINE') +
-        '</small><h3>' + escapeHtml(rangeLabel(days)) + '</h3></div><span>' +
-        filteredProperties.length + ' units</span></div>';
-    }
-
-    function renderBookingCard(item) {
-      var property = properties.find(function (p) { return p.id === item.property_id; });
-      var statusClass = item.kind === 'long-term' ? 'long-term' : (item.status === 'Pending' ? 'pending' : 'confirmed');
-      var statusLabel = item.kind === 'long-term' ? 'Long-term' : (item.status || 'Confirmed');
-      return '<button type="button" class="sf-cal-mobile-booking ' + statusClass +
-        '" data-stay-id="' + escapeHtml(item.id) + '" data-stay-kind="' + item.kind + '">' +
-        '<span class="sf-cal-mobile-booking-icon">' + (property && property.property_type === 'Villa' ? 'V' : '⌂') + '</span>' +
-        '<span class="sf-cal-mobile-booking-copy"><strong>' + escapeHtml(property ? property.property_name : 'Property') +
-        '</strong><span>' + escapeHtml(item.title) + '</span><small>' +
-        (item.kind === 'long-term' ? escapeHtml(item.start) + ' – ' + escapeHtml(item.end || 'Ongoing') :
-          'Check-in: ' + escapeHtml(item.start) + ' · Check-out: ' + escapeHtml(item.end || '—')) +
-        '</small></span><span class="sf-cal-mobile-status">' + escapeHtml(statusLabel) + '</span><span class="sf-cal-mobile-chevron">›</span></button>';
-    }
-
-    var agendaDates = monthMode ? [parseDate(selectedKey)] : days;
-    var firstAgendaKey = dateKey(agendaDates[0]);
-    var agendaGroups = [];
-    agendaDates.forEach(function (day) {
-      var key = dateKey(day);
-      var dayItems = items.filter(function (item) { return item.start === key; })
-        .filter(function (item) { return filteredProperties.some(function (property) { return property.id === item.property_id; }); });
-      if (dayItems.length) agendaGroups.push({ key: key, label: mobileDateLabel(key), type: 'arrivals', items: dayItems });
-    });
-    if (!monthMode) {
-      var ongoingItems = items.filter(function (item) {
-        return item.start < firstAgendaKey && (!item.end || item.end > firstAgendaKey) &&
-          filteredProperties.some(function (property) { return property.id === item.property_id; });
+      if (!filteredProperties.length) html += '<div class="sf-cal-mobile-empty">No units match these filters.</div>';
+      filteredProperties.forEach(function (property) {
+        var rowItems = items.filter(function (item) {
+          return item.property_id === property.id && itemOverlaps(item,weekDays[0],addDays(weekDays[6],1));
+        });
+        html += '<div class="sf-cal-mobile-week-row"><div class="sf-cal-mobile-week-unit" title="' +
+          escapeHtml(propertyLabel(property)) + '">' + escapeHtml(property.apartment || property.property_name) + '</div>';
+        weekDays.forEach(function (day) {
+          html += '<span class="sf-cal-mobile-week-cell ' + (dateKey(day) === dateKey(new Date()) ? 'is-today' : '') + '"></span>';
+        });
+        rowItems.forEach(function (item) {
+          var itemStart = parseDate(item.start), itemEnd = item.end ? parseDate(item.end) : addDays(weekDays[6],1);
+          var startIndex = Math.max(0,Math.floor((itemStart-weekDays[0])/86400000));
+          var endIndex = Math.min(7,Math.ceil((itemEnd-weekDays[0])/86400000));
+          if (endIndex <= startIndex) return;
+          var left = 'calc(78px + (100% - 78px) * ' + (startIndex/7) + ')';
+          var width = 'calc((100% - 78px) * ' + ((endIndex-startIndex)/7) + ' - 4px)';
+          html += '<button type="button" class="sf-cal-mobile-week-booking ' + statusClass(item) +
+            '" style="left:' + left + ';width:' + width + '" data-stay-id="' + escapeHtml(item.id) +
+            '" data-stay-kind="' + item.kind + '" title="' + escapeHtml(item.title + ' · ' + item.source) + '">' +
+            escapeHtml(item.title) + '</button>';
+        });
+        html += '</div>';
       });
-      if (ongoingItems.length) agendaGroups.push({ key: 'ongoing', label: 'Already in progress', type: 'ongoing', items: ongoingItems });
+      html += '</div></div>';
+      var checkins = items.filter(function (item) { return item.kind === 'reservation' && item.start === dateKey(new Date()); }).length;
+      var checkouts = items.filter(function (item) { return item.kind === 'reservation' && item.end === dateKey(new Date()); }).length;
+      var ongoing = items.filter(function (item) { return item.start <= dateKey(new Date()) && (!item.end || item.end > dateKey(new Date())); }).length;
+      html += '<div class="sf-cal-mobile-summary">' +
+        '<div><strong>' + checkins + '</strong><span>Check-ins</span></div>' +
+        '<div><strong>' + checkouts + '</strong><span>Check-outs</span></div>' +
+        '<div><strong>' + ongoing + '</strong><span>Ongoing</span></div></div>' +
+        '<button type="button" class="sf-cal-mobile-full-list" id="sf-cal-mobile-full-list">View full list (' + rowItemsCount(items,weekDays) + ' stays) ›</button>';
     }
-    var totalAgendaCards = agendaGroups.reduce(function (total, group) { return total + group.items.length; }, 0);
-    var signature = view + '|' + (days.length ? dateKey(days[0]) + '|' + dateKey(days[days.length - 1]) : '') +
-      '|' + selectedKey + '|' + filteredProperties.map(function (property) { return property.id; }).sort().join(',');
-    if (signature !== mobileAgendaSignature) { mobileAgendaSignature = signature; mobileAgendaPage = 1; }
-    var totalAgendaPages = Math.max(1, Math.ceil(totalAgendaCards / 5));
-    mobileAgendaPage = Math.min(Math.max(1, mobileAgendaPage), totalAgendaPages);
-    var firstCardIndex = (mobileAgendaPage - 1) * 5;
-    var lastCardIndex = Math.min(firstCardIndex + 5, totalAgendaCards);
-    var cursor = 0;
-    agendaGroups.forEach(function (group) {
-      var groupStart = cursor, groupEnd = cursor + group.items.length;
-      cursor = groupEnd;
-      var visibleStart = Math.max(firstCardIndex, groupStart), visibleEnd = Math.min(lastCardIndex, groupEnd);
-      if (visibleStart >= visibleEnd) return;
-      if (!monthMode && view !== 'day') {
-        var countLabel = group.type === 'ongoing' ? 'stays' : 'arrivals';
-        html += '<div class="sf-cal-mobile-day-heading' + (group.type === 'ongoing' ? ' sf-cal-mobile-ongoing-heading' : '') +
-          '"><strong>' + escapeHtml(group.label) + '</strong><span>' + group.items.length + ' ' + countLabel + '</span></div>';
-      }
-      for (var cardIndex = visibleStart - groupStart; cardIndex < visibleEnd - groupStart; cardIndex++) html += renderBookingCard(group.items[cardIndex]);
-    });
-    if (!totalAgendaCards) {
-      html += '<div class="sf-cal-mobile-empty">No check-ins or stays for this period.</div>';
-    } else if (totalAgendaPages > 1) {
-      html += '<nav class="sf-cal-mobile-pagination" aria-label="Calendar reservations pages">' +
-        '<button type="button" class="sf-cal-mobile-page-btn" data-agenda-page="prev" ' + (mobileAgendaPage === 1 ? 'disabled' : '') + '>Previous</button>' +
-        '<span class="sf-cal-mobile-page-info">Page ' + mobileAgendaPage + ' of ' + totalAgendaPages +
-        '<small>' + (firstCardIndex + 1) + '–' + lastCardIndex + ' of ' + totalAgendaCards + ' stays</small></span>' +
-        '<button type="button" class="sf-cal-mobile-page-btn" data-agenda-page="next" ' + (mobileAgendaPage === totalAgendaPages ? 'disabled' : '') + '>Next</button>' +
-        '</nav>';
-    }
+
     html += '</div>';
     $('sf-cal-timeline').innerHTML = html;
 
-    $('sf-cal-timeline').querySelectorAll('[data-agenda-page]').forEach(function (button) {
-      button.addEventListener('click', function () {
-        if (button.disabled) return;
-        mobileAgendaPage += button.dataset.agendaPage === 'next' ? 1 : -1;
-        renderMobileCalendar(items, days);
-        renderDailyActivity(items);
+    var mobileProperty = $('sf-cal-mobile-property');
+    if (mobileProperty) {
+      mobileProperty.value = $('sf-cal-property-filter').value;
+      mobileProperty.addEventListener('change',function () {
+        $('sf-cal-property-filter').value = mobileProperty.value;
+        selectedUnitIds.clear();
+        $('sf-cal-unit-options').querySelectorAll('input').forEach(function (input) { input.checked = false; });
+        updateUnitSummary(); refreshMobileFilterCount(); render();
       });
+    }
+    var mobileUnits = $('sf-cal-mobile-units');
+    if (mobileUnits) {
+      mobileUnits.value = selectedUnitIds.size === 1 ? Array.from(selectedUnitIds)[0] : 'all';
+      mobileUnits.addEventListener('change',function () {
+        selectedUnitIds.clear();
+        if (mobileUnits.value !== 'all') selectedUnitIds.add(mobileUnits.value);
+        $('sf-cal-unit-options').querySelectorAll('input').forEach(function (input) { input.checked = selectedUnitIds.has(input.value); });
+        updateUnitSummary(); refreshMobileFilterCount(); render();
+      });
+    }
+    var shortTermButton = $('sf-cal-mobile-short-term');
+    if (shortTermButton) shortTermButton.addEventListener('click',function () {
+      shortTermOnly = !shortTermOnly;
+      updateShortTermOnlyButton(); refreshMobileFilterCount(); render();
     });
-
+    var fullListButton = $('sf-cal-mobile-full-list');
+    if (fullListButton) fullListButton.addEventListener('click',function () {
+      view = 'day'; anchorDate = new Date(); mobileSelectedDate = dateKey(anchorDate);
+      setView('day');
+    });
     $('sf-cal-timeline').querySelectorAll('[data-mobile-date]').forEach(function (button) {
-      button.addEventListener('click', function () {
+      button.addEventListener('click',function () {
         mobileSelectedDate = button.dataset.mobileDate;
         anchorDate = parseDate(mobileSelectedDate);
         render();
       });
     });
     $('sf-cal-timeline').querySelectorAll('[data-stay-id]').forEach(function (button) {
-      button.addEventListener('click', function () {
+      button.addEventListener('click',function () {
         var item = items.find(function (stay) { return stay.id === button.dataset.stayId && stay.kind === button.dataset.stayKind; });
         var property = item && properties.find(function (p) { return p.id === item.property_id; });
-        if (item && property) openDrawer(item, property);
+        if (item && property) openDrawer(item,property);
       });
     });
   }
+  function rowItemsCount(items, days) {
+    var first = dateKey(days[0]), last = dateKey(addDays(days[6],1));
+    return items.filter(function (item) { return itemOverlaps(item,parseDate(first),parseDate(last)); }).length;
+  }
+
 
   function render() {
     visibleDays = periodDays();
