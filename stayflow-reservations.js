@@ -578,20 +578,21 @@ function renderStats() {
     if(summary)summary.textContent=filtered.length+' reservation'+(filtered.length===1?'':'s')+' shown';
   }
 
-  function renderOutstandingPayments(items) {
+  function renderOutstandingPayments(items, allItems) {
     var section = document.getElementById('sf-res-outstanding');
     var tbody = document.getElementById('sf-res-outstanding-tbody');
     var mobile = document.getElementById('sf-res-outstanding-mobile');
     if (!section || !tbody || !mobile) return;
     var eligible = items || getFilteredReservations();
-    var totalOutstanding = eligible.reduce(function(sum, r) {
+    var summaryItems = allItems || eligible;
+    var totalOutstanding = summaryItems.reduce(function(sum, r) {
       return sum + Math.max(0, Number(r.total_amount || 0) - Number(r.paid_amount || 0));
     }, 0);
     var countEl = document.getElementById('sf-res-outstanding-count');
     var totalEl = document.getElementById('sf-res-outstanding-total');
-    if (countEl) countEl.textContent = String(eligible.length);
+    if (countEl) countEl.textContent = String(summaryItems.length);
     var currencies = {};
-    eligible.forEach(function(r){ currencies[String(r.currency || 'EGP')] = true; });
+    summaryItems.forEach(function(r){ currencies[String(r.currency || 'EGP')] = true; });
     var currencyKeys = Object.keys(currencies);
     if (totalEl) totalEl.textContent = currencyKeys.length <= 1
       ? formatMoney(totalOutstanding, currencyKeys[0] || 'EGP')
@@ -633,7 +634,7 @@ function renderStats() {
       if (reservationsPage > totalPages) reservationsPage = totalPages;
       if (reservationsPage < 1) reservationsPage = 1;
       var outstandingStart = (reservationsPage - 1) * 5;
-      renderOutstandingPayments(filtered.slice(outstandingStart, outstandingStart + 5));
+      renderOutstandingPayments(filtered.slice(outstandingStart, outstandingStart + 5), filtered);
       renderBoard([]);
       renderTable([]);
     } else if (activeReservationView === 'board') {
