@@ -918,3 +918,44 @@
     overflow: visible !important;
   }
 }
+
+
+@media (max-width: 620px) {
+  #sf-calendar-page .sf-cal-mobile-pagination {
+    display: grid;
+    grid-template-columns: minmax(84px,1fr) auto minmax(84px,1fr);
+    align-items: center;
+    gap: 8px;
+    margin: 14px 0 4px;
+    padding: 12px 0 2px;
+    border-top: 1px solid #E8E8DF;
+  }
+  #sf-calendar-page .sf-cal-mobile-page-btn {
+    min-height: 42px;
+    padding: 0 10px;
+    border: 1px solid #DDE1D2;
+    border-radius: 10px;
+    background: #fff;
+    color: #59663A;
+    font-size: 12px;
+    font-weight: 750;
+  }
+  #sf-calendar-page .sf-cal-mobile-page-btn:disabled {
+    opacity: .38;
+    cursor: not-allowed;
+  }
+  #sf-calendar-page .sf-cal-mobile-page-info {
+    color: #414D2B;
+    text-align: center;
+    font-size: 11px;
+    font-weight: 750;
+    white-space: nowrap;
+  }
+  #sf-calendar-page .sf-cal-mobile-page-info small {
+    display: block;
+    margin-top: 3px;
+    color: #858A7D;
+    font-size: 9px;
+    font-weight: 500;
+  }
+}
