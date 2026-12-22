@@ -74,7 +74,7 @@ function parseCalendar(input:string):EventItem[]{
     const dt=dtstart.toISOString().replace(/[-:]/g,"").replace(/\.\d{3}Z$/,"Z");
     const parsed=rrulestr("DTSTART:"+dt+"\nRRULE:"+rule);
     starts=parsed.between(now,horizon,true);
-   }catch{continue;}
+   }catch(err){console.error("RRULE_PARSE_ERROR", err);continue;}
   }else{const d=wallClockDate(sp);if(d)starts=[d];}
   for(const occurrence of starts){
    const key=localDateFromParts(occurrence.getUTCFullYear(),occurrence.getUTCMonth()+1,occurrence.getUTCDate());if(!key)continue;
