@@ -1030,8 +1030,10 @@ async function initializeLayout(layout) {
             }
         });
 
-        layout.appendChild(moreMenu);
-        layout.appendChild(mobileNav);
+        /* Keep fixed mobile controls outside page wrappers. Some uCoz
+           content wrappers create clipping/stacking contexts on iOS Safari. */
+        document.body.appendChild(moreMenu);
+        document.body.appendChild(mobileNav);
 
         document.addEventListener('click', function (event) {
             if (!moreMenu.hidden && !moreMenu.contains(event.target) &&
