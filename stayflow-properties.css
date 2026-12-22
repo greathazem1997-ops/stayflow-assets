@@ -1386,3 +1386,35 @@
 #sf-properties .sf-publish-title-counter{display:block;text-align:right;color:#858B70;font-size:10px;margin-top:5px}
 #sf-properties .sf-publish-homes-content .sf-publish-review-note{background:#EEEDE1;border-left:3px solid #59663A;color:#505842}
 @media(max-width:600px){#sf-properties .sf-publish-homes-content{padding:19px}#sf-properties .sf-publish-homes-content .sf-modal-header{margin:-19px -19px 15px;padding:17px 19px}#sf-properties .sf-publish-property-icon{width:52px;height:52px;flex-basis:52px}}
+
+
+/* Direct Booking Link setup modal */
+#sf-properties .sf-booking-link-btn{border:1px solid #59663A;background:#F7F4EC;color:#59663A;border-radius:8px;padding:8px 11px;font-size:11px;font-weight:750;white-space:nowrap;cursor:pointer}
+#sf-properties .sf-booking-link-btn:hover{background:#E9EBDD}
+#sf-properties .sf-booking-link-btn:disabled{opacity:.45;cursor:not-allowed}
+#sf-properties .sf-booking-link-overlay{position:fixed;inset:0;z-index:100060;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(22,26,17,.58);box-sizing:border-box}
+#sf-properties .sf-booking-link-overlay.is-open{display:flex}
+#sf-properties .sf-booking-link-dialog{width:min(620px,100%);max-height:92vh;overflow:auto;background:#F7F4EC;border:1px solid #e5e2d7;border-radius:17px;box-shadow:0 24px 70px rgba(0,0,0,.25)}
+#sf-properties .sf-booking-link-dialog header{display:flex;justify-content:space-between;align-items:flex-start;gap:15px;padding:20px 23px;background:#59663A;color:#F7F4EC}
+#sf-properties .sf-booking-link-dialog header small{font-size:10px;letter-spacing:.13em;font-weight:800;opacity:.8}
+#sf-properties .sf-booking-link-dialog header h2{margin:6px 0;color:#F7F4EC;font-size:21px}
+#sf-properties .sf-booking-link-dialog header p{margin:0;color:rgba(247,244,236,.8);font-size:12px}
+#sf-properties .sf-booking-link-dialog header>button{width:34px;height:34px;border:0;border-radius:50%;background:rgba(255,255,255,.15);color:#fff;font-size:23px;cursor:pointer}
+#sf-properties .sf-booking-link-body{padding:20px 23px}
+#sf-properties .sf-booking-link-info{display:grid;gap:5px;margin-bottom:17px}
+#sf-properties .sf-booking-link-info strong{color:#353b2b;font-size:14px}
+#sf-properties .sf-booking-link-info span{color:#777b6b;font-size:11px;line-height:1.5}
+#sf-properties .sf-booking-link-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+#sf-properties .sf-booking-link-fields label{display:grid;gap:6px;color:#596344;font-size:11px;font-weight:750}
+#sf-properties .sf-booking-link-fields input,#sf-properties .sf-booking-link-fields select{width:100%;min-width:0;height:43px;box-sizing:border-box;border:1px solid #deded2;border-radius:8px;padding:0 11px;background:#fff;color:#303329;font:inherit;font-size:13px;outline:none}
+#sf-properties .sf-booking-link-fields input:focus,#sf-properties .sf-booking-link-fields select:focus{border-color:#87936a;box-shadow:0 0 0 3px rgba(89,102,58,.1)}
+#sf-properties .sf-booking-link-note{margin-top:17px;padding:13px 14px;border:1px solid #e3e4d7;border-radius:10px;background:#fff}
+#sf-properties .sf-booking-link-note strong{color:#59663A;font-size:12px}
+#sf-properties .sf-booking-link-note p{margin:6px 0 0;color:#686d5e;font-size:11px;line-height:1.6}
+#sf-properties .sf-booking-link-warning{margin-top:13px;padding:11px 12px;border-left:3px solid #a47b32;border-radius:6px;background:#f3eddf;color:#78602e;font-size:11px;line-height:1.5}
+#sf-properties .sf-booking-link-dialog footer{display:flex;justify-content:flex-end;gap:9px;padding:15px 23px 20px;border-top:1px solid #e3e0d5}
+#sf-properties .sf-booking-link-dialog footer button{min-height:41px;padding:9px 16px;border-radius:8px;font:inherit;font-size:12px;font-weight:750;cursor:pointer}
+#sf-properties .sf-booking-link-cancel{border:1px solid #d8d8cc;background:#fff;color:#626657}
+#sf-properties .sf-booking-link-create{border:1px solid #59663A;background:#59663A;color:#F7F4EC}
+#sf-properties .sf-booking-link-create:disabled{opacity:.55;cursor:not-allowed}
+@media(max-width:600px){#sf-properties .sf-booking-link-overlay{align-items:flex-end;padding:9px}#sf-properties .sf-booking-link-dialog{width:100%;max-height:91vh;border-radius:16px}#sf-properties .sf-booking-link-dialog header{padding:17px 18px}#sf-properties .sf-booking-link-body{padding:17px 18px}#sf-properties .sf-booking-link-fields{grid-template-columns:1fr 1fr;gap:11px}#sf-properties .sf-booking-link-dialog footer{padding:13px 18px 17px}#sf-properties .sf-booking-link-dialog footer button{flex:1}}
