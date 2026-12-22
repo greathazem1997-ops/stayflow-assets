@@ -1888,3 +1888,44 @@
  #sf-reservations .sf-res-outstanding-currency-grid strong{font-size:15px}
 }
 
+
+
+/* Direct booking payment verification workspace */
+#sf-reservations .sf-res-payment-verification{margin:16px 0;padding:20px;background:#fff;border:1px solid #E8E5DC;border-radius:13px}
+#sf-reservations .sf-res-payment-verification-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:16px}
+#sf-reservations .sf-res-payment-verification-heading h3{margin:0;color:#46532E;font-size:17px}
+#sf-reservations .sf-res-payment-verification-heading p{margin:5px 0 0;color:#858B70;font-size:11px}
+#sf-reservations .sf-res-payment-verification-heading button{border:1px solid #A5AE8B;background:#fff;color:#59663A;border-radius:8px;padding:9px 13px;font-size:11px;font-weight:700;cursor:pointer}
+#sf-reservations .sf-res-payment-verification-list{display:flex;flex-direction:column;gap:12px}
+#sf-reservations .sf-res-payment-verification-empty{padding:28px 16px;text-align:center;color:#858B70;background:#F7F4EC;border:1px dashed #D8D9CB;border-radius:10px;font-size:12px}
+#sf-reservations .sf-res-payment-verification-empty.is-error{color:#9B4038}
+#sf-reservations .sf-res-payment-review-card{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;padding:17px;border:1px solid #E8E5DC;border-radius:11px;background:#fff}
+#sf-reservations .sf-res-payment-review-title{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+#sf-reservations .sf-res-payment-review-title strong{display:block;color:#39432D;font-size:14px}
+#sf-reservations .sf-res-payment-review-title small{display:block;margin-top:4px;color:#858B70;font-size:11px}
+#sf-reservations .sf-res-payment-review-status{padding:5px 8px;border-radius:20px;background:#F7EEDB;color:#8A6727;font-size:9px;font-weight:700;white-space:nowrap}
+#sf-reservations .sf-res-payment-review-meta{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:16px}
+#sf-reservations .sf-res-payment-review-meta small,#sf-reservations .sf-res-payment-review-amount small{display:block;margin-bottom:5px;color:#858B70;font-size:10px}
+#sf-reservations .sf-res-payment-review-meta strong{display:block;color:#46532E;font-size:11px;line-height:1.4}
+#sf-reservations .sf-res-payment-review-countdown{color:#9A6A28!important}
+#sf-reservations .sf-res-payment-review-amount{text-align:right;min-width:130px}
+#sf-reservations .sf-res-payment-review-amount strong{display:block;color:#46532E;font-size:18px}
+#sf-reservations .sf-res-payment-review-actions{grid-column:1/-1;display:flex;justify-content:flex-end;gap:8px;padding-top:13px;border-top:1px solid #EEECE4}
+#sf-reservations .sf-res-payment-review-actions button{min-height:38px;padding:8px 13px;border-radius:8px;font-size:10px;font-weight:700;cursor:pointer}
+#sf-reservations .sf-res-payment-view-receipt{background:#fff;border:1px solid #A5AE8B;color:#59663A}
+#sf-reservations .sf-res-payment-approve{background:#59663A;border:1px solid #59663A;color:#fff}
+#sf-reservations .sf-res-payment-reject{background:#fff;border:1px solid #B66A5D;color:#A34F43}
+#sf-reservations .sf-res-payment-review-actions button:disabled{opacity:.55;cursor:wait}
+#sf-reservations .sf-res-payment-verification-message{margin-bottom:13px;padding:11px 13px;border-radius:8px;font-size:11px}
+#sf-reservations .sf-res-payment-verification-message.is-error{background:#FCE8E6;color:#9B4038}
+#sf-reservations .sf-res-payment-verification-message.is-success{background:#E8F0E5;color:#365B32}
+@media(max-width:700px){
+ #sf-reservations .sf-res-payment-verification{padding:14px}
+ #sf-reservations .sf-res-payment-review-card{grid-template-columns:1fr;gap:12px;padding:13px}
+ #sf-reservations .sf-res-payment-review-meta{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+ #sf-reservations .sf-res-payment-review-amount{text-align:left;min-width:0;padding-top:10px;border-top:1px solid #EEECE4}
+ #sf-reservations .sf-res-payment-review-amount strong{font-size:17px}
+ #sf-reservations .sf-res-payment-review-actions{display:grid;grid-template-columns:1fr 1fr}
+ #sf-reservations .sf-res-payment-view-receipt{grid-column:1/-1}
+ #sf-reservations .sf-res-payment-review-actions button{min-height:42px}
+}
