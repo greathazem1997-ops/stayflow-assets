@@ -915,11 +915,19 @@ async function initializeLayout(layout) {
         mobileNav.className = 'sf-mobile-bottom-nav';
         mobileNav.setAttribute('aria-label', 'Main mobile navigation');
 
-        /* Use the first four actual sidebar links in their original order. */
+        /* Keep the approved mobile destinations and order. Reuse the real
+           sidebar anchors so permissions, URLs and labels remain authoritative. */
         const sidebarNavigationLinks = Array.from(
             sidebar.querySelectorAll('.sf-shared-nav-link')
         );
-        const bottomNavigationLinks = sidebarNavigationLinks.slice(0, 4);
+        const primaryRoutes = ['/dashboard', '/calendar', '/reservations', '/chat'];
+        const bottomNavigationLinks = primaryRoutes.map(route =>
+            sidebarNavigationLinks.find(link => {
+                const href = link.getAttribute('href') || '';
+                try { return new URL(href, window.location.origin).pathname.replace(/\/+$/, '') === route; }
+                catch (error) { return false; }
+            })
+        ).filter(Boolean);
 
         mobileNav.innerHTML = bottomNavigationLinks.map(link => {
             const icon = link.querySelector('.sf-shared-nav-icon');
@@ -1315,26 +1323,34 @@ function ensureHostavationMobileNavigation() {
         '/maintenance','/tasks','/employees','/plugins'
     ];
     const path = window.location.pathname.replace(/\/+$/, '') || '/dashboard';
-    if (!allowedRoutes.includes(path)) return;
-    if (document.querySelector('.sf-mobile-bottom-nav')) return;
-    if (!document.body) return;
+    if (!allowedRoutes.includes(path) || !document.body) return;
+
+    const existingNav = document.querySelector('.sf-mobile-bottom-nav');
+    if (existingNav) {
+        const labels = Array.from(existingNav.querySelectorAll('.sf-mobile-nav-item > span:last-child'))
+            .map(node => node.textContent.trim());
+        const approved = ['Home', 'Calendar', 'Bookings', 'Chat', 'More'];
+        if (labels.length === 5 && labels.every((label, index) => label === approved[index])) return;
+        existingNav.remove();
+        document.querySelectorAll('.sf-mobile-more-menu').forEach(node => node.remove());
+    }
 
     const primary = [
-        { name: 'Dashboard', url: '/dashboard', icon: '⌂' },
-        { name: 'Internal Chat', url: '/chat', icon: '✉' },
-        { name: 'Properties & Units', url: '/properties', icon: '▦' },
-        { name: 'Calendar', url: '/calendar', icon: '▦' }
+        { name: 'Home', url: '/dashboard', icon: '⌂' },
+        { name: 'Calendar', url: '/calendar', icon: '▦' },
+        { name: 'Bookings', url: '/reservations', icon: '▣' },
+        { name: 'Chat', url: '/chat', icon: '✉' }
     ];
     const moreItems = [
-        { name: 'Reservations', url: '/reservations', icon: '▣' },
+        { name: 'Properties & Units', url: '/properties', icon: '▦' },
         { name: 'Guests', url: '/guests', icon: '♙' },
         { name: 'Long-Term Rentals', url: '/longtermrentals', icon: '⌂' },
-        { name: 'Financial Management', url: '/financial', icon: '＄' },
+        { name: 'Financial Management', url: '/financial', icon: '$' },
         { name: 'Housekeeping', url: '/housekeeping', icon: '⌂' },
         { name: 'Maintenance', url: '/maintenance', icon: '⚙' },
         { name: 'Tasks', url: '/tasks', icon: '☑' },
         { name: 'Employees', url: '/employees', icon: '♙' },
-        { name: 'Plugins', url: '/plugins', icon: '🔌' }
+        { name: 'Plugins', url: '/plugins', icon: '⌘' }
     ];
 
     const nav = document.createElement('nav');
@@ -1352,9 +1368,31 @@ function ensureHostavationMobileNavigation() {
     menu.className = 'sf-mobile-more-menu';
     menu.hidden = true;
     menu.setAttribute('aria-label', 'More workspace pages');
-    menu.innerHTML = '<section class="sf-mobile-more-section"><div class="sf-mobile-more-heading">WORKSPACE</div><div class="sf-mobile-more-links">' +
-        moreItems.map(item => '<a class="sf-mobile-more-link" href="' + item.url + '"><span class="sf-mobile-more-link-icon">' +
-            item.icon + '</span><span>' + item.name + '</span></a>').join('') + '</div></section>';
+    const sidebar = document.querySelector('.sf-shared-sidebar');
+    if (sidebar) {
+        const primaryHrefs = primary.map(item => item.url);
+        menu.innerHTML = Array.from(sidebar.querySelectorAll('.sf-shared-nav-label')).map(label => {
+            const group = label.nextElementSibling;
+            if (!group || !group.classList.contains('sf-shared-nav')) return '';
+            const links = Array.from(group.querySelectorAll('.sf-shared-nav-link')).filter(link => {
+                const href = link.getAttribute('href') || '';
+                try { return !primaryHrefs.includes(new URL(href, window.location.origin).pathname.replace(/\/+$/, '')); }
+                catch (error) { return true; }
+            });
+            if (!links.length) return '';
+            return '<section class="sf-mobile-more-section"><div class="sf-mobile-more-heading">' +
+                label.textContent.trim() + '</div><div class="sf-mobile-more-links">' +
+                links.map(link => '<a class="sf-mobile-more-link' + (link.classList.contains('disabled') ? ' disabled' : '') +
+                    '" href="' + (link.getAttribute('href') || '#') + '"><span class="sf-mobile-more-link-icon">' +
+                    ((link.querySelector('.sf-shared-nav-icon') || {}).textContent || '•').trim() +
+                    '</span><span>' + link.textContent.trim() + '</span></a>').join('') +
+                '</div></section>';
+        }).join('');
+    } else {
+        menu.innerHTML = '<section class="sf-mobile-more-section"><div class="sf-mobile-more-heading">WORKSPACE</div><div class="sf-mobile-more-links">' +
+            moreItems.map(item => '<a class="sf-mobile-more-link" href="' + item.url + '"><span class="sf-mobile-more-link-icon">' +
+                item.icon + '</span><span>' + item.name + '</span></a>').join('') + '</div></section>';
+    }
 
     const trigger = nav.querySelector('.sf-mobile-more-trigger');
     trigger.addEventListener('click', function () {
@@ -1373,7 +1411,6 @@ function ensureHostavationMobileNavigation() {
     document.body.appendChild(menu);
     document.body.appendChild(nav);
 }
-
 function scheduleHostavationMobileNavigationFallback() {
     let attempts = 0;
     const timer = window.setInterval(function () {
