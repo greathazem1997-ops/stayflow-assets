@@ -892,3 +892,43 @@ html[dir="rtl"] .sf-ltr-logo-bar .sf-language-switch-fixed {
     padding-bottom: calc(104px + env(safe-area-inset-bottom)) !important;
   }
 }
+
+
+/* Final proportional correction: compact bottom bar matching supplied reference */
+@media (max-width: 900px) {
+  .sf-mobile-bottom-nav {
+    height: calc(72px + env(safe-area-inset-bottom)) !important;
+    min-height: calc(72px + env(safe-area-inset-bottom)) !important;
+    max-height: calc(72px + env(safe-area-inset-bottom)) !important;
+    padding: 4px 8px calc(4px + env(safe-area-inset-bottom)) !important;
+    border-radius: 22px 22px 0 0 !important;
+    align-items: center !important;
+    box-sizing: border-box !important;
+  }
+  .sf-mobile-bottom-nav .sf-mobile-nav-item {
+    height: 56px !important;
+    min-height: 56px !important;
+    max-height: 56px !important;
+    padding: 3px 2px !important;
+    gap: 2px !important;
+    border-radius: 999px !important;
+    font-size: 10px !important;
+    line-height: 1.1 !important;
+  }
+  .sf-mobile-bottom-nav .sf-mobile-nav-icon {
+    min-height: 21px !important;
+    flex-basis: 21px !important;
+    font-size: 20px !important;
+    line-height: 21px !important;
+  }
+  .sf-mobile-bottom-nav .sf-mobile-nav-item > span:last-child {
+    font-size: 10px !important;
+    line-height: 1.1 !important;
+  }
+  .sf-mobile-more-menu {
+    bottom: calc(80px + env(safe-area-inset-bottom)) !important;
+  }
+  .sf-shared-layout {
+    padding-bottom: calc(84px + env(safe-area-inset-bottom)) !important;
+  }
+}
