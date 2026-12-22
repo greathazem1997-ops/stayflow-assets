@@ -1,4 +1,5 @@
-import { rrulestr } from "npm:rrule@2.8.1";
+import * as RRuleModule from "npm:rrule@2.8.1";
+const rrulestr = (RRuleModule as any).rrulestr ?? (RRuleModule as any).default?.rrulestr;
 const MAX_EVENTS = 1000;
 function dateOnly(v: string): string | null {
   const m=v.match(/^(\d{8})/); if(!m)return null;
