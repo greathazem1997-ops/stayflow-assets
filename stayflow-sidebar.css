@@ -779,3 +779,83 @@ html[dir="rtl"] .sf-ltr-logo-bar .sf-language-switch-fixed {
     line-height: 24px !important;
   }
 }
+
+
+/* FINAL APPROVED LOOK — olive floating-edge mobile navigation */
+@media (max-width: 900px) {
+  .sf-mobile-bottom-nav {
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    width: 100% !important;
+    min-height: calc(104px + env(safe-area-inset-bottom)) !important;
+    padding: 10px 8px calc(18px + env(safe-area-inset-bottom)) !important;
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+    align-items: center !important;
+    background: #536337 !important;
+    border: 0 !important;
+    border-top: 0 !important;
+    border-radius: 26px 26px 0 0 !important;
+    box-shadow: 0 -7px 26px rgba(39, 49, 25, .16) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    box-sizing: border-box !important;
+  }
+
+  .sf-mobile-bottom-nav .sf-mobile-nav-item {
+    height: 76px !important;
+    min-height: 76px !important;
+    padding: 8px 3px !important;
+    border: 0 !important;
+    border-radius: 999px !important;
+    background: transparent !important;
+    color: #F7F4EC !important;
+    font: 600 11px/1.15 Inter, Arial, sans-serif !important;
+    gap: 5px !important;
+    opacity: 1 !important;
+  }
+
+  .sf-mobile-bottom-nav .sf-mobile-nav-item .sf-mobile-nav-icon {
+    min-height: 27px !important;
+    flex: 0 0 27px !important;
+    color: #F7F4EC !important;
+    font-size: 24px !important;
+    line-height: 27px !important;
+  }
+
+  .sf-mobile-bottom-nav .sf-mobile-nav-item > span:last-child {
+    color: inherit !important;
+    font-size: 11px !important;
+    font-weight: 600 !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    white-space: nowrap !important;
+  }
+
+  .sf-mobile-bottom-nav .sf-mobile-nav-item.active {
+    background: #E8EDDC !important;
+    color: #344126 !important;
+    border-radius: 999px !important;
+  }
+
+  .sf-mobile-bottom-nav .sf-mobile-nav-item.active .sf-mobile-nav-icon {
+    color: #344126 !important;
+  }
+
+  .sf-mobile-bottom-nav .sf-mobile-more-trigger.active {
+    background: #E8EDDC !important;
+    color: #344126 !important;
+  }
+
+  .sf-mobile-bottom-nav .sf-mobile-more-trigger.active .sf-mobile-nav-icon {
+    color: #344126 !important;
+  }
+
+  .sf-mobile-more-menu {
+    bottom: calc(112px + env(safe-area-inset-bottom)) !important;
+  }
+
+  .sf-shared-layout {
+    padding-bottom: calc(116px + env(safe-area-inset-bottom)) !important;
+  }
+}
