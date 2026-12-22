@@ -1032,3 +1032,16 @@
 #sf-calendar-page .sf-cal-sync-error{margin:8px 0 0;color:#A64D43;font-size:9px;line-height:1.4;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 #sf-calendar-page .sf-cal-sync-empty,#sf-calendar-page .sf-cal-sync-loading{padding:12px;border-radius:9px;background:#F8F8F4;color:#7C8274;font-size:11px}
 @media(max-width:620px){#sf-calendar-page .sf-cal-sync-panel{padding:13px;margin-bottom:13px}#sf-calendar-page .sf-cal-sync-heading{align-items:flex-start;flex-direction:column;gap:9px}#sf-calendar-page .sf-cal-sync-heading h2{font-size:15px}#sf-calendar-page .sf-cal-sync-list{grid-template-columns:1fr}#sf-calendar-page .sf-cal-sync-card{padding:11px}}
+
+
+/* Collapsible Automatic Calendar Sync panel */
+#sf-calendar-page .sf-cal-sync-toggle{display:flex;align-items:center;gap:12px;min-width:0;padding:0;border:0;background:transparent;text-align:left;cursor:pointer;color:inherit}
+#sf-calendar-page .sf-cal-sync-toggle>span:first-child{display:flex;flex-direction:column;gap:3px;min-width:0}
+#sf-calendar-page .sf-cal-sync-title{display:block;margin:3px 0 0;color:#30362A;font-size:16px;font-weight:750}
+#sf-calendar-page .sf-cal-sync-description{display:block;color:#858A7D;font-size:11px}
+#sf-calendar-page .sf-cal-sync-chevron{display:inline-flex;align-items:center;justify-content:center;width:25px;height:25px;flex:none;border-radius:50%;background:#F0F2E9;color:#59663A;font-size:18px;transition:transform .2s ease}
+#sf-calendar-page .sf-cal-sync-toggle[aria-expanded="true"] .sf-cal-sync-chevron{transform:rotate(180deg)}
+#sf-calendar-page .sf-cal-sync-panel.is-collapsed .sf-cal-sync-list{display:none}
+#sf-calendar-page .sf-cal-sync-panel.is-collapsed .sf-cal-sync-heading{margin-bottom:0}
+#sf-calendar-page .sf-cal-sync-toggle:focus-visible{outline:2px solid #59663A;outline-offset:5px;border-radius:6px}
+@media(max-width:620px){#sf-calendar-page .sf-cal-sync-heading{align-items:flex-start}#sf-calendar-page .sf-cal-sync-frequency{font-size:9px;padding:6px 8px}}
