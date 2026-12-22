@@ -71,7 +71,7 @@ async function fetchCalendar(initialUrl: string, provider: string) {
 }
 
 
-async function syncOne(admin: ReturnType<typeof createClient>, c: any) {
+export async function syncOne(admin: ReturnType<typeof createClient>, c: any) {
   const started = new Date().toISOString();
   const {data: log, error: logErr} = await admin.from("calendar_sync_logs").insert({
     company_id:c.company_id, property_id:c.property_id, connection_id:c.id, sync_type:"import", status:"running",
