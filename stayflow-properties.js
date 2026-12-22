@@ -1306,12 +1306,12 @@ if (copyBookingExportButton) {
 
       var summary =
         'Sync completed. ' +
-        'Found: ' + (data.eventsFound || 0) +
-        ' | Imported: ' + (data.reservationsCreated || 0) +
-        ' | Updated: ' + (data.reservationsUpdated || 0) +
-        ' | Cancelled: ' + (data.reservationsCancelled || 0) +
-        ' | Duplicates skipped: ' + (data.duplicatesSkipped || 0) +
-        ' | Conflicts: ' + (data.conflictsCount || 0);
+        'Found: ' + (data.events_found || 0) +
+        ' | Imported: ' + (data.reservations_created || 0) +
+        ' | Updated: ' + (data.reservations_updated || 0) +
+        ' | Cancelled: ' + (data.reservations_cancelled || 0) +
+        ' | Duplicates skipped: ' + (data.duplicates_skipped || 0) +
+        ' | Conflicts: ' + (data.conflicts_count || 0);
 
       notice(
         summary,
