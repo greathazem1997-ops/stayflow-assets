@@ -1314,7 +1314,7 @@ function ensureHostavationMobileNavigation() {
         '/guests','/longtermrentals','/financial','/housekeeping',
         '/maintenance','/tasks','/employees','/plugins'
     ];
-    const path = window.location.pathname.replace(/\\/+$/, '') || '/dashboard';
+    const path = window.location.pathname.replace(/\/+$/, '') || '/dashboard';
     if (!allowedRoutes.includes(path)) return;
     if (document.querySelector('.sf-mobile-bottom-nav')) return;
     if (!document.body) return;
