@@ -274,6 +274,7 @@
     $('sf-cal-timeline').querySelectorAll('[data-mobile-date]').forEach(function (button) {
       button.addEventListener('click', function () {
         mobileSelectedDate = button.dataset.mobileDate;
+        anchorDate = parseDate(mobileSelectedDate);
         render();
       });
     });
@@ -537,14 +538,14 @@
 
   $('sf-cal-prev').addEventListener('click', function () { movePeriod(-1); });
   $('sf-cal-next').addEventListener('click', function () { movePeriod(1); });
-  $('sf-cal-today').addEventListener('click', function () { anchorDate = new Date(); render(); });
+  $('sf-cal-today').addEventListener('click', function () { anchorDate = new Date(); mobileSelectedDate = dateKey(anchorDate); render(); });
   $('sf-cal-refresh').addEventListener('click', function () { loadData().catch(function (error) { showNotice(error.message, 'error'); }); });
   $('sf-cal-search').addEventListener('input', render);
   ['sf-cal-property-filter','sf-cal-status-filter','sf-cal-source-filter'].forEach(function (id) { $(id).addEventListener('change', render); });
   $('sf-cal-unit-options').addEventListener('change', function (event) {
     if (event.target.type !== 'checkbox') return;
     if (event.target.checked) selectedUnitIds.add(event.target.value); else selectedUnitIds.delete(event.target.value);
-    updateUnitSummary(); render();
+    updateUnitSummary(); refreshMobileFilterCount(); render();
   });
   $('sf-cal-clear-filters').addEventListener('click', function () {
     $('sf-cal-property-filter').value = 'all';
