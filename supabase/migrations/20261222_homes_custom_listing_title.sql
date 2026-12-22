@@ -3,12 +3,12 @@
 create or replace function public.hv_publish_company_property_to_homes(
   p_property_id uuid,
   p_nightly_price numeric,
-  p_currency text default 'EGP',
-  p_weekend_price numeric default null,
-  p_cleaning_fee numeric default 0,
-  p_minimum_nights integer default 1,
-  p_maximum_nights integer default 365,
-  p_booking_mode text default 'anytime',
+  p_currency text,
+  p_weekend_price numeric,
+  p_cleaning_fee numeric,
+  p_minimum_nights integer,
+  p_maximum_nights integer,
+  p_booking_mode text,
   p_listing_title text
 )
 returns jsonb
