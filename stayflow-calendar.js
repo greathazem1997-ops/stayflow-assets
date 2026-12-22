@@ -16,6 +16,7 @@
   var anchorDate = new Date();
   var filteredProperties = [];
   var visibleDays = [];
+  var mobileSelectedDate = dateKey(new Date());
 
   function $(id) { return document.getElementById(id); }
   function pad(value) { return String(value).padStart(2, '0'); }
@@ -195,6 +196,96 @@
     $('sf-cal-drawer').setAttribute('aria-hidden', 'true');
     $('sf-cal-drawer-backdrop').classList.remove('is-open');
   }
+  function mobileDateLabel(value, options) {
+    return parseDate(value).toLocaleDateString('en-GB', options || { weekday:'long', day:'numeric', month:'short' });
+  }
+  function itemIsOnDate(item, key) {
+    return item.start <= key && (!item.end || item.end > key);
+  }
+  function renderMobileCalendar(items, days) {
+    var monthMode = view === 'month';
+    var selectedKey = mobileSelectedDate;
+    if (monthMode) {
+      var monthStart = new Date(anchorDate.getFullYear(), anchorDate.getMonth(), 1);
+      var monthEnd = new Date(anchorDate.getFullYear(), anchorDate.getMonth() + 1, 0);
+      if (selectedKey.slice(0, 7) !== dateKey(monthStart).slice(0, 7)) selectedKey = dateKey(new Date(anchorDate.getFullYear(), anchorDate.getMonth(), Math.min(new Date().getDate(), monthEnd.getDate())));
+      mobileSelectedDate = selectedKey;
+    } else if (view === 'day') {
+      selectedKey = dateKey(anchorDate);
+      mobileSelectedDate = selectedKey;
+    }
+
+    var html = '<div class="sf-cal-mobile-agenda">';
+    if (monthMode) {
+      html += '<div class="sf-cal-mobile-month-grid">';
+      ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].forEach(function (name) {
+        html += '<div class="sf-cal-mobile-weekday">' + name + '</div>';
+      });
+      days.forEach(function (day) {
+        var key = dateKey(day);
+        var inMonth = day.getMonth() === anchorDate.getMonth();
+        var count = items.filter(function (item) { return itemIsOnDate(item, key); }).length;
+        html += '<button type="button" class="sf-cal-mobile-date ' + (!inMonth ? 'is-outside ' : '') +
+          (key === dateKey(new Date()) ? 'is-today ' : '') + (key === selectedKey ? 'is-selected' : '') +
+          '" data-mobile-date="' + key + '"><span>' + day.getDate() + '</span>' +
+          '<i class="sf-cal-mobile-dots">' + (count ? '<b class="has-bookings"></b>' : '') + '</i></button>';
+      });
+      html += '</div>';
+      html += '<div class="sf-cal-mobile-agenda-heading"><div><small>SELECTED DATE</small><h3>' +
+        escapeHtml(mobileDateLabel(selectedKey, { weekday:'long', day:'numeric', month:'long', year:'numeric' })) +
+        '</h3></div><span>' + items.filter(function (item) { return itemIsOnDate(item, selectedKey); }).length + ' stays</span></div>';
+    } else {
+      html += '<div class="sf-cal-mobile-agenda-heading"><div><small>' +
+        (view === 'day' ? 'DAILY SCHEDULE' : view === 'week' ? 'WEEKLY AGENDA' : '14-DAY TIMELINE') +
+        '</small><h3>' + escapeHtml(rangeLabel(days)) + '</h3></div><span>' +
+        filteredProperties.length + ' units</span></div>';
+    }
+
+    var agendaDates = monthMode ? [parseDate(selectedKey)] : days;
+    agendaDates.forEach(function (day) {
+      var key = dateKey(day);
+      var dayItems = items.filter(function (item) { return itemIsOnDate(item, key); })
+        .filter(function (item) { return filteredProperties.some(function (property) { return property.id === item.property_id; }); });
+      if (!monthMode && view !== 'day') {
+        html += '<div class="sf-cal-mobile-day-heading"><strong>' + escapeHtml(mobileDateLabel(key)) +
+          '</strong><span>' + dayItems.length + ' stays</span></div>';
+      }
+      if (!dayItems.length) {
+        html += '<div class="sf-cal-mobile-empty">No reservations or stays for this date.</div>';
+      } else {
+        dayItems.forEach(function (item) {
+          var property = properties.find(function (p) { return p.id === item.property_id; });
+          var statusClass = item.kind === 'long-term' ? 'long-term' : (item.status === 'Pending' ? 'pending' : 'confirmed');
+          var statusLabel = item.kind === 'long-term' ? 'Long-term' : (item.status || 'Confirmed');
+          html += '<button type="button" class="sf-cal-mobile-booking ' + statusClass +
+            '" data-stay-id="' + escapeHtml(item.id) + '" data-stay-kind="' + item.kind + '">' +
+            '<span class="sf-cal-mobile-booking-icon">' + (property && property.property_type === 'Villa' ? 'V' : '⌂') + '</span>' +
+            '<span class="sf-cal-mobile-booking-copy"><strong>' + escapeHtml(property ? property.property_name : 'Property') +
+            '</strong><span>' + escapeHtml(item.title) + '</span><small>' +
+            (item.kind === 'long-term' ? escapeHtml(item.start) + ' – ' + escapeHtml(item.end || 'Ongoing') :
+              'Check-in: ' + escapeHtml(item.start) + ' · Check-out: ' + escapeHtml(item.end || '—')) +
+            '</small></span><span class="sf-cal-mobile-status">' + escapeHtml(statusLabel) + '</span><span class="sf-cal-mobile-chevron">›</span></button>';
+        });
+      }
+    });
+    html += '</div>';
+    $('sf-cal-timeline').innerHTML = html;
+
+    $('sf-cal-timeline').querySelectorAll('[data-mobile-date]').forEach(function (button) {
+      button.addEventListener('click', function () {
+        mobileSelectedDate = button.dataset.mobileDate;
+        render();
+      });
+    });
+    $('sf-cal-timeline').querySelectorAll('[data-stay-id]').forEach(function (button) {
+      button.addEventListener('click', function () {
+        var item = items.find(function (stay) { return stay.id === button.dataset.stayId && stay.kind === button.dataset.stayKind; });
+        var property = item && properties.find(function (p) { return p.id === item.property_id; });
+        if (item && property) openDrawer(item, property);
+      });
+    });
+  }
+
   function render() {
     visibleDays = periodDays();
     var items = buildStayItems();
@@ -204,6 +295,11 @@
     filteredProperties = properties.filter(function (property) {
       return matchesFilters(property, items);
     });
+    if (window.matchMedia && window.matchMedia('(max-width: 620px)').matches) {
+      renderMobileCalendar(items, visibleDays);
+      renderDailyActivity(items);
+      return;
+    }
     var count = visibleDays.length;
     var timelineWidth = Math.max(900, 235 + 42 * count, $('sf-cal-timeline-shell').clientWidth) - 235;
     var html = '<div class="sf-cal-grid-row is-header" style="--sf-cal-days:' + count + '">' +
