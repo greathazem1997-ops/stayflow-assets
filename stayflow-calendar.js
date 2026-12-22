@@ -11,7 +11,7 @@
   var reservations = [];
   var contracts = [];
   var guests = [];
-  var view = 'week';
+  var view = window.matchMedia && window.matchMedia('(max-width: 620px)').matches ? 'month' : 'week';
   var selectedUnitIds = new Set();
   var shortTermOnly = false;
   var anchorDate = new Date();
@@ -20,6 +20,11 @@
   var mobileSelectedDate = dateKey(new Date());
   var mobileAgendaPage = 1;
   var mobileAgendaSignature = '';
+  document.querySelectorAll('#sf-calendar-page [data-view]').forEach(function (button) {
+    var active = button.dataset.view === view;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-pressed', active ? 'true' : 'false');
+  });
 
   function $(id) { return document.getElementById(id); }
   function pad(value) { return String(value).padStart(2, '0'); }
