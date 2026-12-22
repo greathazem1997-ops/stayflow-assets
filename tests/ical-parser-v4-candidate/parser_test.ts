@@ -135,7 +135,7 @@ Deno.test("later THISANDFUTURE override supersedes an earlier range shift", () =
 UID:multiple-ranges-1
 DTSTART;TZID=America/New_York:20270310T090000
 DTEND;TZID=America/New_York:20270311T100000
-RRULE:FREQ=DAILY;COUNT=4
+RRULE:FREQ=DAILY;COUNT=5
 SUMMARY:Series
 END:VEVENT
 BEGIN:VEVENT
@@ -156,6 +156,7 @@ END:VEVENT`);
   assertArrayEquals(result.map(x => x.start), [
     "2027-03-10",
     "2027-03-12",
+    "2027-03-13",
     "2027-03-15",
     "2027-03-16"
   ]);
