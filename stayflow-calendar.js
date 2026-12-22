@@ -244,33 +244,49 @@
         filteredProperties.length + ' units</span></div>';
     }
 
+    function renderBookingCard(item) {
+      var property = properties.find(function (p) { return p.id === item.property_id; });
+      var statusClass = item.kind === 'long-term' ? 'long-term' : (item.status === 'Pending' ? 'pending' : 'confirmed');
+      var statusLabel = item.kind === 'long-term' ? 'Long-term' : (item.status || 'Confirmed');
+      return '<button type="button" class="sf-cal-mobile-booking ' + statusClass +
+        '" data-stay-id="' + escapeHtml(item.id) + '" data-stay-kind="' + item.kind + '">' +
+        '<span class="sf-cal-mobile-booking-icon">' + (property && property.property_type === 'Villa' ? 'V' : '⌂') + '</span>' +
+        '<span class="sf-cal-mobile-booking-copy"><strong>' + escapeHtml(property ? property.property_name : 'Property') +
+        '</strong><span>' + escapeHtml(item.title) + '</span><small>' +
+        (item.kind === 'long-term' ? escapeHtml(item.start) + ' – ' + escapeHtml(item.end || 'Ongoing') :
+          'Check-in: ' + escapeHtml(item.start) + ' · Check-out: ' + escapeHtml(item.end || '—')) +
+        '</small></span><span class="sf-cal-mobile-status">' + escapeHtml(statusLabel) + '</span><span class="sf-cal-mobile-chevron">›</span></button>';
+    }
+
     var agendaDates = monthMode ? [parseDate(selectedKey)] : days;
+    var firstAgendaKey = dateKey(agendaDates[0]);
     agendaDates.forEach(function (day) {
       var key = dateKey(day);
-      var dayItems = items.filter(function (item) { return itemIsOnDate(item, key); })
+      /* Daily rows show arrivals/contract starts only, never repeat an ongoing stay each day. */
+      var dayItems = items.filter(function (item) { return item.start === key; })
         .filter(function (item) { return filteredProperties.some(function (property) { return property.id === item.property_id; }); });
       if (!monthMode && view !== 'day') {
         html += '<div class="sf-cal-mobile-day-heading"><strong>' + escapeHtml(mobileDateLabel(key)) +
-          '</strong><span>' + dayItems.length + ' stays</span></div>';
+          '</strong><span>' + dayItems.length + ' arrivals</span></div>';
       }
       if (!dayItems.length) {
-        html += '<div class="sf-cal-mobile-empty">No reservations or stays for this date.</div>';
+        html += '<div class="sf-cal-mobile-empty">No check-ins or new stays for this date.</div>';
       } else {
-        dayItems.forEach(function (item) {
-          var property = properties.find(function (p) { return p.id === item.property_id; });
-          var statusClass = item.kind === 'long-term' ? 'long-term' : (item.status === 'Pending' ? 'pending' : 'confirmed');
-          var statusLabel = item.kind === 'long-term' ? 'Long-term' : (item.status || 'Confirmed');
-          html += '<button type="button" class="sf-cal-mobile-booking ' + statusClass +
-            '" data-stay-id="' + escapeHtml(item.id) + '" data-stay-kind="' + item.kind + '">' +
-            '<span class="sf-cal-mobile-booking-icon">' + (property && property.property_type === 'Villa' ? 'V' : '⌂') + '</span>' +
-            '<span class="sf-cal-mobile-booking-copy"><strong>' + escapeHtml(property ? property.property_name : 'Property') +
-            '</strong><span>' + escapeHtml(item.title) + '</span><small>' +
-            (item.kind === 'long-term' ? escapeHtml(item.start) + ' – ' + escapeHtml(item.end || 'Ongoing') :
-              'Check-in: ' + escapeHtml(item.start) + ' · Check-out: ' + escapeHtml(item.end || '—')) +
-            '</small></span><span class="sf-cal-mobile-status">' + escapeHtml(statusLabel) + '</span><span class="sf-cal-mobile-chevron">›</span></button>';
-        });
+        dayItems.forEach(function (item) { html += renderBookingCard(item); });
       }
     });
+
+    if (!monthMode) {
+      var ongoingItems = items.filter(function (item) {
+        return item.start < firstAgendaKey && (!item.end || item.end > firstAgendaKey) &&
+          filteredProperties.some(function (property) { return property.id === item.property_id; });
+      });
+      if (ongoingItems.length) {
+        html += '<div class="sf-cal-mobile-day-heading sf-cal-mobile-ongoing-heading"><strong>Already in progress</strong><span>' +
+          ongoingItems.length + ' stays</span></div>';
+        ongoingItems.forEach(function (item) { html += renderBookingCard(item); });
+      }
+    }
     html += '</div>';
     $('sf-cal-timeline').innerHTML = html;
 
