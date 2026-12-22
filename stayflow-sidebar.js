@@ -1032,6 +1032,7 @@ async function initializeLayout(layout) {
 
         /* Keep fixed mobile controls outside page wrappers. Some uCoz
            content wrappers create clipping/stacking contexts on iOS Safari. */
+        document.querySelectorAll('.sf-mobile-bottom-nav, .sf-mobile-more-menu').forEach(element => element.remove());
         document.body.appendChild(moreMenu);
         document.body.appendChild(mobileNav);
 
