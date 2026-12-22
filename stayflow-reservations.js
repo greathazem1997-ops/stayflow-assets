@@ -530,13 +530,17 @@ function renderStats() {
     if (status === 'Checked In') actions += '<button type="button" data-action="checkout" data-id="' + escapeHTML(reservation.id) + '">Check-out</button>';
     if (status === 'Confirmed' || status === 'Checked In') actions += '<button type="button" data-action="extend" data-id="' + escapeHTML(reservation.id) + '">Extend</button>';
     actions += '<button type="button" data-action="payments" data-id="' + escapeHTML(reservation.id) + '">Payments</button>';
+    var coverMarkup = reservation.cover_photo_url
+      ? '<img class="sf-res-card-cover-image" src="' + escapeHTML(reservation.cover_photo_url) + '" alt="' + escapeHTML(propertyName) + ' cover" loading="lazy">'
+      : '<div class="sf-res-card-cover-placeholder" aria-label="No unit cover photo"><span>▧</span></div>';
     return '<article class="sf-res-booking-card" tabindex="0" role="button" data-reservation-card="' + escapeHTML(reservation.id) + '" aria-label="View reservation for ' + escapeHTML(guestName) + '">' +
+      '<div class="sf-res-card-cover">' + coverMarkup + '</div><div class="sf-res-card-content">' +
       '<div class="sf-res-card-top"><span class="sf-res-source-mark" title="' + escapeHTML(reservation.booking_source || 'Direct') + '">' + sourceMark(reservation.booking_source) + '</span>' +
       '<div class="sf-res-card-guest"><strong>' + escapeHTML(guestName) + '</strong><span class="sf-res-card-unit">' + escapeHTML(propertyName) + '</span></div>' +
       '<span class="sf-res-card-amount">' + formatMoney(reservation.total_amount, reservation.currency) + '</span></div>' +
       '<div class="sf-res-card-meta"><span>▣ ' + formatDate(reservation.check_in) + ' – ' + formatDate(reservation.check_out) + '</span><span>◷ ' + nights + ' nights</span><span>♙ ' + guestsCount + ' guests</span></div>' +
       '<div class="sf-res-card-footer"><span class="sf-res-card-status ' + statusClass + '">' + escapeHTML(status) + '</span><span class="sf-res-card-payment">' + escapeHTML(reservation.payment_status || 'Unpaid') + '</span></div>' +
-      '<div class="sf-res-card-actions">' + actions + '</div></article>';
+      '<div class="sf-res-card-actions">' + actions + '</div></div></article>';
   }
 
   function renderBoard(filteredItems) {
@@ -635,6 +639,9 @@ function renderStats() {
     if(!reservation||!drawer||!content||!actions)return;
     detailReservationId=reservation.id;
     var guest=getGuest(reservation.guest_id);
+    var detailCover = reservation.cover_photo_url
+      ? '<img class="sf-res-detail-cover" src="' + escapeHTML(reservation.cover_photo_url) + '" alt="' + escapeHTML(getPropertyName(reservation.property_id)) + ' cover">'
+      : '<div class="sf-res-detail-cover-placeholder">▧ No cover photo</div>';
     var fields=[
       ['Guest',guest?guest.full_name:'Unknown Guest'],
       ['Phone',guest&&guest.phone?guest.phone:'—'],
@@ -652,7 +659,7 @@ function renderStats() {
       ['Special requests',reservation.special_requests||'—'],
       ['Internal notes',reservation.internal_notes||'—']
     ];
-    content.innerHTML=fields.map(function(f,i){return '<div class="sf-res-detail-field '+(i>=13?'wide':'')+'"><small>'+escapeHTML(f[0])+'</small><strong>'+escapeHTML(String(f[1]))+'</strong></div>';}).join('');
+    content.innerHTML=detailCover + '<div class="sf-res-detail-fields">' + fields.map(function(f,i){return '<div class="sf-res-detail-field '+(i>=13?'wide':'')+'"><small>'+escapeHTML(f[0])+'</small><strong>'+escapeHTML(String(f[1]))+'</strong></div>';}).join('') + '</div>';
     var buttons='';
     if(reservation.reservation_status==='Confirmed')buttons+='<button type="button" class="primary" data-action="checkin" data-id="'+escapeHTML(reservation.id)+'">Check-in</button>';
     if(reservation.reservation_status==='Checked In')buttons+='<button type="button" class="primary" data-action="checkout" data-id="'+escapeHTML(reservation.id)+'">Check-out</button>';
@@ -691,7 +698,7 @@ function renderStats() {
 
     if (!filtered.length) {
       tableBody.innerHTML =
-        '<tr><td colspan="9" class="sf-res-empty">' +
+        '<tr><td colspan="10" class="sf-res-empty">' +
         (reservations.length
           ? 'No reservations match your filters.'
           : 'No reservations found yet.') +
@@ -706,6 +713,12 @@ function renderStats() {
       var guestPhone = guest ? guest.phone : '';
 
       return '<tr>' +
+
+        '<td class="sf-res-table-cover-cell">' +
+          (reservation.cover_photo_url
+            ? '<img class="sf-res-table-cover" src="' + escapeHTML(reservation.cover_photo_url) + '" alt="' + escapeHTML(getPropertyName(reservation.property_id)) + ' cover" loading="lazy">'
+            : '<span class="sf-res-table-cover-placeholder" aria-label="No cover photo">▧</span>') +
+        '</td>' +
 
         '<td><span class="sf-res-guest-name">' +
           escapeHTML(guestName) +
@@ -892,6 +905,65 @@ function renderStats() {
     populateGuests();
   }
 
+  async function loadReservationCoverPhotos(items) {
+    if (!items || !items.length) return;
+    items.forEach(function (reservation) { reservation.cover_photo_url = null; });
+    var propertyIds = [];
+    items.forEach(function (reservation) {
+      var id = reservation.property_id ? String(reservation.property_id) : '';
+      if (id && propertyIds.indexOf(id) === -1) propertyIds.push(id);
+    });
+    if (!propertyIds.length) return;
+    try {
+      var mediaResult = await db.from('property_media')
+        .select('id,property_id,storage_path,display_order,is_cover')
+        .eq('company_id', profile.company_id)
+        .in('property_id', propertyIds)
+        .order('display_order', { ascending: true });
+      if (mediaResult.error) throw mediaResult.error;
+      var mediaByProperty = {};
+      (mediaResult.data || []).forEach(function (media) {
+        var key = String(media.property_id);
+        if (!mediaByProperty[key]) mediaByProperty[key] = [];
+        mediaByProperty[key].push(media);
+      });
+      var covers = [];
+      propertyIds.forEach(function (propertyId) {
+        var list = mediaByProperty[propertyId] || [];
+        list.sort(function (a, b) {
+          if (a.is_cover !== b.is_cover) return a.is_cover ? -1 : 1;
+          return Number(a.display_order || 0) - Number(b.display_order || 0);
+        });
+        if (list.length) covers.push(list[0]);
+      });
+      var nextIndex = 0;
+      async function signWorker() {
+        while (nextIndex < covers.length) {
+          var media = covers[nextIndex++];
+          try {
+            var signed = await db.storage.from('property-media')
+              .createSignedUrl(media.storage_path, 3600);
+            media._reservation_signed_url =
+              !signed.error && signed.data ? signed.data.signedUrl : null;
+          } catch (error) {
+            media._reservation_signed_url = null;
+            console.warn('Reservation cover image could not be signed:', error);
+          }
+        }
+      }
+      await Promise.all(Array.from({ length: Math.min(3, covers.length) }, signWorker));
+      var coverByProperty = {};
+      covers.forEach(function (media) {
+        coverByProperty[String(media.property_id)] = media._reservation_signed_url || null;
+      });
+      items.forEach(function (reservation) {
+        reservation.cover_photo_url = coverByProperty[String(reservation.property_id)] || null;
+      });
+    } catch (error) {
+      console.warn('Reservation cover photos are temporarily unavailable:', error);
+    }
+  }
+
   async function loadReservations() {
   var result = await db
     .from('reservations')
@@ -907,6 +979,7 @@ function renderStats() {
   if (result.error) throw result.error;
 
   reservations = result.data || [];
+  await loadReservationCoverPhotos(reservations);
 
   var reservationIds = reservations.map(function (reservation) {
     return reservation.id;
