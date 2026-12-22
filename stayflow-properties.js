@@ -253,7 +253,8 @@ var occupancyCount = function (status) {
         (p.cover_photo_url ? '<img class="sf-card-cover-image" data-card-image="' + escapeHTML(p.id) + '" src="' + escapeHTML(p.cover_photo_url) + '" alt="' + escapeHTML(p.property_name) + ' photo" loading="lazy">' +
           (p.gallery_photos && p.gallery_photos.length > 1 ? '<button type="button" class="sf-card-photo-arrow sf-card-photo-prev" data-photo-step="-1" data-property-id="' + escapeHTML(p.id) + '" aria-label="Previous photo">‹</button><button type="button" class="sf-card-photo-arrow sf-card-photo-next" data-photo-step="1" data-property-id="' + escapeHTML(p.id) + '" aria-label="Next photo">›</button><span class="sf-card-photo-count" data-photo-count="' + escapeHTML(p.id) + '">1 / ' + p.gallery_photos.length + '</span>' : '') +
         '<button type="button" class="sf-card-photo-open" data-photo-open="' + escapeHTML(p.id) + '" aria-label="Open photo gallery"></button>' :
-        '<div class="sf-cover-placeholder"><span class="sf-cover-icon" aria-hidden="true">▧</span><span>No cover photo</span></div>') +
+        '<div class="sf-cover-placeholder"><span class="sf-cover-icon" aria-hidden="true">▧</span><span>No cover photo</span></div>' +
+          (p._gallery_media && p._gallery_media.length ? '<button type="button" class="sf-card-photo-open" data-photo-open="' + escapeHTML(p.id) + '" aria-label="Open photo gallery"></button>' : '')) +
         '</div><div class="sf-unit-card-head"><div><span class="sf-unit-type">' + escapeHTML(p.property_type) +
         '</span><h3>' + escapeHTML(p.property_name) + '</h3></div><span class="sf-model-tag sf-model-' +
         (p.operating_model==='Leased'?'leased':p.operating_model==='Company Owned'?'owned':'unclassified') + '">' + escapeHTML(p.operating_model || 'Unclassified') +
