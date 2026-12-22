@@ -407,12 +407,6 @@
           render();
         });
       });
-      document.addEventListener('click',function(event){
-        if(!unitPicker.contains(event.target) && !unitMenu.contains(event.target)) {
-          unitMenu.hidden=true;
-          unitPicker.setAttribute('aria-expanded','false');
-        }
-      });
     }
     $('sf-cal-timeline').querySelectorAll('[data-mobile-date]').forEach(function(button){
       button.addEventListener('click',function(){
