@@ -86,7 +86,10 @@ export function parseCalendar(input:string):EventItem[]{
    try{
     const dt=dtstart.toISOString().replace(/[-:]/g,"").replace(/\.\d{3}Z$/,"Z");
     const parsed=rrulestr("DTSTART:"+dt+"\nRRULE:"+rule);
-    starts=parsed.between(now,horizon,true);
+    // Include every recurrence whose calendar date is today, even if its
+    // midnight DTSTART is earlier than the current clock time.
+    const rangeStart=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate()));
+    starts=parsed.between(rangeStart,horizon,true);
    }catch(err){console.error("RRULE_PARSE_ERROR", err);continue;}
   }else{const d=wallClockDate(sp);if(d)starts=[d];}
   for(const occurrence of starts){
