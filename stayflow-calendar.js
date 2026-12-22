@@ -13,6 +13,7 @@
   var guests = [];
   var view = 'week';
   var selectedUnitIds = new Set();
+  var shortTermOnly = false;
   var anchorDate = new Date();
   var filteredProperties = [];
   var visibleDays = [];
@@ -338,6 +339,9 @@
   function render() {
     visibleDays = periodDays();
     var items = buildStayItems();
+    if (shortTermOnly) {
+      items = items.filter(function (item) { return item.kind === 'reservation'; });
+    }
     updateKpis(items);
     $('sf-cal-period-label').textContent = rangeLabel(visibleDays);
     var lastExclusive = addDays(visibleDays[visibleDays.length - 1], 1);
@@ -549,6 +553,13 @@
   filterSheetActions.innerHTML = '<button type="button" class="sf-cal-filter-cancel">Close</button><button type="button" class="sf-cal-filter-apply">Apply filters</button>';
   root.querySelector('.sf-cal-filters').appendChild(filterSheetActions);
 
+  function updateShortTermOnlyButton() {
+    var button = $('sf-cal-short-term-only');
+    if (!button) return;
+    button.classList.toggle('is-active', shortTermOnly);
+    button.setAttribute('aria-pressed', shortTermOnly ? 'true' : 'false');
+  }
+
   function refreshMobileFilterCount() {
     var count = 0;
     if ($('sf-cal-property-filter').value !== 'all') count++;
@@ -556,9 +567,20 @@
     if ($('sf-cal-status-filter').value !== 'all') count++;
     if ($('sf-cal-source-filter').value !== 'all') count++;
     if ($('sf-cal-search').value.trim()) count++;
+    if (shortTermOnly) count++;
     activeFilterCount.textContent = count ? String(count) : '';
     activeFilterCount.hidden = !count;
   }
+  var shortTermOnlyButton = $('sf-cal-short-term-only');
+  if (shortTermOnlyButton) {
+    shortTermOnlyButton.addEventListener('click', function () {
+      shortTermOnly = !shortTermOnly;
+      updateShortTermOnlyButton();
+      refreshMobileFilterCount();
+      render();
+    });
+  }
+
   function closeMobileFilters() {
     root.classList.remove('sf-cal-filters-open');
     mobileFilterButton.setAttribute('aria-expanded', 'false');
@@ -597,6 +619,8 @@
   });
   $('sf-cal-clear-filters').addEventListener('click', function () {
     $('sf-cal-property-filter').value = 'all';
+    shortTermOnly = false;
+    updateShortTermOnlyButton();
     refreshMobileFilterCount();
     $('sf-cal-status-filter').value = 'all';
     $('sf-cal-source-filter').value = 'all';
