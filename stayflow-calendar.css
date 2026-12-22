@@ -813,3 +813,108 @@
     display: block;
   }
 }
+
+
+/* Mobile agenda: strict vertical document flow */
+@media (max-width: 620px) {
+  #sf-calendar-page,
+  #sf-calendar-page .sf-shared-layout,
+  #sf-calendar-page .sf-page-content,
+  #sf-calendar-page .sf-cal-main {
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+
+  #sf-calendar-page .sf-cal-content-layout {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    justify-content: flex-start !important;
+    gap: 12px !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+    position: static !important;
+  }
+
+  #sf-calendar-page .sf-cal-timeline-shell {
+    display: block !important;
+    flex: 0 0 auto !important;
+    align-self: stretch !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+    position: static !important;
+  }
+
+  #sf-calendar-page .sf-cal-timeline {
+    display: block !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+    position: static !important;
+  }
+
+  #sf-calendar-page .sf-cal-mobile-agenda {
+    display: block !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+    position: static !important;
+  }
+
+  #sf-calendar-page .sf-cal-mobile-day-heading,
+  #sf-calendar-page .sf-cal-mobile-booking,
+  #sf-calendar-page .sf-cal-mobile-empty {
+    display: flex;
+    position: static !important;
+    float: none !important;
+    clear: both !important;
+    transform: none !important;
+  }
+
+  #sf-calendar-page .sf-cal-mobile-day-heading {
+    display: flex !important;
+  }
+
+  #sf-calendar-page .sf-cal-mobile-booking {
+    width: 100% !important;
+    height: auto !important;
+    min-height: 76px !important;
+    margin: 0 0 8px !important;
+  }
+
+  #sf-calendar-page .sf-cal-activity-panel {
+    display: block !important;
+    flex: 0 0 auto !important;
+    position: static !important;
+    inset: auto !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    margin: 0 !important;
+    overflow: visible !important;
+    order: 2;
+  }
+
+  #sf-calendar-page .sf-cal-footnote {
+    display: block !important;
+    position: static !important;
+    inset: auto !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    overflow: visible !important;
+  }
+}
