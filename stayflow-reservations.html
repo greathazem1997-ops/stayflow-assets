@@ -1059,6 +1059,7 @@
    <button type="button" data-res-tab="completed" role="tab" aria-selected="false">Completed <span id="sf-res-count-completed">0</span></button>
    <button type="button" data-res-tab="cancelled" role="tab" aria-selected="false">Cancelled <span id="sf-res-count-cancelled">0</span></button>
    <button type="button" data-res-tab="outstanding" role="tab" aria-selected="false">Outstanding Payments <span id="sf-res-count-outstanding">0</span></button>
+   <button type="button" data-res-tab="payment_verification" role="tab" aria-selected="false" id="sf-res-tab-payment-verification" hidden>Payment Verification <span id="sf-res-count-payment-verification">0</span></button>
   </div>
   <div class="sf-res-filters sf-res-board-filters">
    <input type="search" id="sf-res-search" class="sf-res-input sf-res-search" placeholder="Search guest, reservation, unit...">
@@ -1088,6 +1089,11 @@
     </table>
    </div>
    <div class="sf-res-outstanding-mobile" id="sf-res-outstanding-mobile"></div>
+  </section>
+  <section class="sf-res-payment-verification" id="sf-res-payment-verification" hidden aria-live="polite">
+   <div class="sf-res-payment-verification-heading"><div><h3>Pending Payment Verification</h3><p>Review transfer receipts before confirming direct bookings.</p></div><button type="button" id="sf-res-payment-verification-refresh">Refresh</button></div>
+   <div id="sf-res-payment-verification-message" class="sf-res-payment-verification-message" hidden></div>
+   <div id="sf-res-payment-verification-list"><div class="sf-res-payment-verification-empty">Loading payment requests…</div></div>
   </section>
   <div class="sf-res-board" id="sf-res-board" aria-live="polite">
    <section class="sf-res-board-column confirmed"><header><span class="sf-res-column-icon">✓</span><h3>Confirmed</h3><b id="sf-res-board-confirmed-count">0</b></header><div class="sf-res-board-cards" id="sf-res-board-confirmed"></div></section>
