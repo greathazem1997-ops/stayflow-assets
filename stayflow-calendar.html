@@ -43,16 +43,19 @@
           </article>
         </section>
 
-        <section class="sf-cal-sync-panel" aria-labelledby="sf-cal-sync-title">
+        <section class="sf-cal-sync-panel is-collapsed" aria-labelledby="sf-cal-sync-title">
           <div class="sf-cal-sync-heading">
-            <div>
-              <div class="sf-cal-eyebrow">CHANNEL MANAGER</div>
-              <h2 id="sf-cal-sync-title">Automatic Calendar Sync</h2>
-              <p>Latest iCal import status for each connected Airbnb and Booking.com calendar.</p>
-            </div>
+            <button type="button" class="sf-cal-sync-toggle" id="sf-cal-sync-toggle" aria-expanded="false" aria-controls="sf-cal-sync-list">
+              <span>
+                <span class="sf-cal-eyebrow">CHANNEL MANAGER</span>
+                <span class="sf-cal-sync-title" id="sf-cal-sync-title">Automatic Calendar Sync</span>
+                <span class="sf-cal-sync-description">Latest iCal import status for each connected Airbnb and Booking.com calendar.</span>
+              </span>
+              <span class="sf-cal-sync-chevron" aria-hidden="true">⌄</span>
+            </button>
             <span class="sf-cal-sync-frequency"><i></i> Every 5 minutes</span>
           </div>
-          <div id="sf-cal-sync-list" class="sf-cal-sync-list">
+          <div id="sf-cal-sync-list" class="sf-cal-sync-list" aria-hidden="true">
             <div class="sf-cal-sync-loading">Loading synchronization status…</div>
           </div>
         </section>
@@ -158,7 +161,7 @@
   </aside>
 </div>
 
-<link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-calendar.css?v=8">
+<link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-calendar.css?v=9">
 <script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-auth.js?v=10"></script>
 
-<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-calendar.js?v=8" defer></script>
+<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-calendar.js?v=9" defer></script>
