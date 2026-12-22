@@ -1,9 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { parseCalendar } from "./parser.ts";
-import { rrulestr } from "npm:rrule@2.8.1";
 
 const MAX_ICS_SIZE = 2 * 1024 * 1024;
-const MAX_EVENTS = 1000;
 const cors = { "Content-Type": "application/json" };
 
 function json(data: unknown, status = 200) {
