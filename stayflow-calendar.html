@@ -45,15 +45,18 @@
 
         <section class="sf-cal-sync-panel is-collapsed" aria-labelledby="sf-cal-sync-title">
           <div class="sf-cal-sync-heading">
-            <button type="button" class="sf-cal-sync-toggle" id="sf-cal-sync-toggle" aria-expanded="false" aria-controls="sf-cal-sync-list">
-              <span>
-                <span class="sf-cal-eyebrow">CHANNEL MANAGER</span>
-                <span class="sf-cal-sync-title" id="sf-cal-sync-title">Automatic Calendar Sync</span>
-                <span class="sf-cal-sync-description">Latest iCal import status for each connected Airbnb and Booking.com calendar.</span>
-              </span>
-              <span class="sf-cal-sync-chevron" aria-hidden="true">⌄</span>
-            </button>
-            <span class="sf-cal-sync-frequency"><i></i> Every 5 minutes</span>
+            <div class="sf-cal-sync-intro">
+              <span class="sf-cal-eyebrow">CHANNEL MANAGER</span>
+              <span class="sf-cal-sync-title" id="sf-cal-sync-title">Automatic Calendar Sync</span>
+              <span class="sf-cal-sync-description">Latest iCal import status for each connected Airbnb and Booking.com calendar.</span>
+            </div>
+            <div class="sf-cal-sync-actions">
+              <button type="button" class="sf-cal-sync-toggle" id="sf-cal-sync-toggle" aria-expanded="false" aria-controls="sf-cal-sync-list">
+                <span class="sf-cal-sync-button-icon" aria-hidden="true">▦</span>
+                <span>View Calendar Connections</span>
+              </button>
+              <span class="sf-cal-sync-frequency"><i></i> Every 5 minutes</span>
+            </div>
           </div>
           <div id="sf-cal-sync-list" class="sf-cal-sync-list" aria-hidden="true">
             <div class="sf-cal-sync-loading">Loading synchronization status…</div>
