@@ -680,6 +680,18 @@
     if (window.matchMedia && window.matchMedia('(max-width: 620px)').matches) mobileOriginalRender();
   });
 
+  var syncToggle = $('sf-cal-sync-toggle');
+  if (syncToggle) {
+    syncToggle.addEventListener('click', function () {
+      var panel = syncToggle.closest('.sf-cal-sync-panel');
+      var list = $('sf-cal-sync-list');
+      var expanded = syncToggle.getAttribute('aria-expanded') === 'true';
+      syncToggle.setAttribute('aria-expanded', String(!expanded));
+      panel.classList.toggle('is-collapsed', expanded);
+      if (list) list.setAttribute('aria-hidden', String(expanded));
+    });
+  }
+
   $('sf-cal-prev').addEventListener('click', function () { movePeriod(-1); });
   $('sf-cal-next').addEventListener('click', function () { movePeriod(1); });
   $('sf-cal-today').addEventListener('click', function () { anchorDate = new Date(); mobileSelectedDate = dateKey(anchorDate); render(); });
