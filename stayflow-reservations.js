@@ -591,18 +591,30 @@ function renderStats() {
     if (!section || !tbody || !mobile) return;
     var eligible = items || getFilteredReservations();
     var summaryItems = allItems || eligible;
-    var totalOutstanding = summaryItems.reduce(function(sum, r) {
-      return sum + Math.max(0, Number(r.total_amount || 0) - Number(r.paid_amount || 0));
-    }, 0);
+    var currencyTotals = {};
+    summaryItems.forEach(function(r) {
+      var currency = String(r.currency || 'EGP').trim().toUpperCase();
+      var remaining = Math.max(0, Number(r.total_amount || 0) - Number(r.paid_amount || 0));
+      currencyTotals[currency] = (currencyTotals[currency] || 0) + remaining;
+    });
     var countEl = document.getElementById('sf-res-outstanding-count');
-    var totalEl = document.getElementById('sf-res-outstanding-total');
+    var egpEl = document.getElementById('sf-res-outstanding-egp');
+    var usdEl = document.getElementById('sf-res-outstanding-usd');
+    var otherEl = document.getElementById('sf-res-outstanding-other');
     if (countEl) countEl.textContent = String(summaryItems.length);
-    var currencies = {};
-    summaryItems.forEach(function(r){ currencies[String(r.currency || 'EGP')] = true; });
-    var currencyKeys = Object.keys(currencies);
-    if (totalEl) totalEl.textContent = currencyKeys.length <= 1
-      ? formatMoney(totalOutstanding, currencyKeys[0] || 'EGP')
-      : 'Multiple currencies';
+    if (egpEl) egpEl.textContent = formatMoney(currencyTotals.EGP || 0, 'EGP');
+    if (usdEl) usdEl.textContent = formatMoney(currencyTotals.USD || 0, 'USD');
+    if (otherEl) {
+      var otherCurrencies = Object.keys(currencyTotals).filter(function(currency) {
+        return currency !== 'EGP' && currency !== 'USD' && currencyTotals[currency] > 0.009;
+      }).sort();
+      otherEl.hidden = !otherCurrencies.length;
+      otherEl.textContent = otherCurrencies.length
+        ? 'Other currencies (kept separate): ' + otherCurrencies.map(function(currency) {
+            return formatMoney(currencyTotals[currency], currency);
+          }).join(' · ')
+        : '';
+    }
     function row(r) {
       var guest = getGuest(r.guest_id);
       var remaining = Math.max(0, Number(r.total_amount || 0) - Number(r.paid_amount || 0));
