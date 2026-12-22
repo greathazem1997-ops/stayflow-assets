@@ -1786,3 +1786,73 @@
   #sf-reservations .sf-res-card-cover{aspect-ratio:4 / 3 !important}
   #sf-reservations .sf-res-card-content{padding-top:8px !important}
 }
+
+
+/* Approved reservation card layout: compact horizontal photo + aligned details */
+#sf-reservations .sf-res-board{grid-template-columns:repeat(5,minmax(225px,1fr));gap:10px}
+#sf-reservations .sf-res-board-column{min-width:0;padding:8px}
+#sf-reservations .sf-res-board-cards{gap:8px}
+#sf-reservations .sf-res-booking-card{
+ display:grid!important;grid-template-columns:72px minmax(0,1fr)!important;
+ align-items:start!important;gap:9px!important;padding:9px!important;
+ overflow:hidden!important;border-radius:10px!important;
+}
+#sf-reservations .sf-res-card-cover{
+ width:72px!important;height:72px!important;min-height:0!important;
+ aspect-ratio:1/1!important;overflow:hidden!important;border-radius:8px!important;
+ align-self:start!important;flex:none!important;
+}
+#sf-reservations .sf-res-card-cover-image,
+#sf-reservations .sf-res-card-cover-placeholder{
+ display:block!important;width:100%!important;height:100%!important;
+ min-height:0!important;max-height:none!important;aspect-ratio:1/1!important;
+ object-fit:cover!important;
+}
+#sf-reservations .sf-res-card-cover-placeholder{display:flex!important;align-items:center!important;justify-content:center!important}
+#sf-reservations .sf-res-card-content{width:auto!important;min-width:0!important;padding:0!important;display:flex!important;flex-direction:column!important;gap:6px!important}
+#sf-reservations .sf-res-card-top{display:flex!important;align-items:center!important;gap:6px!important;min-width:0}
+#sf-reservations .sf-res-source-mark{flex:0 0 25px!important;width:25px!important;height:25px!important;font-size:9px!important;border-radius:6px!important}
+#sf-reservations .sf-res-card-guest{flex:1 1 auto!important;min-width:0!important}
+#sf-reservations .sf-res-card-guest strong{font-size:11px!important;line-height:1.25!important}
+#sf-reservations .sf-res-card-unit{font-size:9px!important;margin-top:2px!important}
+#sf-reservations .sf-res-card-meta{display:flex!important;flex-wrap:wrap!important;gap:4px 7px!important;margin:0!important;padding:5px 0 0!important;font-size:9px!important;line-height:1.35!important}
+#sf-reservations .sf-res-card-meta span{white-space:normal!important}
+#sf-reservations .sf-res-card-footer{display:flex!important;flex-wrap:wrap!important;justify-content:flex-start!important;align-items:center!important;gap:5px!important;margin:0!important}
+#sf-reservations .sf-res-card-amount{font-size:9px!important;padding:4px 5px!important;white-space:nowrap!important}
+#sf-reservations .sf-res-card-status,#sf-reservations .sf-res-card-payment{font-size:8px!important;padding:4px 5px!important;line-height:1.2!important}
+#sf-reservations .sf-res-card-actions{display:flex!important;flex-wrap:wrap!important;gap:4px!important;margin:0!important}
+#sf-reservations .sf-res-card-actions button{min-height:26px!important;padding:4px 6px!important;font-size:8px!important;border-radius:6px!important;white-space:nowrap!important}
+@media(max-width:900px){
+ #sf-reservations .sf-res-board{grid-template-columns:minmax(0,1fr)!important;gap:10px!important}
+ #sf-reservations .sf-res-board-column{padding:10px!important}
+ #sf-reservations .sf-res-booking-card{grid-template-columns:104px minmax(0,1fr)!important;gap:12px!important;padding:11px!important}
+ #sf-reservations .sf-res-card-cover{width:104px!important;height:104px!important;aspect-ratio:1/1!important}
+ #sf-reservations .sf-res-card-content{gap:8px!important}
+ #sf-reservations .sf-res-card-top{gap:8px!important}
+ #sf-reservations .sf-res-source-mark{flex-basis:30px!important;width:30px!important;height:30px!important;font-size:10px!important}
+ #sf-reservations .sf-res-card-guest strong{font-size:13px!important}
+ #sf-reservations .sf-res-card-unit{font-size:11px!important}
+ #sf-reservations .sf-res-card-meta{gap:7px 10px!important;font-size:10px!important;padding-top:7px!important}
+ #sf-reservations .sf-res-card-footer{gap:7px!important}
+ #sf-reservations .sf-res-card-amount{font-size:10px!important;padding:5px 7px!important}
+ #sf-reservations .sf-res-card-status,#sf-reservations .sf-res-card-payment{font-size:9px!important;padding:5px 7px!important}
+ #sf-reservations .sf-res-card-actions{gap:6px!important}
+ #sf-reservations .sf-res-card-actions button{min-height:34px!important;padding:6px 9px!important;font-size:9px!important}
+}
+@media(max-width:480px){
+ #sf-reservations .sf-res-booking-card{grid-template-columns:108px minmax(0,1fr)!important;gap:11px!important;padding:10px!important}
+ #sf-reservations .sf-res-card-cover{width:108px!important;height:108px!important}
+ #sf-reservations .sf-res-card-content{gap:8px!important}
+ #sf-reservations .sf-res-card-guest strong{font-size:13px!important}
+ #sf-reservations .sf-res-card-meta{font-size:10px!important;gap:6px 8px!important}
+ #sf-reservations .sf-res-card-footer{gap:6px!important}
+ #sf-reservations .sf-res-card-amount{font-size:10px!important}
+ #sf-reservations .sf-res-card-status,#sf-reservations .sf-res-card-payment{font-size:9px!important}
+ #sf-reservations .sf-res-card-actions button{min-height:32px!important;padding:6px 8px!important;font-size:9px!important}
+}
+@media(max-width:360px){
+ #sf-reservations .sf-res-booking-card{grid-template-columns:88px minmax(0,1fr)!important;gap:8px!important}
+ #sf-reservations .sf-res-card-cover{width:88px!important;height:88px!important}
+ #sf-reservations .sf-res-card-guest strong{font-size:12px!important}
+ #sf-reservations .sf-res-card-meta{font-size:9px!important}
+}
