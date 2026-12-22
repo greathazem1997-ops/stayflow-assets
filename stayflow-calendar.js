@@ -264,7 +264,8 @@
       var property = properties.find(function (p) { return p.id === item.property_id; });
       return '<button type="button" class="sf-cal-mobile-booking ' + statusClass(item) +
         '" data-stay-id="' + escapeHtml(item.id) + '" data-stay-kind="' + item.kind + '">' +
-        '<span class="sf-cal-mobile-booking-icon">' + (item.source === 'Airbnb' ? 'A' : item.source === 'Booking.com' ? 'B.' : '⌂') + '</span>' +
+        (property && property.calendar_cover_url ? '<img class="sf-cal-mobile-booking-photo" src="' + escapeHtml(property.calendar_cover_url) + '" alt="' + escapeHtml(property.property_name) + '">' :
+          '<span class="sf-cal-mobile-booking-photo sf-cal-mobile-photo-placeholder">⌂</span>') +
         '<span class="sf-cal-mobile-booking-copy"><strong>' + escapeHtml(item.title) + '</strong>' +
         '<span>' + escapeHtml(property ? property.property_name : 'Property') + '</span><small>' +
         dateShort(item.start) + ' – ' + dateShort(item.end || item.start) + ' · ' + escapeHtml(sourceLabel(item)) +
@@ -279,13 +280,25 @@
     });
     var selectedItems = scopedItems.filter(function (item) { return itemIsOnDate(item, selectedKey); });
     var html = '<div class="sf-cal-mobile-agenda">' +
-      '<div class="sf-cal-mobile-unit-head"><div class="sf-cal-mobile-unit-icon">⌂</div><div class="sf-cal-mobile-unit-copy">' +
-      '<small>UNIT CALENDAR</small><strong>' + escapeHtml(unit ? propertyLabel(unit) : 'All units') + '</strong>' +
-      '<span>' + (unit ? escapeHtml([unit.location,unit.property_type].filter(Boolean).join(' · ')) : scopedItems.length + ' stays across selected units') +
-      '</span></div><label class="sf-cal-mobile-unit-select"><span>CHANGE UNIT</span><select id="sf-cal-mobile-unit-select">' +
-      '<option value="all">All units</option>' +
-      properties.map(function (p) { return '<option value="' + escapeHtml(p.id) + '">' + escapeHtml(propertyLabel(p)) + '</option>'; }).join('') +
-      '</select></label></div>';
+      '<div class="sf-cal-mobile-unit-head">' +
+      (unit && unit.calendar_cover_url ? '<img class="sf-cal-mobile-unit-photo" src="' + escapeHtml(unit.calendar_cover_url) + '" alt="' + escapeHtml(unit.property_name) + '">' :
+        '<div class="sf-cal-mobile-unit-photo sf-cal-mobile-photo-placeholder">⌂</div>') +
+      '<div class="sf-cal-mobile-unit-copy"><small>UNIT CALENDAR</small><strong>' +
+      escapeHtml(unit ? propertyLabel(unit) : 'All units') + '</strong><span>' +
+      escapeHtml(unit ? [unit.property_type,unit.location].filter(Boolean).join(' · ') : scopedItems.length + ' stays across selected units') +
+      '</span></div><div class="sf-cal-mobile-unit-picker-wrap"><button type="button" class="sf-cal-mobile-unit-picker" id="sf-cal-mobile-unit-picker" aria-expanded="false">' +
+      '<span>Change unit</span><b>⌄</b></button><div class="sf-cal-mobile-unit-menu" id="sf-cal-mobile-unit-menu" hidden>' +
+      '<button type="button" class="sf-cal-mobile-unit-option" data-mobile-unit="all"><span class="sf-cal-mobile-unit-option-photo">▦</span><span><strong>All units</strong><small>Combined calendar</small></span>' +
+      (mobileSelectedUnitId === 'all' ? '<b>✓</b>' : '') + '</button>' +
+      properties.map(function(p) {
+        return '<button type="button" class="sf-cal-mobile-unit-option ' + (unit && p.id === unit.id ? 'is-selected' : '') +
+          '" data-mobile-unit="' + escapeHtml(p.id) + '">' +
+          (p.calendar_cover_url ? '<img class="sf-cal-mobile-unit-option-photo" src="' + escapeHtml(p.calendar_cover_url) + '" alt="">' :
+            '<span class="sf-cal-mobile-unit-option-photo">⌂</span>') +
+          '<span><strong>' + escapeHtml(p.property_name) + '</strong><small>' +
+          escapeHtml([p.property_group,p.building,p.apartment].filter(Boolean).join(' · ') || p.property_type || 'Unit') +
+          '</small></span>' + (unit && p.id === unit.id ? '<b>✓</b>' : '') + '</button>';
+      }).join('') + '</div></div></div>';
 
     if (monthMode) {
       html += '<div class="sf-cal-mobile-month-nav"><strong>' +
@@ -379,13 +392,26 @@
     html += '</div>';
     $('sf-cal-timeline').innerHTML = html;
 
-    var unitSelect=$('sf-cal-mobile-unit-select');
-    if(unitSelect) {
-      unitSelect.value=mobileSelectedUnitId || 'all';
-      unitSelect.addEventListener('change',function(){
-        mobileSelectedUnitId=unitSelect.value;
-        mobileAgendaSignature='';
-        render();
+    var unitPicker=$('sf-cal-mobile-unit-picker');
+    var unitMenu=$('sf-cal-mobile-unit-menu');
+    if(unitPicker && unitMenu) {
+      unitPicker.addEventListener('click',function(){
+        var opening=unitMenu.hidden;
+        unitMenu.hidden=!opening;
+        unitPicker.setAttribute('aria-expanded',String(opening));
+      });
+      unitMenu.querySelectorAll('[data-mobile-unit]').forEach(function(option){
+        option.addEventListener('click',function(){
+          mobileSelectedUnitId=option.dataset.mobileUnit;
+          mobileAgendaSignature='';
+          render();
+        });
+      });
+      document.addEventListener('click',function(event){
+        if(!unitPicker.contains(event.target) && !unitMenu.contains(event.target)) {
+          unitMenu.hidden=true;
+          unitPicker.setAttribute('aria-expanded','false');
+        }
       });
     }
     $('sf-cal-timeline').querySelectorAll('[data-mobile-date]').forEach(function(button){
@@ -592,6 +618,48 @@
     }
   }
 
+  async function loadPropertyCalendarPhotos(propertyList) {
+    propertyList.forEach(function(property) { property.calendar_cover_url = null; });
+    if (!propertyList.length) return;
+    try {
+      var ids = propertyList.map(function(property) { return property.id; });
+      var mediaResult = await db.from('property_media')
+        .select('id,property_id,storage_path,display_order,is_cover')
+        .eq('company_id', companyId)
+        .in('property_id', ids)
+        .order('display_order', {ascending:true});
+      if (mediaResult.error) throw mediaResult.error;
+      var media = mediaResult.data || [];
+      var covers = [];
+      propertyList.forEach(function(property) {
+        var candidates = media.filter(function(item) {
+          return String(item.property_id) === String(property.id);
+        }).sort(function(a,b) {
+          if (a.is_cover !== b.is_cover) return a.is_cover ? -1 : 1;
+          return (a.display_order || 0) - (b.display_order || 0);
+        });
+        if (candidates.length) covers.push({property:property,media:candidates[0]});
+      });
+      var next = 0;
+      async function signWorker() {
+        while (next < covers.length) {
+          var entry = covers[next++];
+          try {
+            var signed = await db.storage.from('property-media').createSignedUrl(entry.media.storage_path, 3600);
+            if (!signed.error && signed.data && signed.data.signedUrl) {
+              entry.property.calendar_cover_url = signed.data.signedUrl;
+            }
+          } catch (error) {
+            console.warn('Calendar property cover could not be loaded:', entry.property.id, error);
+          }
+        }
+      }
+      await Promise.all(Array.from({length:Math.min(3,covers.length)},signWorker));
+    } catch (error) {
+      console.warn('Calendar property photos are unavailable:', error);
+    }
+  }
+
   async function loadData() {
     showNotice('', 'info');
     $('sf-cal-timeline').innerHTML = '<div class="sf-cal-loading">Loading properties and stays…</div>';
@@ -613,6 +681,7 @@
     ]);
     results.forEach(function (result) { if (result.error) throw result.error; });
     properties = results[0].data || [];
+    await loadPropertyCalendarPhotos(properties);
     reservations = results[1].data || [];
     contracts = results[2].data || [];
     guests = results[3].data || [];
