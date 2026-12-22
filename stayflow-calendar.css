@@ -1262,3 +1262,28 @@
   #sf-calendar-page .sf-cal-mobile-week-strip i { color:#8FA780; font-size:7px; font-style:normal; }
 }
 
+
+
+/* Final mobile calendar: unit cover photo and visual unit selector */
+@media (max-width:620px) {
+ #sf-calendar-page .sf-cal-mobile-unit-head { position:relative; gap:10px; min-height:88px; padding:10px; }
+ #sf-calendar-page .sf-cal-mobile-unit-photo { display:block; flex:0 0 76px; width:76px; height:66px; object-fit:cover; border-radius:10px; background:#E7EBDD; }
+ #sf-calendar-page .sf-cal-mobile-photo-placeholder { display:grid; place-items:center; color:#59663A; font-size:25px; }
+ #sf-calendar-page .sf-cal-mobile-unit-copy { gap:4px; }
+ #sf-calendar-page .sf-cal-mobile-unit-copy strong { font-size:12px; line-height:1.35; white-space:normal; }
+ #sf-calendar-page .sf-cal-mobile-unit-picker-wrap { position:relative; flex:0 0 92px; align-self:center; }
+ #sf-calendar-page .sf-cal-mobile-unit-picker { display:flex; align-items:center; justify-content:space-between; gap:4px; width:100%; min-height:38px; padding:0 7px; border:1px solid #D7D9CA; border-radius:9px; background:#fff; color:#59663A; font-size:9px; font-weight:750; }
+ #sf-calendar-page .sf-cal-mobile-unit-picker b { font-size:15px; }
+ #sf-calendar-page .sf-cal-mobile-unit-menu { position:absolute; z-index:30; top:calc(100% + 7px); right:0; width:min(310px, calc(100vw - 42px)); max-height: min(55vh,420px); overflow-y:auto; padding:6px; border:1px solid #E0DDCF; border-radius:14px; background:#F7F4EC; box-shadow:0 12px 30px rgba(35,42,25,.2); }
+ #sf-calendar-page .sf-cal-mobile-unit-menu[hidden] { display:none!important; }
+ #sf-calendar-page .sf-cal-mobile-unit-option { display:flex; align-items:center; gap:10px; width:100%; min-height:66px; padding:7px; border:0; border-radius:10px; background:transparent; color:#30362A; text-align:left; }
+ #sf-calendar-page .sf-cal-mobile-unit-option.is-selected { background:#E8EBDD; }
+ #sf-calendar-page .sf-cal-mobile-unit-option-photo { display:grid; place-items:center; flex:0 0 58px; width:58px; height:50px; object-fit:cover; border-radius:8px; background:#E2E7D9; color:#59663A; font-size:19px; }
+ #sf-calendar-page .sf-cal-mobile-unit-option>span:nth-child(2) { display:flex; flex:1; min-width:0; flex-direction:column; gap:4px; }
+ #sf-calendar-page .sf-cal-mobile-unit-option strong { overflow:hidden; font-size:10px; text-overflow:ellipsis; white-space:nowrap; }
+ #sf-calendar-page .sf-cal-mobile-unit-option small { overflow:hidden; color:#7C8274; font-size:9px; text-overflow:ellipsis; white-space:nowrap; }
+ #sf-calendar-page .sf-cal-mobile-unit-option>b { color:#59663A; font-size:13px; }
+ #sf-calendar-page .sf-cal-mobile-booking-photo { display:block; flex:0 0 62px; width:62px; height:54px; object-fit:cover; border-radius:9px; background:#E7EBDD; }
+ #sf-calendar-page .sf-cal-mobile-booking-photo.sf-cal-mobile-photo-placeholder { display:grid; place-items:center; color:#59663A; font-size:20px; }
+}
+
