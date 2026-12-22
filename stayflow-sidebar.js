@@ -1305,10 +1305,90 @@ async function initializeLayout(layout) {
             .finally(initializeSidebar);
     }
 
+
+/* HOSTAVATION MOBILE NAV FALLBACK — independent of sidebar initialization */
+function ensureHostavationMobileNavigation() {
+    const allowedRoutes = [
+        '/dashboard','/calendar','/reservations','/chat','/properties',
+        '/guests','/longtermrentals','/financial','/housekeeping',
+        '/maintenance','/tasks','/employees','/plugins'
+    ];
+    const path = window.location.pathname.replace(/\\/+$/, '') || '/dashboard';
+    if (!allowedRoutes.includes(path)) return;
+    if (document.querySelector('.sf-mobile-bottom-nav')) return;
+    if (!document.body) return;
+
+    const primary = [
+        { name: 'Dashboard', url: '/dashboard', icon: '⌂' },
+        { name: 'Internal Chat', url: '/chat', icon: '✉' },
+        { name: 'Properties & Units', url: '/properties', icon: '▦' },
+        { name: 'Calendar', url: '/calendar', icon: '▦' }
+    ];
+    const moreItems = [
+        { name: 'Reservations', url: '/reservations', icon: '▣' },
+        { name: 'Guests', url: '/guests', icon: '♙' },
+        { name: 'Long-Term Rentals', url: '/longtermrentals', icon: '⌂' },
+        { name: 'Financial Management', url: '/financial', icon: '＄' },
+        { name: 'Housekeeping', url: '/housekeeping', icon: '⌂' },
+        { name: 'Maintenance', url: '/maintenance', icon: '⚙' },
+        { name: 'Tasks', url: '/tasks', icon: '☑' },
+        { name: 'Employees', url: '/employees', icon: '♙' },
+        { name: 'Plugins', url: '/plugins', icon: '🔌' }
+    ];
+
+    const nav = document.createElement('nav');
+    nav.className = 'sf-mobile-bottom-nav';
+    nav.setAttribute('aria-label', 'Main mobile navigation');
+    nav.innerHTML = primary.map(item => {
+        const active = path === item.url;
+        return '<a class="sf-mobile-nav-item' + (active ? ' active' : '') + '" href="' + item.url + '"' +
+            (active ? ' aria-current="page"' : '') + '><span class="sf-mobile-nav-icon" aria-hidden="true">' +
+            item.icon + '</span><span>' + item.name + '</span></a>';
+    }).join('') + '<button class="sf-mobile-nav-item sf-mobile-more-trigger" type="button" aria-expanded="false">' +
+        '<span class="sf-mobile-nav-icon" aria-hidden="true">•••</span><span>More</span></button>';
+
+    const menu = document.createElement('div');
+    menu.className = 'sf-mobile-more-menu';
+    menu.hidden = true;
+    menu.setAttribute('aria-label', 'More workspace pages');
+    menu.innerHTML = '<section class="sf-mobile-more-section"><div class="sf-mobile-more-heading">WORKSPACE</div><div class="sf-mobile-more-links">' +
+        moreItems.map(item => '<a class="sf-mobile-more-link" href="' + item.url + '"><span class="sf-mobile-more-link-icon">' +
+            item.icon + '</span><span>' + item.name + '</span></a>').join('') + '</div></section>';
+
+    const trigger = nav.querySelector('.sf-mobile-more-trigger');
+    trigger.addEventListener('click', function () {
+        const open = menu.hidden;
+        menu.hidden = !open;
+        trigger.setAttribute('aria-expanded', String(open));
+        trigger.classList.toggle('active', open);
+    });
+    document.addEventListener('click', function (event) {
+        if (!menu.hidden && !menu.contains(event.target) && !nav.contains(event.target)) {
+            menu.hidden = true;
+            trigger.setAttribute('aria-expanded', 'false');
+            trigger.classList.remove('active');
+        }
+    });
+    document.body.appendChild(menu);
+    document.body.appendChild(nav);
+}
+
+function scheduleHostavationMobileNavigationFallback() {
+    let attempts = 0;
+    const timer = window.setInterval(function () {
+        attempts += 1;
+        ensureHostavationMobileNavigation();
+        if (document.querySelector('.sf-mobile-bottom-nav') || attempts >= 20) {
+            window.clearInterval(timer);
+        }
+    }, 250);
+}
+
     if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', startStayFlowSidebar, { once: true });
+        document.addEventListener('DOMContentLoaded', function () { startStayFlowSidebar(); scheduleHostavationMobileNavigationFallback(); }, { once: true });
     } else {
         startStayFlowSidebar();
+        scheduleHostavationMobileNavigationFallback();
     }
 
 })();
