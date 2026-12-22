@@ -493,7 +493,7 @@
   filterSheetBackdrop.type = 'button';
   filterSheetBackdrop.className = 'sf-cal-filter-backdrop';
   filterSheetBackdrop.setAttribute('aria-label', 'Close filters');
-  $('sf-cal-workspace').appendChild(filterSheetBackdrop);
+  root.querySelector('.sf-cal-workspace').appendChild(filterSheetBackdrop);
 
   var filterSheetActions = document.createElement('div');
   filterSheetActions.className = 'sf-cal-mobile-filter-actions';
