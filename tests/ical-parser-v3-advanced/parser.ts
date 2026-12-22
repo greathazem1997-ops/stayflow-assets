@@ -48,6 +48,9 @@ function daySpan(start:string,end:string):number{
 function addDays(key:string,days:number):string{
  const d=new Date(key+"T00:00:00Z");d.setUTCDate(d.getUTCDate()+days);return d.toISOString().slice(0,10);
 }
+function dayOffset(from:string,to:string):number{
+ return Math.round((Date.parse(to+"T00:00:00Z")-Date.parse(from+"T00:00:00Z"))/86400000);
+}
 function parseCalendar(input:string):EventItem[]{
  const rawEvents:RawEvent[]=[];let current:RawEvent|null=null;
  for(const line of unfoldIcs(input)){
@@ -56,9 +59,16 @@ function parseCalendar(input:string):EventItem[]{
   if(!current)continue;const parsed=parseProp(line);if(parsed)(current.props[parsed[0]]||=[]).push(parsed[1]);
  }
  const masters=new Map<string,RawEvent>(),overrides=new Map<string,RawEvent>();
+ const rangeOverrides:Array<{uid:string;recurrenceKey:string;event:RawEvent}>=[];
  for(const e of rawEvents){const uid=prop(e,"UID")?.value||"";if(!uid)continue;
   const rid=prop(e,"RECURRENCE-ID");
-  if(rid){const k=toDateKey(rid);if(k)overrides.set(uid+"|"+k,e);}else masters.set(uid,e);
+  if(rid){
+   const k=toDateKey(rid);
+   if(k){
+    overrides.set(uid+"|"+k,e);
+    if(rid.params.RANGE?.toUpperCase()==="THISANDFUTURE")rangeOverrides.push({uid,recurrenceKey:k,event:e});
+   }
+  }else masters.set(uid,e);
  }
  const out:EventItem[]=[],now=new Date(),horizon=new Date(now);
  horizon.setUTCMonth(horizon.getUTCMonth()+12);
@@ -79,24 +89,30 @@ function parseCalendar(input:string):EventItem[]{
   for(const occurrence of starts){
    const key=localDateFromParts(occurrence.getUTCFullYear(),occurrence.getUTCMonth()+1,occurrence.getUTCDate());if(!key)continue;
    const override=overrides.get(uid+"|"+key);if(exdates.has(key)&&!override)continue;
-   const effective=override||e,overrideStart=override?prop(override,"DTSTART"):undefined;
-   const os=overrideStart?toDateKey(overrideStart):key;
-   const overrideEnd=override?prop(override,"DTEND"):undefined;
-   const oe=overrideEnd?toDateKey(overrideEnd):addDays(os,duration);
+   const ranges=rangeOverrides.filter(x=>x.uid===uid&&x.recurrenceKey<=key).sort((a,b)=>a.recurrenceKey.localeCompare(b.recurrenceKey));
+   const range=ranges.length?ranges[ranges.length-1]:undefined;
+   let effective=e,os=key,oe=addDays(key,duration);
+   if(override){
+    effective=override;
+    const overrideStart=prop(override,"DTSTART"),overrideEnd=prop(override,"DTEND");
+    os=overrideStart?toDateKey(overrideStart)||key:key;
+    oe=overrideEnd?toDateKey(overrideEnd)||addDays(os,duration):addDays(os,duration);
+   }else if(range){
+    effective=range.event;
+    const rangeStartProp=prop(range.event,"DTSTART"),rangeEndProp=prop(range.event,"DTEND");
+    const rangeStart=rangeStartProp?toDateKey(rangeStartProp):null;
+    const rangeEnd=rangeEndProp?toDateKey(rangeEndProp):null;
+    if(!rangeStart||!rangeEnd||rangeEnd<=rangeStart)continue;
+    os=addDays(key,dayOffset(range.recurrenceKey,rangeStart));
+    oe=addDays(os,daySpan(rangeStart,rangeEnd));
+   }
    if(!os||!oe||oe<=os)continue;
-   const recurring=!!rule||!!override||exdates.size>0;
+   const recurring=!!rule||!!override||!!range||exdates.size>0;
    out.push({uid,externalId:recurring?uid+"::"+key:uid,start:os,end:oe,
     cancelled:prop(effective,"STATUS")?.value.toUpperCase()==="CANCELLED",
     summary:prop(effective,"SUMMARY")?.value||prop(e,"SUMMARY")?.value||""});
    if(out.length>=MAX_EVENTS)break;
   }
-  if(out.length>=MAX_EVENTS)break;
- }
- for(const [key,e] of overrides){
-  const parts=key.split("|"),uid=parts[0],recKey=parts[1];if(masters.has(uid))continue;
-  const sp=prop(e,"DTSTART"),ep=prop(e,"DTEND"),s=sp?toDateKey(sp):null,en=ep?toDateKey(ep):null;
-  if(!s||!en||en<=s)continue;
-  out.push({uid,externalId:uid+"::"+recKey,start:s,end:en,cancelled:prop(e,"STATUS")?.value.toUpperCase()==="CANCELLED",summary:prop(e,"SUMMARY")?.value||""});
   if(out.length>=MAX_EVENTS)break;
  }
  return out.slice(0,MAX_EVENTS);
