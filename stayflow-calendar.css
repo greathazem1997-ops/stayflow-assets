@@ -721,3 +721,95 @@
   #sf-calendar-page .sf-cal-mobile-dots b.long-term { background: #A79BC5; }
   #sf-calendar-page .sf-cal-mobile-date.is-selected .sf-cal-mobile-dots b { background: #F7F4EC; }
 }
+
+
+/* Hostavation mobile calendar flow and containment fix */
+@media (max-width: 620px) {
+  #sf-calendar-page,
+  #sf-calendar-page * {
+    box-sizing: border-box;
+  }
+
+  #sf-calendar-page .sf-cal-workspace,
+  #sf-calendar-page .sf-cal-content-layout,
+  #sf-calendar-page .sf-cal-timeline-shell,
+  #sf-calendar-page .sf-cal-timeline {
+    height: auto !important;
+    min-height: 0;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+
+  #sf-calendar-page .sf-cal-content-layout {
+    display: block !important;
+    position: relative;
+    width: 100%;
+    padding: 10px 0 0;
+  }
+
+  #sf-calendar-page .sf-cal-timeline-shell {
+    display: flow-root;
+    position: relative;
+    width: 100%;
+    margin: 0;
+    border: 1px solid #E8E8DF;
+    border-radius: 13px;
+    background: #fff;
+  }
+
+  #sf-calendar-page .sf-cal-timeline {
+    display: block;
+    position: relative;
+    width: 100%;
+    min-width: 0 !important;
+    padding: 0;
+  }
+
+  #sf-calendar-page .sf-cal-mobile-agenda {
+    display: flow-root;
+    position: relative;
+    width: 100%;
+    height: auto !important;
+    min-height: 0;
+    overflow: visible;
+    padding: 12px;
+    contain: none;
+  }
+
+  #sf-calendar-page .sf-cal-mobile-month-grid,
+  #sf-calendar-page .sf-cal-mobile-agenda-heading,
+  #sf-calendar-page .sf-cal-mobile-day-heading,
+  #sf-calendar-page .sf-cal-mobile-booking,
+  #sf-calendar-page .sf-cal-mobile-empty {
+    position: relative;
+    float: none;
+    clear: both;
+  }
+
+  #sf-calendar-page .sf-cal-mobile-booking {
+    inset: auto;
+    height: auto;
+    min-height: 76px;
+    margin: 0 0 8px;
+    transform: none;
+  }
+
+  #sf-calendar-page .sf-cal-mobile-booking:last-child {
+    margin-bottom: 0;
+  }
+
+  #sf-calendar-page .sf-cal-activity-panel,
+  #sf-calendar-page .sf-cal-footnote {
+    position: relative;
+    clear: both;
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    margin-top: 10px;
+    overflow: visible;
+  }
+
+  #sf-calendar-page .sf-cal-activity-panel {
+    display: block;
+  }
+}
