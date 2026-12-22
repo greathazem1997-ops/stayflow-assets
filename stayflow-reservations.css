@@ -1703,3 +1703,39 @@
  #sf-reservations .sf-res-card-actions button{font-size:8px;padding:5px 6px}
  #sf-reservations .sf-res-detail-cover{height:160px}
 }
+
+
+/* Outstanding payments tab */
+#sf-reservations .sf-res-outstanding{margin-top:16px}
+#sf-reservations .sf-res-outstanding-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:16px}
+#sf-reservations .sf-res-outstanding-stat{padding:17px 19px;background:#fff;border:1px solid #E8E5DC;border-radius:11px}
+#sf-reservations .sf-res-outstanding-stat span{display:block;color:#777D6B;font-size:11px;margin-bottom:7px}
+#sf-reservations .sf-res-outstanding-stat strong{display:block;color:#46532E;font-size:23px;font-weight:800}
+#sf-reservations .sf-res-outstanding-table-wrap{overflow-x:auto;background:#fff;border:1px solid #E8E5DC;border-radius:11px}
+#sf-reservations .sf-res-outstanding-table{width:100%;min-width:850px;border-collapse:collapse;font-size:11px}
+#sf-reservations .sf-res-outstanding-table th{padding:13px 12px;background:#F1F0E8;color:#697258;text-align:left;font-size:9px;letter-spacing:.45px}
+#sf-reservations .sf-res-outstanding-table td{padding:13px 12px;border-top:1px solid #EEECE4;color:#424A38;vertical-align:middle}
+#sf-reservations .sf-res-outstanding-table td small{display:block;margin-top:4px;color:#858B7A;font-size:10px}
+#sf-reservations .sf-res-outstanding-table td strong{font-size:11px}
+#sf-reservations .sf-res-outstanding-status{display:inline-block;padding:4px 7px;border-radius:20px;background:#E8EDF4;color:#4D6681;font-size:9px;font-weight:700}
+#sf-reservations .sf-res-outstanding-balance{color:#A34F43!important;font-weight:800}
+#sf-reservations .sf-res-outstanding-table button,#sf-reservations .sf-res-outstanding-card button{border:1px solid #59663A;background:#59663A;color:#fff;border-radius:7px;padding:9px 11px;font-size:10px;font-weight:700;cursor:pointer;white-space:nowrap}
+#sf-reservations .sf-res-outstanding-mobile{display:none}
+@media(max-width:700px){
+ #sf-reservations .sf-res-outstanding-summary{gap:8px}
+ #sf-reservations .sf-res-outstanding-stat{padding:13px}
+ #sf-reservations .sf-res-outstanding-stat strong{font-size:19px}
+ #sf-reservations .sf-res-outstanding-table-wrap{display:none}
+ #sf-reservations .sf-res-outstanding-mobile{display:flex;flex-direction:column;gap:10px}
+ #sf-reservations .sf-res-outstanding-card{padding:13px;background:#fff;border:1px solid #E8E5DC;border-radius:11px}
+ #sf-reservations .sf-res-outstanding-card header{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+ #sf-reservations .sf-res-outstanding-card header strong{display:block;color:#39432D;font-size:12px}
+ #sf-reservations .sf-res-outstanding-card header small{display:block;color:#858B7A;font-size:10px;margin-top:4px}
+ #sf-reservations .sf-res-outstanding-card header span{padding:5px 7px;border-radius:20px;background:#E8EDF4;color:#4D6681;font-size:9px;white-space:nowrap}
+ #sf-reservations .sf-res-outstanding-dates{margin-top:9px;color:#777D6B;font-size:10px}
+ #sf-reservations .sf-res-outstanding-card-values{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:12px 0}
+ #sf-reservations .sf-res-outstanding-card-values small{display:block;color:#858B7A;font-size:9px;margin-bottom:5px}
+ #sf-reservations .sf-res-outstanding-card-values strong{display:block;color:#46532E;font-size:10px;overflow-wrap:anywhere}
+ #sf-reservations .sf-res-outstanding-card-values strong.sf-res-outstanding-balance{color:#A34F43}
+ #sf-reservations .sf-res-outstanding-card button{width:100%;min-height:40px}
+}
