@@ -351,3 +351,103 @@
 #sf-host-dashboard .sfh-bookings-note{padding:10px 15px;border-top:1px solid var(--sfh-border);color:#858779;font-size:9px}
 @media(max-width:760px){#sf-host-dashboard .sfh-booking-summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#sf-host-dashboard .sfh-booking-item{padding:14px}#sf-host-dashboard .sfh-booking-detail dl{grid-template-columns:1fr 1fr}}
 @media(max-width:420px){#sf-host-dashboard .sfh-booking-detail dl{grid-template-columns:1fr}}
+
+
+/* Hostavation Marketplace Calendar — responsive calendar + agenda */
+#sf-host-dashboard .sfh-cal-shell{--cal-line:#E7E5DB;--cal-muted:#777B6E;--cal-olive:#59663A;--cal-cream:#F7F4EC;margin-top:18px;color:#292B25}
+#sf-host-dashboard .sfh-cal-toolbar{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:14px}
+#sf-host-dashboard .sfh-cal-period-nav{display:flex;align-items:center;gap:8px;min-width:0}
+#sf-host-dashboard .sfh-cal-period-nav button{width:35px;height:35px;border:1px solid var(--cal-line);border-radius:9px;background:#fff;color:var(--cal-olive);font-size:22px}
+#sf-host-dashboard .sfh-cal-period-nav h2{margin:0 0 0 5px;font-size:19px;color:#292B25}
+#sf-host-dashboard .sfh-cal-view-switch{display:flex;padding:3px;border:1px solid var(--cal-line);border-radius:10px;background:#fff}
+#sf-host-dashboard .sfh-cal-view-switch button{min-height:31px;padding:0 13px;border:0;border-radius:7px;background:transparent;color:#68705C;font-size:11px;font-weight:700}
+#sf-host-dashboard .sfh-cal-view-switch button.is-active{background:var(--cal-olive);color:#fff}
+#sf-host-dashboard .sfh-cal-filters{display:flex;align-items:end;flex-wrap:wrap;gap:9px;margin-bottom:13px;padding:13px;border:1px solid var(--cal-line);border-radius:12px;background:#fff}
+#sf-host-dashboard .sfh-cal-filters label{display:flex;flex-direction:column;gap:5px;min-width:135px;flex:1}
+#sf-host-dashboard .sfh-cal-filters label span{font-size:9px;font-weight:800;letter-spacing:.7px;color:var(--cal-muted);text-transform:uppercase}
+#sf-host-dashboard .sfh-cal-filters select{height:36px;padding:0 10px;border:1px solid var(--cal-line);border-radius:8px;background:#fff;color:#34382F;font-size:11px;min-width:0}
+#sf-host-dashboard .sfh-cal-filters>button{height:36px;padding:0 12px;border:1px solid var(--cal-line);border-radius:8px;background:#fff;color:var(--cal-olive);font-size:10px;font-weight:750}
+#sf-host-dashboard .sfh-cal-filters>button.is-active{background:var(--cal-olive);border-color:var(--cal-olive);color:#fff}
+#sf-host-dashboard .sfh-cal-unit-strip{display:flex;gap:8px;overflow-x:auto;padding:2px 1px 12px;scrollbar-width:thin}
+#sf-host-dashboard .sfh-cal-unit-chip{display:flex;align-items:center;gap:8px;flex:0 0 auto;max-width:210px;min-height:48px;padding:6px 10px;border:1px solid var(--cal-line);border-radius:10px;background:#fff;color:#454A3D;font-size:10px;font-weight:700}
+#sf-host-dashboard .sfh-cal-unit-chip.is-selected{border-color:var(--cal-olive);background:#F0F2E9;box-shadow:inset 0 0 0 1px var(--cal-olive)}
+#sf-host-dashboard .sfh-cal-chip-photo{display:grid;place-items:center;width:34px;height:34px;flex:0 0 34px;overflow:hidden;border-radius:7px;background:#E9EDE2;color:var(--cal-olive);font-size:15px}
+#sf-host-dashboard .sfh-cal-chip-photo img{width:100%;height:100%;object-fit:cover}
+#sf-host-dashboard .sfh-cal-layout{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:14px;align-items:start}
+#sf-host-dashboard .sfh-cal-main-view,#sf-host-dashboard .sfh-cal-agenda{min-width:0;border:1px solid var(--cal-line);border-radius:13px;background:#fff;overflow:hidden}
+#sf-host-dashboard .sfh-cal-weekdays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-bottom:1px solid var(--cal-line);background:#FAFAF7}
+#sf-host-dashboard .sfh-cal-weekdays span{padding:10px 3px;text-align:center;color:var(--cal-muted);font-size:9px;font-weight:800;text-transform:uppercase}
+#sf-host-dashboard .sfh-cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+#sf-host-dashboard .sfh-cal-date{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-width:0;min-height:104px;padding:9px 7px;border:0;border-right:1px solid #F0EFE9;border-bottom:1px solid #F0EFE9;background:#fff;color:#34382F;text-align:left}
+#sf-host-dashboard .sfh-cal-date:nth-child(7n){border-right:0}
+#sf-host-dashboard .sfh-cal-date.is-outside{background:#FCFCFA;color:#B5B8AC}
+#sf-host-dashboard .sfh-cal-date.is-today .sfh-cal-date-number{outline:1px solid #A5AE8B}
+#sf-host-dashboard .sfh-cal-date.is-selected{background:#F2F4EC}
+#sf-host-dashboard .sfh-cal-date.is-selected .sfh-cal-date-number{background:var(--cal-olive);color:#fff}
+#sf-host-dashboard .sfh-cal-date-number{display:grid;place-items:center;width:25px;height:25px;border-radius:50%;font-size:11px;font-weight:750}
+#sf-host-dashboard .sfh-cal-date-events{display:flex;align-items:center;gap:4px;min-height:8px}
+#sf-host-dashboard .sfh-cal-date-events i,#sf-host-dashboard .sfh-cal-legend i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#8FA780}
+#sf-host-dashboard .sfh-cal-date-events i.pending,#sf-host-dashboard .sfh-cal-legend i.pending{background:#D7B76F}
+#sf-host-dashboard .sfh-cal-date-events i.checked,#sf-host-dashboard .sfh-cal-legend i.checked{background:#59663A}
+#sf-host-dashboard .sfh-cal-date-events i.cancelled,#sf-host-dashboard .sfh-cal-legend i.cancelled{background:#C8877D}
+#sf-host-dashboard .sfh-cal-date-events i.completed{background:#A8A99F}
+#sf-host-dashboard .sfh-cal-date-count{font-size:8px;color:#8A8E82}
+#sf-host-dashboard .sfh-cal-grid.is-week .sfh-cal-date{min-height:160px}
+#sf-host-dashboard .sfh-cal-grid.is-day{grid-template-columns:1fr}
+#sf-host-dashboard .sfh-cal-grid.is-day .sfh-cal-date{min-height:125px}
+#sf-host-dashboard .sfh-cal-legend{display:flex;flex-wrap:wrap;gap:13px;padding:12px;border-top:1px solid var(--cal-line)}
+#sf-host-dashboard .sfh-cal-legend span{display:flex;align-items:center;gap:5px;color:var(--cal-muted);font-size:9px}
+#sf-host-dashboard .sfh-cal-agenda{padding:14px}
+#sf-host-dashboard .sfh-cal-agenda-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:12px}
+#sf-host-dashboard .sfh-cal-agenda-head small{color:var(--cal-muted);font-size:8px;font-weight:800;letter-spacing:.8px}
+#sf-host-dashboard .sfh-cal-agenda-head h3{margin:3px 0 0;font-size:14px}
+#sf-host-dashboard .sfh-cal-agenda-head>strong{color:var(--cal-olive);font-size:9px;white-space:nowrap}
+#sf-host-dashboard .sfh-cal-booking-card{display:flex;align-items:center;gap:8px;width:100%;min-width:0;margin:7px 0;padding:8px;border:1px solid var(--cal-line);border-left:3px solid #8FA780;border-radius:9px;background:#fff;text-align:left}
+#sf-host-dashboard .sfh-cal-booking-card.pending{border-left-color:#D7B76F}
+#sf-host-dashboard .sfh-cal-booking-card.checked{border-left-color:#59663A}
+#sf-host-dashboard .sfh-cal-booking-card.cancelled{border-left-color:#C8877D}
+#sf-host-dashboard .sfh-cal-booking-photo{display:grid;place-items:center;width:38px;height:38px;flex:0 0 38px;overflow:hidden;border-radius:7px;background:#E9EDE2;color:var(--cal-olive)}
+#sf-host-dashboard .sfh-cal-booking-photo img{width:100%;height:100%;object-fit:cover}
+#sf-host-dashboard .sfh-cal-unit-placeholder{font-size:16px}
+#sf-host-dashboard .sfh-cal-booking-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:2px}
+#sf-host-dashboard .sfh-cal-booking-copy strong{overflow:hidden;color:#303629;font-size:10px;text-overflow:ellipsis;white-space:nowrap}
+#sf-host-dashboard .sfh-cal-booking-copy>span{overflow:hidden;color:#62685A;font-size:9px;text-overflow:ellipsis;white-space:nowrap}
+#sf-host-dashboard .sfh-cal-booking-copy small{color:#898D81;font-size:8px}
+#sf-host-dashboard .sfh-cal-status-pill{flex:0 0 auto;padding:4px 6px;border-radius:20px;background:#E4EBDD;color:#49623C;font-size:8px;font-weight:750}
+#sf-host-dashboard .sfh-cal-booking-card.pending .sfh-cal-status-pill{background:#F7EEDB;color:#896A2E}
+#sf-host-dashboard .sfh-cal-booking-card.cancelled .sfh-cal-status-pill{background:#F6E8E5;color:#98594E}
+#sf-host-dashboard .sfh-cal-chevron{color:#7D8275;font-size:16px}
+#sf-host-dashboard .sfh-cal-empty{padding:24px 10px;text-align:center;color:var(--cal-muted);font-size:10px}
+#sf-host-dashboard .sfh-cal-activity{margin-top:15px;padding-top:13px;border-top:1px solid var(--cal-line)}
+#sf-host-dashboard .sfh-cal-activity h4{margin:0 0 9px;font-size:11px}
+#sf-host-dashboard .sfh-cal-activity>div>strong{display:block;margin:9px 0 4px;color:var(--cal-muted);font-size:9px}
+#sf-host-dashboard .sfh-cal-activity>div>small{display:block;padding:5px 0;color:var(--cal-muted);font-size:9px}
+#sf-host-dashboard .sfh-cal-detail{padding:12px;border:1px solid var(--cal-line);border-radius:10px;background:#FAFAF7}
+#sf-host-dashboard .sfh-cal-detail-top{display:flex;justify-content:space-between;gap:8px;align-items:center}
+#sf-host-dashboard .sfh-cal-detail dl{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:12px 0 0}
+#sf-host-dashboard .sfh-cal-detail dl div{min-width:0}
+#sf-host-dashboard .sfh-cal-detail dt{color:var(--cal-muted);font-size:8px}
+#sf-host-dashboard .sfh-cal-detail dd{margin:2px 0 0;overflow-wrap:anywhere;font-size:9px;font-weight:700}
+#sf-host-dashboard .sfh-cal-footnote{margin:10px 2px;color:var(--cal-muted);font-size:9px}
+@media(max-width:1050px){#sf-host-dashboard .sfh-cal-layout{grid-template-columns:1fr}#sf-host-dashboard .sfh-cal-agenda{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}#sf-host-dashboard .sfh-cal-agenda-head{grid-column:1/-1}#sf-host-dashboard .sfh-cal-activity{margin-top:0;padding-top:0;border-top:0}}
+@media(max-width:650px){
+ #sf-host-dashboard .sfh-cal-toolbar{align-items:flex-start;flex-direction:column;gap:10px}
+ #sf-host-dashboard .sfh-cal-period-nav{width:100%}
+ #sf-host-dashboard .sfh-cal-period-nav h2{flex:1;font-size:16px}
+ #sf-host-dashboard .sfh-cal-view-switch{width:100%;display:grid;grid-template-columns:repeat(3,1fr)}
+ #sf-host-dashboard .sfh-cal-view-switch button{padding:0 5px}
+ #sf-host-dashboard .sfh-cal-filters{display:grid;grid-template-columns:1fr 1fr;padding:10px;gap:8px}
+ #sf-host-dashboard .sfh-cal-filters label{min-width:0}
+ #sf-host-dashboard .sfh-cal-filters>button{width:100%;font-size:9px}
+ #sf-host-dashboard .sfh-cal-date{min-height:62px;padding:6px 3px;gap:5px}
+ #sf-host-dashboard .sfh-cal-date-number{width:23px;height:23px;font-size:10px}
+ #sf-host-dashboard .sfh-cal-date-count{font-size:7px}
+ #sf-host-dashboard .sfh-cal-date-events{gap:2px}
+ #sf-host-dashboard .sfh-cal-date-events i{width:5px;height:5px}
+ #sf-host-dashboard .sfh-cal-weekdays span{padding:8px 1px;font-size:8px}
+ #sf-host-dashboard .sfh-cal-grid.is-week .sfh-cal-date{min-height:90px}
+ #sf-host-dashboard .sfh-cal-agenda{display:block;padding:11px}
+ #sf-host-dashboard .sfh-cal-activity{margin-top:13px;padding-top:11px;border-top:1px solid var(--cal-line)}
+ #sf-host-dashboard .sfh-cal-booking-card{gap:7px;padding:8px}
+ #sf-host-dashboard .sfh-cal-status-pill{font-size:7px;padding:4px 5px}
+}
