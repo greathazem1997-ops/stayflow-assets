@@ -473,3 +473,23 @@
  #sf-host-dashboard .sfh-cal-listing-select{min-width:0;grid-column:1/-1}
  #sf-host-dashboard .sfh-cal-listing-menu{width:100%}
 }
+
+/* Pricing & Availability */
+#sf-host-dashboard .sfh-pricing-card{padding:22px}
+#sf-host-dashboard .sfh-pricing-toolbar{display:flex;align-items:end;justify-content:space-between;gap:18px;padding-bottom:20px;border-bottom:1px solid var(--sfh-border)}
+#sf-host-dashboard .sfh-pricing-field{display:flex;flex-direction:column;gap:7px;min-width:0}
+#sf-host-dashboard .sfh-pricing-field>span{font-size:10px;font-weight:800;letter-spacing:.55px;color:var(--sfh-muted,#777)}
+#sf-host-dashboard .sfh-pricing-field input,#sf-host-dashboard .sfh-pricing-field select,#sf-host-dashboard .sfh-pricing-field textarea{width:100%;min-height:43px;padding:10px 12px;border:1px solid var(--sfh-border);border-radius:8px;background:#fff;color:#303329;font:inherit;font-size:13px;box-sizing:border-box}
+#sf-host-dashboard .sfh-pricing-field input:read-only{background:#f5f4ef;color:#73766b}
+#sf-host-dashboard .sfh-pricing-toolbar>.sfh-pricing-field{width:min(100%,440px)}
+#sf-host-dashboard .sfh-pricing-status{font-size:12px;color:#626653}
+#sf-host-dashboard .sfh-pricing-form{padding-top:8px}
+#sf-host-dashboard .sfh-pricing-section{padding:22px 0;border-bottom:1px solid var(--sfh-border)}
+#sf-host-dashboard .sfh-pricing-section h2{margin:0 0 6px;font-size:17px;color:#34382b}
+#sf-host-dashboard .sfh-pricing-section>p{margin:0 0 17px;color:#777b6e;font-size:12px;line-height:1.6}
+#sf-host-dashboard .sfh-pricing-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+#sf-host-dashboard .sfh-pricing-field-full{grid-column:1/-1}
+#sf-host-dashboard .sfh-pricing-footer{display:flex;align-items:center;justify-content:space-between;gap:18px;padding-top:20px}
+#sf-host-dashboard .sfh-pricing-footer>span{max-width:560px;color:#777b6e;font-size:11px;line-height:1.6}
+@media(max-width:700px){#sf-host-dashboard .sfh-pricing-card{padding:15px}#sf-host-dashboard .sfh-pricing-toolbar{align-items:stretch;flex-direction:column}#sf-host-dashboard .sfh-pricing-toolbar>.sfh-pricing-field{width:100%}#sf-host-dashboard .sfh-pricing-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}#sf-host-dashboard .sfh-pricing-footer{align-items:stretch;flex-direction:column}#sf-host-dashboard .sfh-pricing-footer .sfh-btn{width:100%}}
+@media(max-width:420px){#sf-host-dashboard .sfh-pricing-fields{grid-template-columns:1fr}}
