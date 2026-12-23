@@ -653,9 +653,9 @@ function createEmployeeActions(employee) {
     if (!list) return;
     list.innerHTML = '';
     var moduleLabels = {
-      dashboard:'Dashboard',properties:'Properties',reservations:'Reservations',
-      guests:'Guests',long_term_rentals:'Long-Term Rentals',housekeeping:'Housekeeping',
-      tasks:'Tasks',employees:'Employees',financial_management:'Financial Management',
+      dashboard:'Dashboard',internal_chat:'Internal Chat',properties:'Properties & Units',calendar:'Calendar',reservations:'Reservations',
+      guests:'Guests',long_term_rentals:'Long-Term Rentals',housekeeping:'Housekeeping',maintenance:'Maintenance',purchasing:'Purchasing Management',
+      tasks:'Tasks',employees:'Employees',plugins:'Plugins',financial_management:'Financial Management',
       reports:'Reports',payment_methods:'Payment & Transfer Methods',
       payment_verification:'Payment Verification',booking_links:'Direct Booking Links',
       guest_registration_links:'Guest Registration Links'
