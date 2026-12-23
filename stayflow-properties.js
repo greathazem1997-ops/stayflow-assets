@@ -1644,7 +1644,7 @@ if (copyBookingExportButton) {
       '<label>Link validity<select id="sf-booking-validity"><option value="48">48 hours (default)</option><option value="24">24 hours</option><option value="72">72 hours</option><option value="168">7 days</option></select></label>'+ '<label style="grid-column:1/-1">Cancellation Policy<textarea id="sf-booking-cancellation" rows="3"></textarea></label>'+ '<label style="grid-column:1/-1">Booking Terms<textarea id="sf-booking-terms" rows="3"></textarea></label>'+
       '</div><div class="sf-booking-link-note"><strong>Payment terms</strong><p>Guest pays the accommodation, cleaning fee and any security deposit in advance by bank transfer. The guest uploads the transfer receipt. A submitted request holds the dates for up to 12 hours while your team verifies payment.</p></div>'+
       '<div class="sf-booking-link-result" id="sf-booking-link-result" hidden></div></div>'+
-      '<footer><button type="button" class="sf-booking-link-cancel" data-booking-link-close>Cancel</button><button type="button" class="sf-booking-link-create" disabled title="Waiting for secure link creation function">Create Booking Link</button></footer></section>';
+      '<footer><button type="button" class="sf-booking-link-cancel" data-booking-link-close>Cancel</button><button type="button" class="sf-booking-link-create">Create Booking Link</button></footer></section>';
     root.appendChild(modal);
     modal.addEventListener('click',function(e){if(e.target.closest('.sf-booking-link-create')){createDirectBookingLink();return;}if(e.target===modal||e.target.closest('[data-booking-link-close]'))closeBookingLinkModal();});
     return modal;
