@@ -2,7 +2,7 @@
 'use strict';
 if(window.HostavationModal)return;
 var cssUrl='https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-modal.css';
-if(!document.querySelector('link[data-hostavation-modal-css]')){var link=document.createElement('link');link.rel='stylesheet';link.href=cssUrl+'?v=2';link.dataset.hostavationModalCss='1';document.head.appendChild(link);}
+if(!document.querySelector('link[data-hostavation-modal-css]')){var link=document.createElement('link');link.rel='stylesheet';link.href=cssUrl+'?v=3';link.dataset.hostavationModalCss='1';document.head.appendChild(link);}
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function close(el,value){if(el&&el.parentNode)el.parentNode.removeChild(el);if(!document.querySelector('.hv-modal-overlay'))document.body.classList.remove('hv-modal-open');return value;}
 function markOpen(){document.body.classList.add('hv-modal-open');}
