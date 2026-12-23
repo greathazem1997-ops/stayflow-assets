@@ -4,6 +4,12 @@
   #stayflow-home .hv-topbar,
   #stayflow-homes .hv-topbar{display:none!important}
 
+  /* Hide the globally injected SaaS navigation on Marketplace pages. */
+  body:has(#stayflow-home) .sf-mobile-bottom-nav,
+  body:has(#stayflow-homes) .sf-mobile-bottom-nav,
+  body:has(#stayflow-home) .sf-mobile-more-menu,
+  body:has(#stayflow-homes) .sf-mobile-more-menu{display:none!important}
+
   .hv-market-mobile-bottom-nav{
     position:fixed!important;
     left:0!important;right:0!important;bottom:0!important;
@@ -54,6 +60,9 @@
     color:#344126!important;
   }
   body.hv-market-mobile-nav-active{
+    padding-bottom:calc(58px + env(safe-area-inset-bottom))!important;
+  }
+  body:has(#stayflow-home),body:has(#stayflow-homes){
     padding-bottom:calc(58px + env(safe-area-inset-bottom))!important;
   }
   #stayflow-home,#stayflow-homes{
