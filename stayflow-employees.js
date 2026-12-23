@@ -667,40 +667,69 @@ function createEmployeeActions(employee) {
     var list = document.getElementById('sf-employee-permissions-list');
     if (!list) return;
     list.innerHTML = '';
+
     var moduleLabels = {
-      dashboard:'Dashboard',internal_chat:'Internal Chat',properties:'Properties & Units',calendar:'Calendar',reservations:'Reservations',
-      guests:'Guests',long_term_rentals:'Long-Term Rentals',housekeeping:'Housekeeping',maintenance:'Maintenance',purchasing:'Purchasing Management',
-      tasks:'Tasks',employees:'Employees',plugins:'Plugins',financial_management:'Financial Management',
+      dashboard:'Dashboard',internal_chat:'Internal Chat',properties:'Properties & Units',
+      booking_links:'Direct Booking Links',calendar:'Calendar',reservations:'Reservations',
+      guest_registration_links:'Guest Registration Links',guests:'Guests',
+      long_term_rentals:'Long-Term Rentals',housekeeping:'Housekeeping',
+      maintenance:'Maintenance',tasks:'Tasks',employees:'Employees',
+      purchasing:'Purchasing Management',financial_management:'Financial Management',
       reports:'Reports',payment_methods:'Payment & Transfer Methods',
-      payment_verification:'Payment Verification',booking_links:'Direct Booking Links',
-      guest_registration_links:'Guest Registration Links'
+      payment_verification:'Payment Verification',plugins:'Plugins'
+    };
+    var moduleOrder = Object.keys(moduleLabels);
+    var actionOrder = ['view','create','edit','delete','manage'];
+    var actionLabels = {
+      view:'View',create:'Create',edit:'Edit',delete:'Delete',manage:'Manage',
+      'manage_payment_verification':'Manage Payment Verification'
     };
     var grouped = {};
     permissionsCatalog.forEach(function(item) {
+      if (!item || !item.module_key || !item.action_key) return;
       (grouped[item.module_key] = grouped[item.module_key] || []).push(item);
     });
-    Object.keys(grouped).forEach(function(moduleKey) {
+
+    Object.keys(grouped).sort(function(a,b) {
+      var ai=moduleOrder.indexOf(a), bi=moduleOrder.indexOf(b);
+      if (ai<0) ai=999;
+      if (bi<0) bi=999;
+      return ai-bi || a.localeCompare(b);
+    }).forEach(function(moduleKey) {
       var section = document.createElement('section');
       section.className = 'sf-emp-permission-section';
+      section.dataset.module = moduleKey;
+
       var heading = document.createElement('div');
       heading.className = 'sf-emp-permission-section-title';
-      heading.textContent = moduleLabels[moduleKey] || moduleKey.replace(/_/g,' ').replace(/\b\w/g,function(x){return x.toUpperCase();});
+      heading.textContent = moduleLabels[moduleKey] || moduleKey.replace(/_/g,' ').replace(/\\b\\w/g,function(x){return x.toUpperCase();});
       section.appendChild(heading);
-      grouped[moduleKey].forEach(function(item) {
+
+      grouped[moduleKey].sort(function(a,b) {
+        var ai=actionOrder.indexOf(a.action_key), bi=actionOrder.indexOf(b.action_key);
+        if (ai<0) ai=999;
+        if (bi<0) bi=999;
+        return ai-bi || String(a.action_key).localeCompare(String(b.action_key));
+      }).forEach(function(item) {
         var label = document.createElement('label');
         label.className = 'sf-emp-permission-row';
         var copy = document.createElement('span');
         var title = document.createElement('strong');
-        title.textContent = item.display_name || item.action_key;
+        title.textContent = item.display_name || actionLabels[item.action_key] || item.action_key;
         var desc = document.createElement('small');
         desc.textContent = item.description || '';
-        copy.appendChild(title); copy.appendChild(desc);
+        copy.appendChild(title);
+        if (desc.textContent) copy.appendChild(desc);
+
         var input = document.createElement('input');
         input.type = 'checkbox';
         input.checked = item.is_allowed === true;
         input.dataset.module = item.module_key;
         input.dataset.action = item.action_key;
-        label.appendChild(copy); label.appendChild(input);
+        input.setAttribute('aria-label', (moduleLabels[moduleKey] || moduleKey) + ' - ' + title.textContent);
+
+        label.appendChild(copy);
+        label.appendChild(input);
         section.appendChild(label);
       });
       list.appendChild(section);
