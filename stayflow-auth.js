@@ -87,18 +87,18 @@
 
     var profile = result.data;
 
-    if (profile && profile.is_platform_admin === true) {
+    if (profile && (profile.is_platform_admin === true || profile.role === 'platform_admin')) {
       if (profile.is_active === true) {
-        return Object.assign({}, profile, { is_platform_admin: true });
+        return Object.assign({}, profile, { is_platform_admin: true, account_type: 'platform_admin' });
       }
       throw new Error('Your account is pending approval or inactive. Contact your administrator.');
     }
 
-    if (profile && ['owner', 'admin', 'employee'].includes(profile.role)) {
+    if (profile && ['owner', 'admin', 'employee', 'super_admin'].includes(profile.role)) {
       if (profile.is_active !== true || !profile.company_id) {
         throw new Error('Your account is pending approval or inactive. Contact your administrator.');
       }
-      return profile;
+      return Object.assign({}, profile, { account_type: 'saas' });
     }
 
     // Only use marketplace account type when there is no valid SaaS role.
@@ -113,12 +113,12 @@
 
       if (signup.data && signup.data.account_type === 'guest') {
         if (signup.data.status !== 'registered') throw new Error('Your guest account is not active. Please contact support.');
-        return { is_guest: true };
+        return { is_guest: true, account_type: 'guest' };
       }
 
       if (signup.data && signup.data.account_type === 'individual_host') {
         if (signup.data.status !== 'registered') throw new Error('Your Host account is not active. Please contact support.');
-        return { is_host: true };
+        return { is_host: true, account_type: 'individual_host' };
       }
     }
 
@@ -258,7 +258,7 @@
           return;
         }
 
-        if (isHostDashboardPage && profile.is_host !== true) {
+        if (isHostDashboardPage && profile.is_host !== true && profile.is_platform_admin !== true) {
           window.location.replace(profile.is_guest ? '/' : '/dashboard');
           return;
         }
@@ -267,7 +267,7 @@
           return;
         }
 
-        if (isCompaniesPage && profile.is_super_admin !== true) {
+        if (isCompaniesPage && profile.is_super_admin !== true && profile.is_platform_admin !== true) {
           window.location.replace('/dashboard');
           return;
         }
