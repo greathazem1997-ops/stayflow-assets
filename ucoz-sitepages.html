@@ -179,7 +179,7 @@ $GLOBAL_BFOOTER$
 <script>
 (function () {
   var path = window.location.pathname.replace(/\/+$/, '') || '/';
-  if (path !== '/host-dashboard') {
+  if (path !== '/host-dashboard' && path !== '/login') {
     document.write('<script src="/.s/t/2301/main.js"><\\/script>');
   }
 })();
