@@ -8,6 +8,7 @@
 
   var isLoginPage = path === '/login';
   var isCompaniesPage = path === '/companies';
+  var isPlatformManagementPage = path === '/platform-management' || path === '/platform-support';
   var isHostDashboardPage = path === '/host-dashboard';
   var isGuestDashboardPage = path === '/guest-dashboard';
   var isAccountSettingsPage = path === '/account-settings';
@@ -17,6 +18,7 @@
     isAccountSettingsPage ||
     isChatPage ||
     isGuestDashboardPage ||
+    isPlatformManagementPage ||
     path === '/dashboard' ||
     path === '/properties' ||
     path === '/calendar' ||
@@ -264,6 +266,11 @@
         }
         if (!isHostDashboardPage && !isGuestDashboardPage && !isAccountSettingsPage && (profile.is_host || profile.is_guest)) {
           window.location.replace(profile.is_host ? '/host-dashboard' : '/');
+          return;
+        }
+
+        if (isPlatformManagementPage && profile.is_platform_admin !== true) {
+          window.location.replace('/dashboard');
           return;
         }
 
