@@ -1040,3 +1040,19 @@
 #sf-employees .sf-emp-actions-cell .sf-emp-icon-button:hover{border-color:#AEB99A!important;background:#F3F5ED!important}
 #sf-employees .sf-emp-actions-cell .sf-emp-icon-button:focus-visible{outline:2px solid #87975E!important;outline-offset:2px!important}
 #sf-employees .sf-emp-actions-cell .sf-role-save{display:inline-flex!important;align-items:center!important;justify-content:center!important;width:auto!important;min-width:76px!important;height:34px!important;padding:0 11px!important;font-size:11px!important;white-space:nowrap!important}
+
+/* Employee SaaS permissions editor */
+#sf-employee-permissions-modal.open{display:flex}
+#sf-employee-permissions-modal .sf-emp-permissions-box{width:min(920px,96vw);max-width:920px;max-height:90vh;display:flex;flex-direction:column}
+#sf-employee-permissions-modal .sf-emp-modal-head{align-items:flex-start}
+#sf-employee-permissions-modal .sf-emp-permissions-subtitle{margin:5px 0 0;color:#77796F;font-size:12px}
+#sf-employee-permissions-modal .sf-emp-permissions-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;overflow:auto;padding:2px 3px 10px}
+#sf-employee-permissions-modal .sf-emp-permission-section{border:1px solid #E7E5DC;border-radius:12px;background:#fff;overflow:hidden;min-width:0}
+#sf-employee-permissions-modal .sf-emp-permission-section-title{padding:12px 14px;background:#F1F3E9;color:#46532E;font-size:12px;font-weight:800}
+#sf-employee-permissions-modal .sf-emp-permission-row{min-height:53px;padding:9px 13px;display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid #F0EFE9;cursor:pointer}
+#sf-employee-permissions-modal .sf-emp-permission-row span{display:grid;gap:3px;min-width:0}
+#sf-employee-permissions-modal .sf-emp-permission-row strong{font-size:11px;color:#292B25}
+#sf-employee-permissions-modal .sf-emp-permission-row small{font-size:10px;color:#77796F;line-height:1.35}
+#sf-employee-permissions-modal .sf-emp-permission-row input{width:18px;height:18px;flex:0 0 18px;accent-color:#59663A}
+#sf-employees .sf-emp-actions-cell .sf-employee-permissions:before{content:'⚙';font-size:18px}
+@media(max-width:650px){#sf-employee-permissions-modal .sf-emp-permissions-list{grid-template-columns:1fr}#sf-employee-permissions-modal .sf-emp-permissions-box{max-height:94vh;padding:17px}}
