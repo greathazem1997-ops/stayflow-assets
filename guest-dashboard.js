@@ -189,5 +189,10 @@ el('hvg-logout').addEventListener('click',async function(){
  try{if(!client)throw new Error('Authentication is unavailable');var r=await client.auth.signOut({scope:'local'});if(r.error)throw r.error;location.replace('/login')}
  catch(e){notice(e.message||'Unable to sign out');this.disabled=false}
 });
+/* Open Saved Homes directly from the Marketplace Wishlist shortcut. */
+if(new URLSearchParams(window.location.search).get('view')==='saved'){
+ var savedTab=root.querySelector('[data-view="saved"]');
+ if(savedTab)savedTab.click();
+}
 start();
 })();
