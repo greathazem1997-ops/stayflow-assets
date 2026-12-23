@@ -127,8 +127,37 @@
   var activeDraftId = null;
   var currentHostUserId = null;
 
+  function resetListingWizard() {
+    activeDraftId = null;
+    draftData = {};
+    photoItems = [];
+    root.querySelectorAll('#sfh-listing-wizard input, #sfh-listing-wizard select, #sfh-listing-wizard textarea, #sfh-listing-wizard button').forEach(function (node) {
+      node.disabled = false;
+      if (node.type === 'checkbox' || node.type === 'radio') node.checked = false;
+      else if (node.type === 'file') node.value = '';
+      else if (node.tagName === 'SELECT') node.selectedIndex = 0;
+      else if (node.tagName === 'INPUT' || node.tagName === 'TEXTAREA') node.value = '';
+    });
+    var confirmBox = root.querySelector('#sfh-review-confirmed');
+    if (confirmBox) confirmBox.checked = false;
+    var submitButton = root.querySelector('#sfh-submit-listing');
+    if (submitButton) { submitButton.disabled = false; submitButton.textContent = 'Submit for Review'; }
+    var reviewFeedback = root.querySelector('#sfh-review-feedback');
+    if (reviewFeedback) { reviewFeedback.textContent = ''; reviewFeedback.classList.remove('is-error'); }
+    var reviewSummary = root.querySelector('#sfh-review-summary');
+    if (reviewSummary) reviewSummary.innerHTML = '';
+    var title = root.querySelector('#sfh-wizard-heading');
+    if (title) title.textContent = 'Tell guests about your place';
+    root.dataset.submittedListingId = '';
+    root.dataset.hasResumableDraft = '0';
+    populateDraft({});
+    renderPhotoGrid();
+    showWizardStep(1);
+  }
+
   function openListingWizard() {
     if (!listingWizard) return;
+    if (root.dataset.hasResumableDraft !== '1') resetListingWizard();
     listingWizard.hidden = false;
     listingWizard.scrollIntoView({ behavior: 'smooth', block: 'start' });
     hideNotice();
@@ -547,6 +576,7 @@
       if (result.error) throw result.error;
       activeDraftId = result.data.id;
       draftData = merged;
+      root.dataset.hasResumableDraft = '1';
       wizardFeedback('Draft saved. You can return later to continue.', false);
       return true;
     } catch (error) {
@@ -559,19 +589,31 @@
   }
 
   async function loadLatestDraft(authClient) {
-    var result = await authClient.from('marketplace_listing_drafts')
+    var draftsResult = await authClient.from('marketplace_listing_drafts')
       .select('id, draft_data, current_step, updated_at')
       .eq('host_user_id', currentHostUserId)
       .order('updated_at', { ascending: false })
-      .limit(1)
-      .maybeSingle();
-    if (result.error) throw result.error;
-    if (!result.data) return false;
-    activeDraftId = result.data.id;
-    draftData = result.data.draft_data || {};
+      .limit(50);
+    if (draftsResult.error) throw draftsResult.error;
+    var drafts = draftsResult.data || [];
+    if (!drafts.length) return false;
+
+    var draftIds = drafts.map(function (draft) { return draft.id; });
+    var submittedResult = await authClient.from('marketplace_listings')
+      .select('source_draft_id')
+      .eq('host_user_id', currentHostUserId)
+      .in('source_draft_id', draftIds);
+    if (submittedResult.error) throw submittedResult.error;
+    var submittedIds = new Set((submittedResult.data || []).map(function (listing) { return listing.source_draft_id; }));
+    var resumable = drafts.find(function (draft) { return !submittedIds.has(draft.id); });
+    if (!resumable) return false;
+
+    activeDraftId = resumable.id;
+    draftData = resumable.draft_data || {};
+    root.dataset.hasResumableDraft = '1';
     populateDraft(draftData);
-    if (Number(result.data.current_step) === 9) renderReviewSummary();
-    showWizardStep(Math.min(9, Math.max(1, Number(result.data.current_step) || 1)));
+    if (Number(resumable.current_step) === 9) renderReviewSummary();
+    showWizardStep(Math.min(9, Math.max(1, Number(resumable.current_step) || 1)));
     var title = root.querySelector('#sfh-wizard-heading');
     if (title) title.textContent = 'Continue your listing';
     wizardFeedback('Your latest saved draft has been restored.', false);
@@ -708,6 +750,7 @@
     if (target) target.innerHTML = '<div class="sfh-listings-loading">Loading your listings…</div>';
     var result = await authClient.from('marketplace_listings')
       .select('id, title, publication_status, booking_mode, listing_currency, created_at')
+      .eq('host_user_id', currentHostUserId)
       .order('created_at', { ascending: false });
     if (result.error) {
       console.error('Host listings load error:', result.error);
@@ -774,6 +817,12 @@
       var title = root.querySelector('#sfh-wizard-heading');
       if (title) title.textContent = 'Listing submitted';
       root.dataset.submittedListingId = listingId || '';
+      root.dataset.hasResumableDraft = '0';
+      activeDraftId = null;
+      root.querySelectorAll('#sfh-listing-wizard input, #sfh-listing-wizard select, #sfh-listing-wizard textarea, #sfh-listing-wizard button').forEach(function (node) {
+        if (node.id !== 'sfh-wizard-close') node.disabled = true;
+      });
+      await loadListings(await loadClient());
     } catch (error) {
       console.error('Submit listing for review error:', error);
       if (feedback) { feedback.textContent = error.message || 'Could not submit your listing. Please try again.'; feedback.classList.add('is-error'); }
