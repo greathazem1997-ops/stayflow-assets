@@ -502,6 +502,21 @@ function createEmployeeActions(employee) {
     return td;
   }
 
+  // Super Admin can configure granular permissions for standard employees across companies.
+  if (isSuperAdmin) {
+    if (employee.role === 'employee' && employee.is_active === true &&
+        employee.is_super_admin !== true && employee.is_platform_admin !== true) {
+      var superAdminPermissionsButton = createActionButton(
+        'Manage Permissions',
+        'sf-employee-permissions',
+        '#59663A'
+      );
+      superAdminPermissionsButton.dataset.userId = employee.id;
+      td.appendChild(superAdminPermissionsButton);
+    }
+    return td;
+  }
+
   // Existing company-level restrictions.
   if (employee.company_id !== currentProfile.company_id) {
     td.textContent = '—';
