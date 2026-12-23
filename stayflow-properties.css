@@ -1418,3 +1418,12 @@
 #sf-properties .sf-booking-link-create{border:1px solid #59663A;background:#59663A;color:#F7F4EC}
 #sf-properties .sf-booking-link-create:disabled{opacity:.55;cursor:not-allowed}
 @media(max-width:600px){#sf-properties .sf-booking-link-overlay{align-items:flex-end;padding:9px}#sf-properties .sf-booking-link-dialog{width:100%;max-height:91vh;border-radius:16px}#sf-properties .sf-booking-link-dialog header{padding:17px 18px}#sf-properties .sf-booking-link-body{padding:17px 18px}#sf-properties .sf-booking-link-fields{grid-template-columns:1fr 1fr;gap:11px}#sf-properties .sf-booking-link-dialog footer{padding:13px 18px 17px}#sf-properties .sf-booking-link-dialog footer button{flex:1}}
+
+#sf-properties .sf-booking-link-fields textarea{width:100%;min-width:0;box-sizing:border-box;border:1px solid #deded2;border-radius:8px;padding:10px 11px;background:#fff;color:#303329;font:inherit;font-size:13px;resize:vertical}
+#sf-properties .sf-booking-link-result{margin-top:15px;padding:14px;border:1px solid #cfd6bd;border-radius:10px;background:#fff;color:#38432b}
+#sf-properties .sf-booking-link-result strong{display:block;color:#59663A;font-size:13px}
+#sf-properties .sf-booking-link-result p{margin:6px 0 10px;font-size:11px;color:#777b6b}
+#sf-properties .sf-booking-link-copy-row{display:flex;gap:8px;min-width:0}
+#sf-properties .sf-booking-link-copy-row input{flex:1;min-width:0;height:40px;border:1px solid #deded2;border-radius:7px;padding:0 9px;font-size:11px}
+#sf-properties .sf-booking-link-copy-row button{border:0;border-radius:7px;padding:0 14px;background:#59663A;color:#F7F4EC;font-size:11px;font-weight:750;cursor:pointer}
+@media(max-width:600px){#sf-properties .sf-booking-link-copy-row{flex-direction:column}#sf-properties .sf-booking-link-copy-row button{min-height:40px}}
