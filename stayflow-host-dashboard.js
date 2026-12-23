@@ -1351,8 +1351,8 @@
   var pricingRefresh=root.querySelector('#sfh-pricing-refresh');
   if(pricingRefresh)pricingRefresh.addEventListener('click',async function(){var b=this;b.disabled=true;try{await loadListings(await loadClient());renderPricingListingOptions();if(activePricingListingId)loadPricingForm(activePricingListingId);}finally{b.disabled=false;}});
   var pricingForm=root.querySelector('#sfh-pricing-form');
-  if(pricingForm)pricingForm.addEventListener('submit',async function(event){
-    event.preventDefault();var button=root.querySelector('#sfh-pricing-save'),listing=(hostListings||[]).find(function(x){return x.id===activePricingListingId;});
+  if(pricingForm)pricingForm.addEventListener('click',async function(event){
+    var button=event.target.closest('#sfh-pricing-save');if(!button)return;var listing=(hostListings||[]).find(function(x){return x.id===activePricingListingId;});
     if(!listing){showNotice('Choose a listing first.');return;}
     var num=function(id){var v=root.querySelector('#'+id).value;return v===''?null:Number(v);};
     var max=Number(root.querySelector('#sfh-p-max-guests').value),included=num('sfh-p-included');
