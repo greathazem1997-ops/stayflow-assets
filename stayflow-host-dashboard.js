@@ -1319,6 +1319,63 @@
     hostCalRender();
   }
 
+
+  var activePricingListingId = '';
+  function pricingValue(id, value) { var node=root.querySelector('#'+id); if(node) node.value=value==null?'':String(value); }
+  function renderPricingListingOptions() {
+    var select=root.querySelector('#sfh-pricing-listing'); if(!select)return;
+    var current=select.value;
+    var rows=(hostListings||[]).filter(function(x){return x.publication_status==='published';});
+    select.innerHTML='<option value="">Choose a published listing</option>'+rows.map(function(x){return '<option value="'+escapeHtml(x.id)+'">'+escapeHtml(x.title||'Untitled listing')+'</option>';}).join('');
+    if(rows.some(function(x){return x.id===current;}))select.value=current;
+  }
+  function loadPricingForm(listingId) {
+    var form=root.querySelector('#sfh-pricing-form'),status=root.querySelector('#sfh-pricing-status');
+    var listing=(hostListings||[]).find(function(x){return x.id===listingId;});
+    activePricingListingId=listing?listing.id:'';
+    if(!listing){if(form)form.hidden=true;if(status)status.textContent='Select a published listing to manage its settings.';return;}
+    var d=listing.listing_data||{},b=d.basic_information||{},p=d.pricing||{},a=d.availability||{};
+    var max=Number(b.maximum_guests||1),included=Number(b.included_guest_count||max);
+    pricingValue('sfh-p-currency',p.currency||listing.listing_currency||'');
+    pricingValue('sfh-p-nightly',p.nightly_price);pricingValue('sfh-p-weekend',p.weekend_price);
+    pricingValue('sfh-p-cleaning',p.cleaning_fee||0);pricingValue('sfh-p-extra',p.extra_guest_fee||0);
+    pricingValue('sfh-p-weekly',p.weekly_discount_percent||0);pricingValue('sfh-p-monthly',p.monthly_discount_percent||0);
+    pricingValue('sfh-p-deposit',p.security_deposit||0);pricingValue('sfh-p-max-guests',max);
+    pricingValue('sfh-p-included',included);pricingValue('sfh-p-min-nights',a.minimum_nights||1);
+    pricingValue('sfh-p-max-nights',a.maximum_nights||365);pricingValue('sfh-p-advance',a.advance_booking||'anytime');
+    pricingValue('sfh-p-blocked',Array.isArray(a.blocked_dates)?a.blocked_dates.join('\n'):'');
+    if(form)form.hidden=false;if(status)status.textContent='Editing: '+(listing.title||'Untitled listing')+' · '+(listing.publication_status||'');
+  }
+  var pricingSelect=root.querySelector('#sfh-pricing-listing');
+  if(pricingSelect)pricingSelect.addEventListener('change',function(){loadPricingForm(this.value);});
+  var pricingRefresh=root.querySelector('#sfh-pricing-refresh');
+  if(pricingRefresh)pricingRefresh.addEventListener('click',async function(){var b=this;b.disabled=true;try{await loadListings(await loadClient());renderPricingListingOptions();if(activePricingListingId)loadPricingForm(activePricingListingId);}finally{b.disabled=false;}});
+  var pricingForm=root.querySelector('#sfh-pricing-form');
+  if(pricingForm)pricingForm.addEventListener('submit',async function(event){
+    event.preventDefault();var button=root.querySelector('#sfh-pricing-save'),listing=(hostListings||[]).find(function(x){return x.id===activePricingListingId;});
+    if(!listing){showNotice('Choose a listing first.');return;}
+    var num=function(id){var v=root.querySelector('#'+id).value;return v===''?null:Number(v);};
+    var max=Number(root.querySelector('#sfh-p-max-guests').value),included=num('sfh-p-included');
+    var minN=num('sfh-p-min-nights'),maxN=num('sfh-p-max-nights');
+    if(!included||included<1||included>max){showNotice('Included guests must be between 1 and the maximum capacity.');return;}
+    if(!minN||!maxN||minN>maxN){showNotice('Maximum nights must be equal to or greater than minimum nights.');return;}
+    var blocked=root.querySelector('#sfh-p-blocked').value.split(/[\n,]+/).map(function(x){return x.trim();}).filter(Boolean);
+    var invalid=blocked.find(function(x){return !/^\d{4}-\d{2}-\d{2}$/.test(x)||Number.isNaN(Date.parse(x+'T00:00:00Z'));});
+    if(invalid){showNotice('Invalid blocked date: '+invalid+'. Use YYYY-MM-DD.');return;}
+    var pricing={currency:root.querySelector('#sfh-p-currency').value,nightly_price:num('sfh-p-nightly'),weekend_price:num('sfh-p-weekend'),cleaning_fee:num('sfh-p-cleaning')||0,extra_guest_fee:num('sfh-p-extra')||0,weekly_discount_percent:num('sfh-p-weekly')||0,monthly_discount_percent:num('sfh-p-monthly')||0,security_deposit:num('sfh-p-deposit')||0};
+    if(!pricing.nightly_price||pricing.nightly_price<=0){showNotice('Enter a valid standard nightly price.');return;}
+    var availability={minimum_nights:minN,maximum_nights:maxN,advance_booking:root.querySelector('#sfh-p-advance').value,blocked_dates:Array.from(new Set(blocked)).sort()};
+    button.disabled=true;button.textContent='Saving…';
+    try{
+      var client=await loadClient();
+      var saved=await client.rpc('hv_host_update_listing_pricing',{p_listing_id:listing.id,p_pricing:pricing,p_availability:availability,p_included_guest_count:included});
+      if(saved.error)throw saved.error;
+      showNotice('Pricing and availability saved successfully.');
+      await loadListings(client);renderPricingListingOptions();pricingSelect.value=listing.id;loadPricingForm(listing.id);
+    }catch(error){console.error('Host pricing save failed:',error);showNotice(error.message||'Unable to save pricing and availability.');}
+    finally{button.disabled=false;button.textContent='Save Pricing & Availability';}
+  });
+  
   async function initialize() {
     try {
       var authClient = await loadClient();
@@ -1354,6 +1411,7 @@
       root.dataset.hostType = hostAccess.data.host_type;
       root.dataset.hostAuthorized = '1';
       await loadListings(authClient);
+      renderPricingListingOptions();
       await loadBookings(authClient);
       await loadLatestDraft(authClient);
       initHostCalendar();
