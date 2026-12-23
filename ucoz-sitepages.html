@@ -174,12 +174,34 @@ $GLOBAL_CLEFTER$
 $GLOBAL_BFOOTER$
 <?endif?>
 
-<!-- UCOZ MAIN JS: skip the standalone Host Dashboard to avoid initializing
-     the Ucoz menu controller when its menu container is not present. -->
+<!-- UCOZ MAIN JS: do not initialize the Ucoz menu controller on
+     standalone Hostavation app pages that do not contain .main-menu. -->
 <script>
 (function () {
   var path = window.location.pathname.replace(/\/+$/, '') || '/';
-  if (path !== '/host-dashboard' && path !== '/login') {
+  var standaloneHostavationPages = [
+    '/login',
+    '/host-dashboard',
+    '/guest-dashboard',
+    '/dashboard',
+    '/properties',
+    '/calendar',
+    '/companies',
+    '/employees',
+    '/reservations',
+    '/guests',
+    '/longtermrentals',
+    '/tasks',
+    '/housekeeping',
+    '/maintenance',
+    '/financial',
+    '/chat',
+    '/account-settings',
+    '/platform-management',
+    '/platform-support'
+  ];
+
+  if (standaloneHostavationPages.indexOf(path) === -1) {
     document.write('<script src="/.s/t/2301/main.js"><\\/script>');
   }
 })();
