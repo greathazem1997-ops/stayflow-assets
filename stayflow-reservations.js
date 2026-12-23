@@ -770,6 +770,7 @@ function renderStats() {
     if(reservation.reservation_status==='Confirmed')buttons+='<button type="button" class="primary" data-action="checkin" data-id="'+escapeHTML(reservation.id)+'">Check-in</button>';
     if(reservation.reservation_status==='Checked In')buttons+='<button type="button" class="primary" data-action="checkout" data-id="'+escapeHTML(reservation.id)+'">Check-out</button>';
     if(['Confirmed','Checked In'].indexOf(reservation.reservation_status)!==-1)buttons+='<button type="button" data-action="extend" data-id="'+escapeHTML(reservation.id)+'">Extend stay</button>';
+    if((profile.role==='owner'||profile.role==='admin') && ['Confirmed','Checked In'].indexOf(reservation.reservation_status)!==-1)buttons+='<button type="button" class="danger" data-action="cancel-start" data-id="'+escapeHTML(reservation.id)+'">Cancel reservation</button>';
     buttons+='<button type="button" data-action="payments" data-id="'+escapeHTML(reservation.id)+'">Payments</button>';
     var registrationSource=String(reservation.booking_source||'').toLowerCase();
     var canRegisterGuest=!!reservation.guest_id &&
@@ -821,9 +822,44 @@ function renderStats() {
     }
   }
 
+  async function submitReservationCancellation(id) {
+    var editor=root.querySelector('.sf-res-cancel-editor');
+    var reasonField=editor&&editor.querySelector('textarea');
+    var reason=reasonField?reasonField.value.trim():'';
+    if(!reason){showNotice('Enter a cancellation reason before continuing.');if(reasonField)reasonField.focus();return;}
+    if(reason.length>1000){showNotice('The cancellation reason cannot exceed 1000 characters.');return;}
+    var submit=editor.querySelector('[data-action="cancel-confirm"]');
+    if(submit){submit.disabled=true;submit.textContent='Cancelling…';}
+    try{
+      var result=await db.rpc('sf_cancel_reservation',{p_reservation_id:id,p_reason:reason});
+      if(result.error)throw result.error;
+      if(!result.data||result.data.success!==true)throw new Error('Reservation cancellation was not confirmed.');
+      closeReservationDetails();
+      await loadReservations();
+      await refreshPropertyOccupancy();
+      showNotice('Reservation cancelled. The reason was saved in the audit log.');
+    }catch(error){
+      showNotice('Could not cancel reservation: '+(error.message||'Unknown error'));
+      if(submit){submit.disabled=false;submit.textContent='Confirm cancellation';}
+    }
+  }
+
+  function startReservationCancellation(id) {
+    var actions=root.querySelector('#sf-res-detail-actions');
+    if(!actions||actions.querySelector('.sf-res-cancel-editor'))return;
+    var editor=document.createElement('div');
+    editor.className='sf-res-cancel-editor';
+    editor.innerHTML='<label for="sf-res-cancel-reason">Cancellation reason</label><textarea id="sf-res-cancel-reason" maxlength="1000" rows="3" placeholder="Explain why this reservation is being cancelled"></textarea><div><button type="button" data-action="cancel-dismiss">Keep reservation</button><button type="button" class="danger" data-action="cancel-confirm" data-id="'+escapeHTML(id)+'">Confirm cancellation</button></div>';
+    actions.appendChild(editor);
+    var field=editor.querySelector('textarea');if(field)field.focus();
+  }
+
   function handleReservationAction(action,id) {
     if(!id||isSaving)return;
     if(action==='guest-registration'){createGuestRegistrationLink(id);return;}
+    if(action==='cancel-start'){startReservationCancellation(id);return;}
+    if(action==='cancel-confirm'){submitReservationCancellation(id);return;}
+    if(action==='cancel-dismiss'){var cancelEditor=root.querySelector('.sf-res-cancel-editor');if(cancelEditor)cancelEditor.remove();return;}
     if(action==='copy-guest-registration'){if(latestGuestRegistrationUrl){navigator.clipboard.writeText(latestGuestRegistrationUrl).then(function(){var b=root.querySelector('.sf-guest-reg-copy');if(b)b.textContent='Copied';}).catch(function(){showNotice('Copy was blocked by your browser. Select and copy the link manually.');});}return;}
     if(action==='extend'){closeReservationDetails();openExtendModal(id);}
     else if(action==='payments'){closeReservationDetails();openPaymentModal(id);}
