@@ -1949,3 +1949,12 @@
 #sf-reservations .sf-guest-reg-link-foot small{font-size:10px;color:#737966}
 #sf-reservations .sf-res-detail-actions .sf-guest-reg-copy{background:#59663A;color:#fff;border-color:#59663A;padding:9px 15px}
 @media(max-width:480px){#sf-reservations .sf-guest-reg-link-foot{align-items:flex-start;flex-direction:column}#sf-reservations .sf-res-detail-actions .sf-guest-reg-copy{width:100%}}
+
+#sf-reservations .sf-res-cancel-editor{flex:1 0 100%;display:grid;gap:8px;padding:14px;margin-top:8px;border:1px solid #D9DDCF;border-radius:10px;background:#F7F4EC}
+#sf-reservations .sf-res-cancel-editor label{font-size:12px;font-weight:700;color:#424A32}
+#sf-reservations .sf-res-cancel-editor textarea{width:100%;min-height:82px;resize:vertical;padding:10px;border:1px solid #C9CEBC;border-radius:7px;background:#fff;color:#30352A;font:inherit;font-size:13px;box-sizing:border-box}
+#sf-reservations .sf-res-cancel-editor>div{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+#sf-reservations .sf-res-cancel-editor button{border:1px solid #C9CEBC;border-radius:7px;padding:9px 13px;background:#fff;color:#424A32;font-weight:600;cursor:pointer}
+#sf-reservations .sf-res-cancel-editor button.danger{background:#8B3E35;border-color:#8B3E35;color:#fff}
+#sf-reservations .sf-res-cancel-editor button:disabled{opacity:.6;cursor:wait}
+@media(max-width:600px){#sf-reservations .sf-res-cancel-editor>div{display:grid;grid-template-columns:1fr}.sf-res-cancel-editor button{width:100%}}
