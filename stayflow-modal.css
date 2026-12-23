@@ -22,3 +22,6 @@
 /* Keep Hostavation mobile navigation out of the way while any shared modal is open. */
 body.hv-modal-open .sf-mobile-bottom-nav,body.hv-modal-open .sf-mobile-more-menu{display:none!important}
 @media(max-width:600px){.hv-modal-dialog{max-height:calc(100dvh - 24px - env(safe-area-inset-top));}.hv-modal-form{flex:1;min-height:0}.hv-modal-footer{padding-bottom:max(16px,env(safe-area-inset-bottom))}}
+
+/* Also cover page-specific accessible dialogs that do not use HostavationModal.js. */
+@media(max-width:900px){body:has([role="dialog"][aria-modal="true"]) .sf-mobile-bottom-nav,body:has([role="dialog"][aria-modal="true"]) .sf-mobile-more-menu{display:none!important}}
