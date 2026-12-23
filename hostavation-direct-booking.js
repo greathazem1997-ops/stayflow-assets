@@ -1,7 +1,7 @@
 (function(){'use strict';
 var root=document.getElementById('hv-direct-booking');if(!root||root.dataset.ready==='1')return;root.dataset.ready='1';
 var $=function(id){return document.getElementById(id);};
-var state={data:null,token:'',nights:0,receipt:null,companions:[],primaryDocument:null,client:null,busy:false,reviewed:false,blocked:[],calendarMonth:null,calendarOpen:false,datePhase:'checkin',availabilityReady:false};
+var state={data:null,token:'',nights:0,receipt:null,companions:[],primaryDocument:null,client:null,busy:false,reviewed:false,blocked:[],calendarMonth:null,calendarOpen:false,datePhase:'checkin',availabilityReady:false,availabilityEnd:''};
 var PROJECT_URL='https://lgqqdtbctaabhvokztmh.supabase.co';
 var PUBLISHABLE_KEY='sb_publishable_nPws8wXK9aHSvI9b2oHl6Q_6yGLpFkh';
 var ALLOWED=['image/jpeg','image/png','image/webp','application/pdf'];
@@ -35,6 +35,7 @@ function renderCalendar(){
  for(var i=0;i<42;i++){
   var d=new Date(start);d.setDate(start.getDate()+i);var s=dateStr(d),inMonth=d.getMonth()===mo,blocked=isBlockedDay(s),disabled=s<today||!inMonth;
   var phase=state.datePhase;
+  if(state.availabilityEnd&&s>state.availabilityEnd)disabled=true;
   if(phase==='checkin'&&blocked)disabled=true;
   if(phase==='checkout'&&(!a||s<=a||selectedRangeBlocked(a,s)))disabled=true;
   var cls='hv-calendar-day'+(!inMonth?' is-outside':'')+(blocked?' is-blocked':'')+(s===a||s===b?' is-selected':'')+(a&&b&&s>a&&s<b?' is-in-range':'');
@@ -54,6 +55,7 @@ async function loadAvailability(){
  if(res.error)throw res.error;
  if(!res.data||res.data.valid!==true)throw new Error('This booking link is no longer available. Please contact your host.');
  state.blocked=Array.isArray(res.data.blocked_ranges)?res.data.blocked_ranges:[];
+ state.availabilityEnd=dateStr(end);
  state.availabilityReady=true;
 }
 async function recheckSelectedDates(){
