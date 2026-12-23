@@ -56,9 +56,18 @@
     if (avatarNode) avatarNode.textContent = (email || 'H').trim().charAt(0).toUpperCase();
   }
 
-  function activatePanel(name) {
-    var valid = ['overview','bookings','calendar','listings','pricing','earnings','reviews','messages','notifications','settings','support'];
-    if (valid.indexOf(name) === -1) return;
+  var validPanels = ['overview','bookings','calendar','listings','pricing','earnings','reviews','messages','notifications','settings','support'];
+
+  function panelFromHash() {
+    var name = (window.location.hash || '').replace(/^#/, '').toLowerCase();
+    return validPanels.indexOf(name) !== -1 ? name : 'overview';
+  }
+
+  function activatePanel(name, updateUrl) {
+    if (validPanels.indexOf(name) === -1) name = 'overview';
+    if (updateUrl !== false && window.location.hash !== '#' + name) {
+      window.history.pushState({ hostPanel: name }, '', '#' + name);
+    }
     root.querySelectorAll('[data-panel-view]').forEach(function (panel) {
       panel.classList.toggle('is-visible', panel.getAttribute('data-panel-view') === name);
     });
@@ -68,7 +77,19 @@
     root.querySelectorAll('[data-open-panel]').forEach(function (button) {
       button.setAttribute('aria-current', button.getAttribute('data-open-panel') === name ? 'page' : 'false');
     });
-    var sidebar = root.querySelector('#sfh-sidebar');
+    function restorePanelFromUrl() {
+    var name = panelFromHash();
+    if (window.location.hash !== '#' + name) {
+      window.history.replaceState({ hostPanel: name }, '', window.location.pathname + window.location.search + '#' + name);
+    }
+    activatePanel(name, false);
+  }
+
+  window.addEventListener('popstate', restorePanelFromUrl);
+  window.addEventListener('hashchange', restorePanelFromUrl);
+  restorePanelFromUrl();
+
+  var sidebar = root.querySelector('#sfh-sidebar');
     var overlay = root.querySelector('#sfh-overlay');
     var toggle = root.querySelector('#sfh-menu-toggle');
     if (sidebar) sidebar.classList.remove('is-open');
