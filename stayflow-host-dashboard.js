@@ -147,9 +147,11 @@
   var listingWizard = root.querySelector('#sfh-listing-wizard');
   var activeDraftId = null;
   var currentHostUserId = null;
+  var editingListingId = null;
 
   function resetListingWizard() {
     activeDraftId = null;
+    editingListingId = null;
     draftData = {};
     photoItems = [];
     root.querySelectorAll('#sfh-listing-wizard input, #sfh-listing-wizard select, #sfh-listing-wizard textarea, #sfh-listing-wizard button').forEach(function (node) {
@@ -169,6 +171,8 @@
     if (reviewSummary) reviewSummary.innerHTML = '';
     var title = root.querySelector('#sfh-wizard-heading');
     if (title) title.textContent = 'Tell guests about your place';
+    var submitControl = root.querySelector('#sfh-submit-listing');
+    if (submitControl) submitControl.textContent = 'Submit for Review';
     root.dataset.submittedListingId = '';
     root.dataset.hasResumableDraft = '0';
     populateDraft({});
@@ -775,7 +779,7 @@
       var photoMarkup = cover
         ? '<img src="' + escapeHtml(cover) + '" alt="' + escapeHtml(listing.title || 'Listing photo') + '" loading="lazy">'
         : '<div class="sfh-listing-cover-placeholder"><span>⌂</span><small>No cover photo</small></div>';
-      return '<article class="sfh-listing-card">' +
+      return '<article class="sfh-listing-card" data-listing-id="' + escapeHtml(listing.id) + '">' +
         '<div class="sfh-listing-card-cover">' + photoMarkup +
           '<span class="sfh-listing-status sfh-status-' + escapeHtml(statusClass) + '">' + escapeHtml(statusLabel(status)) + '</span>' +
           (photos.length > 1 ? '<span class="sfh-listing-photo-count">▧ ' + photos.length + ' photos</span>' : '') +
@@ -792,9 +796,78 @@
           '<div class="sfh-listing-card-footer"><div class="sfh-listing-nightly"><small>Nightly price</small><strong>' + escapeHtml(priceText) + '</strong></div>' +
             '<span class="sfh-listing-booking-mode">' + escapeHtml(listing.booking_mode === 'instant' ? 'Instant booking' : 'Request to book') + '</span></div>' +
           '<div class="sfh-listing-created">Created ' + escapeHtml(listing.created_at ? new Date(listing.created_at).toLocaleDateString() : '—') + '</div>' +
+          '<div class="sfh-listing-actions"><button type="button" class="sfh-btn sfh-btn-secondary" data-listing-action="edit" data-listing-id="' + escapeHtml(listing.id) + '">Edit</button><button type="button" class="sfh-btn sfh-btn-danger" data-listing-action="delete" data-listing-id="' + escapeHtml(listing.id) + '">Delete</button></div>' +
         '</div></article>';
     }).join('') + '</div>';
   }
+
+  async function editMarketplaceListing(listingId) {
+    var client = await loadClient();
+    var button = root.querySelector('[data-listing-action="edit"][data-listing-id="' + listingId + '"]');
+    if (button) { button.disabled = true; button.textContent = 'Loading…'; }
+    try {
+      var result = await client.from('marketplace_listings')
+        .select('id, title, listing_currency, listing_data, host_user_id')
+        .eq('id', listingId).eq('host_user_id', currentHostUserId).single();
+      if (result.error) throw result.error;
+      var insert = await client.from('marketplace_listing_drafts').insert({
+        host_user_id: currentHostUserId,
+        draft_data: result.data.listing_data || {},
+        current_step: 1,
+        updated_at: new Date().toISOString()
+      }).select('id').single();
+      if (insert.error) throw insert.error;
+      activeDraftId = insert.data.id;
+      editingListingId = result.data.id;
+      draftData = result.data.listing_data || {};
+      root.dataset.hasResumableDraft = '1';
+      populateDraft(draftData);
+      showWizardStep(1);
+      var heading = root.querySelector('#sfh-wizard-heading');
+      if (heading) heading.textContent = 'Edit your listing';
+      var submit = root.querySelector('#sfh-submit-listing');
+      if (submit) { submit.textContent = 'Save Changes'; submit.disabled = false; }
+      var reviewText = root.querySelector('#sfh-review-feedback');
+      if (reviewText) { reviewText.textContent = 'Your changes will be sent for review before they appear publicly.'; reviewText.classList.remove('is-error'); }
+      listingWizard.hidden = false;
+      listingWizard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      showNotice('Editing listing. Complete the steps and save your changes for review.');
+    } catch (error) {
+      console.error('Load listing for edit error:', error);
+      showNotice(error.message || 'Could not open this listing for editing.');
+    } finally {
+      if (button) { button.disabled = false; button.textContent = 'Edit'; }
+    }
+  }
+
+  async function archiveMarketplaceListing(listingId) {
+    var client = await loadClient();
+    var button = root.querySelector('[data-listing-action="delete"][data-listing-id="' + listingId + '"]');
+    if (button) { button.disabled = true; button.textContent = 'Removing…'; }
+    try {
+      var result = await client.from('marketplace_listings').update({ publication_status: 'archived', updated_at: new Date().toISOString() })
+        .eq('id', listingId).eq('host_user_id', currentHostUserId).select('id').single();
+      if (result.error) throw result.error;
+      await loadListings(client);
+      showNotice('Listing removed from your active Marketplace listings. It is retained as Archived in the system.');
+    } catch (error) {
+      console.error('Archive listing error:', error);
+      showNotice(error.message || 'Could not remove this listing.');
+      if (button) { button.disabled = false; button.textContent = 'Delete'; }
+    }
+  }
+
+  root.addEventListener('click', function (event) {
+    var actionButton = event.target.closest('[data-listing-action]');
+    if (!actionButton) return;
+    var listingId = actionButton.getAttribute('data-listing-id');
+    if (!listingId) return;
+    if (actionButton.getAttribute('data-listing-action') === 'edit') {
+      editMarketplaceListing(listingId);
+    } else if (actionButton.getAttribute('data-listing-action') === 'delete') {
+      if (window.confirm('Remove this listing from your active Marketplace listings? It will be moved to Archived and will not be permanently erased.')) archiveMarketplaceListing(listingId);
+    }
+  });
 
   async function loadListings(authClient) {
     var target = root.querySelector('#sfh-listings-content');
@@ -881,16 +954,36 @@
     if (feedback) { feedback.textContent = ''; feedback.classList.remove('is-error'); }
     try {
       var authClient = await loadClient();
-      var result = await authClient.rpc('hv_submit_listing_draft', { p_draft_id: activeDraftId });
-      if (result.error) throw result.error;
-      var listingId = result.data;
-      if (feedback) feedback.textContent = 'Your listing has been submitted and is now pending Hostavation review.';
+      var listingId;
+      if (editingListingId) {
+        var editData = draftData || {};
+        var editTitle = (editData.basic_information || {}).title;
+        var editCurrency = (editData.pricing || {}).currency;
+        var updateResult = await authClient.from('marketplace_listings').update({
+          title: editTitle,
+          listing_currency: editCurrency,
+          listing_data: editData,
+          publication_status: 'pending_review',
+          updated_at: new Date().toISOString()
+        }).eq('id', editingListingId).eq('host_user_id', currentHostUserId).select('id').single();
+        if (updateResult.error) throw updateResult.error;
+        listingId = updateResult.data.id;
+        await authClient.from('marketplace_listing_drafts').delete().eq('id', activeDraftId).eq('host_user_id', currentHostUserId);
+      } else {
+        var result = await authClient.rpc('hv_submit_listing_draft', { p_draft_id: activeDraftId });
+        if (result.error) throw result.error;
+        listingId = result.data;
+      }
+      if (feedback) feedback.textContent = editingListingId ? 'Your changes have been saved and sent for Hostavation review.' : 'Your listing has been submitted and is now pending Hostavation review.';
       if (button) { button.textContent = 'Submitted for Review'; button.disabled = true; }
       var title = root.querySelector('#sfh-wizard-heading');
       if (title) title.textContent = 'Listing submitted';
+      var submitControl = root.querySelector('#sfh-submit-listing');
+      if (submitControl) submitControl.textContent = 'Submitted for Review';
       root.dataset.submittedListingId = listingId || '';
       root.dataset.hasResumableDraft = '0';
       activeDraftId = null;
+      editingListingId = null;
       root.querySelectorAll('#sfh-listing-wizard input, #sfh-listing-wizard select, #sfh-listing-wizard textarea, #sfh-listing-wizard button').forEach(function (node) {
         if (node.id !== 'sfh-wizard-close') node.disabled = true;
       });
