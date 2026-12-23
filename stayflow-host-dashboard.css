@@ -451,3 +451,25 @@
  #sf-host-dashboard .sfh-cal-booking-card{gap:7px;padding:8px}
  #sf-host-dashboard .sfh-cal-status-pill{font-size:7px;padding:4px 5px}
 }
+
+
+/* Single multi-select listing dropdown */
+#sf-host-dashboard .sfh-cal-listing-select{position:relative;display:flex;flex:1 1 180px;min-width:170px;flex-direction:column;gap:5px}
+#sf-host-dashboard .sfh-cal-filter-label{color:var(--cal-muted);font-size:9px;font-weight:800;letter-spacing:.7px;text-transform:uppercase}
+#sf-host-dashboard .sfh-cal-listing-trigger{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;height:36px;padding:0 11px;border:1px solid var(--cal-line);border-radius:8px;background:#fff;color:#34382F;text-align:left;font-size:11px}
+#sf-host-dashboard .sfh-cal-listing-trigger b{color:var(--cal-olive);font-size:14px}
+#sf-host-dashboard .sfh-cal-listing-menu{position:absolute;z-index:30;top:calc(100% + 7px);left:0;width:min(360px,calc(100vw - 48px));max-height:340px;overflow:auto;padding:6px;border:1px solid var(--cal-line);border-radius:12px;background:#fff;box-shadow:0 12px 30px rgba(40,45,30,.16)}
+#sf-host-dashboard .sfh-cal-listing-menu[hidden]{display:none}
+#sf-host-dashboard .sfh-cal-listing-option{display:flex;align-items:center;gap:9px;width:100%;min-height:55px;padding:7px;border:0;border-radius:8px;background:#fff;color:#34382F;text-align:left}
+#sf-host-dashboard .sfh-cal-listing-option:hover,#sf-host-dashboard .sfh-cal-listing-option.is-selected{background:#F1F3EB}
+#sf-host-dashboard .sfh-cal-listing-check{display:grid;place-items:center;width:17px;height:17px;flex:0 0 17px;border:1px solid #C9CEBC;border-radius:4px;color:#fff;font-size:11px}
+#sf-host-dashboard .sfh-cal-listing-option.is-selected .sfh-cal-listing-check{border-color:var(--cal-olive);background:var(--cal-olive)}
+#sf-host-dashboard .sfh-cal-listing-option-photo{display:grid;place-items:center;width:42px;height:40px;flex:0 0 42px;overflow:hidden;border-radius:7px;background:#E9EDE2;color:var(--cal-olive)}
+#sf-host-dashboard .sfh-cal-listing-option-photo img{width:100%;height:100%;object-fit:cover}
+#sf-host-dashboard .sfh-cal-listing-option-copy{display:flex;min-width:0;flex-direction:column;gap:3px}
+#sf-host-dashboard .sfh-cal-listing-option-copy strong{overflow:hidden;font-size:10px;text-overflow:ellipsis;white-space:nowrap}
+#sf-host-dashboard .sfh-cal-listing-option-copy small{color:var(--cal-muted);font-size:9px}
+@media(max-width:650px){
+ #sf-host-dashboard .sfh-cal-listing-select{min-width:0;grid-column:1/-1}
+ #sf-host-dashboard .sfh-cal-listing-menu{width:100%}
+}
