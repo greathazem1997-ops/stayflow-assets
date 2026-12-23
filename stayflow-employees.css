@@ -1056,3 +1056,75 @@
 #sf-employee-permissions-modal .sf-emp-permission-row input{width:18px;height:18px;flex:0 0 18px;accent-color:#59663A}
 #sf-employees .sf-emp-actions-cell .sf-employee-permissions:before{content:'⚙';font-size:18px}
 @media(max-width:650px){#sf-employee-permissions-modal .sf-emp-permissions-list{grid-template-columns:1fr}#sf-employee-permissions-modal .sf-emp-permissions-box{max-height:94vh;padding:17px}}
+
+
+/* Employee permissions modal: prevent collapsed permission rows */
+#sf-employees #sf-employee-permissions-modal {
+  align-items: center;
+  justify-content: center;
+  overflow-y: auto;
+}
+#sf-employees #sf-employee-permissions-modal .sf-emp-permissions-box {
+  display: flex !important;
+  flex-direction: column !important;
+  width: min(1040px, 96vw) !important;
+  max-width: 1040px !important;
+  height: min(820px, 90vh) !important;
+  max-height: 90vh !important;
+  min-height: 420px !important;
+  overflow: hidden !important;
+}
+#sf-employees #sf-employee-permissions-modal .sf-emp-modal-head,
+#sf-employees #sf-employee-permissions-modal .sf-emp-modal-actions {
+  flex: 0 0 auto !important;
+}
+#sf-employees #sf-employee-permissions-modal .sf-emp-permissions-list {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  align-content: start !important;
+  align-items: start !important;
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  padding: 4px 3px 14px !important;
+}
+#sf-employees #sf-employee-permissions-modal .sf-emp-permission-section {
+  display: block !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  overflow: visible !important;
+  align-self: start !important;
+}
+#sf-employees #sf-employee-permissions-modal .sf-emp-permission-section-title {
+  display: block !important;
+  min-height: 40px !important;
+  height: auto !important;
+  white-space: normal !important;
+}
+#sf-employees #sf-employee-permissions-modal .sf-emp-permission-row {
+  display: flex !important;
+  min-height: 52px !important;
+  height: auto !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+#sf-employees #sf-employee-permissions-modal .sf-emp-permission-row input {
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+@media(max-width:650px) {
+  #sf-employees #sf-employee-permissions-modal .sf-emp-permissions-box {
+    width: 96vw !important;
+    height: 94vh !important;
+    max-height: 94vh !important;
+    min-height: 0 !important;
+    padding: 16px !important;
+  }
+  #sf-employees #sf-employee-permissions-modal .sf-emp-permissions-list {
+    grid-template-columns: 1fr !important;
+  }
+}
