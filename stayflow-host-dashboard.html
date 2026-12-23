@@ -91,7 +91,22 @@
         </div>
       </section>
 
-      <section class="sfh-panel" id="sfh-panel-bookings" data-panel-view="bookings"><div class="sfh-page-heading"><div><span class="sfh-eyebrow">HOST MANAGEMENT</span><h1>Bookings</h1><p>Manage upcoming, current and completed stays.</p></div></div><div class="sfh-module-placeholder"><span>▣</span><h2>Bookings module</h2><p>This workspace is prepared. Booking lists, requests, modifications and check-in/check-out actions will be connected in the next implementation phase.</p></div></section>
+      <section class="sfh-panel" id="sfh-panel-bookings" data-panel-view="bookings">
+  <div class="sfh-page-heading"><div><span class="sfh-eyebrow">HOST MANAGEMENT</span><h1>Bookings</h1><p>View and track reservations for your Marketplace listings.</p></div><div class="sfh-heading-actions"><button class="sfh-btn sfh-btn-secondary" type="button" id="sfh-refresh-bookings">↻ Refresh</button></div></div>
+  <div class="sfh-booking-summary" id="sfh-booking-summary"><article><small>Total bookings</small><strong>—</strong></article><article><small>Pending requests</small><strong>—</strong></article><article><small>Upcoming stays</small><strong>—</strong></article><article><small>Current stays</small><strong>—</strong></article></div>
+  <section class="sfh-card sfh-bookings-card">
+    <div class="sfh-booking-tabs" role="tablist" aria-label="Filter bookings">
+      <button type="button" class="is-active" data-booking-filter="all">All Bookings</button>
+      <button type="button" data-booking-filter="pending">Pending Requests</button>
+      <button type="button" data-booking-filter="upcoming">Upcoming</button>
+      <button type="button" data-booking-filter="current">Current</button>
+      <button type="button" data-booking-filter="completed">Completed</button>
+      <button type="button" data-booking-filter="cancelled">Cancelled</button>
+      <button type="button" data-booking-filter="modifications">Modification Requests</button>
+    </div>
+    <div id="sfh-bookings-content"><div class="sfh-listings-loading">Loading bookings…</div></div>
+  </section>
+</section>
       <section class="sfh-panel" id="sfh-panel-calendar" data-panel-view="calendar"><div class="sfh-page-heading"><div><span class="sfh-eyebrow">HOST MANAGEMENT</span><h1>Calendar</h1><p>Manage availability across your listings and connected channels.</p></div></div><div class="sfh-module-placeholder"><span>▦</span><h2>Unified calendar</h2><p>Calendar data and inventory controls will be connected to StayFlow’s central availability system.</p></div></section>
       <section class="sfh-panel" id="sfh-panel-listings" data-panel-view="listings"><div class="sfh-page-heading"><div><span class="sfh-eyebrow">HOST MANAGEMENT</span><h1>My Listings</h1><p>Create, edit and manage your marketplace listings.</p></div><div class="sfh-heading-actions"><button class="sfh-btn sfh-btn-primary" type="button" id="sfh-create-listing">＋ Create Listing</button></div></div><section class="sfh-card sfh-listing-wizard" id="sfh-listing-wizard" hidden aria-label="Create listing">
             <div class="sfh-wizard-head"><div><span class="sfh-eyebrow">CREATE A LISTING</span><h2 id="sfh-wizard-heading">Tell guests about your place</h2><p>Your progress is saved as a draft. You can return and finish later.</p></div><button type="button" class="sfh-wizard-close" id="sfh-wizard-close" aria-label="Close listing form">×</button></div>
@@ -246,4 +261,4 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-auth.js?v=20261219-shared-client"></script>
-<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-host-dashboard.js?v=20261223-listing-actions-1"></script>
+<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-host-dashboard.js?v=20261223-bookings-read-1"></script>
