@@ -733,23 +733,53 @@
       target.innerHTML = '<div class="sfh-empty-state sfh-listings-empty"><span class="sfh-empty-icon">⌂</span><strong>You have no listings yet</strong><p>Your Marketplace listings will appear here once you create your first listing.</p></div>';
       return;
     }
-    var html = '<div class="sfh-listings-table-wrap"><table class="sfh-listings-table"><thead><tr><th>LISTING</th><th>STATUS</th><th>BOOKING MODE</th><th>CURRENCY</th><th>CREATED</th></tr></thead><tbody>';
-    rows.forEach(function (listing) {
+
+    target.innerHTML = '<div class="sfh-listings-grid">' + rows.map(function (listing) {
+      var data = listing.listing_data || {};
+      var basic = data.basic_information || {};
+      var location = data.location || {};
+      var pricing = data.pricing || {};
+      var details = data.property_details || {};
+      var photos = Array.isArray(data.photos) ? data.photos : [];
+      var cover = listing._cover_photo_url || '';
       var status = String(listing.publication_status || '').toLowerCase();
-      html += '<tr><td><strong>' + escapeHtml(listing.title) + '</strong><small>' + escapeHtml(listing.id) + '</small></td>' +
-        '<td><span class="sfh-listing-status sfh-status-' + escapeHtml(status.replace(/[^a-z_]/g, '')) + '">' + escapeHtml(statusLabel(status)) + '</span></td>' +
-        '<td>' + escapeHtml(listing.booking_mode === 'instant' ? 'Instant booking' : 'Request to book') + '</td>' +
-        '<td>' + escapeHtml(listing.listing_currency) + '</td>' +
-        '<td>' + escapeHtml(listing.created_at ? new Date(listing.created_at).toLocaleDateString() : '—') + '</td></tr>';
-    });
-    target.innerHTML = html + '</tbody></table></div>';
+      var statusClass = status.replace(/[^a-z_]/g, '');
+      var type = basic.property_type || basic.accommodation_type || 'Property';
+      var place = [location.neighborhood, location.city, location.country].filter(Boolean).join(', ');
+      var nightlyPrice = pricing.nightly_price;
+      var currency = pricing.currency || listing.listing_currency || '';
+      var priceText = nightlyPrice !== undefined && nightlyPrice !== null && nightlyPrice !== ''
+        ? Number(nightlyPrice).toLocaleString() + ' ' + currency
+        : 'Price not set';
+      var photoMarkup = cover
+        ? '<img src="' + escapeHtml(cover) + '" alt="' + escapeHtml(listing.title || 'Listing photo') + '" loading="lazy">'
+        : '<div class="sfh-listing-cover-placeholder"><span>⌂</span><small>No cover photo</small></div>';
+      return '<article class="sfh-listing-card">' +
+        '<div class="sfh-listing-card-cover">' + photoMarkup +
+          '<span class="sfh-listing-status sfh-status-' + escapeHtml(statusClass) + '">' + escapeHtml(statusLabel(status)) + '</span>' +
+          (photos.length > 1 ? '<span class="sfh-listing-photo-count">▧ ' + photos.length + ' photos</span>' : '') +
+        '</div>' +
+        '<div class="sfh-listing-card-body">' +
+          '<div class="sfh-listing-card-heading"><div><span class="sfh-listing-type">' + escapeHtml(type) + '</span><h3>' + escapeHtml(listing.title || basic.title || 'Untitled listing') + '</h3></div></div>' +
+          '<div class="sfh-listing-location">' + escapeHtml(place || 'Location not provided') + '</div>' +
+          '<div class="sfh-listing-card-details">' +
+            '<div><small>Guests</small><strong>' + escapeHtml(basic.maximum_guests == null ? '—' : basic.maximum_guests) + '</strong></div>' +
+            '<div><small>Bedrooms</small><strong>' + escapeHtml(basic.bedrooms == null ? '—' : basic.bedrooms) + '</strong></div>' +
+            '<div><small>Beds</small><strong>' + escapeHtml(basic.beds == null ? '—' : basic.beds) + '</strong></div>' +
+            '<div><small>Bathrooms</small><strong>' + escapeHtml(basic.bathrooms == null ? '—' : basic.bathrooms) + '</strong></div>' +
+          '</div>' +
+          '<div class="sfh-listing-card-footer"><div class="sfh-listing-nightly"><small>Nightly price</small><strong>' + escapeHtml(priceText) + '</strong></div>' +
+            '<span class="sfh-listing-booking-mode">' + escapeHtml(listing.booking_mode === 'instant' ? 'Instant booking' : 'Request to book') + '</span></div>' +
+          '<div class="sfh-listing-created">Created ' + escapeHtml(listing.created_at ? new Date(listing.created_at).toLocaleDateString() : '—') + '</div>' +
+        '</div></article>';
+    }).join('') + '</div>';
   }
 
   async function loadListings(authClient) {
     var target = root.querySelector('#sfh-listings-content');
     if (target) target.innerHTML = '<div class="sfh-listings-loading">Loading your listings…</div>';
     var result = await authClient.from('marketplace_listings')
-      .select('id, title, publication_status, booking_mode, listing_currency, created_at')
+      .select('id, title, publication_status, booking_mode, listing_currency, created_at, listing_data')
       .eq('host_user_id', currentHostUserId)
       .order('created_at', { ascending: false });
     if (result.error) {
@@ -757,7 +787,28 @@
       if (target) target.innerHTML = '<div class="sfh-listings-error">Unable to load listings. Please refresh and try again.</div>';
       return;
     }
-    renderListings(result.data || []);
+
+    var listings = result.data || [];
+    var photoPaths = [];
+    listings.forEach(function (listing) {
+      var photos = listing.listing_data && Array.isArray(listing.listing_data.photos) ? listing.listing_data.photos : [];
+      if (photos[0] && photos[0].path) photoPaths.push(photos[0].path);
+    });
+
+    if (photoPaths.length) {
+      try {
+        var signed = await authClient.storage.from('marketplace-listing-media').createSignedUrls(photoPaths, 3600);
+        if (signed.error) throw signed.error;
+        var signedByPath = new Map((signed.data || []).map(function (item) { return [item.path, item.signedUrl]; }));
+        listings.forEach(function (listing) {
+          var photos = listing.listing_data && Array.isArray(listing.listing_data.photos) ? listing.listing_data.photos : [];
+          if (photos[0] && photos[0].path) listing._cover_photo_url = signedByPath.get(photos[0].path) || '';
+        });
+      } catch (photoError) {
+        console.warn('Host listing cover photos could not be signed:', photoError);
+      }
+    }
+    renderListings(listings);
   }
 
   function renderReviewSummary() {

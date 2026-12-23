@@ -249,3 +249,57 @@
 #sf-host-dashboard .sfh-review-feedback{min-height:18px;color:var(--sfh-olive);font-size:11px}
 #sf-host-dashboard .sfh-review-feedback.is-error{color:#a33}
 @media(max-width:650px){#sf-host-dashboard .sfh-review-summary dl>div{grid-template-columns:1fr;gap:5px}}
+
+
+/* Host My Listings — Properties-style image cards */
+#sf-host-dashboard .sfh-listings-grid{
+  display:grid;
+  width:100%;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  align-items:stretch;
+  gap:18px;
+}
+#sf-host-dashboard .sfh-listing-card{
+  display:flex;
+  flex-direction:column;
+  min-width:0;
+  overflow:hidden;
+  border:1px solid #E9E7DE;
+  border-radius:14px;
+  background:#fff;
+  box-shadow:0 3px 12px rgba(40,43,32,.045);
+}
+#sf-host-dashboard .sfh-listing-card-cover{
+  position:relative;
+  width:100%;
+  aspect-ratio:16/9;
+  min-height:145px;
+  max-height:190px;
+  overflow:hidden;
+  border-bottom:1px solid #E9E7DE;
+  background:linear-gradient(135deg,#E9E8DD,#F5F2E9);
+}
+#sf-host-dashboard .sfh-listing-card-cover>img{display:block;width:100%;height:100%;object-fit:cover}
+#sf-host-dashboard .sfh-listing-cover-placeholder{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;color:#858A75;font-size:11px;font-weight:600}
+#sf-host-dashboard .sfh-listing-cover-placeholder span{font-size:28px;opacity:.65}
+#sf-host-dashboard .sfh-listing-card-cover>.sfh-listing-status{position:absolute;top:12px;left:12px;z-index:1}
+#sf-host-dashboard .sfh-listing-photo-count{position:absolute;right:11px;bottom:10px;padding:5px 8px;border-radius:6px;background:rgba(35,38,29,.72);color:#fff;font-size:9px;font-weight:750}
+#sf-host-dashboard .sfh-listing-card-body{display:flex;flex:1;flex-direction:column;min-width:0;padding:16px 17px}
+#sf-host-dashboard .sfh-listing-card-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+#sf-host-dashboard .sfh-listing-type{color:#898B7F;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px}
+#sf-host-dashboard .sfh-listing-card-heading h3{margin:5px 0 0;color:#39442A;font-size:16px;line-height:1.35;overflow-wrap:anywhere}
+#sf-host-dashboard .sfh-listing-location{margin-top:9px;color:#77796D;font-size:12px;line-height:1.5}
+#sf-host-dashboard .sfh-listing-card-details{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:15px 0;padding:12px 0;border-top:1px solid #F0EFE9;border-bottom:1px solid #F0EFE9}
+#sf-host-dashboard .sfh-listing-card-details>div{min-width:0}
+#sf-host-dashboard .sfh-listing-card-details small,#sf-host-dashboard .sfh-listing-nightly small{display:block;color:#929386;font-size:9px}
+#sf-host-dashboard .sfh-listing-card-details strong{display:block;margin-top:4px;color:#4C5140;font-size:12px}
+#sf-host-dashboard .sfh-listing-card-footer{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;margin-top:auto}
+#sf-host-dashboard .sfh-listing-nightly strong{display:block;margin-top:4px;color:#39442A;font-size:15px;font-weight:850}
+#sf-host-dashboard .sfh-listing-booking-mode{padding:5px 8px;border-radius:20px;background:#F1F2EB;color:#59663A;font-size:9px;font-weight:750;text-align:center}
+#sf-host-dashboard .sfh-listing-created{margin-top:13px;padding-top:10px;border-top:1px solid #F0EFE9;color:#929386;font-size:9px}
+@media(max-width:1100px){#sf-host-dashboard .sfh-listings-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){
+  #sf-host-dashboard .sfh-listings-grid{grid-template-columns:minmax(0,1fr);gap:14px}
+  #sf-host-dashboard .sfh-listing-card-cover{min-height:150px;max-height:205px}
+  #sf-host-dashboard .sfh-listing-card-body{padding:15px}
+}
