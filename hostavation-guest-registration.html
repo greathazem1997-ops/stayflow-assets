@@ -1,0 +1,60 @@
+<!-- Hostavation Guest Registration -->
+<link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/hostavation-guest-registration.css?v=1">
+<div id="hgr-app" class="hgr-app">
+  <aside class="hgr-brand">
+    <a class="hgr-logo" href="https://hostavation.com"><span class="hgr-mark">H</span><span>Hostavation</span></a>
+    <div class="hgr-brand-bottom">
+      <span class="hgr-eyebrow">YOUR STAY, MADE SIMPLE</span>
+      <h1>Guest<br>Registration</h1>
+      <p>Complete your stay details before arrival for a smooth and quick check-in.</p>
+      <div class="hgr-benefit"><i>♢</i><div><b>Secure &amp; Private</b><small>Your information is protected and used only for your stay.</small></div></div>
+      <div class="hgr-benefit"><i>↗</i><div><b>Faster Check-in</b><small>Save time when you arrive at the property.</small></div></div>
+      <div class="hgr-benefit"><i>♙</i><div><b>For Every Guest</b><small>Add the details of all adults and children staying with you.</small></div></div>
+    </div>
+    <div class="hgr-brand-foot">A better stay starts here.</div>
+  </aside>
+  <main class="hgr-main">
+    <div id="hgr-loading" class="hgr-state"><span class="hgr-spinner"></span><b>Loading your registration…</b></div>
+    <div id="hgr-invalid" class="hgr-state" hidden><div class="hgr-state-icon">!</div><h2>Registration link unavailable</h2><p id="hgr-invalid-message">This link may have expired or already been completed. Please contact your host.</p></div>
+    <div id="hgr-complete" class="hgr-state" hidden><div class="hgr-state-icon">✓</div><h2>Registration completed</h2><p>Your guest details have been submitted successfully. We look forward to welcoming you.</p></div>
+    <div id="hgr-content" hidden>
+      <nav class="hgr-steps"><div class="hgr-step active"><i>1</i><span>Guest Details</span></div><b></b><div class="hgr-step"><i>2</i><span>Companions</span></div><b></b><div class="hgr-step"><i>3</i><span>Review &amp; Submit</span></div></nav>
+      <header class="hgr-heading"><span class="hgr-eyebrow">WELCOME — WE’RE EXPECTING YOU</span><h2>Guest Registration</h2><p>Please provide the details for everyone included in your reservation.</p></header>
+      <section class="hgr-card hgr-reservation">
+        <div class="hgr-card-title"><span>▦</span><h3>Reservation Details</h3><small id="hgr-source"></small></div>
+        <div class="hgr-res-grid">
+          <div><small>Property</small><b id="hgr-property">—</b></div>
+          <div><small>Check-in</small><b id="hgr-checkin">—</b></div>
+          <div><small>Check-out</small><b id="hgr-checkout">—</b></div>
+          <div><small>Guests</small><b id="hgr-guest-count">—</b></div>
+        </div>
+      </section>
+      <section class="hgr-card">
+        <div class="hgr-card-title"><span>♙</span><h3>Primary Guest <small>(Main Booker)</small></h3></div>
+        <div class="hgr-grid">
+          <label>Full Name <em>*</em><input id="hgr-name" maxlength="150" autocomplete="name" placeholder="Enter your full name"></label>
+          <label>Nationality <em>*</em><input id="hgr-nationality" maxlength="80" placeholder="Enter nationality"></label>
+          <label>Date of Birth <em>*</em><input id="hgr-dob" type="date"></label>
+          <label>Phone Number <em>*</em><input id="hgr-phone" type="tel" maxlength="40" autocomplete="tel" placeholder="Include country code"></label>
+          <label>Email Address <em>*</em><input id="hgr-email" type="email" maxlength="254" autocomplete="email" placeholder="Enter your email address"></label>
+        </div>
+        <div class="hgr-divider"></div>
+        <div class="hgr-card-title hgr-doc-title"><span>▣</span><h3>Identity Document <small>(Adults only)</small></h3></div>
+        <div class="hgr-grid hgr-doc-grid">
+          <label>Document Type <em>*</em><select id="hgr-doc-type"><option value="">Select document type</option><option>Passport</option><option>National ID</option><option>Residence Permit</option><option>Other</option></select></label>
+          <label>Document Number <em>*</em><input id="hgr-doc-number" maxlength="80" placeholder="Enter document number"></label>
+          <label class="hgr-upload">Upload Document <em>*</em><input id="hgr-doc-file" type="file" accept="image/jpeg,image/png,image/webp,application/pdf"><small>JPG, PNG, WEBP or PDF · Maximum 10 MB</small></label>
+        </div>
+      </section>
+      <section class="hgr-card">
+        <div class="hgr-card-title hgr-companion-title"><span>♧</span><div><h3>Companions <small>(Other Guests)</small></h3><p>Add all other adults and children staying with you.</p></div><button id="hgr-add-guest" type="button" class="hgr-add">＋ Add Guest</button></div>
+        <div id="hgr-companions"></div>
+      </section>
+      <section id="hgr-review" class="hgr-card hgr-review" hidden></section>
+      <div class="hgr-actions"><p id="hgr-error" role="alert"></p><button id="hgr-submit" type="button" class="hgr-submit">Review &amp; Submit <span>→</span></button><small>By submitting, you confirm that the information provided is accurate.</small></div>
+    </div>
+    <footer class="hgr-footer">Powered by <b>Hostavation</b></footer>
+  </main>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/hostavation-guest-registration.js?v=1"></script>
