@@ -1152,6 +1152,7 @@
   var hostCalShortOnly = false;
   var hostCalSelectedListing = 'all';
   var hostCalSelectedUnits = new Set();
+  var hostCalListingMenuOpen = false;
   var hostCalStatus = 'all';
   var hostCalSource = 'all';
 
@@ -1201,30 +1202,37 @@
       '<span class="sfh-cal-status-pill">' + escapeHtml(status) + '</span><span class="sfh-cal-chevron">›</span></button>';
   }
   function hostCalRenderUnits() {
-    var strip = root.querySelector('#sfh-cal-units');
-    var select = root.querySelector('#sfh-cal-listing-filter');
-    if (!strip || !select) return;
-    select.innerHTML = '<option value="all">All listings</option>' + hostListings.map(function(item) {
-      return '<option value="' + escapeHtml(item.id) + '">' + escapeHtml(item.title || 'Marketplace listing') + '</option>';
-    }).join('');
-    select.value = hostCalSelectedListing;
-    strip.innerHTML = '<button type="button" class="sfh-cal-unit-chip ' + (!hostCalSelectedUnits.size?'is-selected':'') + '" data-host-cal-unit="all"><span class="sfh-cal-chip-photo">▦</span><span>All listings</span></button>' +
+    var trigger = root.querySelector('#sfh-cal-listing-trigger');
+    var menu = root.querySelector('#sfh-cal-listing-menu');
+    var summary = root.querySelector('#sfh-cal-listing-summary');
+    if (!trigger || !menu || !summary) return;
+    var selectedCount = hostCalSelectedUnits.size;
+    summary.textContent = selectedCount ? selectedCount + ' listing' + (selectedCount === 1 ? '' : 's') + ' selected' : 'All listings';
+    trigger.setAttribute('aria-expanded', String(hostCalListingMenuOpen));
+    menu.hidden = !hostCalListingMenuOpen;
+    menu.innerHTML = '<button type="button" class="sfh-cal-listing-option ' + (!selectedCount ? 'is-selected' : '') + '" data-host-cal-unit="all"><span class="sfh-cal-listing-check">' + (!selectedCount ? '✓' : '') + '</span><span class="sfh-cal-listing-option-photo">▦</span><span class="sfh-cal-listing-option-copy"><strong>All listings</strong><small>Show every Marketplace listing</small></span></button>' +
       hostListings.map(function(item) {
-        return '<button type="button" class="sfh-cal-unit-chip ' + (hostCalSelectedUnits.has(item.id)?'is-selected':'') + '" data-host-cal-unit="' + escapeHtml(item.id) + '"><span class="sfh-cal-chip-photo">' + hostCalPhoto(item) + '</span><span>' + escapeHtml(item.title || 'Listing') + '</span></button>';
+        var selected = hostCalSelectedUnits.has(item.id);
+        return '<button type="button" class="sfh-cal-listing-option ' + (selected ? 'is-selected' : '') + '" data-host-cal-unit="' + escapeHtml(item.id) + '"><span class="sfh-cal-listing-check">' + (selected ? '✓' : '') + '</span><span class="sfh-cal-listing-option-photo">' + hostCalPhoto(item) + '</span><span class="sfh-cal-listing-option-copy"><strong>' + escapeHtml(item.title || 'Marketplace listing') + '</strong><small>' + escapeHtml(item.booking_mode || 'Marketplace listing') + '</small></span></button>';
       }).join('');
-    strip.querySelectorAll('[data-host-cal-unit]').forEach(function(button) {
+    trigger.onclick = function() {
+      hostCalListingMenuOpen = !hostCalListingMenuOpen;
+      hostCalRenderUnits();
+    };
+    menu.querySelectorAll('[data-host-cal-unit]').forEach(function(button) {
       button.addEventListener('click', function() {
         var id = button.getAttribute('data-host-cal-unit');
         if (id === 'all') hostCalSelectedUnits.clear();
         else {
-          if (hostCalSelectedUnits.has(id)) hostCalSelectedUnits.delete(id); else hostCalSelectedUnits.add(id);
-          hostCalSelectedListing = 'all';
-          select.value = 'all';
+          if (hostCalSelectedUnits.has(id)) hostCalSelectedUnits.delete(id);
+          else hostCalSelectedUnits.add(id);
         }
+        hostCalSelectedListing = 'all';
         hostCalRender();
       });
     });
   }
+
   function hostCalRender() {
     var shell = root.querySelector('#sfh-host-calendar');
     if (!shell) return;
@@ -1304,10 +1312,9 @@
     root.querySelector('#sfh-cal-today').addEventListener('click',function(){hostCalDate=new Date();hostCalDate.setHours(0,0,0,0);hostCalSelected=new Date(hostCalDate);hostCalRender();});
     shell.querySelectorAll('[data-sfh-cal-view]').forEach(function(button){button.addEventListener('click',function(){hostCalView=button.dataset.sfhCalView;hostCalRender();});});
     shell.querySelector('#sfh-cal-short-term').addEventListener('click',function(){hostCalShortOnly=!hostCalShortOnly;hostCalRender();});
-    shell.querySelector('#sfh-cal-listing-filter').addEventListener('change',function(){hostCalSelectedListing=this.value;hostCalSelectedUnits.clear();hostCalRender();});
     shell.querySelector('#sfh-cal-status-filter').addEventListener('change',function(){hostCalStatus=this.value;hostCalRender();});
     shell.querySelector('#sfh-cal-source-filter').addEventListener('change',function(){hostCalSource=this.value;hostCalRender();});
-    shell.querySelector('#sfh-cal-clear').addEventListener('click',function(){hostCalSelectedListing='all';hostCalSelectedUnits.clear();hostCalStatus='all';hostCalSource='all';hostCalShortOnly=false;shell.querySelector('#sfh-cal-listing-filter').value='all';shell.querySelector('#sfh-cal-status-filter').value='all';shell.querySelector('#sfh-cal-source-filter').value='all';hostCalRender();});
+    shell.querySelector('#sfh-cal-clear').addEventListener('click',function(){hostCalSelectedListing='all';hostCalSelectedUnits.clear();hostCalStatus='all';hostCalSource='all';hostCalShortOnly=false;hostCalListingMenuOpen=false;shell.querySelector('#sfh-cal-status-filter').value='all';shell.querySelector('#sfh-cal-source-filter').value='all';hostCalRender();});
     root.querySelector('#sfh-cal-refresh').addEventListener('click',async function(){var button=this;button.disabled=true;button.textContent='Loading…';try{var client=await loadClient();await loadListings(client);await loadBookings(client);hostCalRender();}finally{button.disabled=false;button.textContent='↻ Refresh';}});
     hostCalRender();
   }
