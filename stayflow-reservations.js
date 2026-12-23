@@ -1146,7 +1146,7 @@ function renderStats() {
   }
 
   async function loadReservations() {
-  var result = await db
+  var query = db
     .from('reservations')
     .select(
       'id, company_id, property_id, guest_id, check_in, check_out, ' +
@@ -1154,9 +1154,13 @@ function renderStats() {
       'total_amount, paid_amount, currency, payment_status, ' +
       'special_requests, internal_notes, created_at, archived_at'
     )
-    .eq('company_id', profile.company_id)
-    .filter('archived_at', showArchivedReservations ? 'not.is' : 'is', null)
-    .order('created_at', { ascending: false });
+    .eq('company_id', profile.company_id);
+
+  query = showArchivedReservations
+    ? query.not('archived_at', 'is', null)
+    : query.is('archived_at', null);
+
+  var result = await query.order('created_at', { ascending: false });
 
   if (result.error) throw result.error;
 
