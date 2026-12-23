@@ -771,6 +771,11 @@ function renderStats() {
     if(reservation.reservation_status==='Checked In')buttons+='<button type="button" class="primary" data-action="checkout" data-id="'+escapeHTML(reservation.id)+'">Check-out</button>';
     if(['Confirmed','Checked In'].indexOf(reservation.reservation_status)!==-1)buttons+='<button type="button" data-action="extend" data-id="'+escapeHTML(reservation.id)+'">Extend stay</button>';
     buttons+='<button type="button" data-action="payments" data-id="'+escapeHTML(reservation.id)+'">Payments</button>';
+    var registrationSource=String(reservation.booking_source||'').toLowerCase();
+    var canRegisterGuest=!!reservation.guest_id &&
+      (registrationSource.indexOf('airbnb')!==-1 || registrationSource.indexOf('booking.com')!==-1) &&
+      ['Cancelled','No Show'].indexOf(reservation.reservation_status)===-1;
+    if(canRegisterGuest)buttons+='<button type="button" class="primary" data-action="guest-registration" data-id="'+escapeHTML(reservation.id)+'">Generate Guest Registration Link</button>';
     buttons+='<button type="button" class="primary sf-res-detail-edit" data-action="edit" data-id="'+escapeHTML(reservation.id)+'">Edit reservation</button>';
     buttons+='<button type="button" class="danger sf-res-detail-delete" data-action="delete" data-id="'+escapeHTML(reservation.id)+'">Delete reservation</button>';
     actions.innerHTML=buttons;
@@ -785,8 +790,29 @@ function renderStats() {
     document.body.style.overflow='';detailReservationId=null;
   }
 
+  async function createGuestRegistrationLink(id) {
+    var reservation=reservations.find(function(r){return String(r.id)===String(id);});
+    if(!reservation||!db)return;
+    var button=root.querySelector('#sf-res-detail-actions [data-action="guest-registration"]');
+    if(button){button.disabled=true;button.textContent='Generating link…';}
+    try{
+      var result=await db.rpc('sf_create_guest_registration_link',{p_reservation_id:id});
+      if(result.error)throw result.error;
+      var data=result.data||{};
+      if(!data.success||!data.url)throw new Error('The registration link was not returned.');
+      var copied=false;
+      try{await navigator.clipboard.writeText(data.url);copied=true;}catch(copyError){}
+      showNotice((copied?'Guest Registration link created and copied. ':'Guest Registration link created: ')+data.url+' · Expires: '+new Date(data.expires_at).toLocaleString());
+    }catch(error){
+      showNotice(error.message||'Could not create the Guest Registration link.');
+    }finally{
+      if(button){button.disabled=false;button.textContent='Generate Guest Registration Link';}
+    }
+  }
+
   function handleReservationAction(action,id) {
     if(!id||isSaving)return;
+    if(action==='guest-registration'){createGuestRegistrationLink(id);return;}
     if(action==='extend'){closeReservationDetails();openExtendModal(id);}
     else if(action==='payments'){closeReservationDetails();openPaymentModal(id);}
     else if(action==='edit'){closeReservationDetails();editReservation(id);}
