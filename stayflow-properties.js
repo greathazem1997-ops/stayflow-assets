@@ -1646,7 +1646,19 @@ if (copyBookingExportButton) {
       '<div class="sf-booking-link-result" id="sf-booking-link-result" hidden></div></div>'+
       '<footer><button type="button" class="sf-booking-link-cancel" data-booking-link-close>Cancel</button><button type="button" class="sf-booking-link-create">Create Booking Link</button></footer></section>';
     root.appendChild(modal);
-    modal.addEventListener('click',function(e){if(e.target.closest('.sf-booking-link-create')){createDirectBookingLink();return;}if(e.target===modal||e.target.closest('[data-booking-link-close]'))closeBookingLinkModal();});
+    var createButton=modal.querySelector('.sf-booking-link-create');
+    if(createButton){
+      createButton.addEventListener('click',function(e){
+        e.preventDefault();
+        e.stopPropagation();
+        createDirectBookingLink();
+      });
+    }
+    modal.addEventListener('click',function(e){
+      var target=e.target&&e.target.nodeType===1?e.target:e.target.parentElement;
+      if(target&&target.closest('[data-booking-link-close]')){closeBookingLinkModal();return;}
+      if(e.target===modal)closeBookingLinkModal();
+    });
     return modal;
   }
   function openBookingLinkModal(propertyId){
@@ -1674,8 +1686,13 @@ if (copyBookingExportButton) {
     var property=properties.find(function(p){return String(p.id)===String(modal.dataset.propertyId);});
     var nightly=Number(get('sf-booking-nightly').value),cleaning=Number(get('sf-booking-cleaning').value||0),discount=Number(get('sf-booking-discount').value||0),deposit=Number(get('sf-booking-deposit').value||0),validity=Number(get('sf-booking-validity').value||48);
     var cancellation=get('sf-booking-cancellation').value.trim(),terms=get('sf-booking-terms').value.trim();
-    if(!property||property.status!=='Active'||!Number.isFinite(nightly)||nightly<=0||![cleaning,discount,deposit].every(function(v){return Number.isFinite(v)&&v>=0;})||discount>nightly*365||![24,48,72,168].includes(validity)||!cancellation||!terms){notice('Complete all fields with valid pricing, cancellation policy and booking terms.','error');return;}
+    if(!property||property.status!=='Active'||!Number.isFinite(nightly)||nightly<=0||![cleaning,discount,deposit].every(function(v){return Number.isFinite(v)&&v>=0;})||discount>nightly*365||![24,48,72,168].includes(validity)||!cancellation||!terms){
+      box.hidden=false;
+      box.textContent='Please complete the required fields: nightly rate, cancellation policy and booking terms. Check that all amounts are valid.';
+      return;
+    }
     modal.dataset.creating='1';button.disabled=true;button.textContent='Creating…';
+    box.hidden=false;box.textContent='Checking permissions and creating your secure booking link…';
     try{
       var result=await db.rpc('sf_create_direct_booking_link',{p_property_id:property.id,p_currency:get('sf-booking-currency').value,p_nightly_rate:nightly,p_cleaning_fee:cleaning,p_discount_amount:discount,p_security_deposit:deposit,p_expiry_hours:validity,p_cancellation_policy_snapshot:{policy:cancellation},p_terms_snapshot:{terms:terms}});
       if(result.error)throw result.error;
@@ -1683,7 +1700,11 @@ if (copyBookingExportButton) {
       box.innerHTML='<strong>Booking link created</strong><p>Expires '+escapeHTML(new Date(data.expires_at).toLocaleString())+'</p><div class="sf-booking-link-copy-row"><input readonly value="'+escapeHTML(data.url)+'"><button type="button" data-copy-link>Copy Link</button></div>';
       box.hidden=false;box.querySelector('[data-copy-link]').addEventListener('click',function(){var input=box.querySelector('input');input.select();if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(data.url).then(function(){this.textContent='Copied';}.bind(this));else document.execCommand('copy');});
       button.textContent='Create Another Link';notice('Direct Booking link created successfully.','success');
-    }catch(error){notice(error.message||'Could not create booking link.','error');button.textContent='Create Booking Link';}
+    }catch(error){
+      box.hidden=false;
+      box.textContent='Could not create booking link: '+(error.message||'Unknown error');
+      button.textContent='Create Booking Link';
+    }
     finally{button.disabled=false;modal.dataset.creating='0';}
   }
 
