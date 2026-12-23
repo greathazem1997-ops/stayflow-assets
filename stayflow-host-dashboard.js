@@ -131,11 +131,12 @@
     activeDraftId = null;
     draftData = {};
     photoItems = [];
-    root.querySelectorAll('#sfh-listing-wizard input, #sfh-listing-wizard select, #sfh-listing-wizard textarea').forEach(function (node) {
+    root.querySelectorAll('#sfh-listing-wizard input, #sfh-listing-wizard select, #sfh-listing-wizard textarea, #sfh-listing-wizard button').forEach(function (node) {
+      node.disabled = false;
       if (node.type === 'checkbox' || node.type === 'radio') node.checked = false;
       else if (node.type === 'file') node.value = '';
       else if (node.tagName === 'SELECT') node.selectedIndex = 0;
-      else node.value = '';
+      else if (node.tagName === 'INPUT' || node.tagName === 'TEXTAREA') node.value = '';
     });
     var confirmBox = root.querySelector('#sfh-review-confirmed');
     if (confirmBox) confirmBox.checked = false;
@@ -818,6 +819,9 @@
       root.dataset.submittedListingId = listingId || '';
       root.dataset.hasResumableDraft = '0';
       activeDraftId = null;
+      root.querySelectorAll('#sfh-listing-wizard input, #sfh-listing-wizard select, #sfh-listing-wizard textarea, #sfh-listing-wizard button').forEach(function (node) {
+        if (node.id !== 'sfh-wizard-close') node.disabled = true;
+      });
       await loadListings(await loadClient());
     } catch (error) {
       console.error('Submit listing for review error:', error);
