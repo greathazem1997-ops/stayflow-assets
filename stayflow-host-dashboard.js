@@ -883,6 +883,7 @@
     }
 
     var listings = result.data || [];
+    hostListings = listings;
     var photoPaths = [];
     listings.forEach(function (listing) {
       var photos = listing.listing_data && Array.isArray(listing.listing_data.photos) ? listing.listing_data.photos : [];
@@ -997,6 +998,7 @@
 
 
   var hostBookings = [];
+  var hostListings = [];
   var activeBookingFilter = 'all';
 
   function bookingDate(value) {
@@ -1142,6 +1144,174 @@
     refreshBookings.disabled = false; refreshBookings.textContent = '↻ Refresh';
   });
 
+
+  /* Host Marketplace Calendar — independent from SaaS property calendar */
+  var hostCalDate = new Date(); hostCalDate.setHours(0,0,0,0);
+  var hostCalSelected = new Date(hostCalDate);
+  var hostCalView = 'month';
+  var hostCalShortOnly = false;
+  var hostCalSelectedListing = 'all';
+  var hostCalSelectedUnits = new Set();
+  var hostCalStatus = 'all';
+  var hostCalSource = 'all';
+
+  function hostCalKey(date) {
+    return date.getFullYear() + '-' + String(date.getMonth()+1).padStart(2,'0') + '-' + String(date.getDate()).padStart(2,'0');
+  }
+  function hostCalParse(value) {
+    var parts = String(value || '').slice(0,10).split('-').map(Number);
+    return parts.length === 3 && parts.every(Number.isFinite) ? new Date(parts[0],parts[1]-1,parts[2]) : null;
+  }
+  function hostCalAdd(date, days) { var d = new Date(date); d.setDate(d.getDate()+days); return d; }
+  function hostCalLabel(date, options) { return date.toLocaleDateString(undefined, options); }
+  function hostCalListing(listingId) { return hostListings.find(function(item){return item.id===listingId;}); }
+  function hostCalBookings() {
+    return hostBookings.filter(function(item) {
+      var listing = hostCalListing(item.listing_id);
+      if (!listing) return false;
+      if (hostCalSelectedListing !== 'all' && item.listing_id !== hostCalSelectedListing) return false;
+      if (hostCalSelectedUnits.size && !hostCalSelectedUnits.has(item.listing_id)) return false;
+      if (hostCalShortOnly && String(listing.booking_mode || '').toLowerCase().indexOf('long') !== -1) return false;
+      var status = String(item.booking_status || '').toLowerCase();
+      if (hostCalStatus !== 'all' && status !== hostCalStatus) return false;
+      if (hostCalSource !== 'all' && String(item.source || 'direct').toLowerCase() !== hostCalSource.toLowerCase()) return false;
+      return true;
+    });
+  }
+  function hostCalStatusClass(status) {
+    status = String(status || '').toLowerCase();
+    if (status.indexOf('cancel') !== -1 || status === 'rejected') return 'cancelled';
+    if (status === 'pending') return 'pending';
+    if (status === 'checked_in') return 'checked';
+    if (status === 'completed') return 'completed';
+    return 'confirmed';
+  }
+  function hostCalIsOnDate(item, key) { return String(item.check_in || '') <= key && String(item.check_out || '') > key; }
+  function hostCalPhoto(listing) {
+    return listing && listing._cover_photo_url ? '<img src="' + escapeHtml(listing._cover_photo_url) + '" alt="" loading="lazy">' : '<span class="sfh-cal-unit-placeholder">⌂</span>';
+  }
+  function hostCalBookingCard(item) {
+    var listing = hostCalListing(item.listing_id);
+    var status = String(item.booking_status || 'unknown').replace(/_/g,' ');
+    var guest = item.guest_user_id ? 'Registered guest' : 'Guest details unavailable';
+    var start = bookingDate(item.check_in), end = bookingDate(item.check_out);
+    return '<button type="button" class="sfh-cal-booking-card ' + hostCalStatusClass(item.booking_status) + '" data-host-cal-booking="' + escapeHtml(item.id) + '">' +
+      '<span class="sfh-cal-booking-photo">' + hostCalPhoto(listing) + '</span><span class="sfh-cal-booking-copy"><strong>' + escapeHtml(listing ? listing.title : 'Marketplace listing') + '</strong>' +
+      '<span>' + guest + ' · ' + escapeHtml(String(item.source || 'Direct')) + '</span><small>' + escapeHtml(start + ' – ' + end) + '</small></span>' +
+      '<span class="sfh-cal-status-pill">' + escapeHtml(status) + '</span><span class="sfh-cal-chevron">›</span></button>';
+  }
+  function hostCalRenderUnits() {
+    var strip = root.querySelector('#sfh-cal-units');
+    var select = root.querySelector('#sfh-cal-listing-filter');
+    if (!strip || !select) return;
+    select.innerHTML = '<option value="all">All listings</option>' + hostListings.map(function(item) {
+      return '<option value="' + escapeHtml(item.id) + '">' + escapeHtml(item.title || 'Marketplace listing') + '</option>';
+    }).join('');
+    select.value = hostCalSelectedListing;
+    strip.innerHTML = '<button type="button" class="sfh-cal-unit-chip ' + (!hostCalSelectedUnits.size?'is-selected':'') + '" data-host-cal-unit="all"><span class="sfh-cal-chip-photo">▦</span><span>All listings</span></button>' +
+      hostListings.map(function(item) {
+        return '<button type="button" class="sfh-cal-unit-chip ' + (hostCalSelectedUnits.has(item.id)?'is-selected':'') + '" data-host-cal-unit="' + escapeHtml(item.id) + '"><span class="sfh-cal-chip-photo">' + hostCalPhoto(item) + '</span><span>' + escapeHtml(item.title || 'Listing') + '</span></button>';
+      }).join('');
+    strip.querySelectorAll('[data-host-cal-unit]').forEach(function(button) {
+      button.addEventListener('click', function() {
+        var id = button.getAttribute('data-host-cal-unit');
+        if (id === 'all') hostCalSelectedUnits.clear();
+        else {
+          if (hostCalSelectedUnits.has(id)) hostCalSelectedUnits.delete(id); else hostCalSelectedUnits.add(id);
+          hostCalSelectedListing = 'all';
+          select.value = 'all';
+        }
+        hostCalRender();
+      });
+    });
+  }
+  function hostCalRender() {
+    var shell = root.querySelector('#sfh-host-calendar');
+    if (!shell) return;
+    var grid = shell.querySelector('#sfh-cal-grid');
+    var period = shell.querySelector('#sfh-cal-period');
+    var items = hostCalBookings();
+    var visibleStart;
+    var days = [];
+    if (hostCalView === 'month') {
+      var first = new Date(hostCalDate.getFullYear(),hostCalDate.getMonth(),1);
+      visibleStart = hostCalAdd(first,-first.getDay());
+      for (var m=0;m<42;m++) days.push(hostCalAdd(visibleStart,m));
+      period.textContent = hostCalLabel(hostCalDate,{month:'long',year:'numeric'});
+    } else if (hostCalView === 'week') {
+      visibleStart = hostCalAdd(hostCalDate,-hostCalDate.getDay());
+      for (var w=0;w<7;w++) days.push(hostCalAdd(visibleStart,w));
+      period.textContent = hostCalLabel(days[0],{month:'short',day:'numeric'}) + ' – ' + hostCalLabel(days[6],{month:'short',day:'numeric',year:'numeric'});
+    } else {
+      days = [new Date(hostCalDate)];
+      period.textContent = hostCalLabel(hostCalDate,{weekday:'long',month:'long',day:'numeric',year:'numeric'});
+    }
+    var html = '';
+    days.forEach(function(day) {
+      var key = hostCalKey(day);
+      var dayItems = items.filter(function(item){return hostCalIsOnDate(item,key);});
+      html += '<button type="button" class="sfh-cal-date ' + (hostCalView==='month' && day.getMonth()!==hostCalDate.getMonth()?'is-outside ':'') +
+        (key===hostCalKey(new Date())?'is-today ':'') + (key===hostCalKey(hostCalSelected)?'is-selected':'') + '" data-host-cal-date="' + key + '">' +
+        '<span class="sfh-cal-date-number">' + day.getDate() + '</span><span class="sfh-cal-date-events">' +
+        dayItems.slice(0,3).map(function(item){return '<i class="' + hostCalStatusClass(item.booking_status) + '"></i>';}).join('') +
+        (dayItems.length>3?'<small>+'+(dayItems.length-3)+'</small>':'') + '</span><span class="sfh-cal-date-count">' + (dayItems.length?dayItems.length+' booking'+(dayItems.length===1?'':'s'):'') + '</span></button>';
+    });
+    grid.innerHTML = html || '<div class="sfh-cal-empty">No calendar dates available.</div>';
+    grid.classList.toggle('is-week',hostCalView==='week');
+    grid.classList.toggle('is-day',hostCalView==='day');
+    grid.classList.toggle('is-month',hostCalView==='month');
+    shell.querySelectorAll('[data-sfh-cal-view]').forEach(function(button){button.classList.toggle('is-active',button.dataset.sfhCalView===hostCalView);});
+    var shortToggle = shell.querySelector('#sfh-cal-short-term');
+    if (shortToggle) { shortToggle.classList.toggle('is-active',hostCalShortOnly); shortToggle.setAttribute('aria-pressed',String(hostCalShortOnly)); }
+    hostCalRenderUnits();
+    hostCalRenderAgenda(items);
+    grid.querySelectorAll('[data-host-cal-date]').forEach(function(button){
+      button.addEventListener('click',function(){hostCalSelected=hostCalParse(button.dataset.hostCalDate);hostCalRender();});
+    });
+    shell.querySelectorAll('[data-host-cal-booking]').forEach(function(button){
+      button.addEventListener('click',function(){
+        var item=hostBookings.find(function(row){return row.id===button.dataset.hostCalBooking;});
+        if (!item) return;
+        var listing=hostCalListing(item.listing_id);
+        var target=shell.querySelector('#sfh-cal-agenda-list');
+        target.innerHTML='<div class="sfh-cal-detail"><div class="sfh-cal-detail-top"><strong>'+escapeHtml(listing?listing.title:'Marketplace listing')+'</strong><span class="sfh-cal-status-pill">'+escapeHtml(String(item.booking_status||'').replace(/_/g,' '))+'</span></div><dl>'+
+          '<div><dt>Booking reference</dt><dd>'+escapeHtml(item.id)+'</dd></div><div><dt>Check-in</dt><dd>'+escapeHtml(bookingDate(item.check_in))+'</dd></div><div><dt>Check-out</dt><dd>'+escapeHtml(bookingDate(item.check_out))+'</dd></div><div><dt>Source</dt><dd>'+escapeHtml(item.source||'Direct')+'</dd></div><div><dt>Payment</dt><dd>'+escapeHtml(item.payment_status||'—')+'</dd></div><div><dt>Total</dt><dd>'+escapeHtml(Number(item.total_amount||0).toLocaleString()+' '+(item.booking_currency||''))+'</dd></div></dl></div>';
+      });
+    });
+  }
+  function hostCalRenderAgenda(items) {
+    var key=hostCalKey(hostCalSelected);
+    var selected=items.filter(function(item){return hostCalIsOnDate(item,key);});
+    var label=root.querySelector('#sfh-cal-selected-label');
+    var count=root.querySelector('#sfh-cal-selected-count');
+    var list=root.querySelector('#sfh-cal-agenda-list');
+    if(label) label.textContent=hostCalLabel(hostCalSelected,{weekday:'short',month:'long',day:'numeric',year:'numeric'});
+    if(count) count.textContent=selected.length+' booking'+(selected.length===1?'':'s');
+    if(list) list.innerHTML=selected.length?selected.map(hostCalBookingCard).join(''):'<div class="sfh-cal-empty">No bookings on this date.</div>';
+    var arrivals=items.filter(function(item){return String(item.check_in||'')===key;});
+    var departures=items.filter(function(item){return String(item.check_out||'')===key;});
+    var arrivalNode=root.querySelector('#sfh-cal-arrivals'), departureNode=root.querySelector('#sfh-cal-departures');
+    if(arrivalNode) arrivalNode.innerHTML='<strong>Check-ins · '+arrivals.length+'</strong>'+ (arrivals.length?arrivals.map(hostCalBookingCard).join(''):'<small>No check-ins</small>');
+    if(departureNode) departureNode.innerHTML='<strong>Check-outs · '+departures.length+'</strong>'+ (departures.length?departures.map(hostCalBookingCard).join(''):'<small>No check-outs</small>');
+  }
+  function initHostCalendar() {
+    var shell=root.querySelector('#sfh-host-calendar');
+    if(!shell || shell.dataset.initialized==='1') return;
+    shell.dataset.initialized='1';
+    hostCalRenderUnits();
+    shell.querySelector('#sfh-cal-prev').addEventListener('click',function(){hostCalDate=hostCalView==='day'?hostCalAdd(hostCalDate,-1):hostCalView==='week'?hostCalAdd(hostCalDate,-7):new Date(hostCalDate.getFullYear(),hostCalDate.getMonth()-1,1);hostCalSelected=new Date(hostCalDate);hostCalRender();});
+    shell.querySelector('#sfh-cal-next').addEventListener('click',function(){hostCalDate=hostCalView==='day'?hostCalAdd(hostCalDate,1):hostCalView==='week'?hostCalAdd(hostCalDate,7):new Date(hostCalDate.getFullYear(),hostCalDate.getMonth()+1,1);hostCalSelected=new Date(hostCalDate);hostCalRender();});
+    shell.querySelector('#sfh-cal-today').addEventListener('click',function(){hostCalDate=new Date();hostCalDate.setHours(0,0,0,0);hostCalSelected=new Date(hostCalDate);hostCalRender();});
+    shell.querySelectorAll('[data-sfh-cal-view]').forEach(function(button){button.addEventListener('click',function(){hostCalView=button.dataset.sfhCalView;hostCalRender();});});
+    shell.querySelector('#sfh-cal-short-term').addEventListener('click',function(){hostCalShortOnly=!hostCalShortOnly;hostCalRender();});
+    shell.querySelector('#sfh-cal-listing-filter').addEventListener('change',function(){hostCalSelectedListing=this.value;hostCalSelectedUnits.clear();hostCalRender();});
+    shell.querySelector('#sfh-cal-status-filter').addEventListener('change',function(){hostCalStatus=this.value;hostCalRender();});
+    shell.querySelector('#sfh-cal-source-filter').addEventListener('change',function(){hostCalSource=this.value;hostCalRender();});
+    shell.querySelector('#sfh-cal-clear').addEventListener('click',function(){hostCalSelectedListing='all';hostCalSelectedUnits.clear();hostCalStatus='all';hostCalSource='all';hostCalShortOnly=false;shell.querySelector('#sfh-cal-listing-filter').value='all';shell.querySelector('#sfh-cal-status-filter').value='all';shell.querySelector('#sfh-cal-source-filter').value='all';hostCalRender();});
+    shell.querySelector('#sfh-cal-refresh').addEventListener('click',async function(){var button=this;button.disabled=true;button.textContent='Loading…';try{var client=await loadClient();await loadListings(client);await loadBookings(client);hostCalRender();}finally{button.disabled=false;button.textContent='↻ Refresh';}});
+    hostCalRender();
+  }
+
   async function initialize() {
     try {
       var authClient = await loadClient();
@@ -1179,6 +1349,7 @@
       await loadListings(authClient);
       await loadBookings(authClient);
       await loadLatestDraft(authClient);
+      initHostCalendar();
       var refreshListings = root.querySelector('#sfh-refresh-listings');
       if (refreshListings) refreshListings.addEventListener('click', function () { loadListings(authClient); });
       showNotice('Host account verified. Your Host workspace is ready; dashboard sections will be connected to authorized Marketplace data in the next phase.');
