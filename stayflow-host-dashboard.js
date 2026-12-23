@@ -1301,14 +1301,14 @@
     hostCalRenderUnits();
     shell.querySelector('#sfh-cal-prev').addEventListener('click',function(){hostCalDate=hostCalView==='day'?hostCalAdd(hostCalDate,-1):hostCalView==='week'?hostCalAdd(hostCalDate,-7):new Date(hostCalDate.getFullYear(),hostCalDate.getMonth()-1,1);hostCalSelected=new Date(hostCalDate);hostCalRender();});
     shell.querySelector('#sfh-cal-next').addEventListener('click',function(){hostCalDate=hostCalView==='day'?hostCalAdd(hostCalDate,1):hostCalView==='week'?hostCalAdd(hostCalDate,7):new Date(hostCalDate.getFullYear(),hostCalDate.getMonth()+1,1);hostCalSelected=new Date(hostCalDate);hostCalRender();});
-    shell.querySelector('#sfh-cal-today').addEventListener('click',function(){hostCalDate=new Date();hostCalDate.setHours(0,0,0,0);hostCalSelected=new Date(hostCalDate);hostCalRender();});
+    root.querySelector('#sfh-cal-today').addEventListener('click',function(){hostCalDate=new Date();hostCalDate.setHours(0,0,0,0);hostCalSelected=new Date(hostCalDate);hostCalRender();});
     shell.querySelectorAll('[data-sfh-cal-view]').forEach(function(button){button.addEventListener('click',function(){hostCalView=button.dataset.sfhCalView;hostCalRender();});});
     shell.querySelector('#sfh-cal-short-term').addEventListener('click',function(){hostCalShortOnly=!hostCalShortOnly;hostCalRender();});
     shell.querySelector('#sfh-cal-listing-filter').addEventListener('change',function(){hostCalSelectedListing=this.value;hostCalSelectedUnits.clear();hostCalRender();});
     shell.querySelector('#sfh-cal-status-filter').addEventListener('change',function(){hostCalStatus=this.value;hostCalRender();});
     shell.querySelector('#sfh-cal-source-filter').addEventListener('change',function(){hostCalSource=this.value;hostCalRender();});
     shell.querySelector('#sfh-cal-clear').addEventListener('click',function(){hostCalSelectedListing='all';hostCalSelectedUnits.clear();hostCalStatus='all';hostCalSource='all';hostCalShortOnly=false;shell.querySelector('#sfh-cal-listing-filter').value='all';shell.querySelector('#sfh-cal-status-filter').value='all';shell.querySelector('#sfh-cal-source-filter').value='all';hostCalRender();});
-    shell.querySelector('#sfh-cal-refresh').addEventListener('click',async function(){var button=this;button.disabled=true;button.textContent='Loading…';try{var client=await loadClient();await loadListings(client);await loadBookings(client);hostCalRender();}finally{button.disabled=false;button.textContent='↻ Refresh';}});
+    root.querySelector('#sfh-cal-refresh').addEventListener('click',async function(){var button=this;button.disabled=true;button.textContent='Loading…';try{var client=await loadClient();await loadListings(client);await loadBookings(client);hostCalRender();}finally{button.disabled=false;button.textContent='↻ Refresh';}});
     hostCalRender();
   }
 
