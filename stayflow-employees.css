@@ -1128,3 +1128,81 @@
     grid-template-columns: 1fr !important;
   }
 }
+
+
+/* Permissions editor: each SaaS module owns its own permission rows. */
+#sf-employees #sf-employee-permissions-modal .sf-emp-permissions-list {
+  display:flex !important;
+  flex-direction:column !important;
+  align-items:stretch !important;
+  justify-content:flex-start !important;
+  gap:12px !important;
+  width:100% !important;
+  min-width:0 !important;
+  overflow-y:auto !important;
+  overflow-x:hidden !important;
+}
+#sf-employees #sf-employee-permissions-modal .sf-emp-permission-section {
+  display:flex !important;
+  flex:0 0 auto !important;
+  flex-direction:column !important;
+  align-self:stretch !important;
+  width:100% !important;
+  min-width:0 !important;
+  height:auto !important;
+  max-height:none !important;
+  overflow:hidden !important;
+  border:1px solid #E2E4D9 !important;
+  border-radius:12px !important;
+  background:#FFFFFF !important;
+}
+#sf-employees #sf-employee-permissions-modal .sf-emp-permission-section-title {
+  display:block !important;
+  width:100% !important;
+  box-sizing:border-box !important;
+  padding:12px 15px !important;
+  background:#F1F3E9 !important;
+  color:#46532E !important;
+  font-size:13px !important;
+  font-weight:800 !important;
+  border-bottom:1px solid #E2E4D9 !important;
+}
+#sf-employees #sf-employee-permissions-modal .sf-emp-permission-row {
+  display:flex !important;
+  flex:0 0 auto !important;
+  width:100% !important;
+  min-height:52px !important;
+  box-sizing:border-box !important;
+  padding:10px 15px !important;
+  margin:0 !important;
+  align-items:center !important;
+  justify-content:space-between !important;
+  gap:14px !important;
+  background:#FFFFFF !important;
+  border:0 !important;
+  border-bottom:1px solid #F0EFE9 !important;
+}
+#sf-employees #sf-employee-permissions-modal .sf-emp-permission-row:last-child {
+  border-bottom:0 !important;
+}
+#sf-employees #sf-employee-permissions-modal .sf-emp-permission-row > span {
+  display:flex !important;
+  flex:1 1 auto !important;
+  flex-direction:column !important;
+  min-width:0 !important;
+  gap:3px !important;
+}
+#sf-employees #sf-employee-permissions-modal .sf-emp-permission-row input[type="checkbox"] {
+  display:block !important;
+  flex:0 0 19px !important;
+  width:19px !important;
+  height:19px !important;
+  margin:0 2px 0 0 !important;
+  accent-color:#59663A !important;
+}
+@media(max-width:650px) {
+  #sf-employees #sf-employee-permissions-modal .sf-emp-permissions-list {
+    display:flex !important;
+    flex-direction:column !important;
+  }
+}
