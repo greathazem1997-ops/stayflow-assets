@@ -995,6 +995,153 @@
     }
   }
 
+
+  var hostBookings = [];
+  var activeBookingFilter = 'all';
+
+  function bookingDate(value) {
+    if (!value) return '—';
+    var date = new Date(value + (String(value).length === 10 ? 'T00:00:00' : ''));
+    return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleDateString(undefined, { year:'numeric', month:'short', day:'numeric' });
+  }
+
+  function bookingStatusClass(status) {
+    status = String(status || '').toLowerCase();
+    if (status.indexOf('cancel') !== -1 || status === 'rejected') return 'is-cancelled';
+    if (status === 'confirmed' || status === 'checked_in' || status === 'completed') return 'is-confirmed';
+    if (status === 'pending') return 'is-pending';
+    return '';
+  }
+
+  function classifyBooking(booking) {
+    var status = String(booking.booking_status || '').toLowerCase();
+    if (status.indexOf('cancel') !== -1 || status === 'rejected') return 'cancelled';
+    if (status === 'completed') return 'completed';
+    var today = new Date(); today.setHours(0,0,0,0);
+    var checkIn = new Date(booking.check_in + 'T00:00:00');
+    var checkOut = new Date(booking.check_out + 'T00:00:00');
+    if (status === 'confirmed' || status === 'checked_in') {
+      if (checkOut <= today) return 'completed';
+      if (checkIn <= today && checkOut > today) return 'current';
+      if (checkIn > today) return 'upcoming';
+    }
+    return status === 'pending' ? 'pending' : 'other';
+  }
+
+  function renderBookingSummary() {
+    var target = root.querySelector('#sfh-booking-summary');
+    if (!target) return;
+    var today = new Date(); today.setHours(0,0,0,0);
+    var counts = { all:hostBookings.length, pending:0, upcoming:0, current:0 };
+    hostBookings.forEach(function(item) {
+      var category = classifyBooking(item);
+      if (category === 'pending') counts.pending++;
+      if (category === 'upcoming') counts.upcoming++;
+      if (category === 'current') counts.current++;
+    });
+    target.innerHTML = [
+      ['Total bookings',counts.all],['Pending requests',counts.pending],
+      ['Upcoming stays',counts.upcoming],['Current stays',counts.current]
+    ].map(function(item){return '<article><small>'+escapeHtml(item[0])+'</small><strong>'+item[1]+'</strong></article>';}).join('');
+  }
+
+  function renderBookings() {
+    var target = root.querySelector('#sfh-bookings-content');
+    if (!target) return;
+    var filtered = hostBookings.filter(function(item) {
+      if (activeBookingFilter === 'all') return true;
+      if (activeBookingFilter === 'modifications') return false;
+      return classifyBooking(item) === activeBookingFilter;
+    });
+    root.querySelectorAll('[data-booking-filter]').forEach(function(button) {
+      var active = button.getAttribute('data-booking-filter') === activeBookingFilter;
+      button.classList.toggle('is-active', active);
+      button.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
+    if (activeBookingFilter === 'modifications') {
+      target.innerHTML = '<div class="sfh-empty-state sfh-bookings-empty"><span class="sfh-empty-icon">↔</span><strong>Modification requests are not connected yet</strong><p>The current booking database does not yet contain a guest modification-request workflow. This view will activate when that workflow is implemented.</p></div>';
+      return;
+    }
+    if (!filtered.length) {
+      target.innerHTML = '<div class="sfh-empty-state sfh-bookings-empty"><span class="sfh-empty-icon">▣</span><strong>' + (hostBookings.length ? 'No bookings in this view' : 'No bookings yet') + '</strong><p>' + (hostBookings.length ? 'Try another booking filter.' : 'Reservations for your Marketplace listings will appear here when guests book.') + '</p></div>';
+      return;
+    }
+    target.innerHTML = '<div class="sfh-bookings-list">' + filtered.map(function(item) {
+      var category = classifyBooking(item);
+      var status = String(item.booking_status || 'unknown').replace(/_/g,' ');
+      var payment = String(item.payment_status || 'unknown').replace(/_/g,' ');
+      var title = item._listing_title || 'Marketplace listing';
+      var amount = Number(item.total_amount || 0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}) + ' ' + (item.booking_currency || item.listing_currency || '');
+      var ref = String(item.id || '').slice(0,8).toUpperCase();
+      var guest = item.guest_user_id ? 'Registered guest' : 'Guest details unavailable';
+      return '<article class="sfh-booking-item" data-booking-card="' + escapeHtml(item.id) + '">' +
+        '<div class="sfh-booking-item-top"><div><span class="sfh-booking-ref">BOOKING #' + escapeHtml(ref) + ' · ' + escapeHtml(String(item.source || 'direct').toUpperCase()) + '</span><h3>' + escapeHtml(title) + '</h3><div class="sfh-booking-guest">' + guest + '</div></div>' +
+        '<span class="sfh-booking-pill ' + bookingStatusClass(item.booking_status) + '">' + escapeHtml(status) + '</span></div>' +
+        '<div class="sfh-booking-dates"><div><small>CHECK-IN</small><strong>' + escapeHtml(bookingDate(item.check_in)) + '</strong></div><div><small>CHECK-OUT</small><strong>' + escapeHtml(bookingDate(item.check_out)) + '</strong></div></div>' +
+        '<div class="sfh-booking-bottom"><div class="sfh-booking-money"><small>Booking total</small><strong>' + escapeHtml(amount) + '</strong></div><div class="sfh-booking-tags"><span class="sfh-booking-pill">' + escapeHtml(payment) + '</span><button type="button" class="sfh-booking-detail-toggle" data-booking-detail="' + escapeHtml(item.id) + '">Booking details</button></div></div>' +
+        '<div class="sfh-booking-detail" id="sfh-booking-detail-' + escapeHtml(item.id) + '"><dl>' +
+          '<div><dt>Booking reference</dt><dd>' + escapeHtml(item.id) + '</dd></div>' +
+          '<div><dt>Guest account</dt><dd>' + escapeHtml(item.guest_user_id || 'Not linked') + '</dd></div>' +
+          '<div><dt>Booking source</dt><dd>' + escapeHtml(item.source || '—') + '</dd></div>' +
+          '<div><dt>Payment status</dt><dd>' + escapeHtml(payment) + '</dd></div>' +
+          '<div><dt>Accommodation</dt><dd>' + escapeHtml(Number(item.accommodation_net == null ? item.accommodation_gross : item.accommodation_net).toLocaleString() + ' ' + (item.booking_currency || '')) + '</dd></div>' +
+          '<div><dt>Cleaning / extras / taxes / fees</dt><dd>' + escapeHtml([item.cleaning_amount,item.addons_amount,item.taxes_amount,item.fees_amount].map(function(v){return Number(v||0).toLocaleString();}).join(' / ')) + ' ' + escapeHtml(item.booking_currency || '') + '</dd></div>' +
+          '<div><dt>Created</dt><dd>' + escapeHtml(bookingDate(item.created_at)) + '</dd></div>' +
+          '<div><dt>Last updated</dt><dd>' + escapeHtml(bookingDate(item.updated_at)) + '</dd></div>' +
+        '</dl></div></article>';
+    }).join('') + '</div><div class="sfh-bookings-note">Payment information is read-only. Confirmed payment transactions remain the source of truth; collection and payment status cannot be edited here.</div>';
+  }
+
+  async function loadBookings(authClient) {
+    var target = root.querySelector('#sfh-bookings-content');
+    if (target) target.innerHTML = '<div class="sfh-listings-loading">Loading bookings…</div>';
+    try {
+      var result = await authClient.from('booking_core')
+        .select('id, listing_id, source, external_booking_id, guest_user_id, check_in, check_out, booking_status, payment_status, listing_currency, booking_currency, accommodation_gross, accommodation_net, cleaning_amount, addons_amount, taxes_amount, fees_amount, total_amount, created_at, updated_at, pending_expires_at')
+        .eq('host_user_id', currentHostUserId)
+        .order('check_in', { ascending:true });
+      if (result.error) throw result.error;
+      hostBookings = result.data || [];
+      var listingIds = Array.from(new Set(hostBookings.map(function(item){return item.listing_id;}).filter(Boolean)));
+      if (listingIds.length) {
+        var listingResult = await authClient.from('marketplace_listings').select('id,title').in('id',listingIds);
+        if (!listingResult.error) {
+          var titles = new Map((listingResult.data || []).map(function(item){return [item.id,item.title];}));
+          hostBookings.forEach(function(item){item._listing_title=titles.get(item.listing_id)||'Marketplace listing';});
+        }
+      }
+      renderBookingSummary();
+      renderBookings();
+    } catch (error) {
+      console.error('Host bookings load error:', error);
+      if (target) target.innerHTML = '<div class="sfh-listings-error">Unable to load bookings. Please refresh and try again.</div>';
+    }
+  }
+
+  root.querySelectorAll('[data-booking-filter]').forEach(function(button) {
+    button.addEventListener('click', function() {
+      activeBookingFilter = button.getAttribute('data-booking-filter');
+      renderBookings();
+    });
+  });
+  root.addEventListener('click', function(event) {
+    var detailButton = event.target.closest('[data-booking-detail]');
+    if (!detailButton) return;
+    var id = detailButton.getAttribute('data-booking-detail');
+    var panel = root.querySelector('#sfh-booking-detail-' + id);
+    if (panel) {
+      var open = !panel.classList.contains('is-open');
+      panel.classList.toggle('is-open', open);
+      detailButton.textContent = open ? 'Hide details' : 'Booking details';
+    }
+  });
+  var refreshBookings = root.querySelector('#sfh-refresh-bookings');
+  if (refreshBookings) refreshBookings.addEventListener('click', async function() {
+    refreshBookings.disabled = true; refreshBookings.textContent = 'Loading…';
+    await loadBookings(await loadClient());
+    refreshBookings.disabled = false; refreshBookings.textContent = '↻ Refresh';
+  });
+
   async function initialize() {
     try {
       var authClient = await loadClient();
@@ -1030,6 +1177,7 @@
       root.dataset.hostType = hostAccess.data.host_type;
       root.dataset.hostAuthorized = '1';
       await loadListings(authClient);
+      await loadBookings(authClient);
       await loadLatestDraft(authClient);
       var refreshListings = root.querySelector('#sfh-refresh-listings');
       if (refreshListings) refreshListings.addEventListener('click', function () { loadListings(authClient); });
