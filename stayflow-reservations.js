@@ -2582,19 +2582,36 @@ if (checkinConfirmButton) {
       });
     }
 
-    // Table action buttons
-    if (tableBody) {
-      tableBody.addEventListener('click', function (event) {
+    // Reservation list action buttons
+    function bindReservationActionContainer(container) {
+      if (!container || container.dataset.reservationActionsBound === '1') return;
+      container.dataset.reservationActionsBound = '1';
+
+      container.addEventListener('click', function (event) {
         var button = event.target.closest('button[data-action]');
-        if (!button) return;
+        if (!button || !container.contains(button)) return;
 
         event.preventDefault();
+        event.stopPropagation();
 
-        var action = button.getAttribute('data-action');
-        var id = button.getAttribute('data-id');
-        handleReservationAction(action,id);
+        handleReservationAction(
+          button.getAttribute('data-action'),
+          button.getAttribute('data-id')
+        );
       });
     }
+
+    // Standard reservations table.
+    bindReservationActionContainer(tableBody);
+
+    // Outstanding Payments has its own dynamically-rendered desktop and
+    // mobile containers; bind both so Record payment opens the payment modal.
+    bindReservationActionContainer(
+      document.getElementById('sf-res-outstanding-tbody')
+    );
+    bindReservationActionContainer(
+      document.getElementById('sf-res-outstanding-mobile')
+    );
 
     var ed=document.getElementById('sf-res-extend-checkout'), er=document.getElementById('sf-res-extend-rate');
     var eb=document.getElementById('sf-res-extend-confirm');
