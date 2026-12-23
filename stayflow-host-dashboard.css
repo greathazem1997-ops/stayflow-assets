@@ -303,3 +303,12 @@
   #sf-host-dashboard .sfh-listing-card-cover{min-height:150px;max-height:205px}
   #sf-host-dashboard .sfh-listing-card-body{padding:15px}
 }
+
+
+/* Host marketplace listing card actions */
+.sfh-listing-actions{display:flex;gap:10px;margin-top:16px;padding-top:14px;border-top:1px solid rgba(89,102,58,.14)}
+.sfh-listing-actions .sfh-btn{flex:1;min-height:40px;justify-content:center}
+.sfh-listing-actions .sfh-btn-danger{background:#fff;border:1px solid #b85b52;color:#a4443c;border-radius:10px;padding:10px 16px;font-weight:700;cursor:pointer}
+.sfh-listing-actions .sfh-btn-danger:hover{background:#fff4f2}
+.sfh-listing-actions button:disabled{opacity:.55;cursor:wait}
+@media(max-width:600px){.sfh-listing-actions{gap:8px}.sfh-listing-actions .sfh-btn{min-height:42px;padding:10px 12px}}
