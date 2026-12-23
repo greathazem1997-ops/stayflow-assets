@@ -1,8 +1,38 @@
 /* Hostavation Marketplace mobile bottom navigation — Homepage + Homes only */
 .hv-market-mobile-bottom-nav{display:none}
 @media(max-width:760px){
+  /* Keep the Marketplace category navigation; hide only the logo/account row. */
   #stayflow-home .hv-topbar,
-  #stayflow-homes .hv-topbar{display:none!important}
+  #stayflow-homes .hv-topbar{display:block!important;position:relative!important}
+  #stayflow-home .hv-brand,
+  #stayflow-homes .hv-brand,
+  #stayflow-home .hv-topbar-actions,
+  #stayflow-homes .hv-topbar-actions{display:none!important}
+  #stayflow-home .hv-topbar-inner,
+  #stayflow-homes .hv-topbar-inner{
+    display:block!important;width:100%!important;min-height:0!important;
+    padding:0!important;margin:0!important;
+  }
+  #stayflow-home .hv-primary-nav,
+  #stayflow-homes .hv-primary-nav{
+    display:flex!important;flex-direction:row!important;direction:ltr!important;
+    grid-column:auto!important;grid-row:auto!important;
+    width:100%!important;min-width:0!important;
+    justify-content:flex-start!important;align-items:center!important;
+    overflow-x:auto!important;overflow-y:hidden!important;
+    white-space:nowrap!important;gap:7px!important;
+    padding:10px 14px 12px!important;margin:0!important;
+    box-sizing:border-box!important;
+    scrollbar-width:none!important;-webkit-overflow-scrolling:touch;
+  }
+  #stayflow-home .hv-primary-nav::-webkit-scrollbar,
+  #stayflow-homes .hv-primary-nav::-webkit-scrollbar{display:none!important}
+  #stayflow-home .hv-nav-link,
+  #stayflow-homes .hv-nav-link{flex:0 0 auto!important;white-space:nowrap!important}
+  #stayflow-home .hv-saas-link,
+  #stayflow-homes .hv-saas-link{max-width:none!important;white-space:nowrap!important}
+  #stayflow-home .hv-saas-link span,
+  #stayflow-homes .hv-saas-link span{max-width:none!important}
 
   /* Hide the globally injected SaaS navigation on Marketplace pages. */
   body:has(#stayflow-home) .sf-mobile-bottom-nav,
