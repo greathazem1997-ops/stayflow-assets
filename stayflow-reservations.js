@@ -779,7 +779,7 @@ function renderStats() {
       ['Cancelled','No Show'].indexOf(reservation.reservation_status)===-1;
     if(canRegisterGuest)buttons+='<button type="button" class="primary" data-action="guest-registration" data-id="'+escapeHTML(reservation.id)+'">Generate Guest Registration Link</button>';
     buttons+='<button type="button" class="primary sf-res-detail-edit" data-action="edit" data-id="'+escapeHTML(reservation.id)+'">Edit reservation</button>';
-    if(profile.role==='owner'||profile.role==='admin')buttons+='<button type="button" class="danger sf-res-detail-delete" data-action="delete" data-id="'+escapeHTML(reservation.id)+'">Archive reservation</button>';
+    if((profile.role==='owner'||profile.role==='admin') && ['Cancelled','No Show','Checked Out'].indexOf(reservation.reservation_status)!==-1)buttons+='<button type="button" class="danger sf-res-detail-delete" data-action="delete" data-id="'+escapeHTML(reservation.id)+'">Archive reservation</button>';
     actions.innerHTML=buttons;
     document.getElementById('sf-res-detail-title').textContent=guest?guest.full_name:'Reservation details';
     document.getElementById('sf-res-detail-subtitle').textContent=getPropertyName(reservation.property_id)+' · '+formatDate(reservation.check_in)+' – '+formatDate(reservation.check_out);
