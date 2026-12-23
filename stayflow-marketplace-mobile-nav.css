@@ -10,6 +10,7 @@
     z-index:1000000!important;
     display:grid!important;
     grid-template-columns:repeat(3,minmax(0,1fr));
+    direction:ltr!important;
     align-items:center;
     width:100%!important;
     height:calc(58px + env(safe-area-inset-bottom));
