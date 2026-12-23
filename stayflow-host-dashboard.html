@@ -272,7 +272,35 @@
             <div class="sfh-card-heading"><div><h2>Your Marketplace Listings</h2><p>Only listings owned by your Host account are shown here.</p></div><button class="sfh-text-action" type="button" id="sfh-refresh-listings">↻ Refresh</button></div>
             <div id="sfh-listings-content"><div class="sfh-listings-loading">Loading your listings…</div></div>
           </div></section>
-      <section class="sfh-panel" id="sfh-panel-pricing" data-panel-view="pricing"><div class="sfh-page-heading"><div><span class="sfh-eyebrow">HOST MANAGEMENT</span><h1>Pricing &amp; Availability</h1><p>Control nightly rates, stay rules and availability for each listing.</p></div></div><div class="sfh-module-placeholder"><span>◷</span><h2>Pricing and availability</h2><p>Listing-level pricing, seasonal rates, stay restrictions and manual date blocking will be connected here.</p></div></section>
+      <section class="sfh-panel" id="sfh-panel-pricing" data-panel-view="pricing">
+ <div class="sfh-page-heading"><div><span class="sfh-eyebrow">HOST MANAGEMENT</span><h1>Pricing &amp; Availability</h1><p>Manage prices and booking rules for each of your published listings.</p></div><div class="sfh-heading-actions"><button class="sfh-btn sfh-btn-secondary" type="button" id="sfh-pricing-refresh">↻ Refresh</button></div></div>
+ <div class="sfh-card sfh-pricing-card">
+  <div class="sfh-pricing-toolbar"><label class="sfh-pricing-field"><span>SELECT LISTING</span><select id="sfh-pricing-listing"><option value="">Choose a listing</option></select></label><div id="sfh-pricing-status" class="sfh-pricing-status">Select a published listing to manage its settings.</div></div>
+  <form id="sfh-pricing-form" class="sfh-pricing-form" hidden>
+   <div class="sfh-pricing-section"><h2>Nightly rates</h2><p>Weekend pricing applies on Thursday and Friday. If no weekend rate is set, the standard nightly price is used.</p><div class="sfh-pricing-fields">
+    <label class="sfh-pricing-field"><span>Currency</span><input id="sfh-p-currency" readonly></label>
+    <label class="sfh-pricing-field"><span>Standard nightly price *</span><input id="sfh-p-nightly" type="number" min="0.01" step="0.01" required></label>
+    <label class="sfh-pricing-field"><span>Weekend nightly price</span><input id="sfh-p-weekend" type="number" min="0" step="0.01"></label>
+    <label class="sfh-pricing-field"><span>Cleaning fee (once per stay)</span><input id="sfh-p-cleaning" type="number" min="0" step="0.01"></label>
+    <label class="sfh-pricing-field"><span>Extra guest fee (per guest / night)</span><input id="sfh-p-extra" type="number" min="0" step="0.01"></label>
+    <label class="sfh-pricing-field"><span>Weekly discount (%)</span><input id="sfh-p-weekly" type="number" min="0" max="100" step="0.01"></label>
+    <label class="sfh-pricing-field"><span>Monthly discount (%)</span><input id="sfh-p-monthly" type="number" min="0" max="100" step="0.01"></label>
+    <label class="sfh-pricing-field"><span>Security deposit</span><input id="sfh-p-deposit" type="number" min="0" step="0.01"></label>
+   </div></div>
+   <div class="sfh-pricing-section"><h2>Guest capacity</h2><p>Maximum guests is the property's capacity. Included guests are covered by the base price; each additional guest is charged the extra guest fee.</p><div class="sfh-pricing-fields">
+    <label class="sfh-pricing-field"><span>Maximum guests (capacity)</span><input id="sfh-p-max-guests" readonly></label>
+    <label class="sfh-pricing-field"><span>Guests included in base price *</span><input id="sfh-p-included" type="number" min="1" step="1" required></label>
+   </div></div>
+   <div class="sfh-pricing-section"><h2>Stay restrictions</h2><div class="sfh-pricing-fields">
+    <label class="sfh-pricing-field"><span>Minimum nights</span><input id="sfh-p-min-nights" type="number" min="1" max="365" step="1"></label>
+    <label class="sfh-pricing-field"><span>Maximum nights</span><input id="sfh-p-max-nights" type="number" min="1" max="365" step="1"></label>
+    <label class="sfh-pricing-field"><span>Advance booking window</span><select id="sfh-p-advance"><option value="anytime">Anytime</option><option value="3_months">Up to 3 months</option><option value="6_months">Up to 6 months</option><option value="12_months">Up to 12 months</option></select></label>
+    <label class="sfh-pricing-field sfh-pricing-field-full"><span>Blocked dates (one date per line, YYYY-MM-DD)</span><textarea id="sfh-p-blocked" rows="4" placeholder="2027-01-01&#10;2027-01-02"></textarea></label>
+   </div></div>
+   <div class="sfh-pricing-footer"><span>Changes apply to new booking requests. Existing bookings and active payment holds keep their saved price.</span><button class="sfh-btn sfh-btn-primary" id="sfh-pricing-save" type="submit">Save Pricing &amp; Availability</button></div>
+  </form>
+ </div>
+</section>
       <section class="sfh-panel" id="sfh-panel-earnings" data-panel-view="earnings"><div class="sfh-page-heading"><div><span class="sfh-eyebrow">PERFORMANCE</span><h1>Earnings &amp; Payouts</h1><p>Track earnings, balances, payout history and payout settings.</p></div></div><div class="sfh-module-placeholder"><span>¤</span><h2>Earnings and payouts</h2><p>Financial figures will be sourced from confirmed payment and payout transactions only.</p></div></section>
       <section class="sfh-panel" id="sfh-panel-reviews" data-panel-view="reviews"><div class="sfh-page-heading"><div><span class="sfh-eyebrow">PERFORMANCE</span><h1>Reviews &amp; Reputation</h1><p>Manage listing reviews, host feedback and guest reviews.</p></div></div><div class="sfh-module-placeholder"><span>☆</span><h2>Reviews and reputation</h2><p>Only eligible reviews linked to completed bookings will appear here.</p></div></section>
       <section class="sfh-panel" id="sfh-panel-messages" data-panel-view="messages"><div class="sfh-page-heading"><div><span class="sfh-eyebrow">PERFORMANCE</span><h1>Messages</h1><p>Communicate with guests and manage booking conversations.</p></div></div><div class="sfh-module-placeholder"><span>✉</span><h2>Marketplace messaging</h2><p>Marketplace conversations will remain isolated from Internal SaaS Chat and StayFlow Support.</p></div></section>
