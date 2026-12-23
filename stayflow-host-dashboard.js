@@ -77,19 +77,7 @@
     root.querySelectorAll('[data-open-panel]').forEach(function (button) {
       button.setAttribute('aria-current', button.getAttribute('data-open-panel') === name ? 'page' : 'false');
     });
-    function restorePanelFromUrl() {
-    var name = panelFromHash();
-    if (window.location.hash !== '#' + name) {
-      window.history.replaceState({ hostPanel: name }, '', window.location.pathname + window.location.search + '#' + name);
-    }
-    activatePanel(name, false);
-  }
-
-  window.addEventListener('popstate', restorePanelFromUrl);
-  window.addEventListener('hashchange', restorePanelFromUrl);
-  restorePanelFromUrl();
-
-  var sidebar = root.querySelector('#sfh-sidebar');
+    var sidebar = root.querySelector('#sfh-sidebar');
     var overlay = root.querySelector('#sfh-overlay');
     var toggle = root.querySelector('#sfh-menu-toggle');
     if (sidebar) sidebar.classList.remove('is-open');
@@ -108,6 +96,18 @@
       activatePanel(button.getAttribute('data-open-panel'));
     });
   });
+
+  function restorePanelFromUrl() {
+    var name = panelFromHash();
+    if (window.location.hash !== '#' + name) {
+      window.history.replaceState({ hostPanel: name }, '', window.location.pathname + window.location.search + '#' + name);
+    }
+    activatePanel(name, false);
+  }
+
+  window.addEventListener('popstate', restorePanelFromUrl);
+  window.addEventListener('hashchange', restorePanelFromUrl);
+  restorePanelFromUrl();
 
   var sidebar = root.querySelector('#sfh-sidebar');
   var overlay = root.querySelector('#sfh-overlay');
