@@ -790,6 +790,8 @@ function renderStats() {
     document.body.style.overflow='';detailReservationId=null;
   }
 
+  var latestGuestRegistrationUrl = '';
+
   async function createGuestRegistrationLink(id) {
     var reservation=reservations.find(function(r){return String(r.id)===String(id);});
     if(!reservation||!db)return;
@@ -800,9 +802,18 @@ function renderStats() {
       if(result.error)throw result.error;
       var data=result.data||{};
       if(!data.success||!data.url)throw new Error('The registration link was not returned.');
-      var copied=false;
-      try{await navigator.clipboard.writeText(data.url);copied=true;}catch(copyError){}
-      showNotice((copied?'Guest Registration link created and copied. ':'Guest Registration link created: ')+data.url+' · Expires: '+new Date(data.expires_at).toLocaleString());
+      latestGuestRegistrationUrl=data.url;
+      var content=document.getElementById('sf-res-detail-content');
+      if(content){
+        var oldCard=content.querySelector('.sf-guest-reg-link-card');
+        if(oldCard)oldCard.remove();
+        var card=document.createElement('section');
+        card.className='sf-guest-reg-link-card';
+        card.innerHTML='<div class="sf-guest-reg-link-head"><span>✓</span><div><strong>Registration link created</strong><small>Share this secure link with your guest.</small></div></div><input class="sf-guest-reg-link-value" type="text" readonly aria-label="Guest registration link"><div class="sf-guest-reg-link-foot"><small>Expires: '+escapeHTML(new Date(data.expires_at).toLocaleString())+'</small><button type="button" class="sf-guest-reg-copy" data-action="copy-guest-registration">Copy link</button></div>';
+        content.appendChild(card);
+        card.querySelector('input').value=data.url;
+      }
+      try{await navigator.clipboard.writeText(data.url);var copyBtn=content&&content.querySelector('.sf-guest-reg-copy');if(copyBtn)copyBtn.textContent='Copied';}catch(copyError){}
     }catch(error){
       showNotice(error.message||'Could not create the Guest Registration link.');
     }finally{
@@ -813,6 +824,7 @@ function renderStats() {
   function handleReservationAction(action,id) {
     if(!id||isSaving)return;
     if(action==='guest-registration'){createGuestRegistrationLink(id);return;}
+    if(action==='copy-guest-registration'){if(latestGuestRegistrationUrl){navigator.clipboard.writeText(latestGuestRegistrationUrl).then(function(){var b=root.querySelector('.sf-guest-reg-copy');if(b)b.textContent='Copied';}).catch(function(){showNotice('Copy was blocked by your browser. Select and copy the link manually.');});}return;}
     if(action==='extend'){closeReservationDetails();openExtendModal(id);}
     else if(action==='payments'){closeReservationDetails();openPaymentModal(id);}
     else if(action==='edit'){closeReservationDetails();editReservation(id);}
