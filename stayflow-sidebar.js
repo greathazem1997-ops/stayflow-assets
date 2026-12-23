@@ -13,10 +13,20 @@
 
     if (window.StayFlowSidebarInitialized) return;
 
-    window.StayFlowSidebarInitialized = true;
-
+    /* Run shared SaaS navigation only on authenticated workspace routes.
+       Public Marketplace and guest-facing pages must never receive SaaS UI. */
     const currentPath =
-        window.location.pathname.replace(/\/+$/, '') || '/dashboard';
+        window.location.pathname.replace(/\/+$/, '') || '/';
+
+    const allowedSaaSRoutes = new Set([
+        '/dashboard', '/calendar', '/reservations', '/chat', '/properties',
+        '/guests', '/longtermrentals', '/financial', '/housekeeping',
+        '/maintenance', '/tasks', '/employees', '/plugins'
+    ]);
+
+    if (!allowedSaaSRoutes.has(currentPath)) return;
+
+    window.StayFlowSidebarInitialized = true;
 
     const navigation = [
         {
@@ -1317,13 +1327,8 @@ async function initializeLayout(layout) {
 
 /* HOSTAVATION MOBILE NAV FALLBACK — independent of sidebar initialization */
 function ensureHostavationMobileNavigation() {
-    const allowedRoutes = [
-        '/dashboard','/calendar','/reservations','/chat','/properties',
-        '/guests','/longtermrentals','/financial','/housekeeping',
-        '/maintenance','/tasks','/employees','/plugins'
-    ];
-    const path = window.location.pathname.replace(/\/+$/, '') || '/dashboard';
-    if (!allowedRoutes.includes(path) || !document.body) return;
+    const path = window.location.pathname.replace(/\/+$/, '') || '/';
+    if (!allowedSaaSRoutes.has(path) || !document.body) return;
 
     const existingNav = document.querySelector('.sf-mobile-bottom-nav');
     if (existingNav) {
