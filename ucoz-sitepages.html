@@ -178,7 +178,7 @@ $GLOBAL_BFOOTER$
      the Ucoz menu controller when its menu container is not present. -->
 <script>
 (function () {
-  var path = window.location.pathname.replace(/\\/+$/, '') || '/';
+  var path = window.location.pathname.replace(/\/+$/, '') || '/';
   if (path !== '/host-dashboard') {
     document.write('<script src="/.s/t/2301/main.js"><\\/script>');
   }
