@@ -15,6 +15,7 @@
   var editingReservationId = null;
   var detailReservationId = null;
   var activeReservationTab = 'all';
+  var showArchivedReservations = false;
   var activeReservationView = 'board';
   var reservationsPage = 1;
   var reservationsPageSize = 3;
@@ -1154,7 +1155,7 @@ function renderStats() {
       'special_requests, internal_notes, created_at, archived_at'
     )
     .eq('company_id', profile.company_id)
-    .is('archived_at', null)
+    .filter('archived_at', showArchivedReservations ? 'not.is' : 'is', null)
     .order('created_at', { ascending: false });
 
   if (result.error) throw result.error;
@@ -2438,6 +2439,15 @@ if (reservationCurrency) {
     if(prevPageButton)prevPageButton.addEventListener('click',function(){if(reservationsPage>1){reservationsPage--;renderReservationViews();}});
     if(nextPageButton)nextPageButton.addEventListener('click',function(){var total=Math.max(1,Math.ceil(getFilteredReservations().length/reservationsPageSize));if(reservationsPage<total){reservationsPage++;renderReservationViews();}});
 
+    var archiveViewButton=document.getElementById('sf-res-archive-view');
+    if(archiveViewButton)archiveViewButton.addEventListener('click',async function(){
+      if(isSaving)return;
+      showArchivedReservations=!showArchivedReservations;
+      archiveViewButton.textContent=showArchivedReservations?'Show Active Reservations':'Show Archived';
+      archiveViewButton.setAttribute('aria-pressed',showArchivedReservations?'true':'false');
+      activeReservationTab='all';reservationsPage=1;
+      try{await loadReservations();}catch(error){showArchivedReservations=!showArchivedReservations;archiveViewButton.textContent=showArchivedReservations?'Show Active Reservations':'Show Archived';archiveViewButton.setAttribute('aria-pressed',showArchivedReservations?'true':'false');showNotice('Could not load reservations: '+(error.message||'Unknown error'));}
+    });
     var clearFiltersButton=document.getElementById('sf-res-clear-filters');
     if(clearFiltersButton)clearFiltersButton.addEventListener('click',function(){
       if(searchInput)searchInput.value='';
