@@ -74,6 +74,34 @@
   }
 
   async function getValidProfile(client, userId, allowGuest) {
+    // SaaS profiles take priority over marketplace signup requests.
+    // A user may have an old Guest/Host signup request and later be added
+    // as an active employee/admin in a company.
+    var result = await client
+      .from('profiles')
+      .select('company_id, role, is_active, is_super_admin, is_platform_admin')
+      .eq('id', userId)
+      .maybeSingle();
+
+    if (result.error) throw result.error;
+
+    var profile = result.data;
+
+    if (profile && profile.is_platform_admin === true) {
+      if (profile.is_active === true) {
+        return Object.assign({}, profile, { is_platform_admin: true });
+      }
+      throw new Error('Your account is pending approval or inactive. Contact your administrator.');
+    }
+
+    if (profile && ['owner', 'admin', 'employee'].includes(profile.role)) {
+      if (profile.is_active !== true || !profile.company_id) {
+        throw new Error('Your account is pending approval or inactive. Contact your administrator.');
+      }
+      return profile;
+    }
+
+    // Only use marketplace account type when there is no valid SaaS role.
     if (allowGuest) {
       var signup = await client
         .from('account_signup_requests')
@@ -94,32 +122,9 @@
       }
     }
 
-    var result = await client
-      .from('profiles')
-      .select('company_id, role, is_active, is_super_admin, is_platform_admin')
-      .eq('id', userId)
-      .maybeSingle();
-
-    if (result.error) throw result.error;
-
-    var profile = result.data;
-
-    if (profile && profile.is_platform_admin === true && profile.is_active === true) {
-      return Object.assign({}, profile, { is_platform_admin: true });
-    }
-
-    if (
-      !profile ||
-      profile.is_active !== true ||
-      !profile.company_id ||
-      !['owner', 'admin', 'employee'].includes(profile.role)
-    ) {
-      throw new Error(
-        'Your account is pending approval or inactive. Contact your administrator.'
-      );
-    }
-
-    return profile;
+    throw new Error(
+      'Your account is pending approval or inactive. Contact your administrator.'
+    );
   }
 
   function getSharedSupabaseClient() {
