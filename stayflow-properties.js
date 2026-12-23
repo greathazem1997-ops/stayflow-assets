@@ -1634,16 +1634,16 @@ if (copyBookingExportButton) {
     modal.setAttribute('aria-hidden','true');
     modal.innerHTML='<section class="sf-booking-link-dialog" role="dialog" aria-modal="true" aria-labelledby="sf-booking-link-title">'+
       '<header><div><small>DIRECT BOOKING · SAAS</small><h2 id="sf-booking-link-title">Generate Booking Link</h2><p id="sf-booking-link-property"></p></div><button type="button" data-booking-link-close aria-label="Close">×</button></header>'+
-      '<div class="sf-booking-link-body"><div class="sf-booking-link-info"><strong>Set booking price and terms</strong><span>The link will be shareable with your guest after secure link creation is connected.</span></div>'+
+      '<div class="sf-booking-link-body"><div class="sf-booking-link-info"><strong>Set booking price and terms</strong><span>The guest pays in advance and uploads a transfer receipt. Dates are held only after request submission.</span></div>'+
       '<div class="sf-booking-link-fields">'+
       '<label>Currency<select id="sf-booking-currency"><option value="EGP">EGP</option><option value="USD">USD</option><option value="EUR">EUR</option><option value="SAR">SAR</option><option value="AED">AED</option><option value="GBP">GBP</option></select></label>'+
       '<label>Nightly rate *<input id="sf-booking-nightly" type="number" min="0.01" step="0.01" placeholder="0.00"></label>'+
       '<label>Cleaning fee<input id="sf-booking-cleaning" type="number" min="0" step="0.01" value="0"></label>'+
       '<label>Discount<input id="sf-booking-discount" type="number" min="0" step="0.01" value="0"></label>'+
       '<label>Security deposit<input id="sf-booking-deposit" type="number" min="0" step="0.01" value="0"></label>'+
-      '<label>Link validity<select id="sf-booking-validity"><option value="48">48 hours (default)</option><option value="24">24 hours</option><option value="72">72 hours</option><option value="168">7 days</option></select></label>'+
+      '<label>Link validity<select id="sf-booking-validity"><option value="48">48 hours (default)</option><option value="24">24 hours</option><option value="72">72 hours</option><option value="168">7 days</option></select></label>'+ '<label style="grid-column:1/-1">Cancellation Policy<textarea id="sf-booking-cancellation" rows="3"></textarea></label>'+ '<label style="grid-column:1/-1">Booking Terms<textarea id="sf-booking-terms" rows="3"></textarea></label>'+
       '</div><div class="sf-booking-link-note"><strong>Payment terms</strong><p>Guest pays the accommodation, cleaning fee and any security deposit in advance by bank transfer. The guest uploads the transfer receipt. A submitted request holds the dates for up to 12 hours while your team verifies payment.</p></div>'+
-      '<div class="sf-booking-link-warning">Link creation is not enabled yet. The secure database function and permission checks must be completed before a live link can be issued.</div></div>'+
+      '<div class="sf-booking-link-result" id="sf-booking-link-result" hidden></div></div>'+
       '<footer><button type="button" class="sf-booking-link-cancel" data-booking-link-close>Cancel</button><button type="button" class="sf-booking-link-create" disabled title="Waiting for secure link creation function">Create Booking Link</button></footer></section>';
     root.appendChild(modal);
     modal.addEventListener('click',function(e){if(e.target===modal||e.target.closest('[data-booking-link-close]'))closeBookingLinkModal();});
@@ -1667,6 +1667,27 @@ if (copyBookingExportButton) {
     var modal=get('sf-direct-booking-link-modal');
     if(modal){modal.classList.remove('is-open');modal.setAttribute('aria-hidden','true');}
   }
+
+  async function createDirectBookingLink(){
+    var modal=get('sf-direct-booking-link-modal'),button=modal&&modal.querySelector('.sf-booking-link-create'),box=get('sf-booking-link-result');
+    if(!modal||modal.dataset.creating==='1')return;
+    var property=properties.find(function(p){return String(p.id)===String(modal.dataset.propertyId);});
+    var nightly=Number(get('sf-booking-nightly').value),cleaning=Number(get('sf-booking-cleaning').value||0),discount=Number(get('sf-booking-discount').value||0),deposit=Number(get('sf-booking-deposit').value||0),validity=Number(get('sf-booking-validity').value||48);
+    var cancellation=get('sf-booking-cancellation').value.trim(),terms=get('sf-booking-terms').value.trim();
+    if(!property||property.status!=='Active'||!Number.isFinite(nightly)||nightly<=0||![cleaning,discount,deposit].every(function(v){return Number.isFinite(v)&&v>=0;})||discount>nightly*365||![24,48,72,168].includes(validity)||!cancellation||!terms){notice('Complete all fields with valid pricing, cancellation policy and booking terms.','error');return;}
+    modal.dataset.creating='1';button.disabled=true;button.textContent='Creating…';
+    try{
+      var result=await db.rpc('sf_create_direct_booking_link',{p_property_id:property.id,p_currency:get('sf-booking-currency').value,p_nightly_rate:nightly,p_cleaning_fee:cleaning,p_discount_amount:discount,p_security_deposit:deposit,p_expiry_hours:validity,p_cancellation_policy_snapshot:{policy:cancellation},p_terms_snapshot:{terms:terms}});
+      if(result.error)throw result.error;
+      var data=result.data||{};if(!data.url||!data.token||!data.id)throw new Error('Secure booking URL was not returned.');
+      box.innerHTML='<strong>Booking link created</strong><p>Expires '+escapeHTML(new Date(data.expires_at).toLocaleString())+'</p><div class="sf-booking-link-copy-row"><input readonly value="'+escapeHTML(data.url)+'"><button type="button" data-copy-link>Copy Link</button></div>';
+      box.hidden=false;box.querySelector('[data-copy-link]').addEventListener('click',function(){var input=box.querySelector('input');input.select();if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(data.url).then(function(){this.textContent='Copied';}.bind(this));else document.execCommand('copy');});
+      button.textContent='Create Another Link';notice('Direct Booking link created successfully.','success');
+    }catch(error){notice(error.message||'Could not create booking link.','error');button.textContent='Create Booking Link';}
+    finally{button.disabled=false;modal.dataset.creating='0';}
+  }
+  var createLinkButton=get('sf-booking-link-create');if(createLinkButton)createLinkButton.addEventListener('click',createDirectBookingLink);
+
 
   if (root) {
     root.addEventListener('click', function (event) {
