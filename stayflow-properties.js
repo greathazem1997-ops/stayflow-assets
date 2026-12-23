@@ -1646,7 +1646,7 @@ if (copyBookingExportButton) {
       '<div class="sf-booking-link-result" id="sf-booking-link-result" hidden></div></div>'+
       '<footer><button type="button" class="sf-booking-link-cancel" data-booking-link-close>Cancel</button><button type="button" class="sf-booking-link-create" disabled title="Waiting for secure link creation function">Create Booking Link</button></footer></section>';
     root.appendChild(modal);
-    modal.addEventListener('click',function(e){if(e.target===modal||e.target.closest('[data-booking-link-close]'))closeBookingLinkModal();});
+    modal.addEventListener('click',function(e){if(e.target.closest('.sf-booking-link-create')){createDirectBookingLink();return;}if(e.target===modal||e.target.closest('[data-booking-link-close]'))closeBookingLinkModal();});
     return modal;
   }
   function openBookingLinkModal(propertyId){
@@ -1686,7 +1686,6 @@ if (copyBookingExportButton) {
     }catch(error){notice(error.message||'Could not create booking link.','error');button.textContent='Create Booking Link';}
     finally{button.disabled=false;modal.dataset.creating='0';}
   }
-  var createLinkButton=get('sf-booking-link-create');if(createLinkButton)createLinkButton.addEventListener('click',createDirectBookingLink);
 
 
   if (root) {
