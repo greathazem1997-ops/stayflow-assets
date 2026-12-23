@@ -778,7 +778,7 @@ function renderStats() {
       ['Cancelled','No Show'].indexOf(reservation.reservation_status)===-1;
     if(canRegisterGuest)buttons+='<button type="button" class="primary" data-action="guest-registration" data-id="'+escapeHTML(reservation.id)+'">Generate Guest Registration Link</button>';
     buttons+='<button type="button" class="primary sf-res-detail-edit" data-action="edit" data-id="'+escapeHTML(reservation.id)+'">Edit reservation</button>';
-    buttons+='<button type="button" class="danger sf-res-detail-delete" data-action="delete" data-id="'+escapeHTML(reservation.id)+'">Delete reservation</button>';
+    if(profile.role==='owner'||profile.role==='admin')buttons+='<button type="button" class="danger sf-res-detail-delete" data-action="delete" data-id="'+escapeHTML(reservation.id)+'">Archive reservation</button>';
     actions.innerHTML=buttons;
     document.getElementById('sf-res-detail-title').textContent=guest?guest.full_name:'Reservation details';
     document.getElementById('sf-res-detail-subtitle').textContent=getPropertyName(reservation.property_id)+' · '+formatDate(reservation.check_in)+' – '+formatDate(reservation.check_out);
@@ -1151,9 +1151,10 @@ function renderStats() {
       'id, company_id, property_id, guest_id, check_in, check_out, ' +
       'adults, children, reservation_status, booking_source, ' +
       'total_amount, paid_amount, currency, payment_status, ' +
-      'special_requests, internal_notes, created_at'
+      'special_requests, internal_notes, created_at, archived_at'
     )
     .eq('company_id', profile.company_id)
+    .is('archived_at', null)
     .order('created_at', { ascending: false });
 
   if (result.error) throw result.error;
@@ -2126,59 +2127,39 @@ async function deleteReservation(id) {
     return;
   }
 
+  if (['Confirmed','Checked In'].indexOf(reservation.reservation_status) !== -1) {
+    showNotice('Cancel the active reservation first. Active reservations cannot be archived.');
+    return;
+  }
+
   var guest = getGuest(reservation.guest_id);
   var guestName = guest ? guest.full_name : 'this guest';
-
   var confirmed = window.confirm(
-    'Are you sure you want to delete the reservation for ' +
-    guestName +
-    '?\n\nThis action cannot be undone.'
+    'Archive the reservation for ' + guestName +
+    '? It will be removed from the active Reservations list, while its records and audit history are retained.'
   );
-
   if (!confirmed) return;
 
   isSaving = true;
-
   try {
-    showNotice('Deleting reservation...');
-
+    showNotice('Archiving reservation...');
     var result = await db.rpc('delete_reservation_safely', {
       p_reservation_id: id
     });
-
     if (result.error) throw result.error;
-
     if (!result.data || result.data.success !== true) {
-      if (
-        result.data &&
-        result.data.code === 'DEPOSIT_TRANSACTIONS_EXIST'
-      ) {
-        showNotice(
-          'This reservation cannot be permanently deleted because it has security deposit transactions. It must be retained for financial records.'
-        );
-        return;
-      }
-
-      throw new Error(
-        result.data && result.data.message
-          ? result.data.message
-          : 'Reservation could not be deleted.'
-      );
+      throw new Error(result.data && result.data.message
+        ? result.data.message
+        : 'Reservation could not be archived.');
     }
 
+    closeReservationDetails();
     await loadReservations();
     await refreshPropertyOccupancy();
-
-    showNotice('Reservation deleted successfully.');
-
+    showNotice('Reservation archived. Its financial and audit records were retained.');
   } catch (error) {
-    console.error('StayFlow Delete Reservation Error:', error);
-
-    showNotice(
-      'Could not delete reservation: ' +
-      (error.message || 'Unknown error')
-    );
-
+    console.error('StayFlow Archive Reservation Error:', error);
+    showNotice('Could not archive reservation: ' + (error.message || 'Unknown error'));
   } finally {
     isSaving = false;
   }
