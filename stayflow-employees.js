@@ -708,7 +708,7 @@ function createEmployeeActions(employee) {
   }
 
   async function saveEmployeePermissions() {
-    if (!permissionsEmployee || !currentProfile || !['owner','admin'].includes(currentProfile.role)) return;
+    if (!permissionsEmployee || !currentProfile || !(currentProfile.is_super_admin === true || ['owner','admin'].includes(currentProfile.role))) return;
     var button = document.getElementById('sf-employee-permissions-save');
     button.disabled = true; button.textContent = 'Saving...';
     try {
