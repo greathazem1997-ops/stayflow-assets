@@ -11,9 +11,38 @@ function note(s,bad){var a=el('hvas-alert');a.textContent=s;a.hidden=false;a.cla
 function meta(){return u.user_metadata||{}}
 function save(data){return c.auth.updateUser({data:Object.assign({},meta(),data)}).then(function(x){if(x.error)throw x.error;u=x.data.user;return u})}
 function client(){
+ if(window.StayFlowReady)return window.StayFlowReady.then(function(){if(window.StayFlowSupabase)return window.StayFlowSupabase;throw Error('Authentication service is not initialized. Reload the page.');});
  if(window.StayFlowClientPromise)return window.StayFlowClientPromise;
  if(window.StayFlowSupabase)return Promise.resolve(window.StayFlowSupabase);
  return Promise.reject(Error('Authentication service is not initialized. Reload the page.'));
+}
+function applyAccountType(profile){
+ var type=profile&&profile.account_type;
+ if(!type){
+  if(profile&&profile.is_platform_admin)type='platform_admin';
+  else if(profile&&profile.is_guest)type='guest';
+  else if(profile&&profile.is_host)type='individual_host';
+  else type='saas';
+ }
+ r.dataset.accountType=type;
+ var config={
+  guest:{title:'Guest Account Settings',description:'Manage your guest profile, security and marketplace preferences.',section:'payments'},
+  individual_host:{title:'Host Account Settings',description:'Manage your personal details and access to the Host Dashboard.',section:'host'},
+  saas:{title:'SaaS Account Settings',description:'Manage your personal profile and sign-in details for your company workspace.',section:'saas'},
+  platform_admin:{title:'Platform Admin Settings',description:'Manage your personal profile and sign-in details for platform administration.',section:'platform'}
+ }[type]||{title:'Account Settings',description:'Manage your personal account details.',section:'personal'};
+ var title=r.querySelector('.hvas-sidebar h1');
+ var description=r.querySelector('.hvas-sidebar>p');
+ if(title)title.textContent=config.title;
+ if(description)description.textContent=config.description;
+ r.querySelectorAll('[data-account-only]').forEach(function(node){node.hidden=node.dataset.accountOnly!==type;});
+ var allowed=['personal','security','notifications','preferences','privacy',config.section];
+ r.querySelectorAll('[data-section]').forEach(function(node){node.hidden=allowed.indexOf(node.dataset.section)===-1;});
+ r.querySelectorAll('[data-panel]').forEach(function(node){node.hidden=allowed.indexOf(node.dataset.panel)===-1;});
+ var initial=type==='guest'?'personal':config.section;
+ if(initial==='personal')initial='personal';
+ r.querySelectorAll('[data-section]').forEach(function(node){node.classList.toggle('is-active',node.dataset.section===initial);});
+ r.querySelectorAll('[data-panel]').forEach(function(node){node.classList.toggle('is-active',node.dataset.panel===initial);});
 }
 function avatarUrl(){return meta().avatar_url||''}
 function renderAvatar(){
@@ -27,7 +56,7 @@ function click(id,fn){el(id).addEventListener('click',async function(){var b=thi
 r.querySelectorAll('[data-section]').forEach(function(b){b.addEventListener('click',function(){r.querySelectorAll('[data-section]').forEach(x=>x.classList.toggle('is-active',x===b));r.querySelectorAll('[data-panel]').forEach(x=>x.classList.toggle('is-active',x.dataset.panel===b.dataset.section))})});
 client().then(async function(x){
  c=x;var s=await c.auth.getSession();if(!s.data.session){location.replace('/login');return}
- u=s.data.session.user;var m=meta(),n=m.notifications||{};
+ u=s.data.session.user;var profile=window.StayFlowAuthProfile||{};applyAccountType(profile);var m=meta(),n=m.notifications||{};
  [['hvas-full-name',m.full_name||m.name],['hvas-phone',m.phone],['hvas-country',m.country],['hvas-language',m.language||'en'],['hvas-pref-language',m.language||'en'],['hvas-currency',m.currency||'EGP'],['hvas-timezone',m.timezone||'Africa/Cairo'],['hvas-current-email',u.email]].forEach(a=>{if(el(a[0]))el(a[0]).value=a[1]||''});
  el('hvas-current-email').textContent=u.email||'—';el('hvas-email').textContent=u.email||'';
  var name=m.full_name||m.name||'Your account';el('hvas-name').textContent=name;renderAvatar();
