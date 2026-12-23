@@ -253,6 +253,7 @@
       'sf-employee-delete': '<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="m19 6-1 14H6L5 6"/><path d="M10 11v5M14 11v5"/>',
       'sf-super-admin-promote': '<path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/>',
       'sf-super-admin-remove': '<path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 9 6 6m0-6-6 6"/>',
+      'sf-employee-permissions': '<path d="M12 3v2m0 14v2M3 12h2m14 0h2"/><circle cx="12" cy="12" r="7"/><path d="m9 12 2 2 4-4"/>',
       'sf-maintenance-permissions': '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-1.8 3.1-.2-.1a1.7 1.7 0 0 0-1.8 0l-.2.1h-3.6l-.1-.2a1.7 1.7 0 0 0-1.5-1l-.2-.1-1.8-3.1.1-.2a1.7 1.7 0 0 0 0-1.7l-.1-.2 1.8-3.1.2.1a1.7 1.7 0 0 0 1.8 0l.2-.1h3.6l.1.2a1.7 1.7 0 0 0 1.5 1l.2.1 1.8 3.1-.1.2Z"/>'
     };
     button.type = 'button';
@@ -604,6 +605,10 @@ function createEmployeeActions(employee) {
     td.appendChild(employeeDeleteButton);
   }
 
+  var allPermissionsButton = createActionButton('Manage Permissions', 'sf-employee-permissions', '#59663A');
+  allPermissionsButton.dataset.userId = employee.id;
+  td.appendChild(allPermissionsButton);
+
   if ((isOwner || isAdmin) && employee.role === 'employee' &&
       String(employee.department || '').trim().toLowerCase() === 'maintenance') {
     var permissionButton = createActionButton('Status Permissions', 'sf-maintenance-permissions', '#46532E');
@@ -613,6 +618,99 @@ function createEmployeeActions(employee) {
 
   return td;
 }
+
+
+  var permissionsEmployee = null;
+  var permissionsCatalog = [];
+
+  async function openEmployeePermissions(employee) {
+    if (!currentProfile || !['owner','admin'].includes(currentProfile.role) ||
+        employee.company_id !== currentProfile.company_id || employee.role !== 'employee') {
+      showNotice('Only company Owner/Admin can manage permissions for employees in their company.','error');
+      return;
+    }
+    permissionsEmployee = employee;
+    var modal = document.getElementById('sf-employee-permissions-modal');
+    var list = document.getElementById('sf-employee-permissions-list');
+    if (!modal || !list) { showNotice('Employee permissions panel is missing.','error'); return; }
+    document.getElementById('sf-employee-permissions-title').textContent = 'Permissions · ' + (employee.full_name || 'Employee');
+    list.innerHTML = '<div class="sf-empty">Loading permissions...</div>';
+    modal.classList.add('open');
+    try {
+      var result = await db.rpc('sf_get_employee_permissions',{p_employee_id:employee.id});
+      if (result.error) throw result.error;
+      permissionsCatalog = Array.isArray(result.data) ? result.data : [];
+      renderEmployeePermissions();
+    } catch(error) {
+      list.innerHTML = '';
+      modal.classList.remove('open');
+      showNotice(error.message || 'Could not load employee permissions.','error');
+    }
+  }
+
+  function renderEmployeePermissions() {
+    var list = document.getElementById('sf-employee-permissions-list');
+    if (!list) return;
+    list.innerHTML = '';
+    var moduleLabels = {
+      dashboard:'Dashboard',properties:'Properties',reservations:'Reservations',
+      guests:'Guests',long_term_rentals:'Long-Term Rentals',housekeeping:'Housekeeping',
+      tasks:'Tasks',employees:'Employees',financial_management:'Financial Management',
+      reports:'Reports',payment_methods:'Payment & Transfer Methods',
+      payment_verification:'Payment Verification',booking_links:'Direct Booking Links',
+      guest_registration_links:'Guest Registration Links'
+    };
+    var grouped = {};
+    permissionsCatalog.forEach(function(item) {
+      (grouped[item.module_key] = grouped[item.module_key] || []).push(item);
+    });
+    Object.keys(grouped).forEach(function(moduleKey) {
+      var section = document.createElement('section');
+      section.className = 'sf-emp-permission-section';
+      var heading = document.createElement('div');
+      heading.className = 'sf-emp-permission-section-title';
+      heading.textContent = moduleLabels[moduleKey] || moduleKey.replace(/_/g,' ').replace(/\b\w/g,function(x){return x.toUpperCase();});
+      section.appendChild(heading);
+      grouped[moduleKey].forEach(function(item) {
+        var label = document.createElement('label');
+        label.className = 'sf-emp-permission-row';
+        var copy = document.createElement('span');
+        var title = document.createElement('strong');
+        title.textContent = item.display_name || item.action_key;
+        var desc = document.createElement('small');
+        desc.textContent = item.description || '';
+        copy.appendChild(title); copy.appendChild(desc);
+        var input = document.createElement('input');
+        input.type = 'checkbox';
+        input.checked = item.is_allowed === true;
+        input.dataset.module = item.module_key;
+        input.dataset.action = item.action_key;
+        label.appendChild(copy); label.appendChild(input);
+        section.appendChild(label);
+      });
+      list.appendChild(section);
+    });
+  }
+
+  async function saveEmployeePermissions() {
+    if (!permissionsEmployee || !currentProfile || !['owner','admin'].includes(currentProfile.role)) return;
+    var button = document.getElementById('sf-employee-permissions-save');
+    button.disabled = true; button.textContent = 'Saving...';
+    try {
+      var list = document.getElementById('sf-employee-permissions-list');
+      var payload = Array.from(list.querySelectorAll('input[type="checkbox"]')).map(function(input) {
+        return {module_key:input.dataset.module,action_key:input.dataset.action,is_allowed:input.checked};
+      });
+      var result = await db.rpc('sf_set_employee_permissions',{p_employee_id:permissionsEmployee.id,p_permissions:payload});
+      if (result.error) throw result.error;
+      document.getElementById('sf-employee-permissions-modal').classList.remove('open');
+      showNotice('Employee permissions saved successfully.','success');
+    } catch(error) {
+      showNotice(error.message || 'Could not save employee permissions.','error');
+    } finally {
+      button.disabled = false; button.textContent = 'Save Permissions';
+    }
+  }
 
   async function openMaintenancePermissions(employee) {
     if (!currentProfile || !['owner', 'admin'].includes(currentProfile.role) ||
@@ -1525,6 +1623,13 @@ async function updateEmployeeRole(userId, newRole, button) {
 
     if (rows) {
       rows.addEventListener('click', function (event) {
+        var allPermissionsButton = event.target.closest('.sf-employee-permissions');
+        if (allPermissionsButton) {
+          var allPermissionsEmployee = employees.find(function(item){return item.id===allPermissionsButton.dataset.userId;});
+          if (allPermissionsEmployee) openEmployeePermissions(allPermissionsEmployee);
+          return;
+        }
+
         var permissionButton = event.target.closest('.sf-maintenance-permissions');
         if (permissionButton) {
           var permissionEmployee = employees.find(function(item) { return item.id === permissionButton.dataset.userId; });
@@ -1640,6 +1745,14 @@ async function updateEmployeeRole(userId, newRole, button) {
         document.getElementById('sf-maintenance-permissions-modal').classList.remove('open');
       });
     });
+    ['sf-employee-permissions-close','sf-employee-permissions-cancel'].forEach(function(id){
+      var close=getInput(id); if(close) close.addEventListener('click',function(){
+        var m=getInput('sf-employee-permissions-modal'); if(m)m.classList.remove('open');
+      });
+    });
+    var allPermissionSave=getInput('sf-employee-permissions-save');
+    if(allPermissionSave) allPermissionSave.addEventListener('click',saveEmployeePermissions);
+
     var permissionSave = document.getElementById('sf-maintenance-permissions-save');
     if (permissionSave) permissionSave.addEventListener('click', saveMaintenancePermissions);
 
