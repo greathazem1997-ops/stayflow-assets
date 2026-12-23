@@ -115,13 +115,12 @@
             <div class="sfh-cal-view-switch" role="group" aria-label="Calendar view"><button type="button" data-sfh-cal-view="month" class="is-active">Month</button><button type="button" data-sfh-cal-view="week">Week</button><button type="button" data-sfh-cal-view="day">Day</button></div>
           </div>
           <div class="sfh-cal-filters">
-            <label><span>Listing</span><select id="sfh-cal-listing-filter"><option value="all">All listings</option></select></label>
+            <div class="sfh-cal-listing-select"><span class="sfh-cal-filter-label">Listings</span><button type="button" id="sfh-cal-listing-trigger" class="sfh-cal-listing-trigger" aria-expanded="false"><span id="sfh-cal-listing-summary">All listings</span><b>⌄</b></button><div id="sfh-cal-listing-menu" class="sfh-cal-listing-menu" hidden></div></div>
             <label><span>Status</span><select id="sfh-cal-status-filter"><option value="all">All statuses</option><option value="confirmed">Confirmed</option><option value="pending">Pending</option><option value="checked_in">Checked-in</option><option value="completed">Completed</option><option value="cancelled">Cancelled</option></select></label>
             <label><span>Source</span><select id="sfh-cal-source-filter"><option value="all">All sources</option><option value="Airbnb">Airbnb</option><option value="Booking.com">Booking.com</option><option value="direct">Direct</option></select></label>
             <button type="button" id="sfh-cal-short-term" class="sfh-cal-short-toggle" aria-pressed="false">Short-term only</button>
             <button type="button" id="sfh-cal-clear">Clear filters</button>
           </div>
-          <div class="sfh-cal-unit-strip" id="sfh-cal-units"></div>
           <div class="sfh-cal-layout">
             <div class="sfh-cal-main-view">
               <div class="sfh-cal-weekdays"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
