@@ -1,4 +1,4 @@
-<link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/hostavation-direct-booking.css?v=3">
+<link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/hostavation-direct-booking.css?v=4">
 <div id="hv-direct-booking" class="hv-booking" aria-live="polite">
   <section class="hv-hero">
     <div class="hv-hero-copy"><span class="hv-eyebrow">Direct Booking</span><h1>Book Your Stay</h1><p>Complete your reservation directly and securely with your verified host.</p></div>
@@ -23,10 +23,17 @@
           <section class="hv-section hv-stay-section">
             <button class="hv-section-heading" type="button" aria-expanded="true" data-panel="stay"><span class="hv-heading-icon">▦</span><span>Stay Details</span><span class="hv-chevron">⌃</span></button>
             <div class="hv-section-body" data-body="stay">
-              <div class="hv-date-grid">
-                <label>Check-in <em>*</em><input id="hv-checkin" type="date"></label>
-                <label>Check-out <em>*</em><input id="hv-checkout" type="date"></label>
+              <div class="hv-date-grid hv-date-fields">
+                <button type="button" class="hv-date-trigger" id="hv-checkin-trigger"><span>CHECK-IN</span><b id="hv-checkin-label">Select date</b></button>
+                <button type="button" class="hv-date-trigger" id="hv-checkout-trigger"><span>CHECK-OUT</span><b id="hv-checkout-label">Select date</b></button>
               </div>
+              <div id="hv-calendar" class="hv-calendar" hidden>
+                <div class="hv-calendar-top"><button type="button" id="hv-calendar-prev" aria-label="Previous month">‹</button><b id="hv-calendar-title">Choose your dates</b><button type="button" id="hv-calendar-next" aria-label="Next month">›</button></div>
+                <div id="hv-calendar-grid" class="hv-calendar-grid"></div>
+                <div class="hv-calendar-legend"><span><i class="hv-legend-free"></i> Available</span><span><i class="hv-legend-busy"></i> Unavailable</span><span><i class="hv-legend-selected"></i> Selected</span></div>
+                <p id="hv-calendar-note" class="hv-hint">Select your check-in date.</p>
+              </div>
+              <input id="hv-checkin" type="hidden"><input id="hv-checkout" type="hidden">
               <div class="hv-date-grid hv-count-grid"><label>Adults <em>*</em><select id="hv-adults"><option value="1">1 Adult</option><option value="2" selected>2 Adults</option><option value="3">3 Adults</option><option value="4">4 Adults</option><option value="5">5 Adults</option><option value="6">6 Adults</option><option value="7">7 Adults</option><option value="8">8 Adults</option></select></label><label>Children<select id="hv-children"><option value="0" selected>0 Children</option><option value="1">1 Child</option><option value="2">2 Children</option><option value="3">3 Children</option><option value="4">4 Children</option><option value="5">5 Children</option><option value="6">6 Children</option></select></label></div>
               <p class="hv-hint" id="hv-night-count">Select your dates to calculate your stay.</p>
             </div>
@@ -83,4 +90,4 @@
   <footer class="hv-booking-footer">Powered by <b>Hostavation</b></footer>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/hostavation-direct-booking.js?v=6"></script>
+<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/hostavation-direct-booking.js?v=7"></script>
