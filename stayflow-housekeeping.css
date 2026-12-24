@@ -1112,3 +1112,45 @@
   .sf-hk-confirm-actions{flex-direction:column-reverse}
   .sf-hk-confirm-actions button{width:100%}
 }
+
+
+/* Housekeeping financial close modal */
+.sf-hk-financial-overlay{
+  position:fixed;inset:0;z-index:1000002;display:flex;align-items:center;justify-content:center;
+  padding:18px;background:rgba(28,32,22,.62);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);
+}
+.sf-hk-financial-dialog{
+  width:min(100%,470px);max-height:calc(100vh - 36px);overflow:auto;padding:28px;
+  border:1px solid #dfe2d4;border-radius:16px;background:#F7F4EC;
+  box-shadow:0 22px 70px rgba(0,0,0,.28);font-family:inherit;
+}
+.sf-hk-financial-mark{
+  display:grid;place-items:center;width:44px;height:44px;margin:0 auto 12px;border-radius:50%;
+  background:#e8ebdd;color:#59663A;font-size:22px;font-weight:800;
+}
+.sf-hk-financial-dialog h2{margin:0;text-align:center;color:#3f492b;font-size:20px;font-weight:750}
+.sf-hk-financial-subtitle{margin:7px 0 22px;text-align:center;color:#737565;font-size:12px;line-height:1.5}
+.sf-hk-financial-field{display:flex;flex-direction:column;gap:7px;margin:0 0 15px;text-align:left}
+.sf-hk-financial-field label{font-size:12px;font-weight:700;color:#454b38}
+.sf-hk-financial-field label span{font-weight:400;color:#858777}
+.sf-hk-financial-field input,.sf-hk-financial-field textarea{
+  width:100%;box-sizing:border-box;border:1px solid #d7d9cb;border-radius:9px;background:#fffefa;
+  padding:12px 13px;color:#303326;font:inherit;font-size:14px;outline:none;
+}
+.sf-hk-financial-field input:focus,.sf-hk-financial-field textarea:focus{
+  border-color:#59663A;box-shadow:0 0 0 3px rgba(89,102,58,.12)
+}
+.sf-hk-financial-field textarea{resize:vertical;min-height:78px}
+.sf-hk-financial-error{display:none;margin:0 0 12px;padding:10px 12px;border-radius:8px;background:#f8e9e5;color:#984d40;font-size:12px}
+.sf-hk-financial-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:22px}
+.sf-hk-financial-actions button{
+  min-width:125px;padding:11px 16px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer
+}
+.sf-hk-financial-cancel{border:1px solid #d7d9cb;background:#fffefa;color:#555847}
+.sf-hk-financial-submit{border:1px solid #59663A;background:#59663A;color:#fff}
+.sf-hk-financial-actions button:disabled{opacity:.55;cursor:wait}
+@media(max-width:520px){
+  .sf-hk-financial-dialog{padding:22px 17px;border-radius:13px}
+  .sf-hk-financial-actions{flex-direction:column-reverse}
+  .sf-hk-financial-actions button{width:100%}
+}
