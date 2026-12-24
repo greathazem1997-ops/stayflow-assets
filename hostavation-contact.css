@@ -83,3 +83,15 @@
 #hostavation-contact .hvc-market-item.is-coming{cursor:default;opacity:.9}
 #hostavation-contact .hvc-market-software{white-space:normal}
 @media(max-width:760px){#hostavation-contact .hvc-market-nav{justify-content:flex-start;gap:8px;overflow-x:auto;min-height:60px;padding:7px 12px;scrollbar-width:none}#hostavation-contact .hvc-market-nav::-webkit-scrollbar{display:none}#hostavation-contact .hvc-market-item{flex:0 0 auto;padding:6px 9px;font-size:11px;gap:6px}#hostavation-contact .hvc-market-icon{font-size:18px;width:17px}#hostavation-contact .hvc-market-software{max-width:155px;white-space:normal}}
+
+/* Align Contact page logo with the primary marketplace navigation */
+#hostavation-contact .hvc-market-nav{justify-content:flex-start;gap:clamp(18px,2.5vw,38px);padding-left:clamp(20px,4vw,58px);padding-right:clamp(20px,3vw,42px)}
+#hostavation-contact .hvc-market-brand{flex:0 0 190px;display:flex;align-items:center;justify-content:flex-start;margin-right:clamp(12px,2vw,28px)}
+#hostavation-contact .hvc-market-brand img{display:block;width:168px;max-width:100%;height:auto;max-height:48px;object-fit:contain}
+#hostavation-contact .hvc-market-item{flex:1 1 auto}
+@media(max-width:760px){
+ #hostavation-contact .hvc-market-nav{gap:8px;padding-left:12px;padding-right:12px}
+ #hostavation-contact .hvc-market-brand{flex:0 0 125px;margin-right:5px}
+ #hostavation-contact .hvc-market-brand img{width:120px;max-height:42px}
+ #hostavation-contact .hvc-market-item{flex:0 0 auto}
+}
