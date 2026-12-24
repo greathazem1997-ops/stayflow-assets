@@ -1967,3 +1967,6 @@
 .sf-res-adjust-status{display:block;padding:11px 12px;border-radius:8px;background:#fff;color:#59663A}
 #sf-res-adjust-access>button{border:1px solid #59663A;background:#59663A;color:#F7F4EC;border-radius:8px;padding:10px 14px;cursor:pointer}
 .sf-res-adjust-section[hidden],#sf-res-adjust-access[hidden]{display:none!important}
+
+.sf-res-adjust-confirmation{margin-top:14px;padding:14px;border:1px solid #59663A;border-radius:10px;background:#fff}
+.sf-res-adjust-confirmation[hidden]{display:none!important}
