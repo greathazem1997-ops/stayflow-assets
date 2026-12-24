@@ -1018,18 +1018,22 @@ function renderTasks() {
       return;
     }
 
-    var confirmation = newStatus === 'Completed'
-      ? 'Confirm that cleaning has been completed? The unit will become Clean.'
-      : 'Start cleaning this unit?';
+    var actionButton = root.querySelector(
+      '[data-action="' + (newStatus === 'Completed' ? 'complete' : 'start') + '"][data-id="' + taskId + '"]'
+    );
 
-    if (!window.confirm(confirmation)) return;
+    if (actionButton) {
+      actionButton.disabled = true;
+      actionButton.textContent = newStatus === 'Completed' ? 'Completing...' : 'Starting...';
+    }
 
     try {
-
+      // Execute the workflow immediately. No browser confirm dialog.
       var result = await db
         .from('tasks')
         .update({
-          status: newStatus
+          status: newStatus,
+          completed_at: newStatus === 'Completed' ? new Date().toISOString() : null
         })
         .eq('id', taskId)
         .eq('company_id', companyId)
@@ -1044,6 +1048,25 @@ function renderTasks() {
         );
       }
 
+      // Keep the unit cleaning status synchronized with the task workflow.
+      var propertyResult = await db
+        .from('properties')
+        .update({
+          cleaning_status: newStatus === 'Completed' ? 'Clean' : 'Cleaning'
+        })
+        .eq('id', task.property_id)
+        .eq('company_id', companyId)
+        .select('id')
+        .maybeSingle();
+
+      if (propertyResult.error) throw propertyResult.error;
+
+      if (!propertyResult.data) {
+        throw new Error(
+          'The task status was saved, but the unit cleaning status could not be updated. Please refresh and contact an administrator.'
+        );
+      }
+
       await loadProperties();
       await loadTasks();
 
@@ -1054,18 +1077,22 @@ function renderTasks() {
       showNotice(
         newStatus === 'Completed'
           ? 'Cleaning completed. The unit is now marked as Clean.'
-          : 'Cleaning started successfully.',
+          : 'Cleaning started successfully. The unit is now marked as Cleaning.',
         'success'
       );
 
     } catch (error) {
-
       console.error('StayFlow Housekeeping Error:', error);
 
       showNotice(
         error.message || 'Unable to update task status.',
         'error'
       );
+
+      if (actionButton) {
+        actionButton.disabled = false;
+        actionButton.textContent = newStatus === 'Completed' ? 'Complete' : 'Start';
+      }
     }
   }
 
