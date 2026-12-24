@@ -16,6 +16,11 @@
 
 <link rel="stylesheet" href="/_st/my.css?v=20261130_141125">
 
+<!-- HOSTAVATION CONTACT PAGE CSS -->
+<?if($PAGE_ID$='sitePage3' || $URI_ID$='page3')?>
+<link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/hostavation-contact.css?v=4">
+<?endif?>
+
  <!-- STAYFLOW Properties CSS -->
 <?if($URI_ID$='page5')?>
 <link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-properties.css?v=1">
@@ -71,9 +76,7 @@ $GLOBAL_AHEADER$
 
 <div class="tpl-content">
 
-<?if($PAGE_ID$='sitePage3')?>
-$GLOBAL_CONTACTBOX$
-<?endif?>
+
 
 <?if($MODULE_ID$='index')?><div class="index-page-content"><?endif?>
 
@@ -219,6 +222,11 @@ $GLOBAL_SHSLIDER$
 
 <!-- STAYFLOW AUTHENTICATION -->
 <script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-auth.js?v=11"></script>
+
+<!-- HOSTAVATION CONTACT PAGE SCRIPT -->
+<?if($PAGE_ID$='sitePage3' || $URI_ID$='page3')?>
+<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/hostavation-contact.js?v=4" defer></script>
+<?endif?>
 
 <!-- HOSTAVATION SHARED SAAS NAVIGATION — GLOBAL TEMPLATE -->
 <?if($URI_ID$!='page27')?>
