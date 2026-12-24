@@ -72,3 +72,14 @@
 /* Contact page footer logo refinement */
 #hostavation-contact .hvc-footer-logo{display:block;width:190px;max-width:100%;height:auto;max-height:64px;object-fit:contain;object-position:left center;margin:0 0 14px;filter:none;background:transparent}
 #hostavation-contact .hvc-bottom-inner>div{display:flex;flex-direction:column;align-items:flex-start}
+
+/* Hostavation marketplace navigation on Contact Us */
+#hostavation-contact .hvc-market-nav{width:100%;min-height:64px;padding:8px clamp(18px,3vw,42px);display:flex;align-items:center;justify-content:space-between;gap:12px;background:#f7f4ec;border-bottom:1px solid #e8e4d9;color:#343a2b}
+#hostavation-contact .hvc-market-item{position:relative;min-width:0;min-height:48px;display:flex;align-items:center;justify-content:center;gap:9px;padding:7px 10px;color:#343a2b;text-decoration:none;font-size:13px;font-weight:600;line-height:1.2;white-space:nowrap}
+#hostavation-contact .hvc-market-icon{width:19px;height:22px;display:inline-flex;align-items:center;justify-content:center;font-size:21px;font-weight:400;color:#59663a;line-height:1}
+#hostavation-contact .hvc-market-item.is-active:after{content:"";position:absolute;left:8px;right:8px;bottom:-8px;height:3px;background:#59663a;border-radius:2px}
+#hostavation-contact .hvc-market-text{display:flex;flex-direction:column;gap:3px}
+#hostavation-contact .hvc-market-item small{font-size:9px;color:#858779;font-weight:500}
+#hostavation-contact .hvc-market-item.is-coming{cursor:default;opacity:.9}
+#hostavation-contact .hvc-market-software{white-space:normal}
+@media(max-width:760px){#hostavation-contact .hvc-market-nav{justify-content:flex-start;gap:8px;overflow-x:auto;min-height:60px;padding:7px 12px;scrollbar-width:none}#hostavation-contact .hvc-market-nav::-webkit-scrollbar{display:none}#hostavation-contact .hvc-market-item{flex:0 0 auto;padding:6px 9px;font-size:11px;gap:6px}#hostavation-contact .hvc-market-icon{font-size:18px;width:17px}#hostavation-contact .hvc-market-software{max-width:155px;white-space:normal}}
