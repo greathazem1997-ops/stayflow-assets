@@ -52,7 +52,7 @@ begin
   ) values (
     v_company_id, p_reservation_id, v_uid,
     nullif(current_setting('request.jwt.claim.role', true), ''),
-    'super_admin', 'PAYMENT_ADJUSTMENT', 'admin_payment_adjustment',
+    v_profile_role, 'UPDATE', 'admin_payment_adjustment',
     v_reservation.external_booking_id,
     array['paid_amount','payment_status','adjustment_reason']::text[],
     jsonb_build_object('paid_amount',v_reservation.paid_amount,'payment_status',v_reservation.payment_status),
