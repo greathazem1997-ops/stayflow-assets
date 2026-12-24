@@ -33,12 +33,12 @@ begin
   if p_new_paid_amount > coalesce(v_reservation.total_amount, 0) then raise exception 'Paid amount cannot exceed reservation total'; end if;
 
   select coalesce(sum(case
-    when transaction_type in ('Payment','Legacy Import') then amount
-    when transaction_type = 'Refund' then -amount
+    when rpt.transaction_type in ('Payment','Legacy Import') then rpt.amount
+    when rpt.transaction_type = 'Refund' then -rpt.amount
     else 0 end),0)
   into v_ledger_net
-  from public.reservation_payment_transactions
-  where reservation_id = p_reservation_id and company_id = v_company_id;
+  from public.reservation_payment_transactions rpt
+  where rpt.reservation_id = p_reservation_id and rpt.company_id = v_company_id;
 
   if p_new_paid_amount < v_ledger_net then
     raise exception 'Paid amount cannot be lower than the recorded payment ledger balance (%)', v_ledger_net;
