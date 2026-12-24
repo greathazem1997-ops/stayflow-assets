@@ -1023,3 +1023,92 @@
 #sf-housekeeping .sf-hk-board-page-controls{display:flex;gap:6px}
 #sf-housekeeping .sf-hk-board-page-controls button{border:1px solid var(--border);border-radius:6px;background:#fffefa;color:var(--olive-dark);padding:6px 8px;font-size:10px;font-weight:700;cursor:pointer}
 #sf-housekeeping .sf-hk-board-page-controls button:disabled{opacity:.4;cursor:not-allowed}
+
+
+/* Branded workflow confirmation dialog */
+.sf-hk-confirm-overlay{
+  position:fixed;
+  inset:0;
+  z-index:1000000;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:20px;
+  background:rgba(35,40,27,.58);
+  backdrop-filter:blur(4px);
+  -webkit-backdrop-filter:blur(4px);
+}
+.sf-hk-confirm-dialog{
+  width:min(100%,460px);
+  padding:30px;
+  border:1px solid rgba(165,174,139,.6);
+  border-radius:16px;
+  background:#F7F4EC;
+  box-shadow:0 22px 70px rgba(0,0,0,.25);
+  text-align:center;
+  animation:sfHkConfirmIn .18s ease-out;
+}
+.sf-hk-confirm-icon{
+  display:grid;
+  place-items:center;
+  width:48px;
+  height:48px;
+  margin:0 auto 15px;
+  border-radius:50%;
+  background:#E8EBDD;
+  color:#59663A;
+  font-size:23px;
+  font-weight:800;
+}
+.sf-hk-confirm-dialog h2{
+  margin:0 0 10px;
+  color:#3F492B;
+  font-size:19px;
+  font-weight:700;
+}
+.sf-hk-confirm-dialog p{
+  margin:0;
+  color:#666957;
+  font-size:13px;
+  line-height:1.65;
+}
+.sf-hk-confirm-actions{
+  display:flex;
+  justify-content:center;
+  gap:10px;
+  margin-top:25px;
+}
+.sf-hk-confirm-actions button{
+  min-width:125px;
+  padding:11px 18px;
+  border-radius:8px;
+  font-size:12px;
+  font-weight:700;
+  cursor:pointer;
+  transition:background .18s ease,border-color .18s ease,transform .18s ease;
+}
+.sf-hk-confirm-cancel{
+  border:1px solid #D9D9CB;
+  background:#fff;
+  color:#555847;
+}
+.sf-hk-confirm-cancel:hover{background:#F0EFE7}
+.sf-hk-confirm-accept{
+  border:1px solid #59663A;
+  background:#59663A;
+  color:#fff;
+}
+.sf-hk-confirm-accept:hover{background:#46522D;border-color:#46522D}
+.sf-hk-confirm-actions button:focus-visible{
+  outline:3px solid rgba(89,102,58,.25);
+  outline-offset:2px;
+}
+@keyframes sfHkConfirmIn{
+  from{opacity:0;transform:translateY(8px) scale(.985)}
+  to{opacity:1;transform:translateY(0) scale(1)}
+}
+@media(max-width:520px){
+  .sf-hk-confirm-dialog{padding:24px 19px;border-radius:13px}
+  .sf-hk-confirm-actions{flex-direction:column-reverse}
+  .sf-hk-confirm-actions button{width:100%}
+}
