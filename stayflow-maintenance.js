@@ -3,7 +3,7 @@
   var root=document.getElementById('sf-maintenance');
   if(!root||root.dataset.initialized==='1')return;
   root.dataset.initialized='1';
-  var db,session,profile,companyId,userId,isManager=false,canCreateRequest=false,isMaintenanceEmployee=false,properties=[],employees=[],requests=[],activeRequest=null;
+  var db,session,profile,companyId,userId,isManager=false,canCreateRequest=false,isMaintenanceEmployee=false,hasFinancialClosePermission=false,properties=[],employees=[],requests=[],activeRequest=null;
   var $=function(id){return document.getElementById(id);};
   var esc=function(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});};
   var money=function(v){return new Intl.NumberFormat('en-US',{style:'currency',currency:'EGP',maximumFractionDigits:2}).format(Number(v||0));};
@@ -34,6 +34,7 @@
       isManager=['owner','admin'].includes(profile.role)||profile.is_super_admin===true||profile.is_platform_admin===true;
       canCreateRequest=isManager||(profile.role==='employee'&&String(profile.department||'').trim().toLowerCase()==='maintenance');
       isMaintenanceEmployee=profile.role==='employee'&&String(profile.department||'').trim().toLowerCase()==='maintenance';
+      if(isMaintenanceEmployee){var fcp=await db.rpc('sf_has_company_permission',{p_company_id:companyId,p_user_id:userId,p_module:'housekeeping',p_action:'financial_close'});if(fcp.error)throw fcp.error;hasFinancialClosePermission=fcp.data===true;}
       if(!canCreateRequest)$('sf-mn-create').style.display='none';
     }
     await Promise.all([loadProperties(),loadEmployees()]);bind();await loadRequests();
@@ -116,7 +117,8 @@
       if(x.status==='waiting_for_parts')employeeActions.push({status:'in_progress',label:'Resume Work'},{status:'completed',label:'Mark Completed'});
     }
     var employeeStatusControls=employeeActions.length?'<div class="sf-mn-detail-section"><h3>Update request status</h3><p style="font-size:11px;color:#858579">You can update the status of this request because it is assigned to you.</p><div class="sf-mn-status-actions">'+employeeActions.map(function(a){return '<button type="button" class="sf-mn-status-btn" data-mn-status="'+a.status+'">'+a.label+'</button>';}).join('')+'</div></div>':'';
-    var costControls=isManager?'<div class="sf-mn-detail-section"><h3>Close request and post expense</h3><p style="font-size:11px;color:#858579">The entered amount must include received purchase materials plus any labor or direct costs. Purchasing payments are tracked separately in Cash Flow.</p><div class="sf-mn-detail-controls"><label>Total actual cost incl. materials + labor (EGP)<input id="sf-mn-actual-cost" type="number" min="0.01" step="0.01" value="'+esc(x.actual_cost||'')+'"></label><label>Closure notes<input id="sf-mn-closure-notes" value="'+esc(x.closure_notes||'')+'"></label><button class="sf-mn-primary" id="sf-mn-close-request" '+(!['completed','closed'].includes(x.status)?'disabled':'')+'>Close & Create / Update Expense</button></div></div>':'';
+    var employeeCanClose=hasFinancialClosePermission&&isMaintenanceEmployee&&x.assigned_to===userId&&x.status==='completed';
+    var costControls=(isManager||employeeCanClose)?'<div class="sf-mn-detail-section"><h3>Close request and post expense</h3><p style="font-size:11px;color:#858579">The entered amount must include received purchase materials plus any labor or direct costs. Purchasing payments are tracked separately in Cash Flow.</p><div class="sf-mn-detail-controls"><label>Total actual cost incl. materials + labor ('+esc(x.currency||'EGP')+')<input id="sf-mn-actual-cost" type="number" min="0.01" step="0.01" value="'+esc(isManager?(x.actual_cost||''):'')+'"></label><label>Closure notes<input id="sf-mn-closure-notes" value="'+esc(isManager?(x.closure_notes||''):'')+'"></label><button class="sf-mn-primary" id="sf-mn-close-request" '+(!['completed','closed'].includes(x.status)?'disabled':'')+'>'+(isManager?'Close & Create / Update Expense':'Close Financially & Create Expense')+'</button></div></div>':'';
     var photoStages=['before','during','after'].map(function(s){return '<div class="sf-mn-detail-section"><h3>'+s.charAt(0).toUpperCase()+s.slice(1)+' photos</h3><div class="sf-mn-photo-upload"><input type="file" accept="image/jpeg,image/png,image/webp" multiple data-photo-stage="'+s+'" '+(isManager||x.assigned_to===userId?'':'disabled')+'><small>Multiple JPG, PNG or WEBP files · max 10 MB each</small></div><div class="sf-mn-gallery" id="sf-mn-gallery-'+s+'">Loading photos…</div></div>';}).join('');
     $('sf-mn-detail-body').innerHTML='<div class="sf-mn-detail-section"><div class="sf-mn-detail-meta"><div><span>STATUS</span><b>'+esc(statusLabel(x.status))+'</b></div><div><span>PRIORITY</span><b>'+esc(x.priority)+'</b></div><div><span>ASSIGNED TO</span><b>'+esc(person(x.assigned_to))+'</b></div><div><span>REQUESTED</span><b>'+dateTime(x.requested_at)+'</b></div><div><span>ESTIMATED COST</span><b>'+money(x.estimated_cost)+'</b></div><div><span>ACTUAL COST</span><b>'+money(x.actual_cost)+'</b></div></div><p style="font-size:12px;margin:14px 0 0">'+esc(x.description||'No description provided.')+'</p></div>'+controls+employeeStatusControls+costControls+photoStages+'<div class="sf-mn-detail-section"><h3>Activity history</h3><div id="sf-mn-activity-list">Loading history…</div></div>';
     $('sf-mn-detail-modal').classList.add('open');$('sf-mn-detail-modal').setAttribute('aria-hidden','false');
@@ -161,8 +163,9 @@
     if(!Number.isFinite(cost)||cost<=0){notice('Enter an actual cost greater than zero.','error');return;}
     btn.disabled=true;btn.textContent='Processing…';
     try{
-      var r=await db.rpc('sf_maintenance_close_request',{p_request_id:activeRequest.id,p_actual_cost:cost,p_closure_notes:notes||null});if(r.error)throw r.error;
-      await loadRequests();activeRequest=requests.find(function(x){return x.id===activeRequest.id;});await openDetail(activeRequest.id);notice('Request closed and its Maintenance expense was created or updated.','success');
+      var rpcName=isManager?'sf_maintenance_close_request':'sf_maintenance_close_request_employee';
+      var r=await db.rpc(rpcName,{p_request_id:activeRequest.id,p_actual_cost:cost,p_closure_notes:notes||null});if(r.error)throw r.error;
+      await loadRequests();activeRequest=requests.find(function(x){return x.id===activeRequest.id;});await openDetail(activeRequest.id);notice('Request closed and its Maintenance expense was created as unpaid.','success');
     }catch(e){notice(e.message||'Could not close maintenance request.','error');}finally{btn.disabled=false;btn.textContent='Close & Create / Update Expense';}
   }
   async function loadPhotos(stage){
