@@ -58,7 +58,7 @@
 #hostavation-contact .hvc-faq-item p a{color:var(--hvc-olive);text-decoration:underline}
 #hostavation-contact .hvc-bottom-cta{background:#343a2b;color:#fff;padding:48px 0}
 #hostavation-contact .hvc-bottom-inner{display:flex;justify-content:space-between;align-items:center;gap:28px}
-#hostavation-contact .hvc-footer-logo{width:150px;max-height:48px;object-fit:contain;object-position:left center;margin-bottom:12px;filter:brightness(0) invert(1)}
+#hostavation-contact .hvc-footer-logo{width:150px;max-height:48px;object-fit:contain;object-position:left center;margin-bottom:12px;filter:none;background:transparent;object-fit:contain}
 #hostavation-contact .hvc-bottom-cta .hvc-eyebrow{color:#b6c09e;margin-bottom:7px}
 #hostavation-contact .hvc-bottom-cta h2{font:400 26px Georgia,serif;margin:0 0 4px}
 #hostavation-contact .hvc-bottom-cta p{margin:0;color:#c5c8bd;font-size:12px}
@@ -68,3 +68,7 @@
 #hostavation-contact .hvc-footer a{color:#fff}
 @media(max-width:760px){#hostavation-contact .hvc-container{width:min(100% - 34px,560px)}#hostavation-contact .hvc-header-inner{height:72px;gap:10px}#hostavation-contact .hvc-brand img{width:132px;max-height:46px}#hostavation-contact .hvc-nav{display:none}#hostavation-contact .hvc-header-cta{font-size:11px;padding:9px 12px}#hostavation-contact .hvc-hero{min-height:370px}#hostavation-contact .hvc-hero-content{padding-block:65px}#hostavation-contact .hvc-hero h1{font-size:43px}#hostavation-contact .hvc-hero p{font-size:13px}#hostavation-contact .hvc-contact-section,#hostavation-contact .hvc-faq-section{padding-block:60px}#hostavation-contact .hvc-contact-grid{grid-template-columns:1fr;gap:12px}#hostavation-contact .hvc-contact-card{min-height:205px;padding:22px}#hostavation-contact .hvc-message-section{padding:60px 0}#hostavation-contact .hvc-message-grid{grid-template-columns:1fr;gap:30px}#hostavation-contact .hvc-form-card{padding:27px 21px}#hostavation-contact .hvc-field-row{grid-template-columns:1fr;gap:15px}#hostavation-contact .hvc-bottom-inner{align-items:flex-start;flex-direction:column}#hostavation-contact .hvc-footer .hvc-container{flex-direction:column;gap:6px}}
 @media(prefers-reduced-motion:reduce){#hostavation-contact *{scroll-behavior:auto!important;transition:none!important}}
+
+/* Contact page footer logo refinement */
+#hostavation-contact .hvc-footer-logo{display:block;width:190px;max-width:100%;height:auto;max-height:64px;object-fit:contain;object-position:left center;margin:0 0 14px;filter:none;background:transparent}
+#hostavation-contact .hvc-bottom-inner>div{display:flex;flex-direction:column;align-items:flex-start}
