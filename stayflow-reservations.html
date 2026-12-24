@@ -932,6 +932,20 @@
  <div class="sf-res-modal-content">
  <div class="sf-res-modal-header"><div><h2>Reservation Payments</h2><p id="sf-res-payment-subtitle"></p></div><button type="button" id="sf-res-payment-close">×</button></div>
  <div id="sf-res-payment-summary" class="sf-res-form-section"></div>
+ <div id="sf-res-adjust-access" class="sf-res-form-section" hidden>
+  <button type="button" id="sf-res-adjust-toggle">Adjust Payment Balance</button>
+  <div id="sf-res-adjust-section" class="sf-res-adjust-section" hidden>
+   <h3>Administrative Payment Adjustment</h3>
+   <p>Correct the recorded paid balance. This does not create a payment or refund transaction.</p>
+   <div class="sf-res-form-grid">
+    <div><label for="sf-res-adjust-amount">New Paid Amount *</label><input id="sf-res-adjust-amount" type="number" min="0" step="0.01" inputmode="decimal"></div>
+    <div><label>New Payment Status</label><strong id="sf-res-adjust-status" class="sf-res-adjust-status">Unpaid</strong></div>
+    <div style="grid-column:1/-1"><label for="sf-res-adjust-reason">Reason for adjustment *</label><textarea id="sf-res-adjust-reason" rows="3" maxlength="1000" placeholder="Explain why the recorded balance needs correction"></textarea></div>
+   </div>
+   <div id="sf-res-adjust-message" style="display:none"></div>
+   <div class="sf-res-modal-actions"><button type="button" id="sf-res-adjust-cancel">Cancel</button><button type="button" id="sf-res-adjust-save">Save Adjustment</button></div>
+  </div>
+ </div>
  <div class="sf-res-form-section"><h3>Payment History</h3><div class="sf-res-table-wrap"><table class="sf-res-table"><thead><tr><th>Date</th><th>Type</th><th>Amount</th><th>Method</th><th>Receipt</th><th>Notes</th><th>Action</th></tr></thead><tbody id="sf-res-payment-history"></tbody></table></div></div>
  <div class="sf-res-form-section"><h3>Record Payment</h3><div class="sf-res-form-grid">
  <div><label for="sf-res-payment-amount">Amount *</label><input id="sf-res-payment-amount" type="number" min="0.01" step="0.01"></div>
