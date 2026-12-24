@@ -20,6 +20,7 @@
   var employees = [];
 
   var isManager = false;
+  var hasFinancialClosePermission = false;
 
   var $ = function (id) {
     return document.getElementById(id);
@@ -323,6 +324,15 @@
     }
 
     companyId = profile.company_id;
+
+    if (profile.role === 'employee' && profile.department === 'House Keeping') {
+      var financialClosePermission = await db.rpc('sf_has_company_permission', {
+        p_company_id: companyId, p_user_id: userId,
+        p_module: 'housekeeping', p_action: 'financial_close'
+      });
+      if (financialClosePermission.error) throw financialClosePermission.error;
+      hasFinancialClosePermission = financialClosePermission.data === true;
+    }
 
     isManager =
       profile.role === 'owner' ||
@@ -629,7 +639,7 @@ function buildTaskActions(task,hk) {
   var actions=[];
   if(task.status==='Pending') actions.push('<button type="button" class="sf-hk-action-btn" data-action="start" data-id="'+escapeHTML(task.id)+'">Start</button>');
   if(task.status==='In Progress') actions.push('<button type="button" class="sf-hk-action-btn" data-action="complete" data-id="'+escapeHTML(task.id)+'">Complete</button>');
-  if(task.status==='Completed'&&isManager) actions.push('<button type="button" class="sf-hk-action-btn" data-action="financial-close" data-id="'+escapeHTML(task.id)+'">'+(hk.financially_closed_at?'Update Financial Close':'Close Financially')+'</button>');
+  if(task.status==='Completed'&&(isManager||(hasFinancialClosePermission&&task.assigned_to===userId))) actions.push('<button type="button" class="sf-hk-action-btn" data-action="financial-close" data-id="'+escapeHTML(task.id)+'">'+(hk.financially_closed_at?'Financially Closed':'Close Financially')+'</button>');
   actions.push('<button type="button" class="sf-hk-action-btn" data-action="photos" data-id="'+escapeHTML(task.id)+'">Upload Photo</button>');
   return actions;
 }
@@ -1148,13 +1158,13 @@ function renderTasks() {
   ======================================== */
 
   async function closeHousekeepingFinancially(taskId) {
-    if (!isManager) {
-      showNotice('Only company managers can post housekeeping expenses.', 'error');
-      return;
-    }
-
     var task = tasks.find(function (item) { return item.id === taskId; });
     var hk = getHousekeeping(taskId);
+    var employeeCanClose = hasFinancialClosePermission && task && task.assigned_to === userId;
+    if (!isManager && !employeeCanClose) {
+      showNotice('You do not have permission to financially close this task.', 'error');
+      return;
+    }
     if (!task || !hk || task.status !== 'Completed') {
       showNotice('Only completed housekeeping tasks can be financially closed.', 'error');
       return;
@@ -1176,7 +1186,7 @@ function renderTasks() {
     if (notesInput === null) return;
 
     try {
-      var result = await db.rpc('sf_housekeeping_close_task', {
+      var result = await db.rpc(isManager ? 'sf_housekeeping_close_task' : 'sf_housekeeping_close_task_employee', {
         p_task_id: taskId,
         p_actual_cost: cost,
         p_closure_notes: notesInput.trim() || null
