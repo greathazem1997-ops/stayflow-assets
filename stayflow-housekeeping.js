@@ -1157,6 +1157,66 @@ function renderTasks() {
      FINANCIAL CLOSE / EXPENSE INTEGRATION
   ======================================== */
 
+  function openFinancialCloseModal(task, hk) {
+    return new Promise(function (resolve) {
+      var overlay = document.createElement('div');
+      overlay.className = 'sf-hk-financial-overlay';
+      overlay.innerHTML =
+        '<section class="sf-hk-financial-dialog" role="dialog" aria-modal="true" aria-labelledby="sf-hk-financial-title">' +
+          '<div class="sf-hk-financial-mark">↗</div>' +
+          '<h2 id="sf-hk-financial-title">Close Financially</h2>' +
+          '<p class="sf-hk-financial-subtitle">' + escapeHTML(task.title || 'Housekeeping task') + '</p>' +
+          '<div class="sf-hk-financial-field"><label for="sf-hk-financial-cost">Actual housekeeping cost (EGP)</label>' +
+          '<input id="sf-hk-financial-cost" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00" value="' +
+          (hk.actual_cost == null ? '' : escapeHTML(String(hk.actual_cost))) + '"></div>' +
+          '<div class="sf-hk-financial-field"><label for="sf-hk-financial-notes">Closure notes <span>(optional)</span></label>' +
+          '<textarea id="sf-hk-financial-notes" rows="3" placeholder="Add notes about the completed task...">' +
+          escapeHTML(hk.closure_notes || '') + '</textarea></div>' +
+          '<div class="sf-hk-financial-error" id="sf-hk-financial-error" role="alert" aria-live="polite"></div>' +
+          '<div class="sf-hk-financial-actions">' +
+            '<button type="button" class="sf-hk-financial-cancel">Cancel</button>' +
+            '<button type="button" class="sf-hk-financial-submit">Close Financially</button>' +
+          '</div>' +
+        '</section>';
+
+      var cost = overlay.querySelector('#sf-hk-financial-cost');
+      var notes = overlay.querySelector('#sf-hk-financial-notes');
+      var errorBox = overlay.querySelector('#sf-hk-financial-error');
+      var submit = overlay.querySelector('.sf-hk-financial-submit');
+      var cancel = overlay.querySelector('.sf-hk-financial-cancel');
+      var finished = false;
+
+      function finish(value) {
+        if (finished) return;
+        finished = true;
+        document.removeEventListener('keydown', onKeyDown);
+        overlay.remove();
+        document.body.style.overflow = '';
+        resolve(value);
+      }
+      function onKeyDown(event) {
+        if (event.key === 'Escape' && !submit.disabled) finish(null);
+      }
+      cancel.addEventListener('click', function () { finish(null); });
+      overlay.addEventListener('click', function (event) {
+        if (event.target === overlay && !submit.disabled) finish(null);
+      });
+      submit.addEventListener('click', function () {
+        var amount = Number(cost.value);
+        if (cost.value.trim() === '' || !Number.isFinite(amount) || amount < 0) {
+          errorBox.textContent = 'Enter a valid cost of zero or more.';
+          cost.focus();
+          return;
+        }
+        finish({ cost: amount, notes: notes.value.trim() || null });
+      });
+      document.addEventListener('keydown', onKeyDown);
+      document.body.appendChild(overlay);
+      document.body.style.overflow = 'hidden';
+      cost.focus();
+    });
+  }
+
   async function closeHousekeepingFinancially(taskId) {
     var task = tasks.find(function (item) { return item.id === taskId; });
     var hk = getHousekeeping(taskId);
@@ -1169,27 +1229,26 @@ function renderTasks() {
       showNotice('Only completed housekeeping tasks can be financially closed.', 'error');
       return;
     }
-
-    var costInput = window.prompt(
-      'Enter actual housekeeping cost (EGP):',
-      hk.actual_cost == null ? '' : String(hk.actual_cost)
-    );
-    if (costInput === null) return;
-
-    var cost = Number(costInput);
-    if (!Number.isFinite(cost) || cost < 0) {
-      showNotice('Enter a valid actual cost of zero or more.', 'error');
+    if (hk.financially_closed_at && !isManager) {
+      showNotice('This task has already been financially closed. Contact a manager for adjustments.', 'error');
       return;
     }
 
-    var notesInput = window.prompt('Closure notes (optional):', hk.closure_notes || '');
-    if (notesInput === null) return;
+    var values = await openFinancialCloseModal(task, hk);
+    if (!values) return;
+
+    var actionButton = document.querySelector('[data-action="financial-close"][data-id="' + taskId + '"]');
+    if (actionButton) {
+      actionButton.disabled = true;
+      actionButton.textContent = 'Processing…';
+    }
+    showNotice('Saving financial close and creating the expense…', 'info');
 
     try {
       var result = await db.rpc(isManager ? 'sf_housekeeping_close_task' : 'sf_housekeeping_close_task_employee', {
         p_task_id: taskId,
-        p_actual_cost: cost,
-        p_closure_notes: notesInput.trim() || null
+        p_actual_cost: values.cost,
+        p_closure_notes: values.notes
       });
       if (result.error) throw result.error;
 
@@ -1197,17 +1256,23 @@ function renderTasks() {
       renderStatistics();
       renderCleaningOverview();
       renderTasks();
+
       showNotice(
-        cost === 0
+        values.cost === 0
           ? 'Housekeeping task financially closed at EGP 0. No expense was created.'
-          : (hk.financially_closed_at
-              ? 'Housekeeping expense updated successfully.'
-              : 'Housekeeping expense created. It remains unpaid until paid from Financial Management.'),
+          : 'Housekeeping expense created successfully. It remains unpaid until paid from Financial Management.',
         'success'
       );
     } catch (error) {
       console.error('StayFlow Housekeeping Financial Error:', error);
-      showNotice(error.message || 'Unable to post housekeeping expense.', 'error');
+      var detail = error && (error.message || error.details || error.hint)
+        ? (error.message || error.details || error.hint)
+        : 'Unknown database error';
+      showNotice('Financial close failed: ' + detail, 'error');
+      if (actionButton) {
+        actionButton.disabled = false;
+        actionButton.textContent = 'Close Financially';
+      }
     }
   }
 
