@@ -1,0 +1,70 @@
+#hostavation-contact{--hvc-olive:#59663A;--hvc-cream:#F7F4EC;--hvc-ink:#25271f;--hvc-muted:#77796f;--hvc-line:#e7e4da;color:var(--hvc-ink);font-family:Arial,Helvetica,sans-serif;background:#fff;line-height:1.6}
+#hostavation-contact *{box-sizing:border-box}#hostavation-contact a{color:inherit;text-decoration:none}#hostavation-contact button,#hostavation-contact input,#hostavation-contact select,#hostavation-contact textarea{font:inherit}
+#hostavation-contact .hvc-container{width:min(1160px,calc(100% - 48px));margin-inline:auto}
+#hostavation-contact .hvc-header{background:#fff;border-bottom:1px solid rgba(35,38,29,.08);position:relative;z-index:2}
+#hostavation-contact .hvc-header-inner{height:88px;display:flex;align-items:center;justify-content:space-between;gap:28px}
+#hostavation-contact .hvc-brand img{display:block;width:174px;max-height:58px;object-fit:contain}
+#hostavation-contact .hvc-nav{display:flex;align-items:center;gap:30px;font-size:13px;color:#55584d}
+#hostavation-contact .hvc-nav a:hover,#hostavation-contact .hvc-footer a:hover{color:var(--hvc-olive)}
+#hostavation-contact .hvc-header-cta{font-size:13px;font-weight:700;color:var(--hvc-olive);border:1px solid #d9ddce;padding:11px 17px;border-radius:3px}
+#hostavation-contact .hvc-hero{position:relative;min-height:390px;display:flex;align-items:center;overflow:hidden;background:#34392c;color:#fff}
+#hostavation-contact .hvc-hero-image{position:absolute;inset:0;background:linear-gradient(90deg,rgba(26,30,22,.84),rgba(26,30,22,.46)),url('https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=2000&q=85') center 52%/cover no-repeat}
+#hostavation-contact .hvc-hero-content{position:relative;padding-block:76px}
+#hostavation-contact .hvc-eyebrow{display:block;color:#929d78;font-size:10px;letter-spacing:2.3px;font-weight:700;margin-bottom:15px}
+#hostavation-contact .hvc-hero .hvc-eyebrow{color:#d1d8bd}
+#hostavation-contact .hvc-hero h1{font-family:Georgia,serif;font-size:clamp(42px,5vw,66px);line-height:1.08;font-weight:400;margin:0 0 18px;letter-spacing:-1.5px}
+#hostavation-contact .hvc-hero h1 em{color:#d6ddc5;font-weight:400}
+#hostavation-contact .hvc-hero p{max-width:590px;color:rgba(255,255,255,.82);font-size:15px;margin:0 0 28px}
+#hostavation-contact .hvc-primary{display:inline-flex;align-items:center;gap:22px;background:var(--hvc-olive);color:#fff!important;padding:14px 21px;font-size:12px;font-weight:700;letter-spacing:.2px;border-radius:2px;transition:background .2s}
+#hostavation-contact .hvc-primary:hover,#hostavation-contact .hvc-submit:hover{background:#46512d}
+#hostavation-contact .hvc-contact-section{padding-block:82px 88px}
+#hostavation-contact .hvc-section-heading{text-align:center;margin-bottom:38px}
+#hostavation-contact .hvc-section-heading h2,#hostavation-contact .hvc-message-copy h2{font:400 clamp(31px,3vw,42px)/1.2 Georgia,serif;margin:0 0 10px;color:#292c23}
+#hostavation-contact .hvc-section-heading p{margin:0;color:var(--hvc-muted);font-size:14px}
+#hostavation-contact .hvc-contact-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+#hostavation-contact .hvc-contact-card{position:relative;min-height:240px;padding:27px 26px 24px;border:1px solid var(--hvc-line);background:#fff;display:flex;align-items:flex-start;flex-direction:column;transition:transform .2s,border-color .2s}
+#hostavation-contact .hvc-contact-card:hover{transform:translateY(-3px);border-color:#b7c09f}
+#hostavation-contact .hvc-card-icon{width:39px;height:39px;display:grid;place-items:center;background:var(--hvc-cream);color:var(--hvc-olive);font-size:19px;margin-bottom:18px}
+#hostavation-contact .hvc-card-label{font-size:9px;letter-spacing:1.7px;color:#8a8d80;font-weight:700;margin-bottom:8px}
+#hostavation-contact .hvc-contact-card strong{font:400 18px/1.35 Georgia,serif;overflow-wrap:anywhere}
+#hostavation-contact .hvc-card-note{font-size:12px;color:var(--hvc-muted);margin-top:7px}
+#hostavation-contact .hvc-card-action{font-size:12px;color:var(--hvc-olive)!important;font-weight:700;margin-top:19px}
+#hostavation-contact .hvc-copy{position:absolute;right:20px;top:20px;border:0;background:transparent;color:#8a8d80;font-size:10px;cursor:pointer;padding:4px}
+#hostavation-contact .hvc-copy:hover{color:var(--hvc-olive)}
+#hostavation-contact .hvc-message-section{background:var(--hvc-cream);padding:84px 0}
+#hostavation-contact .hvc-message-grid{display:grid;grid-template-columns:.85fr 1.15fr;gap:80px;align-items:center}
+#hostavation-contact .hvc-message-copy>p{color:var(--hvc-muted);font-size:14px;max-width:390px;margin:16px 0 28px}
+#hostavation-contact .hvc-response-note{border-left:2px solid var(--hvc-olive);padding:4px 0 4px 17px;color:#74766b;font-size:12px}
+#hostavation-contact .hvc-response-note strong{color:#414638;font-size:13px}
+#hostavation-contact .hvc-form-card{background:#fff;padding:38px 40px;box-shadow:0 12px 38px rgba(37,39,31,.05)}
+#hostavation-contact .hvc-form-number{font-size:10px;letter-spacing:1.8px;color:#929b7b;font-weight:700}
+#hostavation-contact .hvc-form-card h3{font:400 27px Georgia,serif;margin:9px 0 25px}
+#hostavation-contact #hvc-contact-form{display:grid;gap:17px}
+#hostavation-contact .hvc-field-row{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+#hostavation-contact #hvc-contact-form label{display:grid;gap:7px;color:#56594e;font-size:11px;font-weight:700}
+#hostavation-contact #hvc-contact-form input,#hostavation-contact #hvc-contact-form select,#hostavation-contact #hvc-contact-form textarea{width:100%;border:1px solid #e5e3dc;background:#fff;border-radius:0;padding:12px 13px;color:#33372c;font-size:13px;outline:none;min-height:45px}
+#hostavation-contact #hvc-contact-form textarea{resize:vertical;min-height:120px}
+#hostavation-contact #hvc-contact-form input:focus,#hostavation-contact #hvc-contact-form select:focus,#hostavation-contact #hvc-contact-form textarea:focus{border-color:var(--hvc-olive);box-shadow:0 0 0 2px rgba(89,102,58,.08)}
+#hostavation-contact .hvc-submit{display:flex;justify-content:space-between;align-items:center;border:0;background:var(--hvc-olive);color:#fff;padding:14px 18px;font-size:12px;font-weight:700;cursor:pointer}
+#hostavation-contact .hvc-form-hint{margin:0;color:#888b80;font-size:10px}
+#hostavation-contact .hvc-faq-section{padding-block:82px 90px;max-width:900px}
+#hostavation-contact .hvc-faq-list{border-top:1px solid var(--hvc-line)}
+#hostavation-contact .hvc-faq-item{border-bottom:1px solid var(--hvc-line);padding:0 4px}
+#hostavation-contact .hvc-faq-item summary{list-style:none;cursor:pointer;padding:19px 28px 19px 0;font:400 17px Georgia,serif;position:relative}
+#hostavation-contact .hvc-faq-item summary::-webkit-details-marker{display:none}
+#hostavation-contact .hvc-faq-item summary:after{content:'+';position:absolute;right:3px;color:var(--hvc-olive);font:22px Arial}
+#hostavation-contact .hvc-faq-item[open] summary:after{content:'−'}
+#hostavation-contact .hvc-faq-item p{font-size:13px;color:var(--hvc-muted);margin:0;padding:0 30px 19px 0}
+#hostavation-contact .hvc-faq-item p a{color:var(--hvc-olive);text-decoration:underline}
+#hostavation-contact .hvc-bottom-cta{background:#343a2b;color:#fff;padding:48px 0}
+#hostavation-contact .hvc-bottom-inner{display:flex;justify-content:space-between;align-items:center;gap:28px}
+#hostavation-contact .hvc-footer-logo{width:150px;max-height:48px;object-fit:contain;object-position:left center;margin-bottom:12px;filter:brightness(0) invert(1)}
+#hostavation-contact .hvc-bottom-cta .hvc-eyebrow{color:#b6c09e;margin-bottom:7px}
+#hostavation-contact .hvc-bottom-cta h2{font:400 26px Georgia,serif;margin:0 0 4px}
+#hostavation-contact .hvc-bottom-cta p{margin:0;color:#c5c8bd;font-size:12px}
+#hostavation-contact .hvc-primary-light{background:var(--hvc-cream);color:var(--hvc-olive)!important}
+#hostavation-contact .hvc-footer{background:#292e23;color:#c5c8bd;font-size:11px;padding:19px 0}
+#hostavation-contact .hvc-footer .hvc-container{display:flex;justify-content:space-between;gap:20px}
+#hostavation-contact .hvc-footer a{color:#fff}
+@media(max-width:760px){#hostavation-contact .hvc-container{width:min(100% - 34px,560px)}#hostavation-contact .hvc-header-inner{height:72px;gap:10px}#hostavation-contact .hvc-brand img{width:132px;max-height:46px}#hostavation-contact .hvc-nav{display:none}#hostavation-contact .hvc-header-cta{font-size:11px;padding:9px 12px}#hostavation-contact .hvc-hero{min-height:370px}#hostavation-contact .hvc-hero-content{padding-block:65px}#hostavation-contact .hvc-hero h1{font-size:43px}#hostavation-contact .hvc-hero p{font-size:13px}#hostavation-contact .hvc-contact-section,#hostavation-contact .hvc-faq-section{padding-block:60px}#hostavation-contact .hvc-contact-grid{grid-template-columns:1fr;gap:12px}#hostavation-contact .hvc-contact-card{min-height:205px;padding:22px}#hostavation-contact .hvc-message-section{padding:60px 0}#hostavation-contact .hvc-message-grid{grid-template-columns:1fr;gap:30px}#hostavation-contact .hvc-form-card{padding:27px 21px}#hostavation-contact .hvc-field-row{grid-template-columns:1fr;gap:15px}#hostavation-contact .hvc-bottom-inner{align-items:flex-start;flex-direction:column}#hostavation-contact .hvc-footer .hvc-container{flex-direction:column;gap:6px}}
+@media(prefers-reduced-motion:reduce){#hostavation-contact *{scroll-behavior:auto!important;transition:none!important}}
