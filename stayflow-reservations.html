@@ -942,6 +942,10 @@
     <div><label>New Payment Status</label><strong id="sf-res-adjust-status" class="sf-res-adjust-status">Unpaid</strong></div>
     <div style="grid-column:1/-1"><label for="sf-res-adjust-reason">Reason for adjustment *</label><textarea id="sf-res-adjust-reason" rows="3" maxlength="1000" placeholder="Explain why the recorded balance needs correction"></textarea></div>
    </div>
+   <div id="sf-res-adjust-confirmation" class="sf-res-adjust-confirmation" hidden>
+    <p id="sf-res-adjust-confirmation-text"></p>
+    <div class="sf-res-modal-actions"><button type="button" id="sf-res-adjust-confirm-cancel">Back</button><button type="button" id="sf-res-adjust-confirm-save">Confirm Adjustment</button></div>
+   </div>
    <div id="sf-res-adjust-message" style="display:none"></div>
    <div class="sf-res-modal-actions"><button type="button" id="sf-res-adjust-cancel">Cancel</button><button type="button" id="sf-res-adjust-save">Save Adjustment</button></div>
   </div>
