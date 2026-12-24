@@ -58,18 +58,18 @@
         </div>
         <div class="hvc-form-card">
           <span class="hvc-form-number">01 / MESSAGE</span><h3>Send an enquiry</h3>
-          <form id="hvc-contact-form">
+          <div id="hvc-contact-form" role="group" aria-label="Contact enquiry">
             <div class="hvc-field-row">
-              <label>Your name<input name="name" type="text" autocomplete="name" placeholder="Full name" required></label>
-              <label>Email address<input name="email" type="email" autocomplete="email" placeholder="name@example.com" required></label>
+              <label>Your name<input name="name" type="text" autocomplete="name" placeholder="Full name" data-hvc-field="name"></label>
+              <label>Email address<input name="email" type="email" autocomplete="email" placeholder="name@example.com" data-hvc-field="email"></label>
             </div>
             <label>What is your enquiry about?
-              <select name="topic" required><option value="" selected disabled>Select a topic</option><option>Booking support</option><option>Property listing</option><option>Property management software</option><option>Business partnership</option><option>Other enquiry</option></select>
+              <select name="topic" data-hvc-field="topic"><option value="" selected disabled>Select a topic</option><option>Booking support</option><option>Property listing</option><option>Property management software</option><option>Business partnership</option><option>Other enquiry</option></select>
             </label>
-            <label>Your message<textarea name="message" rows="5" placeholder="Tell us how we can help..." required></textarea></label>
-            <button class="hvc-submit" type="submit">Prepare message <span>↗</span></button>
+            <label>Your message<textarea name="message" rows="5" placeholder="Tell us how we can help..." data-hvc-field="message"></textarea></label>
+            <button class="hvc-submit" type="button" id="hvc-prepare-message">Prepare message <span>↗</span></button>
             <p class="hvc-form-hint" id="hvc-form-status" aria-live="polite">Submitting opens your default email application.</p>
-          </form>
+          </div>
         </div>
       </div>
     </section>
