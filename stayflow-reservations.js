@@ -2534,6 +2534,16 @@ if (checkinConfirmButton) {
       paymentModal.style.display = 'none';
       paymentViewToken++;
     });
+    var adjustToggle = document.getElementById('sf-res-adjust-toggle');
+    if (adjustToggle) adjustToggle.addEventListener('click', openPaymentAdjustment);
+    var adjustAmount = document.getElementById('sf-res-adjust-amount');
+    if (adjustAmount) adjustAmount.addEventListener('input', updatePaymentAdjustmentPreview);
+    var adjustSave = document.getElementById('sf-res-adjust-save');
+    if (adjustSave) adjustSave.addEventListener('click', savePaymentAdjustment);
+    var adjustCancel = document.getElementById('sf-res-adjust-cancel');
+    if (adjustCancel) adjustCancel.addEventListener('click', function () {
+      document.getElementById('sf-res-adjust-section').hidden = true;
+    });
     var paymentSaveButton = document.getElementById('sf-res-payment-save');
     if (paymentSaveButton) paymentSaveButton.addEventListener('click', recordLedgerPayment);
     var refundSaveButton = document.getElementById('sf-res-refund-save');
@@ -2760,6 +2770,10 @@ if (checkinConfirmButton) {
       setValue('sf-res-payment-date', localDateValue());
       document.getElementById('sf-res-payment-message').style.display = 'none';
       document.getElementById('sf-res-refund-section').style.display = 'none';
+      var adjustAccess = document.getElementById('sf-res-adjust-access');
+      var adjustSection = document.getElementById('sf-res-adjust-section');
+      if (adjustAccess) adjustAccess.hidden = !(profile && profile.is_super_admin === true);
+      if (adjustSection) adjustSection.hidden = true;
       paymentModal.style.display = 'flex';
 
       try {
@@ -2768,6 +2782,66 @@ if (checkinConfirmButton) {
         if (viewToken === paymentViewToken) {
           paymentNotice('Could not load payment history: ' + e.message, true);
         }
+      }
+    }
+
+    function updatePaymentAdjustmentPreview() {
+      var amount = Number(getValue('sf-res-adjust-amount'));
+      var r = reservations.find(function (x) { return String(x.id) === String(paymentReservationId); });
+      var total = r ? Number(r.total_amount || 0) : 0;
+      var status = !Number.isFinite(amount) || amount <= 0 ? 'Unpaid' :
+        (amount >= total ? 'Paid' : 'Partially Paid');
+      var label = document.getElementById('sf-res-adjust-status');
+      if (label) label.textContent = status;
+    }
+
+    function openPaymentAdjustment() {
+      if (!profile || profile.is_super_admin !== true || !paymentReservationId) return;
+      var r = reservations.find(function (x) { return String(x.id) === String(paymentReservationId); });
+      if (!r) return;
+      setValue('sf-res-adjust-amount', Number(r.paid_amount || 0).toFixed(2));
+      setValue('sf-res-adjust-reason', '');
+      var msg = document.getElementById('sf-res-adjust-message');
+      if (msg) msg.style.display = 'none';
+      document.getElementById('sf-res-adjust-section').hidden = false;
+      updatePaymentAdjustmentPreview();
+    }
+
+    async function savePaymentAdjustment() {
+      if (!profile || profile.is_super_admin !== true || !paymentReservationId || paymentOperationInProgress) return;
+      var amountText = getValue('sf-res-adjust-amount');
+      var amount = Number(amountText);
+      var reason = getValue('sf-res-adjust-reason');
+      var r = reservations.find(function (x) { return String(x.id) === String(paymentReservationId); });
+      if (!r || !Number.isFinite(amount) || amount < 0 || !/^\\d+(?:\\.\\d{1,2})?$/.test(amountText) ||
+          amount > Number(r.total_amount || 0) || !reason) {
+        paymentNotice('Enter a valid paid amount between zero and the reservation total, and provide a reason.', true);
+        return;
+      }
+      if (!window.confirm('Adjust the paid balance from ' + formatMoney(r.paid_amount, r.currency) +
+          ' to ' + formatMoney(amount, r.currency) + '? This will not create a payment or refund transaction.')) return;
+      var b = document.getElementById('sf-res-adjust-save');
+      paymentOperationInProgress = true;
+      if (b) b.disabled = true;
+      try {
+        var q = await db.rpc('sf_adjust_reservation_payment_balance', {
+          p_reservation_id: paymentReservationId,
+          p_new_paid_amount: amount,
+          p_reason: reason
+        });
+        if (q.error) throw q.error;
+        await loadReservations();
+        var updated = reservations.find(function (x) { return String(x.id) === String(paymentReservationId); });
+        if (updated && paymentModal.style.display !== 'none') {
+          await loadPaymentHistory(updated, paymentViewToken);
+          document.getElementById('sf-res-adjust-section').hidden = true;
+          paymentNotice('Payment balance adjusted and audit record created.', false);
+        }
+      } catch (e) {
+        paymentNotice(e.message || 'Payment adjustment failed.', true);
+      } finally {
+        paymentOperationInProgress = false;
+        if (b) b.disabled = false;
       }
     }
 
@@ -2908,7 +2982,7 @@ if (checkinConfirmButton) {
         !profile ||
         profile.is_active !== true ||
         !profile.company_id ||
-        ['owner', 'admin', 'employee'].indexOf(profile.role) === -1
+        (['owner', 'admin', 'employee'].indexOf(profile.role) === -1 && profile.is_super_admin !== true)
       ) {
         window.location.replace('/login');
         return;
