@@ -679,9 +679,9 @@ function createEmployeeActions(employee) {
       payment_verification:'Payment Verification',plugins:'Plugins'
     };
     var moduleOrder = Object.keys(moduleLabels);
-    var actionOrder = ['view','create','edit','delete','manage'];
+    var actionOrder = ['view','create','edit','status','delete','manage'];
     var actionLabels = {
-      view:'View',create:'Create',edit:'Edit',delete:'Delete',manage:'Manage',
+      view:'View',create:'Create',edit:'Edit',status:'Change Assigned Task Status',delete:'Delete',manage:'Manage',
       'manage_payment_verification':'Manage Payment Verification'
     };
     var grouped = {};
