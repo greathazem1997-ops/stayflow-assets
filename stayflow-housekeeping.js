@@ -182,6 +182,50 @@
     hideFormMessage();
   }
 
+  function showWorkflowConfirmation(newStatus) {
+    return new Promise(function (resolve) {
+      var isComplete = newStatus === 'Completed';
+      var overlay = document.createElement('div');
+      overlay.className = 'sf-hk-confirm-overlay';
+      overlay.innerHTML =
+        '<div class="sf-hk-confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="sf-hk-confirm-title">' +
+          '<div class="sf-hk-confirm-icon">' + (isComplete ? '✓' : '▶') + '</div>' +
+          '<h2 id="sf-hk-confirm-title">' + (isComplete ? 'Complete Cleaning Task' : 'Start Cleaning Task') + '</h2>' +
+          '<p>' + (isComplete
+            ? 'Confirm that cleaning has been completed? The unit will become Clean.'
+            : 'Start cleaning this unit? Its status will change to Cleaning.') + '</p>' +
+          '<div class="sf-hk-confirm-actions">' +
+            '<button type="button" class="sf-hk-confirm-cancel">Cancel</button>' +
+            '<button type="button" class="sf-hk-confirm-accept">' + (isComplete ? 'Complete Task' : 'Start Task') + '</button>' +
+          '</div>' +
+        '</div>';
+
+      function finish(confirmed) {
+        document.removeEventListener('keydown', onKeyDown);
+        overlay.remove();
+        resolve(confirmed);
+      }
+
+      function onKeyDown(event) {
+        if (event.key === 'Escape') finish(false);
+      }
+
+      overlay.addEventListener('click', function (event) {
+        if (event.target === overlay) finish(false);
+      });
+      overlay.querySelector('.sf-hk-confirm-cancel').addEventListener('click', function () {
+        finish(false);
+      });
+      overlay.querySelector('.sf-hk-confirm-accept').addEventListener('click', function () {
+        finish(true);
+      });
+
+      document.addEventListener('keydown', onKeyDown);
+      document.body.appendChild(overlay);
+      overlay.querySelector('.sf-hk-confirm-cancel').focus();
+    });
+  }
+
   function setButtonLoading(button, loading, loadingText, normalText) {
     if (!button) return;
 
@@ -1017,6 +1061,9 @@ function renderTasks() {
       );
       return;
     }
+
+    var confirmed = await showWorkflowConfirmation(newStatus);
+    if (!confirmed) return;
 
     var actionButton = root.querySelector(
       '[data-action="' + (newStatus === 'Completed' ? 'complete' : 'start') + '"][data-id="' + taskId + '"]'
