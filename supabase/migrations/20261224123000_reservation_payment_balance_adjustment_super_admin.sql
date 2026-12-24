@@ -1,7 +1,5 @@
 create or replace function public.sf_adjust_reservation_payment_balance(
-  p_reservation_id uuid,
-  p_new_paid_amount numeric,
-  p_reason text
+  p_reservation_id uuid, p_new_paid_amount numeric, p_reason text
 )
 returns table (reservation_id uuid, old_paid_amount numeric, new_paid_amount numeric, new_payment_status text)
 language plpgsql security definer set search_path = ''
@@ -9,6 +7,7 @@ as $function$
 declare
   v_uid uuid := auth.uid();
   v_company_id uuid;
+  v_profile_role text;
   v_is_super_admin boolean;
   v_reservation public.reservations%rowtype;
   v_new_status text;
@@ -19,7 +18,7 @@ begin
   end if;
   if nullif(btrim(coalesce(p_reason, '')), '') is null then raise exception 'Adjustment reason is required'; end if;
 
-  select p.company_id, p.is_super_admin into v_company_id, v_is_super_admin
+  select p.company_id, p.role, p.is_super_admin into v_company_id, v_profile_role, v_is_super_admin
   from public.profiles p join public.companies c on c.id = p.company_id
   where p.id = v_uid and p.is_active = true and c.is_active = true;
 
@@ -42,8 +41,7 @@ begin
   end if;
 
   perform pg_catalog.set_config('hostavation.reservation_mutation', 'payment', true);
-  update public.reservations set paid_amount = p_new_paid_amount,
-    payment_status = v_new_status, updated_at = now()
+  update public.reservations set paid_amount = p_new_paid_amount, payment_status = v_new_status, updated_at = now()
   where id = p_reservation_id and company_id = v_company_id;
 
   insert into public.reservation_audit_logs (
@@ -51,9 +49,8 @@ begin
     action, source, external_booking_id, changed_fields, old_values, new_values, request_id
   ) values (
     v_company_id, p_reservation_id, v_uid,
-    nullif(current_setting('request.jwt.claim.role', true), ''),
-    v_profile_role, 'UPDATE', 'admin_payment_adjustment',
-    v_reservation.external_booking_id,
+    nullif(current_setting('request.jwt.claim.role', true), ''), v_profile_role,
+    'UPDATE', 'admin_payment_adjustment', v_reservation.external_booking_id,
     array['paid_amount','payment_status','adjustment_reason']::text[],
     jsonb_build_object('paid_amount',v_reservation.paid_amount,'payment_status',v_reservation.payment_status),
     jsonb_build_object('paid_amount',p_new_paid_amount,'payment_status',v_new_status,'adjustment_reason',btrim(p_reason)),
