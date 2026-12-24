@@ -320,7 +320,7 @@ function syncDepositCurrency() {
       else if (activeReservationTab === 'cancelled') matchesStatus = state === 'Cancelled' || state === 'No Show';
       else if (activeReservationTab === 'outstanding') {
         var outstandingBalance = Math.max(0, Number(reservation.total_amount || 0) - Number(reservation.paid_amount || 0));
-        matchesStatus = ['Confirmed', 'Checked In', 'Checked Out'].indexOf(state) !== -1 && outstandingBalance > 0.009;
+        matchesStatus = ['Cancelled', 'No Show'].indexOf(state) === -1 && outstandingBalance > 0.009;
       }
       else if (activeReservationTab === 'all') matchesStatus = true;
 
@@ -578,7 +578,7 @@ function renderStats() {
       }).length,
       completed: reservations.filter(function(r){return r.reservation_status==='Checked Out';}).length,
       cancelled: reservations.filter(function(r){return r.reservation_status==='Cancelled'||r.reservation_status==='No Show';}).length,
-      outstanding: reservations.filter(function(r){return ['Confirmed','Checked In','Checked Out'].indexOf(r.reservation_status)!==-1 && Number(r.total_amount||0)-Number(r.paid_amount||0)>0.009;}).length
+      outstanding: reservations.filter(function(r){return ['Cancelled','No Show'].indexOf(r.reservation_status)===-1 && Number(r.total_amount||0)-Number(r.paid_amount||0)>0.009;}).length
     };
     Object.keys(counts).forEach(function(key){var el=document.getElementById('sf-res-count-'+key);if(el)el.textContent=counts[key];});
     var summary=document.getElementById('sf-res-results-summary');
