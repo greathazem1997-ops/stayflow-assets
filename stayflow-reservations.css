@@ -1958,3 +1958,12 @@
 #sf-reservations .sf-res-cancel-editor button.danger{background:#8B3E35;border-color:#8B3E35;color:#fff}
 #sf-reservations .sf-res-cancel-editor button:disabled{opacity:.6;cursor:wait}
 @media(max-width:600px){#sf-reservations .sf-res-cancel-editor>div{display:grid;grid-template-columns:1fr}.sf-res-cancel-editor button{width:100%}}
+
+
+/* Super Admin reservation payment adjustment */
+.sf-res-adjust-section{margin-top:14px;padding:16px;border:1px solid rgba(89,102,58,.28);border-radius:12px;background:#F7F4EC}
+.sf-res-adjust-section h3{margin:0 0 8px;color:#59663A}
+.sf-res-adjust-section>p{margin:0 0 14px;color:#66705a;font-size:13px}
+.sf-res-adjust-status{display:block;padding:11px 12px;border-radius:8px;background:#fff;color:#59663A}
+#sf-res-adjust-access>button{border:1px solid #59663A;background:#59663A;color:#F7F4EC;border-radius:8px;padding:10px 14px;cursor:pointer}
+.sf-res-adjust-section[hidden],#sf-res-adjust-access[hidden]{display:none!important}
