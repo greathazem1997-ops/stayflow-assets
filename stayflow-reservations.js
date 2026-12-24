@@ -2540,6 +2540,12 @@ if (checkinConfirmButton) {
     if (adjustAmount) adjustAmount.addEventListener('input', updatePaymentAdjustmentPreview);
     var adjustSave = document.getElementById('sf-res-adjust-save');
     if (adjustSave) adjustSave.addEventListener('click', savePaymentAdjustment);
+    var adjustConfirmSave = document.getElementById('sf-res-adjust-confirm-save');
+    if (adjustConfirmSave) adjustConfirmSave.addEventListener('click', executePaymentAdjustment);
+    var adjustConfirmCancel = document.getElementById('sf-res-adjust-confirm-cancel');
+    if (adjustConfirmCancel) adjustConfirmCancel.addEventListener('click', function () {
+      document.getElementById('sf-res-adjust-confirmation').hidden = true;
+    });
     var adjustCancel = document.getElementById('sf-res-adjust-cancel');
     if (adjustCancel) adjustCancel.addEventListener('click', function () {
       document.getElementById('sf-res-adjust-section').hidden = true;
@@ -2801,6 +2807,7 @@ if (checkinConfirmButton) {
       if (!r) return;
       setValue('sf-res-adjust-amount', Number(r.paid_amount || 0).toFixed(2));
       setValue('sf-res-adjust-reason', '');
+      document.getElementById('sf-res-adjust-confirmation').hidden = true;
       var msg = document.getElementById('sf-res-adjust-message');
       if (msg) msg.style.display = 'none';
       document.getElementById('sf-res-adjust-section').hidden = false;
@@ -2818,9 +2825,23 @@ if (checkinConfirmButton) {
         paymentNotice('Enter a valid paid amount between zero and the reservation total, and provide a reason.', true);
         return;
       }
-      if (!window.confirm('Adjust the paid balance from ' + formatMoney(r.paid_amount, r.currency) +
-          ' to ' + formatMoney(amount, r.currency) + '? This will not create a payment or refund transaction.')) return;
-      var b = document.getElementById('sf-res-adjust-save');
+      var confirmation = document.getElementById('sf-res-adjust-confirmation');
+      var confirmationText = document.getElementById('sf-res-adjust-confirmation-text');
+      if (confirmationText) confirmationText.textContent =
+        'Confirm changing the paid balance from ' + formatMoney(r.paid_amount, r.currency) +
+        ' to ' + formatMoney(amount, r.currency) + '. This does not create a payment or refund transaction.';
+      if (confirmation) confirmation.hidden = false;
+    }
+
+    async function executePaymentAdjustment() {
+      if (!profile || profile.is_super_admin !== true || !paymentReservationId || paymentOperationInProgress) return;
+      var amountText = getValue('sf-res-adjust-amount');
+      var amount = Number(amountText);
+      var reason = getValue('sf-res-adjust-reason');
+      var r = reservations.find(function (x) { return String(x.id) === String(paymentReservationId); });
+      if (!r || !Number.isFinite(amount) || amount < 0 || !/^\d+(?:\.\d{1,2})?$/.test(amountText) ||
+          amount > Number(r.total_amount || 0) || !reason) return;
+      var b = document.getElementById('sf-res-adjust-confirm-save');
       paymentOperationInProgress = true;
       if (b) b.disabled = true;
       try {
@@ -2835,6 +2856,7 @@ if (checkinConfirmButton) {
         if (updated && paymentModal.style.display !== 'none') {
           await loadPaymentHistory(updated, paymentViewToken);
           document.getElementById('sf-res-adjust-section').hidden = true;
+          document.getElementById('sf-res-adjust-confirmation').hidden = true;
           paymentNotice('Payment balance adjusted and audit record created.', false);
         }
       } catch (e) {
