@@ -2813,7 +2813,7 @@ if (checkinConfirmButton) {
       var amount = Number(amountText);
       var reason = getValue('sf-res-adjust-reason');
       var r = reservations.find(function (x) { return String(x.id) === String(paymentReservationId); });
-      if (!r || !Number.isFinite(amount) || amount < 0 || !/^\\d+(?:\\.\\d{1,2})?$/.test(amountText) ||
+      if (!r || !Number.isFinite(amount) || amount < 0 || !/^\d+(?:\.\d{1,2})?$/.test(amountText) ||
           amount > Number(r.total_amount || 0) || !reason) {
         paymentNotice('Enter a valid paid amount between zero and the reservation total, and provide a reason.', true);
         return;
