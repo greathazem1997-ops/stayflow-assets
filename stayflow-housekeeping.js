@@ -1205,6 +1205,7 @@ function renderTasks() {
         var amount = Number(cost.value);
         if (cost.value.trim() === '' || !Number.isFinite(amount) || amount < 0) {
           errorBox.textContent = 'Enter a valid cost of zero or more.';
+          errorBox.style.display = 'block';
           cost.focus();
           return;
         }
