@@ -1311,8 +1311,10 @@ function openGuestProfile(guest) {
         button.addEventListener('click',async function(){
           var d=documents[Number(button.getAttribute('data-profile-doc-index'))];
           try{
+            var previewWindow=window.open('about:blank','_blank');
             var signedUrl=await getGuestDocumentUrl(d,guest.id,false);
-            window.open(signedUrl,'_blank','noopener');
+            if(previewWindow){previewWindow.opener=null;previewWindow.location.href=signedUrl;}
+            else window.location.href=signedUrl;
           }catch(error){console.error('Guest document view error:',error);window.alert('Unable to open this document. Check the document access permissions.');}
         });
       });
@@ -1343,7 +1345,7 @@ async function exportGuestsBundle(button){
   zip.file('guests.csv',bom+[gh.map(exportCsvCell).join(',')].concat(guestRows.map(function(r){return gh.map(function(k){return exportCsvCell(r[k]);}).join(',');})).join(nl));
   zip.file('booking-and-rental-history.csv',bom+[hh.map(exportCsvCell).join(',')].concat(history.map(function(r){return hh.map(function(k){return exportCsvCell(r[k]);}).join(',');})).join(nl));
   zip.file('guest-data.json',JSON.stringify({exported_at:new Date().toISOString(),filters:{category:activeGuestCategory,search:searchInput?searchInput.value:'',stay_status:statusFilter?statusFilter.value:'',nationality:nationalityFilter?nationalityFilter.value:''},guests:guestRows,history:history,documents:docs},null,2));
-  var allDocs=docs.slice();selected.forEach(function(g){if(g.id_document_path&&!allDocs.some(function(d){return String(d.guest_id)===String(g.id)&&d.storage_path===g.id_document_path;}))allDocs.push({guest_id:g.id,file_name:'Identity document',storage_path:g.id_document_path});});
+  var allDocs=docs.slice();selected.forEach(function(g){if(g.id_document_path&&!allDocs.some(function(d){return String(d.guest_id)===String(g.id)&&d.storage_path===g.id_document_path;}))allDocs.push({id:'legacy-id',guest_id:g.id,file_name:'Identity document',storage_path:g.id_document_path});});
   var detailFolders={},safeDetailName=function(x){return String(x||'Guest').replace(/[\\/:*?"<>|]/g,'_');};
   selected.forEach(function(g){
     var folderName=safeDetailName(g.full_name)+'_'+String(g.id).slice(0,8),guestFolder=zip.folder(folderName),state=getGuestCategory(g);
@@ -1381,7 +1383,7 @@ async function exportGuestsBundle(button){
     guestFolder.file('guest-details.txt',details);
   });
   var folder=zip.folder('documents'),failed=[],done=0;
-  for(var i=0;i<allDocs.length;i++){var d=allDocs[i];if(!d.storage_path)continue;try{if(String(d.storage_path).indexOf(profile.company_id+'/'+d.guest_id+'/')!==0)throw new Error('Unauthorized path');var sr=await db.storage.from(STORAGE_BUCKET).createSignedUrl(d.storage_path,120);if(sr.error)throw sr.error;var response=await fetch(sr.data.signedUrl);if(!response.ok)throw new Error('HTTP '+response.status);var g=selected.find(function(x){return String(x.id)===String(d.guest_id);}),safe=function(x){return String(x||'Guest').replace(/[\\/:*?"<>|]/g,'_');};(detailFolders[String(d.guest_id)]||folder.folder(safe(g&&g.full_name)+'_'+String(d.guest_id).slice(0,8))).folder('documents').file(safe(d.file_name||('document-'+(i+1))),await response.blob());done++;}catch(e){failed.push({guest_id:d.guest_id,file_name:d.file_name||d.storage_path,error:e.message||String(e)});}button.textContent='Downloading documents '+(i+1)+'/'+allDocs.length;}
+  for(var i=0;i<allDocs.length;i++){var d=allDocs[i];if(!d.storage_path)continue;try{var signedUrl=await getGuestDocumentUrl(d,d.guest_id,false);var response=await fetch(signedUrl);if(!response.ok)throw new Error('HTTP '+response.status);var g=selected.find(function(x){return String(x.id)===String(d.guest_id);}),safe=function(x){return String(x||'Guest').replace(/[\\/:*?"<>|]/g,'_');};(detailFolders[String(d.guest_id)]||folder.folder(safe(g&&g.full_name)+'_'+String(d.guest_id).slice(0,8))).folder('documents').file(safe(d.file_name||('document-'+(i+1))),await response.blob());done++;}catch(e){failed.push({guest_id:d.guest_id,file_name:d.file_name||d.storage_path,error:e.message||String(e)});}button.textContent='Downloading documents '+(i+1)+'/'+allDocs.length;}
   zip.file('export-summary.json',JSON.stringify({guests:selected.length,history_records:history.length,documents_found:allDocs.length,documents_downloaded:done,documents_failed:failed},null,2));
   var blob=await zip.generateAsync({type:'blob',compression:'DEFLATE',compressionOptions:{level:6}}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='hostavation-guests-'+new Date().toISOString().slice(0,10)+'.zip';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url);},30000);if(failed.length)alert(failed.length+' document(s) could not be included. See export-summary.json in the ZIP.');
  }catch(e){console.error('Guests export failed:',e);alert('Guest export failed: '+(e.message||'Unknown error'));}finally{button.disabled=false;button.textContent=original;}
