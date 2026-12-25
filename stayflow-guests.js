@@ -691,13 +691,36 @@ function openModal(guest) {
     renderGuestDocuments();
   }
 
+  async function getGuestDocumentUrl(document, guestId, download) {
+    var sessionResult = await db.auth.getSession();
+    var accessToken = sessionResult && sessionResult.data && sessionResult.data.session && sessionResult.data.session.access_token;
+    if (!accessToken) throw new Error("Your session has expired. Please sign in again.");
+    var result = await db.functions.invoke("direct-booking-guest-documents", {
+      body: { action: "create_view_url", guestId: String(guestId), documentId: String(document.id), storagePath: document.storage_path, download: download === true },
+      headers: { Authorization: "Bearer " + accessToken }
+    });
+    if (result.error) throw result.error;
+    if (!result.data || result.data.success !== true || !result.data.signedUrl) throw new Error("Could not create a secure document link.");
+    return result.data.signedUrl;
+  }
+
+  async function removeGuestDocumentSecurely(document, guestId) {
+    var sessionResult = await db.auth.getSession();
+    var accessToken = sessionResult && sessionResult.data && sessionResult.data.session && sessionResult.data.session.access_token;
+    if (!accessToken) throw new Error("Your session has expired. Please sign in again.");
+    var result = await db.functions.invoke("direct-booking-guest-documents", {
+      body: { action: "remove_document", guestId: String(guestId), documentId: String(document.id), storagePath: document.storage_path },
+      headers: { Authorization: "Bearer " + accessToken }
+    });
+    if (result.error) throw result.error;
+    if (!result.data || result.data.success !== true) throw new Error("Could not remove the guest document.");
+  }
+
   async function downloadGuestDocumentById(id) {
     var d = currentGuestDocuments.find(function(x){return String(x.id)===String(id);});
-    if (!d) throw new Error('Document not found.');
-    if (d.storage_path.indexOf(profile.company_id+'/'+d.guest_id+'/') !== 0) throw new Error('Unauthorized document access.');
-    var r = await db.storage.from(STORAGE_BUCKET).createSignedUrl(d.storage_path,60,{download:true});
-    if (r.error) throw r.error;
-    var a=document.createElement('a'); a.href=r.data.signedUrl; a.target='_blank'; a.rel='noopener noreferrer';
+    if (!d) throw new Error("Document not found.");
+    var signedUrl = await getGuestDocumentUrl(d, d.guest_id, true);
+    var a=document.createElement("a"); a.href=signedUrl; a.target="_blank"; a.rel="noopener noreferrer";
     document.body.appendChild(a); a.click(); a.remove();
   }
 
@@ -705,11 +728,7 @@ function openModal(guest) {
     if (isSaving) return;
     var d=currentGuestDocuments.find(function(x){return String(x.id)===String(id);});
     if (!d || !window.confirm('Remove "'+d.file_name+'" from this guest?')) return;
-    var r=await db.from('guest_documents').delete().eq('id',d.id).eq('company_id',profile.company_id).select('id').maybeSingle();
-    if(r.error) throw r.error;
-    if(!r.data) throw new Error('Document record was not removed.');
-    var sr=await db.storage.from(STORAGE_BUCKET).remove([d.storage_path]);
-    if(sr.error) { console.error(sr.error); showNotice('Document record removed, but storage cleanup failed.','error'); }
+    await removeGuestDocumentSecurely(d, d.guest_id);
     currentGuestDocuments=currentGuestDocuments.filter(function(x){return String(x.id)!==String(id);});
     renderGuestDocuments();
     await loadGuests();
@@ -1292,10 +1311,8 @@ function openGuestProfile(guest) {
         button.addEventListener('click',async function(){
           var d=documents[Number(button.getAttribute('data-profile-doc-index'))];
           try{
-            if(!d.storage_path||d.storage_path.indexOf(profile.company_id+'/'+guest.id+'/')!==0)throw new Error('Document path is not authorized for this guest.');
-            var signed=await db.storage.from(STORAGE_BUCKET).createSignedUrl(d.storage_path,60);
-            if(signed.error)throw signed.error;
-            window.open(signed.data.signedUrl,'_blank','noopener');
+            var signedUrl=await getGuestDocumentUrl(d,guest.id,false);
+            window.open(signedUrl,'_blank','noopener');
           }catch(error){console.error('Guest document view error:',error);window.alert('Unable to open this document. Check the document access permissions.');}
         });
       });
