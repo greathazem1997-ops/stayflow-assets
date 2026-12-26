@@ -231,6 +231,11 @@
  gap:10px;
  margin-top:20px;
 }
+#sf-companies .sf-logo-preview{display:flex;align-items:center;gap:12px;margin-top:9px;min-height:58px}
+#sf-companies .sf-logo-preview img{width:58px;height:58px;object-fit:contain;border:1px solid #e8e5dc;border-radius:9px;background:#fff;padding:5px}
+#sf-companies .sf-logo-hint{font-size:12px;color:#777;line-height:1.5}
+#sf-companies .sf-logo-remove{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:400!important;margin-top:10px}
+#sf-companies .sf-logo-remove input{width:auto!important}
 @media(max-width:700px) {
  #sf-companies {padding:15px}
  #sf-companies .sf-stats {
@@ -287,6 +292,7 @@
  <table>
  <thead>
  <tr>
+ <th>Logo</th>
  <th>Company Name</th>
  <th>Email</th>
  <th>Phone</th>
@@ -297,7 +303,7 @@
  </thead>
  <tbody id="sf-company-rows">
  <tr>
- <td colspan="6">
+ <td colspan="7">
  <div class="sf-empty">Loading companies...</div>
  </td>
  </tr>
@@ -337,8 +343,11 @@
  </div>
 
  <div class="sf-field">
- <label for="sf-company-logo">Logo URL (Optional)</label>
- <input id="sf-company-logo" name="logo_url" type="url" maxlength="1000" placeholder="https://example.com/logo.png">
+ <label for="sf-company-logo-file">Company Logo</label>
+ <input id="sf-company-logo-file" name="logo_file" type="file" accept="image/png,image/jpeg,image/webp">
+ <div class="sf-logo-hint">PNG, JPG or WEBP · Maximum 2 MB. The image is stored securely in Hostavation.</div>
+ <div class="sf-logo-preview" id="sf-company-logo-preview"><span class="sf-logo-hint">No logo selected</span></div>
+ <label class="sf-logo-remove"><input type="checkbox" id="sf-company-logo-remove"> Remove current logo</label>
  </div>
 
  <div class="sf-modal-actions">
@@ -352,4 +361,4 @@
 
 </div>
 
-<script src="https://cdn.jsdelivr.net/gh/greathazem1997-ops/stayflow-assets@main/stayflow-companies.js?v=20261219-6"></script>
+<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/feat/company-logo-upload/stayflow-companies.js?v=logo-upload-1"></script>
