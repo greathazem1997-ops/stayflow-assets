@@ -3,7 +3,7 @@ create table if not exists public.xpay_checkout_sessions (
   id uuid primary key default gen_random_uuid(),
   checkout_type text not null check (checkout_type in ('saas','homes')),
   payment_id uuid null references public.payments(id) on delete restrict,
-  booking_id uuid null references public.booking_core(id) on delete restrict,
+  booking_id uuid null,
   created_by uuid not null references auth.users(id) on delete restrict,
   request_key text not null unique,
   xpay_session_id text unique,
@@ -22,6 +22,23 @@ create table if not exists public.xpay_checkout_sessions (
     or (checkout_type='homes' and booking_id is not null and payment_id is null)
   )
 );
+
+-- Production has booking_core. Some isolated test baselines do not; keep the
+-- Homes foreign key where that table exists without fabricating a placeholder.
+do $
+begin
+  if to_regclass('public.booking_core') is not null
+     and not exists (
+       select 1
+       from pg_constraint
+       where conrelid = 'public.xpay_checkout_sessions'::regclass
+         and conname = 'xpay_checkout_sessions_booking_id_fkey'
+     ) then
+    alter table public.xpay_checkout_sessions
+      add constraint xpay_checkout_sessions_booking_id_fkey
+      foreign key (booking_id) references public.booking_core(id) on delete restrict;
+  end if;
+end $;
 
 create index if not exists xpay_checkout_sessions_payment_idx
   on public.xpay_checkout_sessions(payment_id) where payment_id is not null;
