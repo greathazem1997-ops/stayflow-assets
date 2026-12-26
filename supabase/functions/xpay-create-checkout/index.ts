@@ -120,6 +120,14 @@ Deno.serve(async (req: Request) => {
     return json(400, { error: "A UUID idempotency_key is required for each checkout attempt" });
   }
   const requestKey = "hv_" + flow + "_" + (paymentId ?? bookingId) + "_" + attemptKey;
+  const activeQuery = admin.from("xpay_checkout_sessions").select("*")
+    .in("status", ["open", "awaiting_payment"]);
+  const { data: activeSession } = flow === "saas"
+    ? await activeQuery.eq("payment_id", paymentId).maybeSingle()
+    : await activeQuery.eq("booking_id", bookingId).maybeSingle();
+  if (activeSession?.checkout_url) {
+    return json(200, { checkout_url: activeSession.checkout_url, session_id: activeSession.xpay_session_id, reused: true });
+  }
   const { data: existing, error: existingError } = await admin
     .from("xpay_checkout_sessions").select("*").eq("request_key", requestKey).maybeSingle();
   if (existingError) return json(500, { error: "Could not read checkout state" });
