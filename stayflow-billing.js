@@ -49,9 +49,21 @@ function render(){
  el('sfb-outstanding-count').textContent=invoices.length;
  el('sfb-pending-count').textContent=submissions.filter(function(s){return s.status==='submitted'}).length;
  el('sfb-due-total').textContent=money(due,'EGP');
- var rows=invoices.map(function(i){var p=payByInvoice[i.id],amount=Math.max(0,Number(i.total_amount)-Number(i.amount_paid||0));return '<tr><td><strong>'+esc(i.invoice_number)+'</strong></td><td>'+date(i.issued_at)+'</td><td>'+date(i.due_at)+'</td><td>'+money(amount,i.currency)+'</td><td>'+status(i.status)+'</td><td>'+(p&&p.payment_method_code==='xpay_card'?'<button class="sfb-action" data-xpay="'+esc(p.id)+'">Pay Online</button>':''+(p&&p.payment_method_code==='xpay_card'?'<button class="sfb-action" data-xpay="'+esc(p.id)+'">Pay Online</button>':'<button class="sfb-action" data-pay="'+esc(i.id)+'" '+(!p?'disabled':'')+'>Submit proof</button>')+'')+'</td></tr>'}).join('');
+ var rows=invoices.map(function(i){
+  var p=payByInvoice[i.id],amount=Math.max(0,Number(i.total_amount)-Number(i.amount_paid||0));
+  var action=p&&p.payment_method_code==='xpay_card'
+    ? '<button class="sfb-action" data-xpay="'+esc(p.id)+'">Pay Online</button>'
+    : '<button class="sfb-action" data-pay="'+esc(i.id)+'" '+(!p?'disabled title="No pending payment checkout exists"':'')+'>Submit proof</button>';
+  return '<tr><td><strong>'+esc(i.invoice_number)+'</strong></td><td>'+date(i.issued_at)+'</td><td>'+date(i.due_at)+'</td><td>'+money(amount,i.currency)+'</td><td>'+status(i.status)+'</td><td>'+action+'</td></tr>';
+ }).join('');
  el('sfb-invoice-rows').innerHTML=rows||'<tr><td colspan="6" class="sfb-empty">No invoices currently require payment.</td></tr>';
- el('sfb-invoice-cards').innerHTML=invoices.map(function(i){var p=payByInvoice[i.id],amount=Math.max(0,Number(i.total_amount)-Number(i.amount_paid||0));return '<article class="sfb-mobile-card"><strong>'+esc(i.invoice_number)+' · '+money(amount,i.currency)+'</strong><div class="sfb-mobile-meta"><span>Due '+date(i.due_at)+'</span>'+status(i.status)+'</div><button class="sfb-action" data-pay="'+esc(i.id)+'" '+(!p?'disabled':'')+'>Submit proof</button></article>'}).join('')||'<div class="sfb-empty">No invoices currently require payment.</div>';
+ el('sfb-invoice-cards').innerHTML=invoices.map(function(i){
+  var p=payByInvoice[i.id],amount=Math.max(0,Number(i.total_amount)-Number(i.amount_paid||0));
+  var action=p&&p.payment_method_code==='xpay_card'
+    ? '<button class="sfb-action" data-xpay="'+esc(p.id)+'">Pay Online</button>'
+    : '<button class="sfb-action" data-pay="'+esc(i.id)+'" '+(!p?'disabled':'')+'>Submit proof</button>';
+  return '<article class="sfb-mobile-card"><strong>'+esc(i.invoice_number)+' · '+money(amount,i.currency)+'</strong><div class="sfb-mobile-meta"><span>Due '+date(i.due_at)+'</span>'+status(i.status)+'</div>'+action+'</article>';
+ }).join('')||'<div class="sfb-empty">No invoices currently require payment.</div>';
  var invoiceMap={};invoices.forEach(function(i){invoiceMap[i.id]=i.invoice_number});
  var transferRows=submissions.map(function(s){return '<tr><td>'+date(s.created_at)+'</td><td>'+esc(s.transfer_reference)+'</td><td>'+money(s.claimed_amount,s.currency)+'</td><td>'+esc(invoiceMap[s.invoice_id]||'—')+'</td><td>'+status(s.status)+'</td><td>'+esc(s.review_notes||'—')+'</td></tr>'}).join('');
  el('sfb-transfer-rows').innerHTML=transferRows||'<tr><td colspan="6" class="sfb-empty">No bank transfer submissions yet.</td></tr>';
