@@ -2214,8 +2214,8 @@ async function deleteReservation(id) {
     if(extendBusy||!extendReservationId)return;var r=reservations.find(function(x){return String(x.id)===String(extendReservationId);});if(!r)return;
     var d=getValue('sf-res-extend-checkout'),rateInput=getValue('sf-res-extend-rate'),rate=Number(rateInput),n=d?extendDays(r.check_out,d):0;
     if(!d||n<=0){extendMessage('Select a new check-out date after the current check-out date.',true);return;}
-    if(!rateInput||!Number.isFinite(rate)||rate<=0||Math.abs(rate*100-Math.round(rate*100))>1e-8){extendMessage('Enter a valid nightly rate with up to 2 decimal places.',true);return;}
-    rate=Math.round(rate*100)/100;
+    if(!rateInput||!Number.isFinite(rate)||rate<=0){extendMessage('Enter a nightly rate greater than zero.',true);return;}
+    rate=Math.round((rate+Number.EPSILON)*100)/100;
     var b=document.getElementById('sf-res-extend-confirm');extendBusy=true;if(b){b.disabled=true;b.textContent='Checking availability...';}
     try{
       var prop=getProperty(r.property_id);if(!prop||prop.status!=='Active')throw new Error('This property is not Active and cannot accept an extension.');
