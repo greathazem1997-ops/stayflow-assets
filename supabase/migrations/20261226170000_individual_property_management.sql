@@ -85,7 +85,8 @@ begin
 
   select count(*)::integer into v_property_count
   from public.properties p
-  where p.billing_account_id = v_account_id;
+  where p.billing_account_id = v_account_id
+    and lower(pg_catalog.btrim(p.status)) = 'active';
 
   return jsonb_build_object(
     'billing_account_id', v_account_id,
@@ -248,9 +249,14 @@ begin
     raise exception 'An active Individual SaaS subscription with property capacity is required' using errcode = '42501';
   end if;
 
+  if lower(pg_catalog.btrim(new.status)) <> 'active' then
+    return new;
+  end if;
+
   select count(*)::integer into v_count
   from public.properties p
   where p.billing_account_id = new.billing_account_id
+    and lower(pg_catalog.btrim(p.status)) = 'active'
     and (tg_op = 'INSERT' or p.id <> new.id);
 
   if v_count >= v_unit_count then
@@ -264,7 +270,7 @@ $function$;
 revoke all on function private.sf_pm_enforce_property_capacity() from public, anon, authenticated;
 drop trigger if exists sf_pm_enforce_property_capacity on public.properties;
 create trigger sf_pm_enforce_property_capacity
-before insert or update of billing_account_id, company_id
+before insert or update of billing_account_id, company_id, status
 on public.properties
 for each row execute function private.sf_pm_enforce_property_capacity();
 
