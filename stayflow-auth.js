@@ -7,6 +7,8 @@
   var path = window.location.pathname.replace(/\/+$/, '') || '/';
 
   var isLoginPage = path === '/login';
+  var isForgotPasswordPage = path === '/forgot-password';
+  var isResetPasswordPage = path === '/reset-password';
   var isCompaniesPage = path === '/companies';
   var isPlatformManagementPage = path === '/platform-management' || path === '/platform-support';
   var isHostDashboardPage = path === '/host-dashboard';
@@ -33,7 +35,7 @@
     path === '/financial' ||
     isHostDashboardPage;
 
-  if (!isLoginPage && !isProtectedPage) return;
+  if (!isLoginPage && !isProtectedPage && !isForgotPasswordPage && !isResetPasswordPage) return;
 
   function loadSupabase() {
     return new Promise(function (resolve, reject) {
@@ -163,6 +165,10 @@
 
   async function start() {
     var client = await getSharedSupabaseClient();
+
+    // Password recovery pages use the shared client but must remain accessible
+    // without a normal signed-in profile.
+    if (isForgotPasswordPage || isResetPasswordPage) return client;
 
     if (isLoginPage) {
       var form = document.getElementById('sf-login-form');
