@@ -33,6 +33,30 @@ create policy company_logos_admin_update on storage.objects
 for update to authenticated
 using (
   bucket_id = 'company-logos'
+  and array_length(storage.foldername(storage.objects.name), 1) = 1
+  and (storage.foldername(storage.objects.name))[1] ~* '^[0-9a-f-]{36}
+)
+with check (
+  bucket_id = 'company-logos'
+  and exists (
+    select 1 from public.companies c
+    where c.id::text = (storage.foldername(storage.objects.name))[1]
+  )
+  and (select public.is_platform_admin())
+);
+
+drop policy if exists company_logos_admin_delete on storage.objects;
+create policy company_logos_admin_delete on storage.objects
+for delete to authenticated
+using (
+  bucket_id = 'company-logos'
+  and exists (
+    select 1 from public.companies c
+    where c.id::text = (storage.foldername(storage.objects.name))[1]
+  )
+  and (select public.is_platform_admin())
+);
+
   and exists (
     select 1 from public.companies c
     where c.id::text = (storage.foldername(storage.objects.name))[1]
