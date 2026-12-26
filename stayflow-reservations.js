@@ -2656,12 +2656,17 @@ if (checkinConfirmButton) {
     if (paymentSaveButton) paymentSaveButton.addEventListener('click', recordLedgerPayment);
     var refundSaveButton = document.getElementById('sf-res-refund-save');
     if (refundSaveButton) refundSaveButton.addEventListener('click', recordLedgerRefund);
-    var refundCancelButton = document.getElementById('sf-res-refund-cancel');
-    if (refundCancelButton) refundCancelButton.addEventListener('click', function () {
+    function closeRefundDialog() {
       if (paymentOperationInProgress) return;
       refundPaymentId = null;
       document.getElementById('sf-res-refund-section').style.display = 'none';
-    });
+    }
+    var refundCancelButton = document.getElementById('sf-res-refund-cancel');
+    var refundCloseButton = document.getElementById('sf-res-refund-close');
+    var refundBackdrop = document.querySelector('#sf-res-refund-section .sf-res-refund-backdrop');
+    if (refundCancelButton) refundCancelButton.addEventListener('click', closeRefundDialog);
+    if (refundCloseButton) refundCloseButton.addEventListener('click', closeRefundDialog);
+    if (refundBackdrop) refundBackdrop.addEventListener('click', closeRefundDialog);
     var historyBody = document.getElementById('sf-res-payment-history');
     if (historyBody) historyBody.addEventListener('click', function (event) {
       var button = event.target.closest('button[data-action="refund"]');
@@ -3014,7 +3019,7 @@ if (checkinConfirmButton) {
       if (paymentOperationInProgress) return;
       refundPaymentId = id;
       var r = reservations.find(function (x) { return String(x.id) === String(paymentReservationId); });
-      document.getElementById('sf-res-refund-section').style.display = 'block';
+      document.getElementById('sf-res-refund-section').style.display = 'flex';
       document.getElementById('sf-res-refund-original').textContent =
         'Remaining refundable amount: ' + formatMoney(remainingAmount, r ? r.currency : '');
       setValue('sf-res-refund-amount', remainingAmount);
