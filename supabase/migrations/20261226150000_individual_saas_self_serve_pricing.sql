@@ -64,9 +64,14 @@ where not exists (
     and old.effective_to is null
 );
 
-update public.billing_settings
-set vat_enabled = true, vat_rate = 14
-where id = 1;
+-- Ensure the singleton VAT configuration exists in clean Staging databases.
+-- Preserve an existing currency and invoice prefix; only enforce the approved VAT settings.
+insert into public.billing_settings (id, vat_enabled, vat_rate)
+values (1, true, 14)
+on conflict (id) do update
+set vat_enabled = excluded.vat_enabled,
+    vat_rate = excluded.vat_rate,
+    updated_at = now();
 
 -- Marketplace Hosts can provision their own Personal Billing Account after approval.
 create or replace function public.sf_billing_get_or_create_personal_account()
