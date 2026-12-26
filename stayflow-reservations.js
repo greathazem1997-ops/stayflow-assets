@@ -1926,16 +1926,37 @@ async function saveSecurityDeposit(reservationId, reservationCurrency) {
       return;
     }
 
+    var wasEditing = !!editingReservationId;
+    var editingRecord = wasEditing ? reservations.find(function (item) {
+      return String(item.id) === String(editingReservationId);
+    }) : null;
+    var establishedStatuses = ['Confirmed', 'Checked In', 'Checked Out', 'Cancelled'];
+    var priceOnlyEdit = !!(editingRecord && establishedStatuses.indexOf(editingRecord.reservation_status) !== -1);
+    var priceAdjustmentReason = null;
+
+    if (priceOnlyEdit && Number(getValue('sf-res-total')) !== Number(editingRecord.total_amount)) {
+      priceAdjustmentReason = window.prompt('Enter the reason for changing this reservation amount (required):');
+      if (priceAdjustmentReason === null) return;
+      priceAdjustmentReason = String(priceAdjustmentReason).trim();
+      if (!priceAdjustmentReason) {
+        showFormMessage('A reason is required to adjust the reservation amount.', 'error');
+        return;
+      }
+      if (priceAdjustmentReason.length > 1000) {
+        showFormMessage('The adjustment reason must be 1000 characters or fewer.', 'error');
+        return;
+      }
+    }
+
     var propertyId = getValue('sf-res-form-property');
     var guestSelection = getValue('sf-res-form-guest');
-    if(guestSelection==='new'){
+    if(guestSelection==='new' && !priceOnlyEdit){
       var documentError=validateGuestDocumentFiles();
       if(documentError){showFormMessage(documentError,'error');return;}
     }
 
     isSaving = true;
 
-    var wasEditing = !!editingReservationId;
     var guestWasCreated = false;
 
     if (saveButton) {
@@ -1944,27 +1965,24 @@ async function saveSecurityDeposit(reservationId, reservationCurrency) {
     }
 
     try {
-      showFormMessage(
-        'Checking property availability...',
-        'success'
-      );
+      if (!priceOnlyEdit) {
+        showFormMessage('Checking property availability...', 'success');
 
-      var conflict = await checkDateConflict(
-        propertyId,
-        getValue('sf-res-checkin'),
-        getValue('sf-res-checkout'),
-        editingReservationId
-      );
-
-      if (conflict) {
-        throw new Error(
-          'This property already has a reservation during the selected dates.'
+        var conflict = await checkDateConflict(
+          propertyId,
+          getValue('sf-res-checkin'),
+          getValue('sf-res-checkout'),
+          editingReservationId
         );
+
+        if (conflict) {
+          throw new Error('This property already has a reservation during the selected dates.');
+        }
       }
 
-      var guestId = guestSelection;
+      var guestId = priceOnlyEdit ? null : guestSelection;
 
-      if (guestSelection === 'new') {
+      if (!priceOnlyEdit && guestSelection === 'new') {
         showFormMessage('Creating guest record...', 'success');
 
         guestId = await createGuest();
@@ -1985,7 +2003,18 @@ async function saveSecurityDeposit(reservationId, reservationCurrency) {
 
       var result;
 
-      if (wasEditing) {
+      if (wasEditing && priceOnlyEdit) {
+        if (Number(reservationData.total_amount) === Number(editingRecord.total_amount)) {
+          result = { data: { id: editingReservationId }, error: null };
+        } else {
+          result = await db.rpc('sf_adjust_reservation_amount', {
+            p_reservation_id: editingReservationId,
+            p_new_amount: reservationData.total_amount,
+            p_reason: priceAdjustmentReason
+          });
+          if (!result.error) result.data = { id: editingReservationId, adjustment: result.data };
+        }
+      } else if (wasEditing) {
         result = await db
           .from('reservations')
           .update(reservationData)
@@ -2021,17 +2050,19 @@ async function saveSecurityDeposit(reservationId, reservationCurrency) {
 
         throw result.error;
       }
-try {
-  await saveSecurityDeposit(
-    result.data.id,
-    reservationData.currency
-  );
-} catch (depositError) {
-  throw new Error(
-    'Reservation was saved, but the Security Deposit could not be saved: ' +
-    depositError.message +
-    '. Please try saving again.'
-  );
+if (!priceOnlyEdit) {
+  try {
+    await saveSecurityDeposit(
+      result.data.id,
+      reservationData.currency
+    );
+  } catch (depositError) {
+    throw new Error(
+      'Reservation was saved, but the Security Deposit could not be saved: ' +
+      depositError.message +
+      '. Please try saving again.'
+    );
+  }
 }
       showFormMessage(
         wasEditing
