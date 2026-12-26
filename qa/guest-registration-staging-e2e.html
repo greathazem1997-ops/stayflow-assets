@@ -1,0 +1,44 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Staging Guest Registration E2E</title></head>
+<body><pre id="out">RUNNING</pre>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(async function(){
+ const out=document.getElementById('out');
+ const lines=[];
+ const log=(name,ok,detail)=>lines.push((ok?'PASS':'FAIL')+' '+name+' '+(detail?JSON.stringify(detail):''));
+ const URL='https://luggysfbdbsnadnskcrn.supabase.co';
+ const KEY='sb_publishable_jWcwlt0iBvOBqgKgEQwMug_TzVZQWWV';
+ const TOKEN='f8b35d4b1c92212b076f6590542de208ddd1f3f6be03591f55d9fc4f982f8ee1';
+ const endpoint=URL+'/functions/v1/guest-registration';
+ const client=window.supabase.createClient(URL,KEY,{auth:{persistSession:false}});
+ async function fn(body){
+  const r=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json','apikey':KEY},body:JSON.stringify(Object.assign({token:TOKEN},body))});
+  let data={};try{data=await r.json()}catch(e){}
+  return {status:r.status,data};
+ }
+ try{
+  const lookup=await fn({action:'lookup'});
+  log('lookup_without_existing_guest',lookup.status===200&&lookup.data.valid===true&&lookup.data.primary_guest===null,lookup);
+  const badMime=await fn({action:'create_upload',fileName:'bad.txt',mimeType:'text/plain',fileSize:10});
+  log('reject_unsupported_mime',badMime.status===400,badMime);
+  const big=await fn({action:'create_upload',fileName:'too-large.pdf',mimeType:'application/pdf',fileSize:10485761});
+  log('reject_over_10mb',big.status===400,big);
+  const prep=await fn({action:'create_upload',fileName:'qa-identity.pdf',mimeType:'application/pdf',fileSize:1024});
+  log('create_signed_upload_url',prep.status===200&&!!prep.data.signedUrl&&!!prep.data.token&&!!prep.data.path, {status:prep.status,path:prep.data.path,error:prep.data.error});
+  if(prep.status!==200||!prep.data.token) throw new Error('Signed upload URL creation failed');
+  const pdf=new Blob(['%PDF-1.4\n% Hostavation staging QA document\n1 0 obj<</Type/Catalog>>endobj\n%%EOF'],{type:'application/pdf'});
+  const upload=await client.storage.from('direct-booking-guest-documents').uploadToSignedUrl(prep.data.path,prep.data.token,pdf,{contentType:'application/pdf'});
+  log('upload_real_pdf_via_signed_url',!upload.error,{path:upload.data&&upload.data.path,error:upload.error&&upload.error.message});
+  if(upload.error) throw upload.error;
+  const payload={main:{full_name:'QA Guest Registration E2E',phone:'+201000000000',email:'qa-guest@example.invalid',nationality:'Egyptian',date_of_birth:'1990-01-01',document_type:'Passport',document_number:'QA-E2E-0001',document:{path:prep.data.path,file_name:'qa-identity.pdf',mime_type:'application/pdf',file_size:String(pdf.size)}},companions:[]};
+  const submits=await Promise.all([fn({action:'submit',payload}),fn({action:'submit',payload})]);
+  const successes=submits.filter(x=>x.status===200&&x.data&&x.data.success===true).length;
+  log('concurrent_duplicate_submit_exactly_once',successes===1,submits);
+  const publicRead=await fetch(URL+'/storage/v1/object/public/direct-booking-guest-documents/'+prep.data.path,{headers:{apikey:KEY}});
+  log('bucket_not_public',publicRead.status!==200,{http_status:publicRead.status});
+ }catch(e){log('harness_exception',false,String(e&&e.message||e));}
+ out.textContent=lines.join('\n');
+ document.title=lines.every(x=>x.startsWith('PASS'))?'QA_PASS':'QA_FAIL';
+})();
+</script></body></html>
