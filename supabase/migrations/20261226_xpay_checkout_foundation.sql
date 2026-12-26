@@ -1,0 +1,65 @@
+-- XPay integration foundation. Review and apply only after Test Mode validation.
+create table if not exists public.xpay_checkout_sessions (
+  id uuid primary key default gen_random_uuid(),
+  checkout_type text not null check (checkout_type in ('saas','homes')),
+  payment_id uuid null references public.payments(id) on delete restrict,
+  booking_id uuid null references public.booking_core(id) on delete restrict,
+  created_by uuid not null references auth.users(id) on delete restrict,
+  request_key text not null unique,
+  xpay_session_id text unique,
+  checkout_url text,
+  amount_minor bigint not null check (amount_minor > 0),
+  currency text not null check (currency ~ '^[A-Z]{3}$'),
+  status text not null default 'creating'
+    check (status in ('creating','open','awaiting_payment','paid','failed','expired','reconciliation_required')),
+  payment_intent_id text,
+  last_event_id text,
+  provider_payload jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint xpay_checkout_flow_target_check check (
+    (checkout_type='saas' and payment_id is not null and booking_id is null)
+    or (checkout_type='homes' and booking_id is not null and payment_id is null)
+  )
+);
+
+create index if not exists xpay_checkout_sessions_payment_idx
+  on public.xpay_checkout_sessions(payment_id) where payment_id is not null;
+create index if not exists xpay_checkout_sessions_booking_idx
+  on public.xpay_checkout_sessions(booking_id) where booking_id is not null;
+
+create table if not exists public.xpay_webhook_events (
+  event_id text primary key,
+  event_type text not null,
+  session_id text,
+  processing_status text not null default 'received'
+    check (processing_status in ('received','processed','ignored','failed')),
+  error_message text,
+  received_at timestamptz not null default now(),
+  processed_at timestamptz
+);
+
+alter table public.xpay_checkout_sessions enable row level security;
+alter table public.xpay_webhook_events enable row level security;
+
+revoke all on public.xpay_checkout_sessions from anon, authenticated;
+revoke all on public.xpay_webhook_events from anon, authenticated;
+grant all on public.xpay_checkout_sessions to service_role;
+grant all on public.xpay_webhook_events to service_role;
+
+insert into public.payment_methods
+  (method_code, display_name, method_type, provider, is_active, is_customer_visible, display_order, configuration)
+values
+  ('xpay_card', 'Online Payment', 'card', 'xpay', false, false, 15, '{"integration":"hosted_checkout"}'::jsonb)
+on conflict (method_code) do update
+set display_name=excluded.display_name,
+    method_type=excluded.method_type,
+    provider='xpay',
+    is_active=false,
+    is_customer_visible=false,
+    configuration=excluded.configuration,
+    updated_at=now();
+
+-- The old Paymob webhook supplies provider explicitly. The default is changed
+-- so new server-created Homes payment rows cannot silently inherit Paymob.
+alter table public.booking_payments alter column provider set default 'xpay';
