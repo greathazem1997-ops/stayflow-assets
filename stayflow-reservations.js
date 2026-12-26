@@ -1994,8 +1994,8 @@ async function saveSecurityDeposit(reservationId, reservationCurrency) {
     }) : null;
     var establishedStatuses = ['Confirmed', 'Checked In', 'Checked Out', 'Cancelled'];
     var priceOnlyEdit = !!(editingRecord && establishedStatuses.indexOf(editingRecord.reservation_status) !== -1);
-    var currencyChanged = !!(priceOnlyEdit && String(getValue('sf-res-currency') || 'EGP').toUpperCase() !== String(editingRecord.currency || 'EGP').toUpperCase());
-    var amountChanged = !!(priceOnlyEdit && Number(getValue('sf-res-total')) !== Number(editingRecord.total_amount));
+    var currencyChanged = !!(editingRecord && String(getValue('sf-res-currency') || 'EGP').toUpperCase() !== String(editingRecord.currency || 'EGP').toUpperCase());
+    var amountChanged = !!(editingRecord && Number(getValue('sf-res-total')) !== Number(editingRecord.total_amount));
     var priceAdjustmentReason = null;
 
     if (currencyChanged && amountChanged) {
@@ -2072,14 +2072,14 @@ async function saveSecurityDeposit(reservationId, reservationCurrency) {
 
       var result;
 
-      if (wasEditing && priceOnlyEdit) {
-        if (currencyChanged) {
+      if (wasEditing && currencyChanged) {
           result = await db.rpc('sf_change_reservation_currency', {
             p_reservation_id: editingReservationId,
             p_new_currency: reservationData.currency
           });
           if (!result.error) result.data = { id: editingReservationId, currency_change: result.data };
-        } else if (amountChanged) {
+      } else if (wasEditing && priceOnlyEdit) {
+        if (amountChanged) {
           result = await db.rpc('sf_adjust_reservation_amount', {
             p_reservation_id: editingReservationId,
             p_new_amount: reservationData.total_amount,
