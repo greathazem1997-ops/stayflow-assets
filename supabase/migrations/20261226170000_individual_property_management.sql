@@ -354,7 +354,7 @@ using (
 
 -- Preserve employee-level company permissions while allowing only the personal
 -- account owner through the restrictive layer for personal property child rows.
-do $
+do $$
 declare
   t text;
 begin
@@ -383,10 +383,10 @@ begin
       t
     );
   end loop;
-end $;
+end $$;
 
 -- Company policies remain in place. Personal policies are strictly owner/account scoped.
-do $
+do $$
 declare
   t text;
 begin
