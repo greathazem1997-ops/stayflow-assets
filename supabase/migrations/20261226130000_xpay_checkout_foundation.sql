@@ -25,7 +25,7 @@ create table if not exists public.xpay_checkout_sessions (
 
 -- Production has booking_core. Some isolated test baselines do not; keep the
 -- Homes foreign key where that table exists without fabricating a placeholder.
-do $
+do $$
 begin
   if to_regclass('public.booking_core') is not null
      and not exists (
@@ -38,7 +38,7 @@ begin
       add constraint xpay_checkout_sessions_booking_id_fkey
       foreign key (booking_id) references public.booking_core(id) on delete restrict;
   end if;
-end $;
+end $$;
 
 create index if not exists xpay_checkout_sessions_payment_idx
   on public.xpay_checkout_sessions(payment_id) where payment_id is not null;
