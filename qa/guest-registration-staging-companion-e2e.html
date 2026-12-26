@@ -1,0 +1,25 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Staging Guest Registration Companion E2E</title></head><body><pre id="out">RUNNING</pre><script>
+(async function(){
+ const out=document.getElementById('out'), lines=[];
+ const log=(n,ok,d)=>lines.push((ok?'PASS':'FAIL')+' '+n+' '+JSON.stringify(d||{}));
+ const URL='https://luggysfbdbsnadnskcrn.supabase.co', KEY='sb_publishable_jWcwlt0iBvOBqgKgEQwMug_TzVZQWWV';
+ const TOKEN='f8b35d4b1c92212b076f6590542de208'+'ddd1f3f6be03591f55d9fc4f982f8ee1';
+ async function fn(action,extra){const r=await fetch(URL+'/functions/v1/guest-registration',{method:'POST',headers:{'Content-Type':'application/json','apikey':KEY},body:JSON.stringify(Object.assign({action,token:TOKEN},extra||{}))});let data={};try{data=await r.json()}catch(e){}return {status:r.status,data};}
+ async function upload(name){const file=new Blob(['%PDF-1.4\\nSynthetic companion identity document\\n%%EOF'],{type:'application/pdf'});const prep=await fn('create_upload',{fileName:name,mimeType:'application/pdf',fileSize:file.size});if(prep.status!==200)throw new Error('create_upload '+name+' failed: '+JSON.stringify(prep));const r=await fetch(prep.data.signedUrl,{method:'PUT',headers:{'Content-Type':'application/pdf','x-upsert':'false'},body:file});if(!r.ok)throw new Error('signed PUT '+name+' failed HTTP '+r.status);return {path:prep.data.path,file_name:name,mime_type:'application/pdf',file_size:file.size};}
+ try{
+  const lookup=await fn('lookup');
+  log('lookup_without_guest',lookup.status===200&&lookup.data.valid===true&&lookup.data.primary_guest===null,lookup);
+  const docs=await Promise.all([upload('qa-form-primary.pdf'),upload('qa-form-adult.pdf')]);
+  log('direct_signed_put_primary_and_adult',docs.length===2,docs.map(x=>x.path));
+  const payload={main:{full_name:'QA Form Primary Guest',nationality:'Egyptian',date_of_birth:'1990-01-01',phone:'+201000000010',email:'qa-form@example.invalid',document_type:'Passport',document_number:'QA-FORM-PRIMARY',document:docs[0]},companions:[
+   {member_type:'adult',full_name:'QA Form Adult Companion',nationality:'Egyptian',date_of_birth:'1992-02-02',document_type:'Passport',document_number:'QA-FORM-ADULT',document:docs[1]},
+   {member_type:'child',full_name:'QA Form Child Companion',nationality:'Egyptian',date_of_birth:'2018-03-03',document_type:null,document_number:null,document:null}
+  ]};
+  const submit=await fn('submit',{payload});
+  log('submit_primary_adult_child',submit.status===200&&submit.data.success===true,submit);
+  const replay=await fn('submit',{payload});
+  log('replay_rejected',replay.status!==200||replay.data.success!==true,replay);
+ }catch(e){log('exception',false,{message:String(e&&e.message||e)});}
+ out.textContent=lines.join('\n');document.title=lines.every(x=>x.startsWith('PASS'))?'COMPANION_PASS':'COMPANION_FAIL';
+})();
+</script></body></html>
