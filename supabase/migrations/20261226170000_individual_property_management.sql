@@ -201,6 +201,14 @@ begin
   -- Company properties may also carry their company's billing_account_id.
   -- Only rows with company_id IS NULL are treated as personal SaaS properties.
   if new.company_id is not null then
+    if new.billing_account_id is not null and not exists (
+      select 1 from public.billing_accounts a
+      where a.id = new.billing_account_id
+        and a.company_id = new.company_id
+        and a.account_type = 'company'
+    ) then
+      raise exception 'Company billing account does not match property company' using errcode = '23514';
+    end if;
     return new;
   end if;
 
@@ -300,6 +308,7 @@ using (
     where p.id::text = (storage.foldername(name))[2]
       and p.billing_account_id::text = (storage.foldername(name))[1]
       and p.billing_account_id = (select private.sf_pm_personal_account_id())
+      and p.company_id is null
   )
 );
 
@@ -313,6 +322,7 @@ with check (
     where p.id::text = (storage.foldername(name))[2]
       and p.billing_account_id::text = (storage.foldername(name))[1]
       and p.billing_account_id = (select private.sf_pm_personal_account_id())
+      and p.company_id is null
   )
 );
 
@@ -326,6 +336,7 @@ using (
     where p.id::text = (storage.foldername(name))[2]
       and p.billing_account_id::text = (storage.foldername(name))[1]
       and p.billing_account_id = (select private.sf_pm_personal_account_id())
+      and p.company_id is null
   )
 )
 with check (
@@ -336,6 +347,7 @@ with check (
     where p.id::text = (storage.foldername(name))[2]
       and p.billing_account_id::text = (storage.foldername(name))[1]
       and p.billing_account_id = (select private.sf_pm_personal_account_id())
+      and p.company_id is null
   )
 );
 
@@ -349,5 +361,6 @@ using (
     where p.id::text = (storage.foldername(name))[2]
       and p.billing_account_id::text = (storage.foldername(name))[1]
       and p.billing_account_id = (select private.sf_pm_personal_account_id())
+      and p.company_id is null
   )
 );
