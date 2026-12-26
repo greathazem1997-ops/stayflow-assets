@@ -75,7 +75,7 @@ set display_name=excluded.display_name,
 create or replace function public.xpay_claim_webhook_event(
   p_event_id text, p_event_type text, p_session_id text
 ) returns text
-language plpgsql security definer set search_path = public, pg_temp
+language plpgsql security definer set search_path = ''
 as $$
 declare v_status text;
 begin
