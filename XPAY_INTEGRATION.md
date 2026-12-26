@@ -46,6 +46,7 @@ Endpoint:
 ## Current limitations
 - Refund workflow is not enabled. Homes refund authorization, cancellation policy calculations, host earnings reversals, and refund reconciliation need a separate reviewed implementation.
 - The repository does not contain the complete Marketplace Homes checkout UI. The server endpoint and helper are prepared, but the actual booking page must call `HostavationXPay.startHomes(bookingId)` after `hv_create_homes_booking_v2` returns its booking ID. The current Homes browse page is not a checkout page.
+- Homes currently creates a 15-minute pending hold, while XPay requires at least 30 minutes for a Checkout Session. The endpoint safely rejects Homes checkout unless the remaining hold is at least 30 minutes. The booking-hold policy must be approved and adjusted before Homes payments can be enabled.
 - Billing invoice action is wired in this branch for pending `xpay_card` payment rows. The XPay payment method remains inactive until Test Mode credentials are configured and approved.
 - The Ucoz live pages still reference `main`; this branch has not been merged or published to Ucoz.
 - The automated Deno tests have been added but not run in this environment because the Deno runtime is unavailable.
