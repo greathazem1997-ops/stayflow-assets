@@ -3,7 +3,7 @@
 This branch contains the isolated XPay Hosted Checkout implementation. It is not deployed to Production.
 
 ## Components
-- `supabase/migrations/20261226130000_xpay_checkout_foundation.sql`: private-by-RLS checkout/session ledger and webhook event ledger; seeds an inactive XPay payment method; adds an atomic webhook-event claim RPC.
+- `supabase/migrations/20261226130000_xpay_checkout_foundation.sql`: private-by-RLS checkout/session ledger and webhook event ledger; seeds an inactive XPay payment method; adds an atomic webhook-event claim RPC. The Homes booking FK is added only when public.booking_core exists, so a stripped Staging baseline is not given a fabricated booking table.
 - `supabase/functions/xpay-create-checkout/index.ts`: authenticated checkout session creation for SaaS and Homes.
 - `supabase/functions/xpay-webhook/index.ts`: raw-body HMAC-SHA256 signature verification, 5-minute replay window, atomic event claiming and deduplication, amount/currency/metadata checks, and server-side confirmation.
 - `supabase/config.toml`: requires JWT for `xpay-create-checkout` and disables JWT verification only for the signed XPay webhook.
@@ -11,6 +11,7 @@ This branch contains the isolated XPay Hosted Checkout implementation. It is not
 - `hostavation-xpay.js`: shared browser helper for SaaS subscriptions and Homes booking creation/checkout.
 - `stayflow-billing.js/html/css`: Billing page includes Individual SaaS subscription selection, property-capacity selection, live price/VAT summary, pending invoice payment, and responsive Hostavation styling.
 - `supabase/migrations/20261226150000_individual_saas_self_serve_pricing.sql`: Individual plan tiers/prices, approved-host Personal Billing Account provisioning, and capacity-aware subscription checkout.
+- `supabase/migrations/20261226180000_individual_saas_capacity_payment_confirmation.sql`: activates a paid Personal subscription even when the host has not added properties yet; company subscription confirmation retains its existing exact-property-count and subscription-item behavior.
 
 ## Individual SaaS pricing
 
@@ -56,11 +57,22 @@ Endpoint:
 - The Homes browse page now adds a Reserve action. It validates selected dates and guest count, requires a registered Guest account, creates the booking through `hv_create_homes_booking_v2` (server-side price and availability checks), then redirects through the XPay Hosted Checkout helper. This UI change is branch-only and still requires an end-to-end Test Mode run after the Edge Functions and migration are deployed to a non-live test environment.
 - Homes pending hold is 35 minutes in Production. The endpoint requires at least 32 minutes remaining and restricts Homes Checkout to card settlement in phase one; asynchronous Fawry is excluded until voucher-aware hold extension and reconciliation are implemented.
 - Individual SaaS subscription selection and checkout creation are now implemented in the branch. The payment button remains disabled until XPay card is active and customer-visible in a dedicated Test Mode environment.
-- Individual property CRUD and capacity enforcement have been added to the branch but are not deployed or SQL-tested against a disposable database yet. Homes publishing, direct booking links, calendar sync, occupancy refresh, activity history, and company maintenance workflows remain unavailable for Individual accounts until their authorization and data models are separately adapted. The Individual experience is therefore not yet end-to-end ready.
+- Individual property CRUD and capacity enforcement have been applied to the isolated Staging project and SQL-tested with rollback-only fixtures. The tests covered personal parent/child CRUD, account isolation, capacity overflow and concurrent inserts, inactive-slot reuse, the 7-day grace boundary, media limits (30 images / 5 MB), media-path immutability, company-property regression, checkout RPC idempotency, and XPay session/webhook ledger constraints. No fixture rows were retained. These tests do not constitute an XPay provider Test Mode payment or a full authenticated role matrix.
 - Production `subscription_prices` currently differ from the approved Individual SaaS schedule. The branch migration replaces the old Individual catalog. Read-only Production checks found zero rows in `subscriptions`, `subscription_items`, `invoices`, and `payments`, so there are no existing subscriptions or invoices to grandfather. No pricing rows or billing accounts were changed in Production.
 - The Ucoz live pages still reference `main`; this branch has not been merged or published to Ucoz.
 - Automated signature tests and TypeScript checks have passed in GitHub Actions. This does not replace live Test Mode end-to-end tests against XPay.
 
+
+## Staging validation (2026-12-26)
+
+- Applied the XPay foundation, Individual pricing, Individual property-management, and Personal capacity payment-confirmation migrations to Staging only.
+- Staging is a reduced baseline rather than a full Production clone. The test setup added only the missing prerequisite tables/bucket and restored the relevant authenticated grants/function privileges; it did not recreate unrelated Production modules or copy Production data.
+- Verified company-owner access to the existing Staging company property before and after the Individual policy changes. Company CRUD on a new test property, inventory and utilities succeeded inside a rolled-back transaction.
+- Personal database tests passed for owner-scoped parent/child CRUD, cross-account reads/inserts denied, 30-image cap, 5 MB cap, immutable storage path, subscription capacity enforcement, concurrent capacity contention (one insert succeeded and the competing insert was rejected), inactive-slot reuse, and day-6/day-8 grace-period behavior.
+- Pricing catalog test returned the approved 15 price points and VAT 14%. The checkout RPC produced a scheduled subscription and pending invoice/payment at 2,500 EGP + 350 EGP VAT; retrying the same idempotency key returned the same IDs.
+- XPay ledger tests passed for one active checkout per payment and webhook event claiming/deduplication. GitHub Actions checks cover browser JS syntax, signature tests and Edge Function type-checking; they do not execute PostgreSQL migrations or call XPay.
+- Not completed: live XPay Test Mode API call and signed webhook round-trip, payment-confirmation RPC execution, employee-without-permission/platform-admin RLS matrix, and Homes checkout end-to-end. Staging has no booking_core; Production does. XPay Test Mode secrets are not confirmed/configured in this validation.
+- Production has not been changed. No merge, deploy, or Ucoz publish has occurred.
 
 ## Individual property management branch changes
 
