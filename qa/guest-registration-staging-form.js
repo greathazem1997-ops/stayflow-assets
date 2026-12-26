@@ -3,7 +3,7 @@
 var root=document.getElementById('hgr-app'); if(!root||root.dataset.init==='1')return; root.dataset.init='1';
 var PROJECT='https://luggysfbdbsnadnskcrn.supabase.co';
 var FN=PROJECT+'/functions/v1/guest-registration';
-var token=new URLSearchParams(location.search).get('token')||'';
+var token=new URLSearchParams(location.search).get('token')||new URLSearchParams(location.hash.slice(1)).get('token')||'';
 var context=null,companions=[],reviewing=false;
 var $=function(id){return document.getElementById(id)};
 function show(id){['hgr-loading','hgr-invalid','hgr-complete','hgr-content'].forEach(function(x){$(x).hidden=x!==id})}
