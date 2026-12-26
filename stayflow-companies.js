@@ -386,6 +386,7 @@
           result = await db.from('companies').insert(company).select('id').single();
           if (result.error) throw result.error;
           companyId = result.data.id;
+          editingId = companyId;
         }
 
         var selectedLogo = logoInput && logoInput.files && logoInput.files[0];
@@ -432,7 +433,7 @@
       } catch (error) {
         notice('Could not save company: ' + error.message, 'error');
         saveButton.disabled = false;
-        saveButton.textContent = wasEditing ? 'Save Changes' : 'Add Company';
+        saveButton.textContent = editingId ? 'Save Changes' : 'Add Company';
       }
     });
   
