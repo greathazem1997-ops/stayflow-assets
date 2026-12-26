@@ -265,19 +265,19 @@ begin
     'property_media','property_utilities','property_inventory'
   ] loop
     execute format(
-      'create policy sf_pm_personal_select on public.%I for select to authenticated using (billing_account_id = (select private.sf_pm_personal_account_id()) and exists (select 1 from public.properties p where p.id = property_id and p.billing_account_id = billing_account_id and p.company_id is null))',
+      'create policy sf_pm_personal_select on public.%I for select to authenticated using (billing_account_id = (select private.sf_pm_personal_account_id()) and exists (select 1 from public.properties p where p.id = property_id and p.billing_account_id = (select private.sf_pm_personal_account_id()) and p.company_id is null))',
       t
     );
     execute format(
-      'create policy sf_pm_personal_insert on public.%I for insert to authenticated with check (billing_account_id = (select private.sf_pm_personal_account_id()) and company_id is null and exists (select 1 from public.properties p where p.id = property_id and p.billing_account_id = billing_account_id and p.company_id is null))',
+      'create policy sf_pm_personal_insert on public.%I for insert to authenticated with check (billing_account_id = (select private.sf_pm_personal_account_id()) and company_id is null and exists (select 1 from public.properties p where p.id = property_id and p.billing_account_id = (select private.sf_pm_personal_account_id()) and p.company_id is null))',
       t
     );
     execute format(
-      'create policy sf_pm_personal_update on public.%I for update to authenticated using (billing_account_id = (select private.sf_pm_personal_account_id()) and exists (select 1 from public.properties p where p.id = property_id and p.billing_account_id = billing_account_id and p.company_id is null)) with check (billing_account_id = (select private.sf_pm_personal_account_id()) and company_id is null and exists (select 1 from public.properties p where p.id = property_id and p.billing_account_id = billing_account_id and p.company_id is null))',
+      'create policy sf_pm_personal_update on public.%I for update to authenticated using (billing_account_id = (select private.sf_pm_personal_account_id()) and exists (select 1 from public.properties p where p.id = property_id and p.billing_account_id = (select private.sf_pm_personal_account_id()) and p.company_id is null)) with check (billing_account_id = (select private.sf_pm_personal_account_id()) and company_id is null and exists (select 1 from public.properties p where p.id = property_id and p.billing_account_id = (select private.sf_pm_personal_account_id()) and p.company_id is null))',
       t
     );
     execute format(
-      'create policy sf_pm_personal_delete on public.%I for delete to authenticated using (billing_account_id = (select private.sf_pm_personal_account_id()) and exists (select 1 from public.properties p where p.id = property_id and p.billing_account_id = billing_account_id and p.company_id is null))',
+      'create policy sf_pm_personal_delete on public.%I for delete to authenticated using (billing_account_id = (select private.sf_pm_personal_account_id()) and exists (select 1 from public.properties p where p.id = property_id and p.billing_account_id = (select private.sf_pm_personal_account_id()) and p.company_id is null))',
       t
     );
   end loop;
