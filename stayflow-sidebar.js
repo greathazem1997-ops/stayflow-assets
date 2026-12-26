@@ -34,7 +34,7 @@
             items: [
                 { name: 'Dashboard', url: '/dashboard', icon: '⌂' },
                 { name: 'Internal Chat', url: '/chat', icon: '✉' },
-                { name: 'Properties & Units', url: '/properties', icon: '▦' },
+                { name: 'Internal Chat', url: '/chat', icon: '✉' },
                 { name: 'Calendar', url: '/calendar', icon: '▦' },
                 { name: 'Reservations', url: '/reservations', icon: '▣' },
                 { name: 'Guests', url: '/guests', icon: '♙' },
@@ -930,7 +930,7 @@ async function initializeLayout(layout) {
         const sidebarNavigationLinks = Array.from(
             sidebar.querySelectorAll('.sf-shared-nav-link')
         );
-        const primaryRoutes = ['/dashboard', '/calendar', '/reservations', '/chat'];
+        const primaryRoutes = ['/dashboard', '/calendar', '/reservations', '/properties'];
         const bottomNavigationLinks = primaryRoutes.map(route =>
             sidebarNavigationLinks.find(link => {
                 const href = link.getAttribute('href') || '';
@@ -944,9 +944,10 @@ async function initializeLayout(layout) {
             const textNode = Array.from(link.querySelectorAll('span'))
                 .find(node => !node.classList.contains('sf-shared-nav-icon'));
             const href = link.getAttribute('href') || '#';
+            const mobileRoute = (() => { try { return new URL(href, window.location.origin).pathname.replace(/\\/+$/, '') || '/'; } catch (error) { return href; } })();
             const disabled = link.classList.contains('disabled');
             const active = link.classList.contains('active');
-            const label = textNode ? textNode.textContent.trim() : link.textContent.trim();
+            const label = mobileRoute === '/properties' ? 'Properties' : (textNode ? textNode.textContent.trim() : link.textContent.trim());
 
             return `
                 <a class="sf-mobile-nav-item ${active ? 'active' : ''} ${disabled ? 'disabled' : ''}"
@@ -1334,7 +1335,7 @@ function ensureHostavationMobileNavigation() {
     if (existingNav) {
         const labels = Array.from(existingNav.querySelectorAll('.sf-mobile-nav-item > span:last-child'))
             .map(node => node.textContent.trim());
-        const approved = ['Home', 'Calendar', 'Bookings', 'Chat', 'More'];
+        const approved = ['Home', 'Calendar', 'Bookings', 'Properties', 'More'];
         if (labels.length === 5 && labels.every((label, index) => label === approved[index])) return;
         existingNav.remove();
         document.querySelectorAll('.sf-mobile-more-menu').forEach(node => node.remove());
@@ -1344,7 +1345,7 @@ function ensureHostavationMobileNavigation() {
         { name: 'Home', url: '/dashboard', icon: '⌂' },
         { name: 'Calendar', url: '/calendar', icon: '▦' },
         { name: 'Bookings', url: '/reservations', icon: '▣' },
-        { name: 'Chat', url: '/chat', icon: '✉' }
+        { name: 'Properties', url: '/properties', icon: '▦' }
     ];
     const moreItems = [
         { name: 'Properties & Units', url: '/properties', icon: '▦' },
