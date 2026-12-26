@@ -10,9 +10,14 @@ function json(status: number, body: Record<string, unknown>) {
 Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return json(405, { error: "Method not allowed" });
   const secret = Deno.env.get("XPAY_WEBHOOK_SECRET");
+  const xpayKey = Deno.env.get("XPAY_SECRET_KEY");
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  if (!secret || !supabaseUrl || !serviceKey) return json(503, { error: "Webhook is not configured" });
+  if (!secret || !xpayKey || !supabaseUrl || !serviceKey ||
+      (!xpayKey.startsWith("sk_test_") && !xpayKey.startsWith("sk_live_"))) {
+    return json(503, { error: "Webhook is not configured" });
+  }
+  const expectedLiveMode = xpayKey.startsWith("sk_live_");
 
   const raw = await req.text();
   if (raw.length > 256_000) return json(413, { error: "Payload too large" });
@@ -37,6 +42,9 @@ Deno.serve(async (req: Request) => {
 
   const session = event?.data?.object;
   if (!session?.id) return json(400, { error: "Missing checkout session" });
+  if (typeof session.livemode !== "boolean" || session.livemode !== expectedLiveMode) {
+    return json(403, { error: "Webhook mode does not match configured XPay key" });
+  }
   const admin = createClient(supabaseUrl, serviceKey, {
     auth: { autoRefreshToken: false, persistSession: false },
   });
