@@ -1571,13 +1571,18 @@ if (copyBookingExportButton) {
     get('sf-publish-booking-mode').value='instant';
     modal.classList.add('open');
     modal.setAttribute('aria-hidden','false');
+    modal.setAttribute('aria-modal','true');
     get('sf-publish-listing-title').focus();
     modal.dataset.propertyId=property.id;
   }
 
   function closePublishHomesModal(){
     var modal=get('sf-publish-homes-modal');
-    if(modal){modal.classList.remove('open');modal.setAttribute('aria-hidden','true');}
+    if(modal){
+      modal.classList.remove('open');
+      modal.setAttribute('aria-hidden','true');
+      modal.removeAttribute('aria-modal');
+    }
   }
 
   async function submitPublishHomes(){
