@@ -1989,3 +1989,108 @@
   opacity: .6;
   cursor: not-allowed;
 }
+
+
+/* Refund dialog: centered, prominent and independent of payment-history scrolling */
+#sf-reservations #sf-res-refund-section.sf-res-refund-dialog {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 100500 !important;
+  display: none;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 20px !important;
+  overflow-y: auto !important;
+}
+#sf-reservations #sf-res-refund-section .sf-res-refund-backdrop {
+  position: fixed !important;
+  inset: 0 !important;
+  background: rgba(24, 31, 19, .68) !important;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+#sf-reservations #sf-res-refund-section .sf-res-refund-dialog-card {
+  position: relative !important;
+  z-index: 1 !important;
+  width: min(620px, 100%) !important;
+  max-height: min(88vh, 760px) !important;
+  overflow-y: auto !important;
+  padding: 28px !important;
+  background: #F7F4EC !important;
+  color: #46532E !important;
+  border: 1px solid rgba(255,255,255,.8) !important;
+  border-radius: 18px !important;
+  box-shadow: 0 24px 80px rgba(0,0,0,.3) !important;
+}
+#sf-reservations .sf-res-refund-dialog-header {
+  display: flex !important;
+  align-items: flex-start !important;
+  justify-content: space-between !important;
+  gap: 16px !important;
+  margin-bottom: 22px !important;
+}
+#sf-reservations .sf-res-refund-dialog-header h3 {
+  margin: 0 0 8px !important;
+  color: #59663A !important;
+  font-size: 20px !important;
+}
+#sf-reservations .sf-res-refund-dialog-header p {
+  margin: 0 !important;
+  color: #59663A !important;
+  font-weight: 700 !important;
+}
+#sf-reservations #sf-res-refund-close {
+  flex: 0 0 38px !important;
+  width: 38px !important;
+  height: 38px !important;
+  border: 1px solid rgba(89,102,58,.2) !important;
+  border-radius: 50% !important;
+  background: #fff !important;
+  color: #59663A !important;
+  font-size: 24px !important;
+  cursor: pointer !important;
+}
+#sf-reservations #sf-res-refund-section .sf-res-form-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 17px !important;
+}
+#sf-reservations #sf-res-refund-section .sf-res-refund-notes {
+  grid-column: 1 / -1 !important;
+}
+#sf-reservations #sf-res-refund-section label {
+  display: block !important;
+  margin: 0 0 7px !important;
+  color: #59663A !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+}
+#sf-reservations #sf-res-refund-section input,
+#sf-reservations #sf-res-refund-section select,
+#sf-reservations #sf-res-refund-section textarea {
+  box-sizing: border-box !important;
+  width: 100% !important;
+  min-height: 46px !important;
+  padding: 11px 13px !important;
+  border: 1px solid rgba(89,102,58,.25) !important;
+  border-radius: 9px !important;
+  background: #fff !important;
+  color: #46532E !important;
+  font: inherit !important;
+}
+#sf-reservations #sf-res-refund-section .sf-res-modal-actions {
+  display: flex !important;
+  justify-content: flex-end !important;
+  gap: 10px !important;
+  margin-top: 24px !important;
+}
+#sf-reservations #sf-res-refund-save {
+  background: #59663A !important;
+  color: #fff !important;
+}
+@media (max-width: 600px) {
+  #sf-reservations #sf-res-refund-section { padding: 12px !important; }
+  #sf-reservations #sf-res-refund-section .sf-res-refund-dialog-card { padding: 20px !important; }
+  #sf-reservations #sf-res-refund-section .sf-res-form-grid { grid-template-columns: 1fr !important; }
+  #sf-reservations #sf-res-refund-section .sf-res-refund-notes { grid-column: auto !important; }
+}
