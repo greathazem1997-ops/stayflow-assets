@@ -46,11 +46,19 @@ begin
     raise exception 'Active reservation not found';
   end if;
 
-  update public.guest_registration_links
-  set status = 'revoked'
-  where reservation_id = p_reservation_id
-    and company_id = v_company
-    and status = 'active';
+  with revoked_links as (
+    update public.guest_registration_links
+    set status = 'revoked'
+    where reservation_id = p_reservation_id
+      and company_id = v_company
+      and status = 'active'
+    returning id, reservation_id
+  )
+  insert into public.guest_registration_audit_logs
+    (company_id, registration_link_id, reservation_id, actor_user_id, event_type, details)
+  select v_company, id, reservation_id, v_uid, 'revoked',
+         jsonb_build_object('reason', 'superseded_by_new_link')
+  from revoked_links;
 
   v_token := encode(extensions.gen_random_bytes(32), 'hex');
   v_hash := encode(extensions.digest(v_token, 'sha256'), 'hex');
@@ -188,9 +196,9 @@ begin
     (v_link.company_id, v_guest.id, coalesce(v_doc->>'file_name', 'identity-document'), v_doc_path,
      v_doc->>'mime_type', nullif(v_doc->>'file_size', '')::bigint, null, null);
 
-  delete from public.guest_members
-  where guest_id = v_guest.id and company_id = v_link.company_id;
-
+  -- Reconcile submitted companions by identity without deleting existing rows.
+  -- Existing guest_documents reference guest_members with ON DELETE CASCADE, so
+  -- deleting/recreating members here would silently erase previously uploaded documents.
   for v_member in
     select value from jsonb_array_elements(coalesce(p_payload->'companions', '[]'::jsonb))
   loop
@@ -217,20 +225,46 @@ begin
       v_doc_path := v_doc->>'path';
     end if;
 
-    insert into public.guest_members
-      (company_id, guest_id, full_name, member_type, nationality, date_of_birth, document_type, document_number)
-    values
-      (v_link.company_id, v_guest.id, trim(v_member->>'full_name'), v_member->>'member_type',
-       nullif(trim(v_member->>'nationality'), ''), nullif(v_member->>'date_of_birth', '')::date,
-       nullif(trim(v_member->>'document_type'), ''), nullif(trim(v_member->>'document_number'), ''))
-    returning id into v_member_id;
+    select gm.id into v_member_id
+    from public.guest_members gm
+    where gm.company_id = v_link.company_id
+      and gm.guest_id = v_guest.id
+      and lower(trim(gm.full_name)) = lower(trim(v_member->>'full_name'))
+      and gm.member_type = v_member->>'member_type'
+    order by gm.created_at nulls last, gm.id
+    limit 1
+    for update;
+
+    if v_member_id is null then
+      insert into public.guest_members
+        (company_id, guest_id, full_name, member_type, nationality, date_of_birth, document_type, document_number)
+      values
+        (v_link.company_id, v_guest.id, trim(v_member->>'full_name'), v_member->>'member_type',
+         nullif(trim(v_member->>'nationality'), ''), nullif(v_member->>'date_of_birth', '')::date,
+         nullif(trim(v_member->>'document_type'), ''), nullif(trim(v_member->>'document_number'), ''))
+      returning id into v_member_id;
+    else
+      update public.guest_members
+      set nationality = coalesce(nullif(trim(v_member->>'nationality'), ''), nationality),
+          date_of_birth = coalesce(nullif(v_member->>'date_of_birth', '')::date, date_of_birth),
+          document_type = coalesce(nullif(trim(v_member->>'document_type'), ''), document_type),
+          document_number = coalesce(nullif(trim(v_member->>'document_number'), ''), document_number),
+          updated_at = now()
+      where id = v_member_id and company_id = v_link.company_id and guest_id = v_guest.id;
+    end if;
 
     if v_member->>'member_type' = 'adult' then
       insert into public.guest_documents
         (company_id, guest_id, file_name, storage_path, mime_type, file_size, uploaded_by, guest_member_id)
-      values
-        (v_link.company_id, v_guest.id, coalesce(v_doc->>'file_name', 'identity-document'), v_doc_path,
-         v_doc->>'mime_type', nullif(v_doc->>'file_size', '')::bigint, null, v_member_id);
+      select v_link.company_id, v_guest.id, coalesce(v_doc->>'file_name', 'identity-document'),
+             v_doc_path, v_doc->>'mime_type', nullif(v_doc->>'file_size', '')::bigint, null, v_member_id
+      where not exists (
+        select 1 from public.guest_documents gd
+        where gd.company_id = v_link.company_id
+          and gd.guest_id = v_guest.id
+          and gd.guest_member_id = v_member_id
+          and gd.storage_path = v_doc_path
+      );
     end if;
   end loop;
 
