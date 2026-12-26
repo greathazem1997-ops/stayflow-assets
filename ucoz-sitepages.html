@@ -193,11 +193,11 @@ $GLOBAL_CLEFTER$
 $GLOBAL_BFOOTER$
 <?endif?>
 
-<!-- UCOZ MAIN JS: do not initialize the Ucoz menu controller on
-     standalone Hostavation app pages that do not contain .main-menu. -->
+<!-- UCOZ MAIN JS: do not initialize the Ucoz menu controller on standalone Hostavation app pages. -->
+<?if($URI_ID$!='page29' && $URI_ID$!='page30')?>
 <script>
 (function () {
-  var path = window.location.pathname.replace(/\/+$/, '') || '/';
+  var path = window.location.pathname.replace(/\\/+$/, '') || '/';
   var standaloneHostavationPages = [
     '/login',
     '/host-dashboard',
@@ -220,169 +220,12 @@ $GLOBAL_BFOOTER$
     '/platform-support'
   ];
 
-  var isPasswordRecoveryPage = '$URI_ID
+  if (standaloneHostavationPages.indexOf(path) === -1) {
     document.write('<script src="/.s/t/2301/main.js"><\\/script>');
   }
 })();
 </script>
-
-<?if($BASKET$)?><script src="/.s/t/2301/shop-cart.min.js?v=1.0"></script><?endif?>
-
-<?if($PAGE_ID$ = 'sitePage1' || $PAGE_ID$ = 'sitePage2' || ($MODULE_ID$ = 'shop' && ($PAGE_ID$ = 'category' || $PAGE_ID$ = 'home' || $PAGE_ID$ = 'wishlist' || $PAGE_ID$ = 'usergoods' || $PAGE_ID$ = 'entry')))?>
-<script src="/.s/t/2301/swiper/swiper-bundle.min.js"></script>
 <?endif?>
-
-<?if(($MODULE_ID$ = 'shop' && ($PAGE_ID$ = 'category' || $PAGE_ID$ = 'home' || $PAGE_ID$ = 'wishlist' || $PAGE_ID$ = 'usergoods')))?>
-$GLOBAL_SHSLIDER$
-<?endif?>
-
-<!-- STAYFLOW AUTHENTICATION -->
-<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-auth.js?v=11"></script>
-
-<!-- HOSTAVATION SHARED SAAS NAVIGATION — GLOBAL TEMPLATE -->
-<?if($URI_ID$!='page27')?>
-<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-sidebar.js?v=25"></script>
-<?endif?>
-
-<!-- STAYFLOW INTERNAL CHAT -->
-<?if($URI_ID$='page25')?>
-<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-chat.js?v=20261221-readfix-v1"></script>
-<?endif?>
-
-<!-- STAYFLOW DASHBOARD -->
-<?if($URI_ID$='page4')?>
-<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-dashboard.js?v=3"></script>
-<?endif?>
-
-<!-- STAYFLOW PROPERTIES -->
-<?if($URI_ID$='page5')?>
-<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-properties.js?v=10"></script>
-<?endif?>
-
-<!-- STAYFLOW EMPLOYEES -->
-<?if($URI_ID$='page8')?>
-<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-employees.js?v=1"></script>
-<?endif?>
-
-<!-- STAYFLOW RESERVATIONS -->
-<?if($URI_ID$='page9')?>
-<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-reservations.js?v=14"></script>
-<?endif?>
-
-<!-- STAYFLOW GUESTS -->
-<?if($URI_ID$='page10')?>
-<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-guests.js?v=17"></script>
-<?endif?>
-
-<!-- STAYFLOW LONG-TERM RENTALS -->
-<?if($URI_ID$='page11')?>
-<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-long-term-rentals.js?v=20261212-pr1"></script>
-<?endif?>
-
-<!-- STAYFLOW TASKS -->
-<?if($URI_ID$='page12')?>
-<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-tasks.js?v=4"></script>
-<?endif?>
-
-<!-- STAYFLOW HOUSEKEEPING -->
-<?if($URI_ID$='page13')?>
-<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-housekeeping.js"></script>
-<?endif?>
-
-<!-- STAYFLOW FINANCIAL -->
-<?if($URI_ID$='page15')?>
-<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-financial.js?v=1"></script>
-<?endif?>
-
-$POWERED_BY$
-
-</body>
-</html>
- === 'page29' || '$URI_ID
-    document.write('<script src="/.s/t/2301/main.js"><\\/script>');
-  }
-})();
-</script>
-
-<?if($BASKET$)?><script src="/.s/t/2301/shop-cart.min.js?v=1.0"></script><?endif?>
-
-<?if($PAGE_ID$ = 'sitePage1' || $PAGE_ID$ = 'sitePage2' || ($MODULE_ID$ = 'shop' && ($PAGE_ID$ = 'category' || $PAGE_ID$ = 'home' || $PAGE_ID$ = 'wishlist' || $PAGE_ID$ = 'usergoods' || $PAGE_ID$ = 'entry')))?>
-<script src="/.s/t/2301/swiper/swiper-bundle.min.js"></script>
-<?endif?>
-
-<?if(($MODULE_ID$ = 'shop' && ($PAGE_ID$ = 'category' || $PAGE_ID$ = 'home' || $PAGE_ID$ = 'wishlist' || $PAGE_ID$ = 'usergoods')))?>
-$GLOBAL_SHSLIDER$
-<?endif?>
-
-<!-- STAYFLOW AUTHENTICATION -->
-<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-auth.js?v=11"></script>
-
-<!-- HOSTAVATION SHARED SAAS NAVIGATION — GLOBAL TEMPLATE -->
-<?if($URI_ID$!='page27')?>
-<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-sidebar.js?v=25"></script>
-<?endif?>
-
-<!-- STAYFLOW INTERNAL CHAT -->
-<?if($URI_ID$='page25')?>
-<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-chat.js?v=20261221-readfix-v1"></script>
-<?endif?>
-
-<!-- STAYFLOW DASHBOARD -->
-<?if($URI_ID$='page4')?>
-<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-dashboard.js?v=3"></script>
-<?endif?>
-
-<!-- STAYFLOW PROPERTIES -->
-<?if($URI_ID$='page5')?>
-<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-properties.js?v=10"></script>
-<?endif?>
-
-<!-- STAYFLOW EMPLOYEES -->
-<?if($URI_ID$='page8')?>
-<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-employees.js?v=1"></script>
-<?endif?>
-
-<!-- STAYFLOW RESERVATIONS -->
-<?if($URI_ID$='page9')?>
-<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-reservations.js?v=14"></script>
-<?endif?>
-
-<!-- STAYFLOW GUESTS -->
-<?if($URI_ID$='page10')?>
-<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-guests.js?v=17"></script>
-<?endif?>
-
-<!-- STAYFLOW LONG-TERM RENTALS -->
-<?if($URI_ID$='page11')?>
-<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-long-term-rentals.js?v=20261212-pr1"></script>
-<?endif?>
-
-<!-- STAYFLOW TASKS -->
-<?if($URI_ID$='page12')?>
-<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-tasks.js?v=4"></script>
-<?endif?>
-
-<!-- STAYFLOW HOUSEKEEPING -->
-<?if($URI_ID$='page13')?>
-<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-housekeeping.js"></script>
-<?endif?>
-
-<!-- STAYFLOW FINANCIAL -->
-<?if($URI_ID$='page15')?>
-<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-financial.js?v=1"></script>
-<?endif?>
-
-$POWERED_BY$
-
-</body>
-</html>
- === 'page30';
-
-  if (!isPasswordRecoveryPage && standaloneHostavationPages.indexOf(path) === -1) {
-    document.write('<script src="/.s/t/2301/main.js"><\\/script>');
-  }
-})();
-</script>
 
 <?if($BASKET$)?><script src="/.s/t/2301/shop-cart.min.js?v=1.0"></script><?endif?>
 
