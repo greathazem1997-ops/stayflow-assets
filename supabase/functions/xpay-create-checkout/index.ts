@@ -110,7 +110,7 @@ Deno.serve(async (req: Request) => {
     // start a session that could outlive the current booking inventory hold.
     if (new Date(booking.pending_expires_at).getTime() < Date.now() + 32 * 60 * 1000) {
       return json(409, {
-        error: "Homes payment hold is shorter than XPay's 30-minute minimum checkout window plus a 2-minute safety buffer",
+        error: "Homes payment hold must have at least 32 minutes remaining before checkout can start.",
         code: "BOOKING_HOLD_TOO_SHORT",
       });
     }
