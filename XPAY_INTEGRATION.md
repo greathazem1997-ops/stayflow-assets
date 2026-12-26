@@ -66,12 +66,12 @@ Endpoint:
 ## Staging validation (2026-12-26)
 
 - Applied the XPay foundation, Individual pricing, Individual property-management, and Personal capacity payment-confirmation migrations to Staging only.
-- Staging is a reduced baseline rather than a full Production clone. The test setup added only the missing prerequisite tables/bucket and restored the relevant authenticated grants/function privileges; it did not recreate unrelated Production modules or copy Production data.
-- Verified company-owner access to the existing Staging company property before and after the Individual policy changes. Company CRUD on a new test property, inventory and utilities succeeded inside a rolled-back transaction.
+- Staging is a reduced baseline rather than a full Production clone. The test setup added only the missing prerequisite tables/bucket, the property permission-catalog rows, and relevant authenticated/service-role grants; it did not recreate unrelated Production modules or copy Production data.
+- Verified company-owner access to the existing Staging company property before and after the Individual policy changes. Company CRUD on a new test property, inventory and utilities succeeded inside a rolled-back transaction. An employee with no property permission was denied both property visibility and insert access.
 - Personal database tests passed for owner-scoped parent/child CRUD, cross-account reads/inserts denied, 30-image cap, 5 MB cap, immutable storage path, subscription capacity enforcement, concurrent capacity contention (one insert succeeded and the competing insert was rejected), inactive-slot reuse, and day-6/day-8 grace-period behavior.
 - Pricing catalog test returned the approved 15 price points and VAT 14%. The checkout RPC produced a scheduled subscription and pending invoice/payment at 2,500 EGP + 350 EGP VAT; retrying the same idempotency key returned the same IDs.
 - XPay ledger tests passed for one active checkout per payment and webhook event claiming/deduplication. GitHub Actions checks cover browser JS syntax, signature tests and Edge Function type-checking; they do not execute PostgreSQL migrations or call XPay.
-- Not completed: live XPay Test Mode API call and signed webhook round-trip, payment-confirmation RPC execution, employee-without-permission/platform-admin RLS matrix, and Homes checkout end-to-end. Staging has no booking_core; Production does. XPay Test Mode secrets are not confirmed/configured in this validation.
+- Not completed: live XPay Test Mode API call and signed webhook round-trip, payment-confirmation RPC execution, employee-with-property-permission and platform-admin RLS cases, and Homes checkout end-to-end. Staging has only one Auth user, so a second grantor/user was not provisioned. Staging has no booking_core; Production does. XPay Test Mode secrets are not confirmed/configured in this validation.
 - Production has not been changed. No merge, deploy, or Ucoz publish has occurred.
 
 ## Individual property management branch changes
