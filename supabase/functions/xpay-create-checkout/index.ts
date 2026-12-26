@@ -222,7 +222,9 @@ Deno.serve(async (req: Request) => {
   }
   if (!response.ok || !xpaySession?.id || !xpaySession?.url ||
       Number(xpaySession.amountTotal) !== amountMinor ||
-      String(xpaySession.currency).toUpperCase() !== currency) {
+      String(xpaySession.currency).toUpperCase() !== currency ||
+      typeof xpaySession.livemode !== "boolean" ||
+      xpaySession.livemode !== xpayKey.startsWith("sk_live_")) {
     await admin.from("xpay_checkout_sessions").update({
       status: "failed", provider_payload: { xpay_error: xpaySession ?? null },
       updated_at: new Date().toISOString(),
