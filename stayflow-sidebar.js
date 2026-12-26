@@ -34,7 +34,7 @@
             items: [
                 { name: 'Dashboard', url: '/dashboard', icon: '⌂' },
                 { name: 'Internal Chat', url: '/chat', icon: '✉' },
-                { name: 'Internal Chat', url: '/chat', icon: '✉' },
+                { name: 'Properties & Units', url: '/properties', icon: '▦' },
                 { name: 'Calendar', url: '/calendar', icon: '▦' },
                 { name: 'Reservations', url: '/reservations', icon: '▣' },
                 { name: 'Guests', url: '/guests', icon: '♙' },
@@ -944,7 +944,7 @@ async function initializeLayout(layout) {
             const textNode = Array.from(link.querySelectorAll('span'))
                 .find(node => !node.classList.contains('sf-shared-nav-icon'));
             const href = link.getAttribute('href') || '#';
-            const mobileRoute = (() => { try { return new URL(href, window.location.origin).pathname.replace(/\\/+$/, '') || '/'; } catch (error) { return href; } })();
+            const mobileRoute = (() => { try { return new URL(href, window.location.origin).pathname; } catch (error) { return href; } })();
             const disabled = link.classList.contains('disabled');
             const active = link.classList.contains('active');
             const label = mobileRoute === '/properties' ? 'Properties' : (textNode ? textNode.textContent.trim() : link.textContent.trim());
@@ -1348,7 +1348,7 @@ function ensureHostavationMobileNavigation() {
         { name: 'Properties', url: '/properties', icon: '▦' }
     ];
     const moreItems = [
-        { name: 'Properties & Units', url: '/properties', icon: '▦' },
+        { name: 'Internal Chat', url: '/chat', icon: '✉' },
         { name: 'Guests', url: '/guests', icon: '♙' },
         { name: 'Long-Term Rentals', url: '/longtermrentals', icon: '⌂' },
         { name: 'Financial Management', url: '/financial', icon: '$' },
