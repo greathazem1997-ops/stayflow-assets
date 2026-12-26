@@ -49,18 +49,14 @@ Deno.serve(async (req: Request) => {
     auth: { autoRefreshToken: false, persistSession: false },
   });
 
-  const { data: priorEvent } = await admin.from("xpay_webhook_events")
-    .select("event_id,processing_status").eq("event_id", String(event.id)).maybeSingle();
-  if (priorEvent?.processing_status === "processed" || priorEvent?.processing_status === "ignored") {
-    return json(200, { received: true, duplicate: true });
-  }
-  if (!priorEvent) {
-    const { error: eventInsertError } = await admin.from("xpay_webhook_events").insert({
-      event_id: String(event.id), event_type: String(event.type), session_id: String(session.id),
-      processing_status: "received",
-    });
-    if (eventInsertError && eventInsertError.code !== "23505") return json(500, { error: "Could not register webhook event" });
-  }
+  const { data: claim, error: claimError } = await admin.rpc("xpay_claim_webhook_event", {
+    p_event_id: String(event.id),
+    p_event_type: String(event.type),
+    p_session_id: String(session.id),
+  });
+  if (claimError) return json(500, { error: "Could not claim webhook event" });
+  if (claim === "duplicate") return json(200, { received: true, duplicate: true });
+  if (claim !== "claimed") return json(409, { received: true, retry: true, reason: "Event is already being processed" });
 
   const { data: checkout, error: checkoutError } = await admin.from("xpay_checkout_sessions")
     .select("*").eq("xpay_session_id", String(session.id)).maybeSingle();
@@ -85,7 +81,7 @@ Deno.serve(async (req: Request) => {
   if (event.type === "checkout.session.completed" && session.paymentStatus !== "paid") {
     await admin.from("xpay_checkout_sessions").update({
       status: "awaiting_payment", last_event_id: String(event.id), updated_at: new Date().toISOString(),
-    }).eq("id", checkout.id);
+    }).eq("id", checkout.id).neq("status", "paid");
     await admin.from("xpay_webhook_events").update({
       processing_status: "processed", processed_at: new Date().toISOString(),
     }).eq("event_id", String(event.id));
