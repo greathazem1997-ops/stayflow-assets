@@ -1,11 +1,11 @@
 <div id="sf-billing-app">
   <header class="sfb-header">
-    <a class="sfb-brand" href="/dashboard"><span class="sfb-mark">S</span><span>StayFlow <small>Billing &amp; Payments</small></span></a>
+    <a class="sfb-brand" href="/dashboard"><span class="sfb-mark">S</span><span>Hostavation <small>Billing &amp; Payments</small></span></a>
     <a class="sfb-back" href="/dashboard">Back to Dashboard</a>
   </header>
   <main class="sfb-main">
     <section class="sfb-heading">
-      <div><span class="sfb-eyebrow">ACCOUNT MANAGEMENT</span><h1>Billing &amp; Payments</h1><p>Manage subscription invoices and submit bank transfer confirmations.</p></div>
+      <div><span class="sfb-eyebrow">ACCOUNT MANAGEMENT</span><h1>Billing &amp; Payments</h1><p>Manage subscription invoices and pay online or submit bank transfer confirmations.</p></div>
       <label class="sfb-account-picker"><span>Billing account</span><select id="sfb-account"><option value="">Loading accounts…</option></select></label>
     </section>
     <div id="sfb-message" class="sfb-message" role="status" hidden></div>
@@ -13,6 +13,28 @@
       <article><span>Outstanding invoices</span><strong id="sfb-outstanding-count">—</strong></article>
       <article><span>Pending bank transfers</span><strong id="sfb-pending-count">—</strong></article>
       <article><span>Current balance due</span><strong id="sfb-due-total">—</strong></article>
+    </section>
+    <section class="sfb-panel sfb-subscribe-panel" id="sfb-subscribe-panel" hidden>
+      <div class="sfb-panel-head"><div><span class="sfb-eyebrow">INDIVIDUAL SAAS</span><h2>Choose your subscription</h2><p>Choose the property capacity for your Individual SaaS subscription. Your selected limit is recorded at checkout; Individual property-management access is a separate rollout gate.</p></div></div>
+      <div id="sfb-subscribe-current" class="sfb-subscribe-current" hidden></div>
+      <div id="sfb-subscribe-form" class="sfb-subscribe-grid">
+        <label>Property capacity<select id="sfb-property-count">
+          <option value="1">1 property</option><option value="2">2 properties</option><option value="3">3 properties</option>
+          <option value="4">4 properties</option><option value="5">5 properties</option><option value="6">6 properties</option>
+          <option value="7">7 properties</option><option value="8">8 properties</option><option value="9">9 properties</option>
+          <option value="10">10 properties</option><option value="11">11 properties</option><option value="12">12 properties</option>
+          <option value="13">13 properties</option><option value="14">14 properties</option><option value="15">15 properties</option>
+          <option value="16">16 properties</option><option value="17">17 properties</option><option value="18">18 properties</option>
+          <option value="19">19 properties</option><option value="20">20 properties</option>
+        </select></label>
+        <label>Billing cycle<select id="sfb-billing-cycle">
+          <option value="annual">Annually · best value</option>
+          <option value="semiannual">Every 6 months</option>
+          <option value="monthly">Monthly</option>
+        </select></label>
+        <div class="sfb-price-summary" id="sfb-price-summary" aria-live="polite">Loading current prices…</div>
+        <div class="sfb-subscribe-actions"><button type="button" class="sfb-primary" id="sfb-start-subscription" disabled>Continue to secure payment</button><span id="sfb-subscribe-note">Online card checkout will be available after XPay Test Mode setup.</span></div>
+      </div>
     </section>
     <section class="sfb-panel">
       <div class="sfb-panel-head"><div><h2>Invoices requiring payment</h2><p>Select an invoice to submit its bank transfer details.</p></div><button type="button" class="sfb-refresh" id="sfb-refresh">Refresh</button></div>
@@ -45,6 +67,7 @@
     </section>
   </div>
 </div>
-<link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-billing.css?v=20261217-v4">
+<link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-billing.css?v=saas-subscription-1">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-billing.js?v=20261217-v4"></script>
+<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/hostavation-xpay.js?v=2"></script>
+<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-billing.js?v=saas-subscription-1"></script>
