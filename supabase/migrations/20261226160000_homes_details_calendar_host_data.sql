@@ -1,3 +1,137 @@
+CREATE OR REPLACE FUNCTION public.hv_confirm_homes_booking_payment(p_booking_id uuid, p_provider text, p_provider_transaction_id text, p_amount numeric, p_currency_code text, p_idempotency_key text, p_verified_payload jsonb DEFAULT '{}'::jsonb)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_booking public.booking_core%rowtype;
+  v_existing public.booking_payments%rowtype;
+  v_payment_id uuid;
+  v_now timestamptz := clock_timestamp();
+begin
+  -- This function is for a trusted server/webhook only, after provider signature
+  -- and payment success have been verified outside the database.
+  if coalesce(auth.role(),'') <> 'service_role' then
+    raise exception 'Trusted payment processor required' using errcode='42501';
+  end if;
+
+  if p_booking_id is null or p_provider is null or
+     p_provider_transaction_id is null or length(trim(p_provider_transaction_id))=0 or
+     p_idempotency_key is null or length(trim(p_idempotency_key)) < 12 or
+     p_amount is null or p_amount <= 0 or p_currency_code is null then
+    raise exception 'Invalid payment confirmation details' using errcode='22023';
+  end if;
+
+  select * into v_booking
+  from public.booking_core
+  where id=p_booking_id
+  for update;
+
+  if not found or v_booking.source <> 'homes' then
+    raise exception 'Homes booking not found' using errcode='P0002';
+  end if;
+
+  select * into v_existing
+  from public.booking_payments
+  where idempotency_key=p_idempotency_key
+  for update;
+
+  if found then
+    if v_existing.booking_id <> p_booking_id or
+       v_existing.provider <> p_provider or
+       v_existing.provider_transaction_id is distinct from p_provider_transaction_id or
+       v_existing.amount <> p_amount or
+       v_existing.currency_code <> p_currency_code or
+       v_existing.status <> 'succeeded' then
+      raise exception 'Payment idempotency key conflicts with existing payment' using errcode='23505';
+    end if;
+    if v_booking.booking_status='confirmed' and v_booking.payment_status='paid' then
+      return v_booking.id;
+    end if;
+  end if;
+
+  if v_booking.booking_status <> 'pending' then
+    raise exception 'Booking is not pending' using errcode='55000';
+  end if;
+  if v_booking.pending_expires_at is null or v_booking.pending_expires_at <= v_now then
+    raise exception 'Booking payment hold has expired' using errcode='57014';
+  end if;
+  if p_currency_code <> v_booking.booking_currency or
+     p_amount <> v_booking.total_amount then
+    raise exception 'Verified payment amount or currency does not match booking total'
+      using errcode='22023';
+  end if;
+
+  -- Recheck availability at confirmation time, excluding this booking.
+  if exists (
+    select 1 from public.booking_core b
+    where b.id <> v_booking.id
+      and b.listing_id=v_booking.listing_id
+      and b.check_in < v_booking.check_out
+      and b.check_out > v_booking.check_in
+      and (
+        b.booking_status in ('confirmed','checked_in')
+        or (b.booking_status='pending' and
+            (b.pending_expires_at is null or b.pending_expires_at > v_now))
+      )
+  ) then
+    raise exception 'Dates are no longer available; payment requires manual reconciliation'
+      using errcode='23P01';
+  end if;
+
+  -- Recheck the linked Hostavation unit calendar as well as marketplace bookings.
+  if v_booking.source_property_id is not null and exists (
+    select 1 from public.reservations r
+    where r.property_id=v_booking.source_property_id
+      and r.archived_at is null
+      and r.reservation_status in ('Confirmed','Checked In')
+      and r.check_in < v_booking.check_out
+      and r.check_out > v_booking.check_in
+  ) then
+    raise exception 'Dates are no longer available on the Hostavation unit calendar; payment requires manual reconciliation'
+      using errcode='23P01';
+  end if;
+
+  insert into public.booking_payments(
+    booking_id,provider,provider_transaction_id,idempotency_key,
+    amount,currency_code,status,provider_payload,succeeded_at
+  ) values (
+    p_booking_id,p_provider,p_provider_transaction_id,p_idempotency_key,
+    p_amount,p_currency_code,'succeeded',coalesce(p_verified_payload,'{}'::jsonb),v_now
+  )
+  on conflict (idempotency_key) do nothing
+  returning id into v_payment_id;
+
+  if v_payment_id is null then
+    raise exception 'Payment event already processed or conflicts with an existing event'
+      using errcode='23505';
+  end if;
+
+  update public.booking_core
+  set booking_status='confirmed',
+      payment_status='paid',
+      pending_expires_at=null,
+      updated_at=v_now
+  where id=p_booking_id;
+
+  insert into public.booking_status_history(
+    booking_id,status_type,old_status,new_status,changed_by,reason
+  ) values (
+    p_booking_id,'booking','pending','confirmed',null,'Payment verified by trusted provider webhook'
+  );
+
+  insert into public.booking_status_history(
+    booking_id,status_type,old_status,new_status,changed_by,reason
+  ) values (
+    p_booking_id,'payment','unpaid','paid',null,'Payment verified by trusted provider webhook'
+  );
+
+  return p_booking_id;
+end;
+$function$
+;
+
 CREATE OR REPLACE FUNCTION public.hv_create_homes_booking_v2(p_listing_id uuid, p_check_in date, p_check_out date, p_guest_count integer, p_idempotency_key text)
  RETURNS uuid
  LANGUAGE plpgsql
@@ -19,6 +153,7 @@ declare
  v_weekend numeric;
  v_extra_fee numeric;
  v_cleaning numeric;
+ v_security numeric;
  v_discount_pct numeric := 0;
  v_gross numeric := 0;
  v_extra numeric := 0;
@@ -80,7 +215,8 @@ begin
  v_weekend:=nullif(v_price->>'weekend_price','')::numeric;
  v_extra_fee:=coalesce(nullif(v_price->>'extra_guest_fee','')::numeric,0);
  v_cleaning:=coalesce(nullif(v_price->>'cleaning_fee','')::numeric,0);
- if v_nightly<=0 or v_extra_fee<0 or v_cleaning<0 or (v_weekend is not null and v_weekend<0) then
+ v_security:=coalesce(nullif(v_price->>'security_deposit','')::numeric,0);
+ if v_nightly<=0 or v_extra_fee<0 or v_cleaning<0 or v_security<0 or (v_weekend is not null and v_weekend<0) then
    raise exception 'Listing pricing is invalid' using errcode='22023';
  end if;
  select coalesce(sum(case when extract(dow from d)::integer in (4,5) and v_weekend is not null then v_weekend else v_nightly end),0)
@@ -91,7 +227,7 @@ begin
  elsif v_nights>=7 then v_discount_pct:=coalesce(nullif(v_price->>'weekly_discount_percent','')::numeric,0);
  end if;
  v_discount:=round((v_gross+v_extra)*v_discount_pct/100,2);
- v_total:=round(v_gross+v_extra-v_discount+v_cleaning,2);
+ v_total:=round(v_gross+v_extra-v_discount+v_cleaning+v_security,2);
  v_hash:=md5(concat_ws('|',p_listing_id,p_check_in,p_check_out,p_guest_count,v_currency));
  select * into v_existing from public.booking_idempotency_keys
  where scope='homes_booking:'||v_uid::text and idempotency_key=p_idempotency_key for update;
@@ -120,12 +256,12 @@ begin
  insert into public.booking_core(
    listing_id,source,guest_user_id,host_user_id,source_property_id,
    check_in,check_out,guest_count,booking_status,payment_status,listing_currency,booking_currency,
-   accommodation_gross,discount_amount,cleaning_amount,addons_amount,taxes_amount,fees_amount,
+   accommodation_gross,discount_amount,accommodation_net,cleaning_amount,addons_amount,taxes_amount,fees_amount,
    total_amount,cancellation_policy_snapshot,pending_expires_at
  ) values(
    v_listing.id,'homes',v_uid,v_listing.host_user_id,v_listing.source_property_id,
    p_check_in,p_check_out,p_guest_count,'pending','unpaid',v_currency,v_currency,
-   round(v_gross+v_extra,2),v_discount,v_cleaning,0,0,0,v_total,
+   round(v_gross+v_extra,2),v_discount,round(v_gross+v_extra-v_discount,2),v_cleaning,0,0,v_security,v_total,
    coalesce(v_listing.cancellation_policy,'{}'::jsonb),v_now+interval '35 minutes'
  ) returning id into v_booking_id;
  insert into public.booking_status_history(booking_id,status_type,old_status,new_status,changed_by,reason)
