@@ -140,7 +140,7 @@ function syncDepositCurrency() {
     return new Promise(function (resolve) {
       var overlay = document.createElement('div');
       overlay.className = 'sf-modal-overlay sf-price-reason-overlay';
-      overlay.style.cssText = 'position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(20,24,17,.62);backdrop-filter:blur(3px);';
+      overlay.style.cssText = 'position:fixed;inset:0;z-index:1000006;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(20,24,17,.62);backdrop-filter:blur(3px);isolation:isolate;pointer-events:auto;';
       var panel = document.createElement('div');
       panel.className = 'sf-modal-content sf-price-reason-modal';
       panel.style.cssText = 'width:min(520px,100%);background:#F7F4EC;color:#30352A;border:1px solid rgba(89,102,58,.2);border-radius:16px;box-shadow:0 24px 70px rgba(0,0,0,.28);padding:26px;';
