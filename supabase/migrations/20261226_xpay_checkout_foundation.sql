@@ -28,6 +28,15 @@ create index if not exists xpay_checkout_sessions_payment_idx
 create index if not exists xpay_checkout_sessions_booking_idx
   on public.xpay_checkout_sessions(booking_id) where booking_id is not null;
 
+-- Prevent concurrent requests from creating more than one active checkout
+-- for the same SaaS payment or Homes booking.
+create unique index if not exists xpay_one_active_checkout_per_payment
+  on public.xpay_checkout_sessions(payment_id)
+  where payment_id is not null and status in ('creating','open','awaiting_payment');
+create unique index if not exists xpay_one_active_checkout_per_booking
+  on public.xpay_checkout_sessions(booking_id)
+  where booking_id is not null and status in ('creating','open','awaiting_payment');
+
 create table if not exists public.xpay_webhook_events (
   event_id text primary key,
   event_type text not null,
