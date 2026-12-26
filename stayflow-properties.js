@@ -43,6 +43,12 @@
     };
   }
 
+  function propertyTenantFields() {
+    return isIndividual
+      ? { company_id: null, billing_account_id: billingAccountId }
+      : { company_id: profile.company_id };
+  }
+
   function notice(message, type, target) {
     var box = get(target || 'sf-page-notice');
 
@@ -1412,7 +1418,7 @@ if (copyBookingExportButton) {
     }
 
     var property = {
-      ...tenantFields(),
+      ...propertyTenantFields(),
       property_name: name.value.trim(),
       property_type: type.value,
       location: location.value.trim(),
