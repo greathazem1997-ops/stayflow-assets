@@ -1,8 +1,0 @@
-<!doctype html><html><body><pre id="out">RUNNING</pre><script>
-(async function(){
- const key='sb_publishable_jWcwlt0iBvOBqgKgEQwMug_TzVZQWWV';
- const token=new URLSearchParams(location.search).get('token')||'';
- const r=await fetch('https://luggysfbdbsnadnskcrn.supabase.co/functions/v1/guest-registration',{method:'POST',headers:{'Content-Type':'application/json','apikey':key},body:JSON.stringify({action:'qa_cleanup',token})});
- const data=await r.json();document.getElementById('out').textContent=JSON.stringify({status:r.status,data});document.title=r.status===200&&data.success?'CLEANUP_PASS':'CLEANUP_FAIL';
-})();
-</script></body></html>
