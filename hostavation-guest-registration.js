@@ -10,7 +10,34 @@ function show(id){['hgr-loading','hgr-invalid','hgr-complete','hgr-content'].for
 function req(action,payload){return fetch(FN,{method:'POST',headers:{'Content-Type':'application/json','apikey':'sb_publishable_nPws8wXK9aHSvI9b2oHl6Q_6yGLpFkh'},body:JSON.stringify(Object.assign({action:action,token:token},payload||{}))}).then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d.error||'Request failed');return d})})}
 function esc(v){return String(v||'').replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function addCompanion(){var id='c'+Date.now()+Math.random().toString(16).slice(2);companions.push(id);renderCompanions()}
-function renderCompanions(){ $('hgr-companions').innerHTML=companions.map(function(id,i){return '<div class="hgr-companion" data-companion="'+id+'"><div class="hgr-companion-head"><b>Guest '+(i+2)+'</b><button type="button" class="hgr-remove" data-remove="'+id+'">Remove</button></div><div class="hgr-grid"><label>Guest Type <em>*</em><select data-k="type"><option value="adult">Adult</option><option value="child">Child</option></select></label><label>Full Name <em>*</em><input data-k="name" maxlength="150" placeholder="Full name"></label><label>Nationality<input data-k="nationality" maxlength="80" placeholder="Nationality"></label><label>Date of Birth<input data-k="dob" type="date"></label><label class="hgr-adult-only">Document Type<select data-k="docType"><option value="">Select document type</option><option>Passport</option><option>National ID</option><option>Residence Permit</option><option>Other</option></select></label><label class="hgr-adult-only">Document Number<input data-k="docNumber" maxlength="80" placeholder="Document number"></label><label class="hgr-upload hgr-adult-only">Upload Identity Document<input data-k="file" type="file" accept="image/jpeg,image/png,image/webp,application/pdf"><small>Required for adults · Maximum 10 MB</small></label></div></div>'}).join('')}
+function renderCompanions(){
+ var saved={};
+ companions.forEach(function(id){
+  var existing=root.querySelector('[data-companion="'+id+'"]');
+  if(!existing)return;
+  var values={};
+  existing.querySelectorAll('[data-k]').forEach(function(input){
+   var key=input.getAttribute('data-k');
+   values[key]=key==='file'?(input.files&&input.files[0]||null):input.value;
+  });
+  saved[id]=values;
+ });
+ $('hgr-companions').innerHTML=companions.map(function(id,i){return '<div class="hgr-companion" data-companion="'+id+'"><div class="hgr-companion-head"><b>Guest '+(i+2)+'</b><button type="button" class="hgr-remove" data-remove="'+id+'">Remove</button></div><div class="hgr-grid"><label>Guest Type <em>*</em><select data-k="type"><option value="adult">Adult</option><option value="child">Child</option></select></label><label>Full Name <em>*</em><input data-k="name" maxlength="150" placeholder="Full name"></label><label>Nationality<input data-k="nationality" maxlength="80" placeholder="Nationality"></label><label>Date of Birth<input data-k="dob" type="date"></label><label class="hgr-adult-only">Document Type<select data-k="docType"><option value="">Select document type</option><option>Passport</option><option>National ID</option><option>Residence Permit</option><option>Other</option></select></label><label class="hgr-adult-only">Document Number<input data-k="docNumber" maxlength="80" placeholder="Document number"></label><label class="hgr-upload hgr-adult-only">Upload Identity Document<input data-k="file" type="file" accept="image/jpeg,image/png,image/webp,application/pdf"><small>Required for adults · Maximum 10 MB</small></label></div></div>'}).join('');
+ companions.forEach(function(id){
+  var values=saved[id],card=root.querySelector('[data-companion="'+id+'"]');
+  if(!values||!card)return;
+  var type=card.querySelector('[data-k="type"]');
+  if(type&&values.type){type.value=values.type;type.dispatchEvent(new Event('change',{bubbles:true}));}
+  Object.keys(values).forEach(function(key){
+   if(key==='type')return;
+   var input=card.querySelector('[data-k="'+key+'"]');
+   if(!input)return;
+   if(key==='file'){
+    if(values.file){try{var transfer=new DataTransfer();transfer.items.add(values.file);input.files=transfer.files;}catch(e){}}
+   }else{input.value=values[key]||'';}
+  });
+ });
+}
 function fileOk(f){return f&&['image/jpeg','image/png','image/webp','application/pdf'].indexOf(f.type)>=0&&f.size>0&&f.size<=10485760}
 function collect(){var main={full_name:$('hgr-name').value.trim(),nationality:$('hgr-nationality').value.trim(),date_of_birth:$('hgr-dob').value,phone:$('hgr-phone').value.trim(),email:$('hgr-email').value.trim(),document_type:$('hgr-doc-type').value,document_number:$('hgr-doc-number').value.trim(),document_file:$('hgr-doc-file').files[0]||null};var list=companions.map(function(id){var el=root.querySelector('[data-companion="'+id+'"]');function v(k){var n=el.querySelector('[data-k="'+k+'"]');return n?(k==='file'?n.files[0]||null:n.value.trim()):''}return {member_type:v('type'),full_name:v('name'),nationality:v('nationality'),date_of_birth:v('dob'),document_type:v('docType'),document_number:v('docNumber'),document_file:v('file')}});return {main:main,companions:list}}
 function validate(d){var m=d.main;if(!m.full_name||!m.nationality||!m.date_of_birth||!m.phone||!m.email||!m.document_type||!m.document_number||!m.document_file)return 'Complete all required primary guest fields and upload an identity document.';if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m.email))return 'Enter a valid email address.';if(!fileOk(m.document_file))return 'Primary guest document must be JPG, PNG, WEBP or PDF up to 10 MB.';for(var i=0;i<d.companions.length;i++){var c=d.companions[i];if(!c.full_name)return 'Enter the full name for every companion.';if(c.member_type==='adult'&&(!c.document_type||!c.document_number||!c.document_file))return 'Each adult companion must provide identity document details and upload a document.';if(c.document_file&&!fileOk(c.document_file))return 'A companion document is invalid or exceeds 10 MB.'}return ''}
