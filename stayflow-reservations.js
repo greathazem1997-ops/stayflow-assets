@@ -147,11 +147,11 @@ function syncDepositCurrency() {
       panel.innerHTML =
         '<div style="display:flex;align-items:center;gap:12px;margin-bottom:8px;">' +
           '<div style="width:40px;height:40px;display:flex;align-items:center;justify-content:center;border-radius:12px;background:rgba(89,102,58,.12);color:#59663A;font-size:20px;">↗</div>' +
-          '<div><div style="font-size:18px;font-weight:700;color:#30352A;">سبب تعديل مبلغ الحجز</div>' +
-          '<div style="font-size:13px;color:#737866;margin-top:3px;">مطلوب تسجيل سبب التعديل في سجل الحجز.</div></div>' +
+          '<div><div style="font-size:18px;font-weight:700;color:#30352A;">Reservation Amount Adjustment</div>' +
+          '<div style="font-size:13px;color:#737866;margin-top:3px;">This reason will be saved in the reservation audit history.</div></div>' +
         '</div>' +
-        '<label for="sf-price-adjustment-reason" style="display:block;font-size:14px;font-weight:600;margin:18px 0 8px;">سبب التعديل <span style="color:#A33A32;">*</span></label>' +
-        '<textarea id="sf-price-adjustment-reason" maxlength="1000" rows="4" placeholder="اكتب سبب تغيير مبلغ الحجز..." style="box-sizing:border-box;width:100%;min-height:112px;resize:vertical;border:1px solid #C9CDBD;border-radius:10px;background:#fff;color:#30352A;padding:12px 14px;font:inherit;outline:none;"></textarea>' +
+        '<label for="sf-price-adjustment-reason" style="display:block;font-size:14px;font-weight:600;margin:18px 0 8px;">Adjustment reason <span style="color:#A33A32;">*</span></label>' +
+        '<textarea id="sf-price-adjustment-reason" maxlength="1000" rows="4" placeholder="Enter why the reservation amount is being changed..." style="box-sizing:border-box;width:100%;min-height:112px;resize:vertical;border:1px solid #C9CDBD;border-radius:10px;background:#fff;color:#30352A;padding:12px 14px;font:inherit;outline:none;"></textarea>' +
         '<div class="sf-price-reason-error" role="alert" style="display:none;color:#A33A32;font-size:12px;margin-top:7px;"></div>' +
         '<div style="display:flex;justify-content:flex-end;gap:10px;margin-top:22px;">' +
           '<button type="button" data-action="cancel" style="border:1px solid #D5D8CC;background:#fff;color:#59663A;border-radius:10px;padding:10px 18px;font-weight:600;cursor:pointer;">إلغاء</button>' +
@@ -176,13 +176,13 @@ function syncDepositCurrency() {
       function confirm() {
         var value = String(input.value || '').trim();
         if (!value) {
-          error.textContent = 'يرجى كتابة سبب تعديل المبلغ.';
+          error.textContent = 'Please enter a reason for changing the reservation amount.';
           error.style.display = 'block';
           input.focus();
           return;
         }
         if (value.length > 1000) {
-          error.textContent = 'الحد الأقصى لسبب التعديل 1000 حرف.';
+          error.textContent = 'The reason must be 1,000 characters or fewer.';
           error.style.display = 'block';
           input.focus();
           return;
