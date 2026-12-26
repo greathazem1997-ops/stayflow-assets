@@ -25,7 +25,7 @@ with check (
     select 1 from public.companies c
     where c.id::text = (storage.foldername(storage.objects.name))[1]
   )
-  and (select public.is_platform_admin())
+  and exists (select 1 from public.profiles p where p.id = (select auth.uid()) and p.is_active = true and (p.is_super_admin = true or p.is_platform_admin = true))
 );
 
 drop policy if exists company_logos_admin_update on storage.objects;
@@ -42,7 +42,7 @@ with check (
     select 1 from public.companies c
     where c.id::text = (storage.foldername(storage.objects.name))[1]
   )
-  and (select public.is_platform_admin())
+  and exists (select 1 from public.profiles p where p.id = (select auth.uid()) and p.is_active = true and (p.is_super_admin = true or p.is_platform_admin = true))
 );
 
 drop policy if exists company_logos_admin_delete on storage.objects;
@@ -54,14 +54,14 @@ using (
     select 1 from public.companies c
     where c.id::text = (storage.foldername(storage.objects.name))[1]
   )
-  and (select public.is_platform_admin())
+  and exists (select 1 from public.profiles p where p.id = (select auth.uid()) and p.is_active = true and (p.is_super_admin = true or p.is_platform_admin = true))
 );
 
   and exists (
     select 1 from public.companies c
     where c.id::text = (storage.foldername(storage.objects.name))[1]
   )
-  and (select public.is_platform_admin())
+  and exists (select 1 from public.profiles p where p.id = (select auth.uid()) and p.is_active = true and (p.is_super_admin = true or p.is_platform_admin = true))
 )
 with check (
   bucket_id = 'company-logos'
@@ -69,7 +69,7 @@ with check (
     select 1 from public.companies c
     where c.id::text = (storage.foldername(storage.objects.name))[1]
   )
-  and (select public.is_platform_admin())
+  and exists (select 1 from public.profiles p where p.id = (select auth.uid()) and p.is_active = true and (p.is_super_admin = true or p.is_platform_admin = true))
 );
 
 drop policy if exists company_logos_admin_delete on storage.objects;
@@ -81,5 +81,5 @@ using (
     select 1 from public.companies c
     where c.id::text = (storage.foldername(storage.objects.name))[1]
   )
-  and (select public.is_platform_admin())
+  and exists (select 1 from public.profiles p where p.id = (select auth.uid()) and p.is_active = true and (p.is_super_admin = true or p.is_platform_admin = true))
 );
