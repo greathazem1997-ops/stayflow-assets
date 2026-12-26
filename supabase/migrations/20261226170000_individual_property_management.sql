@@ -274,14 +274,80 @@ before insert or update of billing_account_id, company_id, status
 on public.properties
 for each row execute function private.sf_pm_enforce_property_capacity();
 
--- Remove legacy permissive policies which treated every NULL company_id row as visible.
+-- Preserve the restrictive company permission layer. Personal rows pass this layer
+-- only when their billing account is the authenticated owner's active account;
+-- the permissive tenant policies above still enforce the same account scope.
 drop policy if exists sf_perm_select on public.properties;
+create policy sf_perm_select on public.properties as restrictive
+for select to authenticated
+using (
+  company_id is null
+  or sf_has_company_permission(company_id, (select auth.uid()), 'properties', 'view')
+);
+
 drop policy if exists sf_perm_insert on public.properties;
+create policy sf_perm_insert on public.properties as restrictive
+for insert to authenticated
+with check (
+  company_id is null
+  or sf_has_company_permission(company_id, (select auth.uid()), 'properties', 'create')
+);
+
 drop policy if exists sf_perm_update on public.properties;
+create policy sf_perm_update on public.properties as restrictive
+for update to authenticated
+using (
+  company_id is null
+  or sf_has_company_permission(company_id, (select auth.uid()), 'properties', 'edit')
+)
+with check (
+  company_id is null
+  or sf_has_company_permission(company_id, (select auth.uid()), 'properties', 'edit')
+);
+
 drop policy if exists sf_perm_delete on public.properties;
+create policy sf_perm_delete on public.properties as restrictive
+for delete to authenticated
+using (
+  company_id is null
+  or sf_has_company_permission(company_id, (select auth.uid()), 'properties', 'delete')
+);
+
+-- Preserve employee-level company permissions while allowing only the personal
+-- account owner through the restrictive layer for personal property child rows.
+do $
+declare
+  t text;
+begin
+  foreach t in array array[
+    'property_details','property_locations','property_beds','property_amenities',
+    'property_media','property_utilities','property_inventory'
+  ] loop
+    execute format('drop policy if exists sf_perm_select on public.%I', t);
+    execute format(
+      'create policy sf_perm_select on public.%I as restrictive for select to authenticated using ((company_id is null and billing_account_id = (select private.sf_pm_personal_account_id())) or sf_has_company_permission(company_id, (select auth.uid()), ''properties'', ''view''))',
+      t
+    );
+    execute format('drop policy if exists sf_perm_insert on public.%I', t);
+    execute format(
+      'create policy sf_perm_insert on public.%I as restrictive for insert to authenticated with check ((company_id is null and billing_account_id = (select private.sf_pm_personal_account_id())) or sf_has_company_permission(company_id, (select auth.uid()), ''properties'', ''edit''))',
+      t
+    );
+    execute format('drop policy if exists sf_perm_update on public.%I', t);
+    execute format(
+      'create policy sf_perm_update on public.%I as restrictive for update to authenticated using ((company_id is null and billing_account_id = (select private.sf_pm_personal_account_id())) or sf_has_company_permission(company_id, (select auth.uid()), ''properties'', ''edit'')) with check ((company_id is null and billing_account_id = (select private.sf_pm_personal_account_id())) or sf_has_company_permission(company_id, (select auth.uid()), ''properties'', ''edit''))',
+      t
+    );
+    execute format('drop policy if exists sf_perm_delete on public.%I', t);
+    execute format(
+      'create policy sf_perm_delete on public.%I as restrictive for delete to authenticated using ((company_id is null and billing_account_id = (select private.sf_pm_personal_account_id())) or sf_has_company_permission(company_id, (select auth.uid()), ''properties'', ''delete''))',
+      t
+    );
+  end loop;
+end $;
 
 -- Company policies remain in place. Personal policies are strictly owner/account scoped.
-do $$
+do $
 declare
   t text;
 begin
@@ -307,6 +373,72 @@ begin
     );
   end loop;
 end $$;
+
+-- Extend the existing media validator to recognize personal-property tenancy.
+-- Keep the existing 5 MB, MIME type, immutability and 30-image safeguards.
+create or replace function public.sf_validate_property_media()
+returns trigger
+language plpgsql
+set search_path = ''
+as $function$
+declare
+  v_property_id uuid;
+  v_company_id uuid;
+  v_billing_account_id uuid;
+  v_media_count integer;
+begin
+  if tg_op = 'UPDATE' then
+    if new.property_id is distinct from old.property_id
+       or new.company_id is distinct from old.company_id
+       or new.billing_account_id is distinct from old.billing_account_id
+       or new.storage_path is distinct from old.storage_path then
+      raise exception 'Property media ownership and storage path are immutable';
+    end if;
+  end if;
+
+  if new.file_size > 5242880 or new.file_size <= 0 then
+    raise exception 'Each property image must be between 1 byte and 5 MB';
+  end if;
+
+  if new.mime_type not in ('image/jpeg','image/png','image/webp') then
+    raise exception 'Unsupported property image format';
+  end if;
+
+  select p.id, p.company_id, p.billing_account_id
+    into v_property_id, v_company_id, v_billing_account_id
+  from public.properties p
+  where p.id = new.property_id
+    and (
+      (p.company_id is not null
+        and p.company_id = new.company_id
+        and new.billing_account_id is null)
+      or
+      (p.company_id is null
+        and new.company_id is null
+        and p.billing_account_id = new.billing_account_id
+        and new.billing_account_id = private.sf_pm_personal_account_id())
+    )
+  for update;
+
+  if v_property_id is null then
+    raise exception 'Property does not exist in the specified tenant';
+  end if;
+
+  select count(*)::integer
+    into v_media_count
+  from public.property_media m
+  where m.property_id = new.property_id
+    and m.company_id is not distinct from new.company_id
+    and m.billing_account_id is not distinct from new.billing_account_id
+    and m.id is distinct from new.id;
+
+  if v_media_count >= 30 then
+    raise exception 'A property cannot have more than 30 images';
+  end if;
+
+  return new;
+end;
+$function$;
 
 -- Personal media uses billing_account_id/property_id as its two-segment storage path.
 drop policy if exists sf_pm_personal_property_media_select on storage.objects;
