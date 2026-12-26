@@ -38,7 +38,30 @@
       closeMobile();
     });
   });
-  function showPlatformView(view) {
+  var platformRouteMap = {
+    overview: 'overview',
+    companies: 'companies',
+    subscriptions: 'subscriptions',
+    'bank-transfers': 'bank-transfers',
+    'listing-moderation': 'listing-moderation',
+    'all-listings': 'all-listings',
+    'marketplace-hosts': 'marketplace-hosts'
+  };
+  function platformViewFromHash() {
+    var key = (window.location.hash || '').replace(/^#/, '').trim();
+    return Object.prototype.hasOwnProperty.call(platformRouteMap, key) ? key : 'overview';
+  }
+  function syncPlatformHash(view, fromHash) {
+    var route = platformRouteMap[view];
+    if (!route || fromHash) return;
+    var nextHash = '#' + route;
+    if (window.location.hash !== nextHash) {
+      window.history.pushState({ platformView: view }, '', nextHash);
+    }
+  }
+  function showPlatformView(view, options) {
+    options = options || {};
+    syncPlatformHash(view, options.fromHash === true);
     var overview = document.getElementById('sfpm-overview-view');
     var companiesView = document.getElementById('sfpm-companies-view');
     var profileView = document.getElementById('sfpm-company-profile');
@@ -656,10 +679,21 @@
       var roleLabel = document.getElementById('sfpm-role-label');
       if (roleLabel) roleLabel.textContent = 'Platform Admin';
       root.classList.add('sfpm-authorized');
+      showPlatformView(platformViewFromHash(), { fromHash: true });
     } catch (error) {
       console.error('Platform Management authorization error:', error);
       window.location.replace('/login');
     }
   }
+  window.addEventListener('hashchange', function () {
+    if (root.classList.contains('sfpm-authorized')) {
+      showPlatformView(platformViewFromHash(), { fromHash: true });
+    }
+  });
+  window.addEventListener('popstate', function () {
+    if (root.classList.contains('sfpm-authorized')) {
+      showPlatformView(platformViewFromHash(), { fromHash: true });
+    }
+  });
   authorize();
 })();
