@@ -46,6 +46,7 @@
     var subscriptionsView = document.getElementById('sfpm-subscriptions-view');
     var moderationView = document.getElementById('sfpm-moderation-view');
     var allListingsView = document.getElementById('sfpm-all-listings-view');
+    var hostsView = document.getElementById('sfpm-hosts-view');
     if (overview) overview.hidden = view !== 'overview';
     if (companiesView) companiesView.hidden = view !== 'companies';
     if (profileView) profileView.hidden = true;
@@ -53,6 +54,7 @@
     if (subscriptionsView) subscriptionsView.hidden = view !== 'subscriptions';
     if (moderationView) moderationView.hidden = view !== 'listing-moderation';
     if (allListingsView) allListingsView.hidden = view !== 'all-listings';
+    if (hostsView) hostsView.hidden = view !== 'marketplace-hosts';
     root.querySelectorAll('.sfpm-nav-item').forEach(function (item) { item.classList.remove('active'); });
     if (view === 'overview') {
       var dash = root.querySelector('.sfpm-nav-item[data-page="overview"]');
@@ -63,7 +65,7 @@
     } else if (view === 'subscriptions') {
       var sg = root.querySelector('[data-group="companies"]');
       if (sg) sg.classList.add('active');
-    } else if (view === 'listing-moderation' || view === 'all-listings') {
+    } else if (view === 'listing-moderation' || view === 'all-listings' || view === 'marketplace-hosts') {
       var marketplaceGroup = root.querySelector('[data-group="marketplace"]');
       if (marketplaceGroup) marketplaceGroup.classList.add('active');
     } else if (view === 'bank-transfers') {
@@ -76,6 +78,7 @@
     if (view === 'subscriptions') loadSubscriptions();
     if (view === 'listing-moderation') loadListingModeration();
     if (view === 'all-listings') loadAllListings();
+    if (view === 'marketplace-hosts') loadMarketplaceHosts();
     icons();
   }
   root.querySelectorAll('.sfpm-nav-item[data-page="overview"]').forEach(function (button) {
@@ -85,6 +88,7 @@
     button.addEventListener('click', function () { showPlatformView('companies'); });
   });
   root.querySelectorAll('.sfpm-subnav button[data-page="all-listings"]').forEach(function(button){button.addEventListener('click',function(){showPlatformView('all-listings');});});
+  root.querySelectorAll('.sfpm-subnav button[data-page="marketplace-hosts"]').forEach(function(button){button.addEventListener('click',function(){showPlatformView('marketplace-hosts');});});
   root.querySelectorAll('.sfpm-subnav button[data-page="listing-moderation"]').forEach(function(button){
     button.addEventListener('click',function(){showPlatformView('listing-moderation');});
   });
@@ -520,6 +524,32 @@
     document.getElementById('sfpm-listing-inspector-close').addEventListener('click',function(){panel.hidden=true;});
     var gallery=document.getElementById('sfpm-listing-inspector-gallery'),db=await getClient();await Promise.all(photos.map(async function(photo,i){var path=typeof photo==='string'?photo:(photo.path||photo.storage_path||'');try{if(!path)throw new Error('No photo path');var bucket=x.source_property_id?'property-media':'marketplace-listing-media',res=await db.storage.from(bucket).createSignedUrl(path,1800);if(res.error||!res.data||!res.data.signedUrl)throw res.error||new Error('No signed URL');gallery.children[i].innerHTML='<img src="'+safeText(res.data.signedUrl)+'" alt="Listing photo '+(i+1)+'">';}catch(e){gallery.children[i].textContent='Photo unavailable';}}));
   }
+  var marketplaceHostsCache=[];
+  function renderMarketplaceHosts(){
+    var search=(document.getElementById('sfpm-host-search').value||'').trim().toLowerCase(),kind=document.getElementById('sfpm-host-kind').value,status=document.getElementById('sfpm-host-status').value;
+    var rows=marketplaceHostsCache.filter(function(h){var hay=[h.display_name,h.email,h.phone,h.host_type,h.host_kind].join(' ').toLowerCase();return (!search||hay.includes(search))&&(kind==='all'||h.host_kind===kind)&&(status==='all'||h.status===status);});
+    document.getElementById('sfpm-host-count').textContent=rows.length+' hosts';
+    var body=rows.map(function(h){var actions=h.status==='active'?'<button type="button" class="sfpm-host-action danger" data-host-action="suspend" data-host-id="'+safeText(h.id)+'" data-host-kind="'+h.host_kind+'">Suspend</button>':(h.status==='pending'?'<button type="button" class="sfpm-host-action" data-host-action="approve" data-host-id="'+safeText(h.id)+'" data-host-kind="'+h.host_kind+'">Approve</button>':'<button type="button" class="sfpm-host-action" data-host-action="approve" data-host-id="'+safeText(h.id)+'" data-host-kind="'+h.host_kind+'">Reactivate</button>');return '<tr><td><strong>'+safeText(h.display_name||'Unnamed host')+'</strong><small>'+safeText(h.host_kind==='company'?'Company Host':'Individual Host')+'</small></td><td>'+safeText(h.host_type||'—')+'</td><td><strong>'+safeText(h.email||'—')+'</strong><small>'+safeText(h.phone||'—')+'</small></td><td>'+Number(h.listing_count||0)+'</td><td>'+formatDate(h.created_at)+'</td><td><span class="sfpm-host-status '+safeText(h.status)+'">'+safeText(h.status)+'</span></td><td>'+actions+'</td></tr>';}).join('');
+    document.getElementById('sfpm-host-rows').innerHTML=body||'<tr><td colspan="7" class="sfpm-company-empty">No hosts match your filters.</td></tr>';
+    document.getElementById('sfpm-host-mobile').innerHTML=rows.map(function(h){return '<article class="sfpm-host-mobile-card"><div><strong>'+safeText(h.display_name||'Unnamed host')+'</strong><span class="sfpm-host-status '+safeText(h.status)+'">'+safeText(h.status)+'</span></div><p>'+safeText(h.host_kind==='company'?'Company Host':'Individual Host')+' · '+safeText(h.host_type||'—')+'</p><p>'+safeText(h.email||'—')+' · '+safeText(h.phone||'—')+'</p><p>'+Number(h.listing_count||0)+' listings · '+formatDate(h.created_at)+'</p>'+actionsForHost(h)+'</article>';}).join('');
+    root.querySelectorAll('[data-host-action]').forEach(function(btn){btn.addEventListener('click',function(){handleMarketplaceHostAction(btn);});});
+    icons();
+  }
+  function actionsForHost(h){var a=h.status==='active'?'suspend':'approve',label=h.status==='active'?'Suspend':(h.status==='pending'?'Approve':'Reactivate');return '<button type="button" class="sfpm-host-action '+(a==='suspend'?'danger':'')+'" data-host-action="'+a+'" data-host-id="'+safeText(h.id)+'" data-host-kind="'+h.host_kind+'">'+label+'</button>';}
+  async function loadMarketplaceHosts(){
+    var tbody=document.getElementById('sfpm-host-rows');if(!tbody)return;tbody.innerHTML='<tr><td colspan="7" class="sfpm-company-empty">Loading marketplace hosts…</td></tr>';
+    try{var db=await getClient(),r=await db.rpc('platform_admin_list_marketplace_hosts');if(r.error)throw r.error;marketplaceHostsCache=Array.isArray(r.data)?r.data:(r.data&&r.data.hosts)||[];var count=function(s){return marketplaceHostsCache.filter(function(h){return h.status===s;}).length;};document.getElementById('sfpm-host-total').textContent=marketplaceHostsCache.length;document.getElementById('sfpm-host-active').textContent=count('active');document.getElementById('sfpm-host-pending').textContent=count('pending');document.getElementById('sfpm-host-suspended').textContent=count('suspended');renderMarketplaceHosts();}
+    catch(e){console.error('Marketplace Hosts load failed:',e);tbody.innerHTML='<tr><td colspan="7" class="sfpm-company-empty">Could not load hosts: '+safeText(e.message||'Unknown error')+'</td></tr>';}
+  }
+  async function handleMarketplaceHostAction(btn){
+    var id=btn.getAttribute('data-host-id'),kind=btn.getAttribute('data-host-kind'),action=btn.getAttribute('data-host-action'),host=marketplaceHostsCache.find(function(h){return h.id===id&&h.host_kind===kind;});if(!host)return;
+    var reason=null;if(action==='suspend'){reason=window.prompt('Enter the reason for suspending this Host account (minimum 3 characters):');if(reason===null)return;reason=reason.trim();if(reason.length<3){window.alert('Please enter a reason of at least 3 characters.');return;}if(!window.confirm('Suspend '+(host.display_name||'this Host')+'?'))return;}else if(!window.confirm((action==='approve'?'Approve / reactivate ':'')+(host.display_name||'this Host')+'?'))return;
+    btn.disabled=true;try{var db=await getClient(),result;if(kind==='company'){result=action==='suspend'?await db.rpc('hv_suspend_company_host',{p_company_id:id,p_reason:reason}):await db.rpc('hv_approve_company_host',{p_company_id:id});}else{result=await db.rpc('platform_admin_set_individual_host_status',{p_user_id:id,p_status:action==='suspend'?'suspended':'active',p_reason:reason});}if(result.error)throw result.error;await loadMarketplaceHosts();}
+    catch(e){window.alert('Host status update failed: '+(e.message||'Unknown error'));btn.disabled=false;}
+  }
+  ['sfpm-host-search','sfpm-host-kind','sfpm-host-status'].forEach(function(id){var el=document.getElementById(id);if(el)el.addEventListener(id==='sfpm-host-search'?'input':'change',renderMarketplaceHosts);});
+  var hostsRefresh=document.getElementById('sfpm-hosts-refresh');if(hostsRefresh)hostsRefresh.addEventListener('click',loadMarketplaceHosts);
+
   async function loadAllListings(){
     var tbody=document.getElementById('sfpm-all-listings-rows');if(!tbody)return;tbody.innerHTML='<tr><td colspan="8" class="sfpm-company-empty">Loading marketplace listings…</td></tr>';
     try{

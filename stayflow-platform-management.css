@@ -371,3 +371,34 @@
 #sf-platform-app .sfpm-company-edit-card input,#sf-platform-app .sfpm-company-edit-card textarea{box-sizing:border-box;width:100%;border:1px solid #ded9ce;border-radius:9px;background:#fffdf8;padding:11px 12px;color:#303629;font:13px 'DM Sans',sans-serif}
 #sf-platform-app .sfpm-company-edit-card .sfpm-sub-form-actions{grid-column:1/-1}
 @media(max-width:620px){#sf-platform-app .sfpm-company-edit-card .sfpm-sub-form{grid-template-columns:1fr}}
+
+/* Marketplace Hosts administration */
+#sf-platform-app .sfpm-hosts-view{padding:25px 22px 34px;max-width:1800px;margin:0 auto}
+#sf-platform-app .sfpm-hosts-refresh{border:1px solid #d9ddce;border-radius:9px;background:#f7f8f2;color:#59663a;padding:9px 12px;font-size:12px;font-weight:700;cursor:pointer}
+#sf-platform-app .sfpm-host-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:18px 0}
+#sf-platform-app .sfpm-host-stats article{padding:16px 18px;border:1px solid #e7e2d8;border-radius:13px;background:#fffdf8}
+#sf-platform-app .sfpm-host-stats span{display:block;color:#77796e;font-size:11px}
+#sf-platform-app .sfpm-host-stats strong{display:block;margin-top:7px;color:#303629;font-size:25px}
+#sf-platform-app .sfpm-host-toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:16px 0;color:#77796e;font-size:11px}
+#sf-platform-app .sfpm-host-toolbar label{display:flex;align-items:center;gap:8px;flex:1 1 280px;min-width:220px;height:42px;padding:0 12px;border:1px solid #ded9ce;border-radius:9px;background:#fffdf8}
+#sf-platform-app .sfpm-host-toolbar label svg{width:16px;color:#858579}
+#sf-platform-app .sfpm-host-toolbar input{width:100%;border:0;outline:0;background:transparent;font:12px 'DM Sans',sans-serif}
+#sf-platform-app .sfpm-host-toolbar select{height:42px;border:1px solid #ded9ce;border-radius:9px;background:#fffdf8;padding:0 12px;color:#45483d;font:12px 'DM Sans',sans-serif}
+#sf-platform-app .sfpm-host-toolbar>span{margin-left:auto;white-space:nowrap}
+#sf-platform-app .sfpm-host-table-wrap{overflow-x:auto}
+#sf-platform-app .sfpm-host-table{width:100%;min-width:900px;border-collapse:collapse;text-align:left}
+#sf-platform-app .sfpm-host-table th{padding:13px 12px;background:#f3f1e9;color:#6b6c62;font-size:10px;white-space:nowrap}
+#sf-platform-app .sfpm-host-table td{padding:13px 12px;border-bottom:1px solid #ece8df;color:#45483d;font-size:11px}
+#sf-platform-app .sfpm-host-table td strong,#sf-platform-app .sfpm-host-table td small{display:block}
+#sf-platform-app .sfpm-host-table td strong{color:#303629;font-size:12px}
+#sf-platform-app .sfpm-host-table td small{margin-top:4px;color:#858579;font-size:10px}
+#sf-platform-app .sfpm-host-status{display:inline-flex;border-radius:20px;padding:6px 9px;background:#ecebe5;color:#62645a;font-size:10px;font-weight:750;text-transform:capitalize;white-space:nowrap}
+#sf-platform-app .sfpm-host-status.active{background:#e2ead4;color:#46582e}
+#sf-platform-app .sfpm-host-status.pending{background:#f4e9cb;color:#80621e}
+#sf-platform-app .sfpm-host-status.suspended{background:#f4e1dc;color:#934638}
+#sf-platform-app .sfpm-host-action{border:1px solid #d9ddce;border-radius:8px;background:#f7f8f2;color:#59663a;padding:7px 10px;font-size:10px;font-weight:750;cursor:pointer;white-space:nowrap}
+#sf-platform-app .sfpm-host-action.danger{border-color:#ead2cc;background:#fff7f4;color:#934638}
+#sf-platform-app .sfpm-host-action:disabled{opacity:.55;cursor:wait}
+#sf-platform-app .sfpm-host-mobile{display:none}
+@media(max-width:900px){#sf-platform-app .sfpm-host-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){#sf-platform-app .sfpm-hosts-view{padding:18px 13px 26px}#sf-platform-app .sfpm-host-toolbar{align-items:stretch;flex-direction:column}#sf-platform-app .sfpm-host-toolbar label{min-width:0;flex:auto}#sf-platform-app .sfpm-host-toolbar select{width:100%}#sf-platform-app .sfpm-host-toolbar>span{margin-left:0}#sf-platform-app .sfpm-host-table-wrap{display:none}#sf-platform-app .sfpm-host-mobile{display:grid;gap:10px}#sf-platform-app .sfpm-host-mobile-card{padding:14px;border:1px solid #e7e2d8;border-radius:12px;background:#fffdf8}#sf-platform-app .sfpm-host-mobile-card>div{display:flex;align-items:center;justify-content:space-between;gap:8px}#sf-platform-app .sfpm-host-mobile-card>div>strong{font-size:13px;color:#303629}#sf-platform-app .sfpm-host-mobile-card p{margin:8px 0;color:#77796e;font-size:11px}#sf-platform-app .sfpm-host-mobile-card button{width:100%;margin-top:5px}}
