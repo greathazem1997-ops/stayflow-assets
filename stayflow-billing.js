@@ -5,7 +5,7 @@ var URL='https://lgqqdtbctaabhvokztmh.supabase.co',KEY='sb_publishable_nPws8wXK9
 var db=window.StayFlowSupabase||(window.supabase&&window.supabase.createClient(URL,KEY));
 if(!db){show('Could not initialize StayFlow. Refresh the page and try again.',true);return;}
 window.StayFlowSupabase=db;
-var accounts=[],currentAccount=null,invoices=[],payments=[],submissions=[];
+var accounts=[],currentAccount=null,invoices=[],payments=[],submissions=[],personalPlans=[],personalPrices=[],personalSubscription=null,xpayAvailable=false;
 function el(id){return document.getElementById(id)}
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function money(v,c){return new Intl.NumberFormat('en-EG',{style:'currency',currency:(c||'EGP').trim(),maximumFractionDigits:2}).format(Number(v||0))}
@@ -19,6 +19,14 @@ async function init(){
  var sessionResult=await db.auth.getSession();if(sessionResult.error)throw sessionResult.error;
  var session=sessionResult.data&&sessionResult.data.session;if(!session){window.location.replace('/login');return;}
  var uid=session.user.id;
+ var hostRes=await db.from('marketplace_host_accounts').select('user_id,status').eq('user_id',uid).eq('status','active').maybeSingle();
+ if(hostRes.error)throw hostRes.error;
+ var ensuredPersonal=null;
+ if(hostRes.data){
+  var ensured=await db.rpc('sf_billing_get_or_create_personal_account');
+  if(ensured.error)throw ensured.error;
+  ensuredPersonal=ensured.data;
+ }
  var [accountRes,memberRes]=await Promise.all([
   db.from('billing_accounts').select('id,account_name,account_type,company_id,owner_user_id').eq('status','active'),
   db.from('billing_account_members').select('billing_account_id,member_role').eq('user_id',uid)
@@ -26,6 +34,11 @@ async function init(){
  if(accountRes.error)throw accountRes.error;if(memberRes.error)throw memberRes.error;
  var memberMap={};(memberRes.data||[]).forEach(function(m){memberMap[m.billing_account_id]=m.member_role});
  accounts=(accountRes.data||[]).filter(function(a){return a.owner_user_id===uid||['owner','billing_admin'].includes(memberMap[a.id])});
+ if(ensuredPersonal&&ensuredPersonal.billing_account_id&&!accounts.some(function(a){return a.id===ensuredPersonal.billing_account_id})){
+  var personalRes=await db.from('billing_accounts').select('id,account_name,account_type,company_id,owner_user_id').eq('id',ensuredPersonal.billing_account_id).single();
+  if(personalRes.error)throw personalRes.error;
+  accounts.push(personalRes.data);
+ }
  if(!accounts.length){show('No billing account is available to your user, or you do not have Billing Owner / Billing Admin access.',true);el('sfb-account').innerHTML='<option value="">No eligible billing account</option>';return;}
  el('sfb-account').innerHTML=accounts.map(function(a){return '<option value="'+esc(a.id)+'">'+esc(a.account_name)+' · '+esc(a.account_type)+'</option>'}).join('');
  el('sfb-account').addEventListener('change',function(){loadAccount(el('sfb-account').value).catch(function(e){show(e.message||'Unable to load billing account.',true)})});
@@ -42,6 +55,7 @@ async function loadAccount(id){
  if(invRes.error)throw invRes.error;if(payRes.error)throw payRes.error;if(subRes.error)throw subRes.error;
  invoices=invRes.data||[];payments=payRes.data||[];submissions=subRes.data||[];
  render();
+ await loadPersonalSubscription(id);
 }
 function render(){
  var payByInvoice={};payments.forEach(function(p){payByInvoice[p.invoice_id]=p});
@@ -76,6 +90,74 @@ function render(){
    await window.HostavationXPay.startSaas(b.dataset.xpay);
   }catch(e){show(e.message||'Could not start online payment.',true);b.disabled=false;b.textContent='Pay Online';}
  })});
+}
+async function loadPersonalSubscription(accountId){
+ var panel=el('sfb-subscribe-panel');if(!panel)return;
+ if(!currentAccount||currentAccount.account_type!=='personal'){panel.hidden=true;return;}
+ panel.hidden=false;el('sfb-subscribe-form').hidden=false;el('sfb-subscribe-current').hidden=true;
+ var [planRes,priceRes,subRes,methodRes]=await Promise.all([
+  db.from('subscription_plans').select('id,plan_code,plan_name,min_units,max_units').eq('account_type','personal').eq('is_active',true).order('min_units'),
+  db.from('subscription_prices').select('plan_id,billing_cycle,unit_price,currency').eq('is_active',true).is('effective_to',null),
+  db.from('subscriptions').select('id,status,unit_count,billing_cycle,current_period_end,plan_id').eq('billing_account_id',accountId).order('created_at',{ascending:false}).limit(1),
+  db.from('payment_methods').select('id').eq('method_code','xpay_card').eq('provider','xpay').eq('is_active',true).eq('is_customer_visible',true).maybeSingle()
+ ]);
+ if(planRes.error)throw planRes.error;if(priceRes.error)throw priceRes.error;if(subRes.error)throw subRes.error;
+ personalPlans=planRes.data||[];personalPrices=priceRes.data||[];xpayAvailable=!!methodRes.data;
+ personalSubscription=(subRes.data||[])[0]||null;
+ if(personalSubscription){
+  var paymentRes=await db.from('payments').select('id,status,idempotency_key').eq('subscription_id',personalSubscription.id).order('created_at',{ascending:false}).limit(1);
+  if(paymentRes.error)throw paymentRes.error;
+  var priorPayment=(paymentRes.data||[])[0]||null;
+  if(personalSubscription.status==='scheduled'&&priorPayment&&['failed','cancelled'].includes(priorPayment.status)){
+   personalSubscription=null;
+   try{sessionStorage.removeItem('hv_saas_sub_attempt_'+accountId)}catch(e){}
+  }else{
+   el('sfb-subscribe-form').hidden=true;
+   el('sfb-subscribe-current').hidden=false;
+   var plan=personalPlans.find(function(p){return p.id===personalSubscription.plan_id});
+   var label=personalSubscription.status==='scheduled'?'Subscription awaiting payment':('Subscription '+personalSubscription.status.replace(/_/g,' '));
+   el('sfb-subscribe-current').innerHTML='<strong>'+esc(label)+'</strong><br>'+esc(plan?plan.plan_name:'Individual SaaS')+' · '+esc(personalSubscription.unit_count||0)+' properties · '+esc(personalSubscription.billing_cycle||'')+'<br><span>Period end: '+date(personalSubscription.current_period_end)+'</span>';
+   return;
+  }
+ }
+ renderPersonalQuote();
+}
+function renderPersonalQuote(){
+ var count=Number(el('sfb-property-count').value||1),cycle=el('sfb-billing-cycle').value;
+ var plan=personalPlans.find(function(p){return count>=Number(p.min_units)&&count<=Number(p.max_units)});
+ var price=plan&&personalPrices.find(function(p){return p.plan_id===plan.id&&p.billing_cycle===cycle});
+ var summary=el('sfb-price-summary'),button=el('sfb-start-subscription'),note=el('sfb-subscribe-note');
+ if(!plan||!price){summary.textContent='Pricing is not configured for this property count and billing cycle.';button.disabled=true;return;}
+ var unit=Number(price.unit_price),subtotal=Math.round(unit*count*100)/100,vat=Math.round(subtotal*.14*100)/100,total=subtotal+vat;
+ var cycleLabel=cycle==='annual'?'per year':cycle==='semiannual'?'every 6 months':'per month';
+ summary.innerHTML='<div class="sfb-price-line"><span>Plan</span><strong>'+esc(plan.plan_name)+'</strong></div>'+
+  '<div class="sfb-price-line"><span>Price per property · '+cycleLabel+'</span><strong>'+money(unit,price.currency)+'</strong></div>'+
+  '<div class="sfb-price-line"><span>'+count+' properties subtotal</span><strong>'+money(subtotal,price.currency)+'</strong></div>'+
+  '<div class="sfb-price-line"><span>VAT (14%)</span><strong>'+money(vat,price.currency)+'</strong></div>'+
+  '<div class="sfb-price-line sfb-price-total"><span>Total due now</span><strong>'+money(total,price.currency)+'</strong></div>'+
+  '<div class="sfb-price-caption">Prices are shown before VAT. The selected property capacity can be used immediately after successful payment. '+(cycle==='monthly'?'Monthly pricing includes a 20% surcharge.':cycle==='semiannual'?'Semiannual pricing includes a 10% surcharge.':'Annual base pricing.')+'</div>';
+ button.disabled=!xpayAvailable;
+ note.textContent=xpayAvailable?'Your subscription activates only after XPay confirms payment.':'Online card checkout is not enabled yet. XPay Test Mode setup is still required.';
+}
+function getSubscriptionAttemptKey(accountId){
+ var name='hv_saas_sub_attempt_'+accountId;
+ try{var key=sessionStorage.getItem(name);if(key&&/^[0-9a-f-]{36}$/i.test(key))return key;key=crypto.randomUUID();sessionStorage.setItem(name,key);return key;}
+ catch(e){return crypto.randomUUID();}
+}
+async function startPersonalSubscription(){
+ var button=el('sfb-start-subscription');if(!currentAccount||currentAccount.account_type!=='personal')return;
+ var count=Number(el('sfb-property-count').value),cycle=el('sfb-billing-cycle').value;
+ var plan=personalPlans.find(function(p){return count>=Number(p.min_units)&&count<=Number(p.max_units)});
+ if(!plan)throw new Error('No plan matches the selected property capacity.');
+ if(!xpayAvailable)throw new Error('XPay card checkout is not enabled yet.');
+ button.disabled=true;button.textContent='Creating secure invoice…';
+ try{
+  if(!window.HostavationXPay)throw new Error('XPay payment module is not loaded. Refresh the page.');
+  await window.HostavationXPay.startSaasSubscription({
+   billing_account_id:currentAccount.id,plan_id:plan.id,billing_cycle:cycle,
+   unit_count:count,idempotency_key:getSubscriptionAttemptKey(currentAccount.id)
+  });
+ }catch(error){button.textContent='Continue to secure payment';renderPersonalQuote();throw error;}
 }
 function openPayment(invoiceId){
  var invoice=invoices.find(function(i){return i.id===invoiceId}),payment=payments.find(function(p){return p.invoice_id===invoiceId});if(!invoice||!payment)return;
@@ -112,5 +194,10 @@ el('sfb-submit').addEventListener('click',async function(){
  finally{button.disabled=false;button.textContent='Submit for review'}
 });
 el('sfb-refresh').addEventListener('click',function(){if(currentAccount)loadAccount(currentAccount.id).catch(function(e){show(e.message,true)})});
+el('sfb-property-count').addEventListener('change',renderPersonalQuote);
+el('sfb-billing-cycle').addEventListener('change',renderPersonalQuote);
+el('sfb-start-subscription').addEventListener('click',function(){
+ startPersonalSubscription().catch(function(e){show(e.message||'Could not create subscription checkout.',true)});
+});
 init().catch(function(e){console.error('StayFlow Billing error:',e);show(e.message||'Unable to initialize Billing & Payments.',true)});
 })();
