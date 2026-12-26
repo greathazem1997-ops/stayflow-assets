@@ -42,7 +42,8 @@ async function init(){
  if(!accounts.length){show('No billing account is available to your user, or you do not have Billing Owner / Billing Admin access.',true);el('sfb-account').innerHTML='<option value="">No eligible billing account</option>';return;}
  el('sfb-account').innerHTML=accounts.map(function(a){return '<option value="'+esc(a.id)+'">'+esc(a.account_name)+' · '+esc(a.account_type)+'</option>'}).join('');
  el('sfb-account').addEventListener('change',function(){loadAccount(el('sfb-account').value).catch(function(e){show(e.message||'Unable to load billing account.',true)})});
- await loadAccount(accounts[0].id);
+ var defaultAccount=accounts.find(function(a){return a.account_type==='personal'})||accounts[0];
+ await loadAccount(defaultAccount.id);
 }
 async function loadAccount(id){
  currentAccount=accounts.find(function(a){return a.id===id});if(!currentAccount)return;
@@ -97,13 +98,14 @@ async function loadPersonalSubscription(accountId){
  panel.hidden=false;el('sfb-subscribe-form').hidden=false;el('sfb-subscribe-current').hidden=true;
  var [planRes,priceRes,subRes,methodRes]=await Promise.all([
   db.from('subscription_plans').select('id,plan_code,plan_name,min_units,max_units').eq('account_type','personal').eq('is_active',true).order('min_units'),
-  db.from('subscription_prices').select('plan_id,billing_cycle,unit_price,currency').eq('is_active',true).is('effective_to',null),
+  db.from('subscription_prices').select('plan_id,billing_cycle,unit_price,currency').eq('is_active',true).lte('effective_from',new Date().toISOString().slice(0,10)).is('effective_to',null),
   db.from('subscriptions').select('id,status,unit_count,billing_cycle,current_period_end,plan_id').eq('billing_account_id',accountId).order('created_at',{ascending:false}).limit(1),
   db.from('payment_methods').select('id').eq('method_code','xpay_card').eq('provider','xpay').eq('is_active',true).eq('is_customer_visible',true).maybeSingle()
  ]);
- if(planRes.error)throw planRes.error;if(priceRes.error)throw priceRes.error;if(subRes.error)throw subRes.error;
+ if(planRes.error)throw planRes.error;if(priceRes.error)throw priceRes.error;if(subRes.error)throw subRes.error;if(methodRes.error)throw methodRes.error;
  personalPlans=planRes.data||[];personalPrices=priceRes.data||[];xpayAvailable=!!methodRes.data;
  personalSubscription=(subRes.data||[])[0]||null;
+ if(personalSubscription&&!['scheduled','trialing','active','past_due','grace_period','suspended'].includes(personalSubscription.status))personalSubscription=null;
  if(personalSubscription){
   var paymentRes=await db.from('payments').select('id,status,idempotency_key').eq('subscription_id',personalSubscription.id).order('created_at',{ascending:false}).limit(1);
   if(paymentRes.error)throw paymentRes.error;
