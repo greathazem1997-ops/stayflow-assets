@@ -9,7 +9,14 @@ This branch contains the isolated XPay Hosted Checkout implementation. It is not
 - `supabase/config.toml`: requires JWT for `xpay-create-checkout` and disables JWT verification only for the signed XPay webhook.
 - `supabase/functions/_shared/xpay-signature.ts` plus `xpay-signature.test.ts`: reusable signature verification and Deno tests.
 - `hostavation-xpay.js`: shared browser helper for SaaS subscriptions and Homes booking creation/checkout.
-- `stayflow-billing.js/html`: Billing invoice list recognizes XPay pending payments and redirects to hosted checkout.
+- `stayflow-billing.js/html/css`: Billing page includes Individual SaaS subscription selection, property-capacity selection, live price/VAT summary, pending invoice payment, and responsive Hostavation styling.
+- `supabase/migrations/20261226150000_individual_saas_self_serve_pricing.sql`: Individual plan tiers/prices, approved-host Personal Billing Account provisioning, and capacity-aware subscription checkout.
+
+## Individual SaaS pricing
+
+The Individual catalog is priced per property for the selected billing period. Annual base rates are 2,500 EGP (1 property), 2,250 EGP (2–3), 2,000 EGP (4–5), 1,750 EGP (6–10), and 1,500 EGP (11–20). Monthly prices include a 20% surcharge; semiannual prices include a 10% surcharge. VAT is 14% and is added to the invoice. The checkout RPC accepts the requested property capacity even when the host has not added a property yet; it records the capacity in the subscription snapshot.
+
+An approved active Marketplace Host can create or reuse their Personal Billing Account from Billing. The account is provisioned through a SECURITY DEFINER RPC that derives the owner from `auth.uid()` and does not accept a client-supplied owner ID.
 
 ## Required Supabase Edge Function secrets
 - `XPAY_SECRET_KEY`: XPay Test secret key (`sk_test_...`) for initial validation.
@@ -31,7 +38,7 @@ Endpoint:
 1. Apply the migration only after review.
 2. Configure Test Mode secrets and webhook endpoint.
 3. Keep `payment_methods.method_code='xpay_card'` inactive until test credentials and end-to-end tests are ready.
-4. Signature tests and Edge Function type-checks pass in GitHub Actions run [#9](https://github.com/greathazem1997-ops/stayflow-assets/actions/runs/51941610544). Re-run them after any further code changes.
+4. Signature tests, Edge Function type-checks, and browser JavaScript syntax checks passed in GitHub Actions run [#17](https://github.com/greathazem1997-ops/stayflow-assets/actions/runs/51942285188). Re-run them after any further code changes.
 5. Run SaaS and Homes test flows, including repeated webhook delivery, bad signature, stale timestamp, wrong amount/currency, expired booking hold, and Fawry asynchronous settlement.
 6. Do not disable `paymob-homes-webhook` until XPay is fully verified and any old Paymob references have been ruled out.
 7. Do not switch to `sk_live_*` or enable live payments without explicit final approval.
@@ -48,7 +55,7 @@ Endpoint:
 - Refund workflow is not enabled. Homes refund authorization, cancellation policy calculations, host earnings reversals, and refund reconciliation need a separate reviewed implementation.
 - The Homes browse page now adds a Reserve action. It validates selected dates and guest count, requires a registered Guest account, creates the booking through `hv_create_homes_booking_v2` (server-side price and availability checks), then redirects through the XPay Hosted Checkout helper. This UI change is branch-only and still requires an end-to-end Test Mode run after the Edge Functions and migration are deployed to a non-live test environment.
 - Homes pending hold is 35 minutes in Production. The endpoint requires at least 32 minutes remaining and restricts Homes Checkout to card settlement in phase one; asynchronous Fawry is excluded until voucher-aware hold extension and reconciliation are implemented.
-- Billing invoice action is wired in this branch for pending `xpay_card` payment rows, but the page does not yet expose the new-subscription creation control. The subscription helper exists; the UI and safe internal Test Mode route remain incomplete.
-- Production `subscription_prices` currently differ from the approved Individual SaaS price schedule (including the annual per-property tiers and monthly/semiannual surcharges). Reconcile the live price catalog and preserve existing subscription grandfathering before enabling subscription checkout. No pricing rows were changed in this branch or Production.
+- Individual SaaS subscription selection and checkout creation are now implemented in the branch. The payment button remains disabled until XPay card is active and customer-visible in a dedicated Test Mode environment.
+- Production `subscription_prices` currently differ from the approved Individual SaaS schedule. The branch migration replaces the old Individual catalog. Read-only Production checks found zero rows in `subscriptions`, `subscription_items`, `invoices`, and `payments`, so there are no existing subscriptions or invoices to grandfather. No pricing rows or billing accounts were changed in Production.
 - The Ucoz live pages still reference `main`; this branch has not been merged or published to Ucoz.
 - Automated signature tests and TypeScript checks have passed in GitHub Actions. This does not replace live Test Mode end-to-end tests against XPay.
