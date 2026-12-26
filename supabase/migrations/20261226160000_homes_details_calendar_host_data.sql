@@ -320,6 +320,7 @@ AS $function$
    (
      (l.listing_data
        #- '{location,street_address}'
+       #- '{location,address}'
        #- '{location,latitude}'
        #- '{location,longitude}')
      || jsonb_build_object(
