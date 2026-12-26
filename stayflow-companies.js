@@ -174,7 +174,7 @@
       return '<tr>' +
         '<td>' + (c.logo_url ? '<img src="' + escapeHTML(c.logo_url) + '" alt="' + escapeHTML(c.name) + ' logo" style="width:42px;height:42px;object-fit:contain;border:1px solid #eee;border-radius:7px;padding:3px;background:#fff" onerror="this.style.display=\'none\'">' : '—') + '</td>' +
         '<td><span class="sf-company-name">' +
-        escapeHTML(c.name) + '</span></td>'
+        escapeHTML(c.name) + '</span></td>' +
         '<td>' + escapeHTML(c.email || '—') + '</td>' +
         '<td>' + escapeHTML(c.phone || '—') + '</td>' +
         '<td>' + escapeHTML(c.address || '—') + '</td>' +
@@ -284,6 +284,40 @@
     }
   }
 
+
+  async function optimizeCompanyLogo(file) {
+    var imageUrl = URL.createObjectURL(file);
+    try {
+      var image = new Image();
+      image.src = imageUrl;
+      await new Promise(function (resolve, reject) {
+        image.onload = resolve;
+        image.onerror = function () { reject(new Error('Could not read the selected logo image.')); };
+      });
+      var maxSide = 1200;
+      var scale = Math.min(1, maxSide / Math.max(image.naturalWidth, image.naturalHeight));
+      var canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+      canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+      var context = canvas.getContext('2d');
+      if (!context) throw new Error('Image optimization is not supported by this browser.');
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+      var blob = await new Promise(function (resolve) {
+        canvas.toBlob(resolve, 'image/webp', 0.84);
+      });
+      if (!blob) throw new Error('Could not optimize the selected logo.');
+      if (blob.size > 2 * 1024 * 1024) {
+        blob = await new Promise(function (resolve) {
+          canvas.toBlob(resolve, 'image/webp', 0.68);
+        });
+      }
+      if (!blob || blob.size > 2 * 1024 * 1024) throw new Error('The optimized logo is still larger than 2 MB. Choose a smaller image.');
+      return blob;
+    } finally {
+      URL.revokeObjectURL(imageUrl);
+    }
+  }
+
   function bindEvents() {
     if (eventsBound) return;
     eventsBound = true;
@@ -305,9 +339,9 @@
     if (logoInput) logoInput.addEventListener('change', function () {
       var file = logoInput.files && logoInput.files[0];
       if (!file) return;
-      if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.size > 2 * 1024 * 1024) {
+      if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.size > 10 * 1024 * 1024) {
         logoInput.value = '';
-        notice('Choose a PNG, JPG or WEBP image no larger than 2 MB.', 'error');
+        notice('Choose a PNG, JPG or WEBP image no larger than 10 MB.', 'error');
         return;
       }
       var previewUrl = URL.createObjectURL(file);
@@ -359,10 +393,10 @@
         var nextLogoUrl = oldLogoUrl;
 
         if (selectedLogo) {
-          var extension = selectedLogo.type === 'image/png' ? 'png' : (selectedLogo.type === 'image/webp' ? 'webp' : 'jpg');
-          var logoPath = companyId + '/logo-' + Date.now() + '.' + extension;
-          var upload = await db.storage.from('company-logos').upload(logoPath, selectedLogo, {
-            contentType: selectedLogo.type,
+          var optimizedLogo = await optimizeCompanyLogo(selectedLogo);
+          var logoPath = companyId + '/logo-' + Date.now() + '.webp';
+          var upload = await db.storage.from('company-logos').upload(logoPath, optimizedLogo, {
+            contentType: 'image/webp',
             cacheControl: '3600',
             upsert: false
           });
