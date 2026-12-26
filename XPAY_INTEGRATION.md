@@ -74,11 +74,11 @@ Endpoint:
 - Not completed: live XPay Test Mode API call and signed webhook round-trip, payment-confirmation RPC execution, employee-with-property-permission and platform-admin RLS cases, and Homes checkout end-to-end. Staging has only one Auth user, so a second grantor/user was not provisioned. Staging has no booking_core; Production does. XPay Test Mode secrets are not confirmed/configured in this validation.
 - Production database migrations were applied successfully. Both XPay Edge Functions are deployed. The code is merged to `main`. `xpay_card` remains inactive and hidden; no XPay secrets or live payment credentials were configured. Ucoz page publishing was not performed.
 
-## Individual property management branch changes
+## Individual property management rollout
 
 - `supabase/migrations/20261226130906_individual_property_management.sql` adds subscription-aware Personal SaaS authorization, an authenticated context RPC, tenant validation for child records, serialized capacity enforcement, account-scoped RLS policies, and private property-media storage access.
 - The migration removes the legacy permissive `sf_perm_*` policies on `properties` that treated every NULL `company_id` row as visible. Company properties remain company-scoped; the 22 existing company properties linked to company billing accounts are explicitly preserved as company-owned records.
 - `stayflow-properties.js` now supports Personal Billing Account ownership and uses `billing_account_id` for individual property/detail/media operations. Company property edits preserve their existing company billing-account link.
 - Individual users only see edit/delete actions. Homes publication, direct booking links, calendar sync, maintenance/status workflows and activity history are intentionally hidden until their backend authorization paths are adapted.
 - Production read-only checks found 0 orphan properties (both tenant IDs NULL), 0 personal properties, and 22 company properties with company billing-account links. These 22 records must remain company-scoped.
-- The SQL migration has not been applied to Production and has not yet been executed against a disposable Supabase database. GitHub Actions checks cover browser JavaScript syntax and XPay tests, not PostgreSQL migration execution.
+- The SQL migration is applied to Production and was applied/tested on Staging. Production post-deployment checks confirmed 22 company-linked properties remain company-scoped and there are no orphan or personal property rows. GitHub Actions checks cover browser JavaScript syntax and XPay signature tests, not PostgreSQL migration execution.
