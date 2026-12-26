@@ -1449,8 +1449,9 @@ if (copyBookingExportButton) {
       return;
     }
 
-    if (isIndividual && !editingId && properties.length >= individualUnitCapacity) {
-      notice('You have reached your subscribed property capacity. Upgrade your plan to add another property.', 'error', 'sf-notice');
+    if (isIndividual && !editingId && status.value === 'Active' &&
+        properties.filter(function (item) { return String(item.status || '').toLowerCase() === 'active'; }).length >= individualUnitCapacity) {
+      notice('You have reached your subscribed active-property capacity. Upgrade your plan or deactivate another property to add an active one.', 'error', 'sf-notice');
       return;
     }
 
@@ -2051,7 +2052,7 @@ updateAvailabilityCard();
         var individualNote = document.createElement('div');
         individualNote.className = 'sf-notice';
         individualNote.style.display = 'block';
-        individualNote.textContent = 'Individual SaaS · ' + individualUnitCapacity + ' property slots included. Homes publishing, booking links, calendar sync and company maintenance workflows are not available for individual accounts yet.';
+        individualNote.textContent = 'Individual SaaS · ' + individualUnitCapacity + ' active property slots included. Homes publishing, booking links, calendar sync and company maintenance workflows are not available for individual accounts yet.';
         var pageNotice = get('sf-page-notice');
         if (pageNotice && pageNotice.parentNode) pageNotice.parentNode.insertBefore(individualNote, pageNotice.nextSibling);
         var classificationAlert = get('sf-classification-alert');
