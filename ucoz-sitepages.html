@@ -2,6 +2,27 @@
 <head>
 <meta name="color-scheme" content="$COLOR_SCHEME$">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+
+<!-- Hide the global Ucoz header/footer on password recovery pages. -->
+<script>
+(function () {
+  var path = window.location.pathname.replace(/\\/+$/, '') || '/';
+  if (path === '/forgot-password' || path === '/reset-password') {
+    document.documentElement.classList.add('hostavation-recovery-page');
+  }
+})();
+</script>
+<style>
+  html.hostavation-recovery-page .header,
+  html.hostavation-recovery-page header,
+  html.hostavation-recovery-page #footer,
+  html.hostavation-recovery-page .footer,
+  html.hostavation-recovery-page footer,
+  html.hostavation-recovery-page .footer-wrap,
+  html.hostavation-recovery-page .b-footer {
+    display: none !important;
+  }
+</style>
 <title>$SITE_NAME$ - $MODULE_NAME$</title>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
