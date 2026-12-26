@@ -79,6 +79,7 @@ declare
   v_user_id uuid := auth.uid();
   v_account_id uuid;
   v_account_name text;
+  v_account_status text;
 begin
   if v_user_id is null then
     raise exception 'Authentication required' using errcode = '28000';
@@ -96,7 +97,7 @@ begin
       using errcode = '42501';
   end if;
 
-  select b.id into v_account_id
+  select b.id, b.status into v_account_id, v_account_status
   from public.billing_accounts b
   where b.owner_user_id = v_user_id
     and b.account_type = 'personal'
@@ -104,6 +105,10 @@ begin
   for update;
 
   if v_account_id is not null then
+    if v_account_status <> 'active' then
+      raise exception 'Your Personal Billing Account is not active. Contact Hostavation Support.'
+        using errcode = '42501';
+    end if;
     return jsonb_build_object(
       'success', true,
       'billing_account_id', v_account_id,
