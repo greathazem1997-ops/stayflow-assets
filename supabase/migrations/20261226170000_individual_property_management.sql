@@ -313,6 +313,45 @@ using (
   or sf_has_company_permission(company_id, (select auth.uid()), 'properties', 'delete')
 );
 
+-- Personal property rows also need permissive policies on the parent table.
+-- The restrictive sf_perm_* policies above preserve employee permission checks for
+-- company rows; these policies grant only the current owner's personal account.
+drop policy if exists sf_pm_personal_properties_select on public.properties;
+create policy sf_pm_personal_properties_select on public.properties
+for select to authenticated
+using (
+  company_id is null
+  and billing_account_id = (select private.sf_pm_personal_account_id())
+);
+
+drop policy if exists sf_pm_personal_properties_insert on public.properties;
+create policy sf_pm_personal_properties_insert on public.properties
+for insert to authenticated
+with check (
+  company_id is null
+  and billing_account_id = (select private.sf_pm_personal_account_id())
+);
+
+drop policy if exists sf_pm_personal_properties_update on public.properties;
+create policy sf_pm_personal_properties_update on public.properties
+for update to authenticated
+using (
+  company_id is null
+  and billing_account_id = (select private.sf_pm_personal_account_id())
+)
+with check (
+  company_id is null
+  and billing_account_id = (select private.sf_pm_personal_account_id())
+);
+
+drop policy if exists sf_pm_personal_properties_delete on public.properties;
+create policy sf_pm_personal_properties_delete on public.properties
+for delete to authenticated
+using (
+  company_id is null
+  and billing_account_id = (select private.sf_pm_personal_account_id())
+);
+
 -- Preserve employee-level company permissions while allowing only the personal
 -- account owner through the restrictive layer for personal property child rows.
 do $
