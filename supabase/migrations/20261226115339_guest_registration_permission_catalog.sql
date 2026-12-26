@@ -1,5 +1,5 @@
--- Extend the Staging permission catalog to support the same Guest Registration module
--- that already exists in Production, then seed its active create permission.
+-- Extend the Staging permission catalog to match the Production permission
+-- catalog constraints, then seed the Guest Registration create permission.
 
 alter table public.permission_catalog
   drop constraint if exists permission_catalog_module_check;
@@ -17,8 +17,42 @@ alter table public.permission_catalog
     'employees',
     'financial_management',
     'reports',
-    'guest_registration_links'
+    'payment_methods',
+    'payment_verification',
+    'booking_links',
+    'guest_registration_links',
+    'internal_chat',
+    'calendar',
+    'maintenance',
+    'purchasing',
+    'plugins'
   ]::text[]));
+
+alter table public.permission_catalog
+  drop constraint if exists permission_catalog_action_check;
+
+alter table public.permission_catalog
+  add constraint permission_catalog_action_check
+  check (action_key = any (array[
+    'view',
+    'create',
+    'edit',
+    'delete',
+    'manage',
+    'status',
+    'financial_close'
+  ]::text[]));
+
+alter table public.permission_catalog
+  drop constraint if exists permission_catalog_scoped_action_check;
+
+alter table public.permission_catalog
+  add constraint permission_catalog_scoped_action_check
+  check (
+    (action_key <> 'status' or module_key = 'housekeeping')
+    and
+    (action_key <> 'financial_close' or module_key in ('housekeeping', 'maintenance'))
+  );
 
 insert into public.permission_catalog (
   module_key,
