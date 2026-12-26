@@ -37,6 +37,7 @@
   var cancelButton = document.getElementById('sf-res-cancel-btn');
   var overlay = document.getElementById('sf-res-modal-overlay');
   var saveButton = document.getElementById('sf-res-save-btn');
+  var revertCheckinButton = document.getElementById('sf-res-revert-checkin-btn');
     // Check-in Modal Elements
   var checkinModal = document.getElementById('sf-checkin-modal');
   var checkinOverlay = document.getElementById('sf-checkin-modal-overlay');
@@ -1266,6 +1267,22 @@ function renderStats() {
 
     setModalTitle(!!reservation);
 
+    if (revertCheckinButton) {
+      var canRevertCheckinRole = !!profile && (
+        profile.role === 'owner' ||
+        profile.role === 'admin' ||
+        profile.role === 'super_admin' ||
+        profile.is_super_admin === true
+      );
+      var showRevertCheckin = !!reservation &&
+        reservation.reservation_status === 'Checked In' &&
+        canRevertCheckinRole;
+      revertCheckinButton.hidden = !showRevertCheckin;
+      revertCheckinButton.style.display = showRevertCheckin ? 'inline-flex' : 'none';
+      revertCheckinButton.disabled = false;
+      revertCheckinButton.textContent = 'Revert Check-in';
+    }
+
     if (reservation) {
       setValue('sf-res-form-property', reservation.property_id);
       setValue('sf-res-form-guest', reservation.guest_id);
@@ -1498,6 +1515,82 @@ function closeCheckinModal() {
   }
 }
   
+  async function revertReservationCheckin() {
+    if (isSaving || !editingReservationId) return;
+
+    var reservation = reservations.find(function (item) {
+      return String(item.id) === String(editingReservationId);
+    });
+
+    if (!reservation || reservation.reservation_status !== 'Checked In') {
+      showNotice('Only a Checked In reservation can be reverted. Refresh the page and try again.');
+      return;
+    }
+
+    var canRevert = !!profile && (
+      profile.role === 'owner' ||
+      profile.role === 'admin' ||
+      profile.role === 'super_admin' ||
+      profile.is_super_admin === true
+    );
+    if (!canRevert) {
+      showNotice('You do not have permission to revert this check-in.');
+      return;
+    }
+
+    var reason = window.prompt('Enter the reason for reverting this check-in (at least 8 characters):');
+    if (reason === null) return;
+    reason = String(reason).trim();
+    if (reason.length < 8 || reason.length > 1000) {
+      showNotice('Please enter a reason between 8 and 1000 characters.');
+      return;
+    }
+
+    if (!window.confirm('Revert this reservation from Checked In to Confirmed?')) return;
+
+    var reservationId = editingReservationId;
+    isSaving = true;
+    if (revertCheckinButton) {
+      revertCheckinButton.disabled = true;
+      revertCheckinButton.textContent = 'Processing...';
+    }
+
+    try {
+      var result = await db.rpc('sf_revert_reservation_checkin', {
+        p_reservation_id: reservationId,
+        p_reason: reason
+      });
+      if (result.error) throw result.error;
+      if (!result.data || result.data.success !== true || result.data.new_status !== 'Confirmed') {
+        throw new Error('The reservation status was not reverted. Please refresh and verify its current status.');
+      }
+
+      if (modal) modal.style.display = 'none';
+      resetFields();
+      hideFormMessage();
+      editingReservationId = null;
+      setModalTitle(false);
+      showNotice('Check-in reverted. Reservation is now Confirmed.');
+
+      try {
+        await refreshPropertyOccupancy();
+        await loadReservations();
+      } catch (refreshError) {
+        console.error('Check-in was reverted, but reservation refresh failed:', refreshError);
+        showNotice('Check-in was reverted successfully. Refresh the page to update the reservation list.');
+      }
+    } catch (error) {
+      console.error('Hostavation Revert Check-in Error:', error);
+      showNotice('Could not revert Check-in: ' + (error.message || 'Unknown error'));
+    } finally {
+      isSaving = false;
+      if (revertCheckinButton) {
+        revertCheckinButton.disabled = false;
+        revertCheckinButton.textContent = 'Revert Check-in';
+      }
+    }
+  }
+
   function closeModal() {
     if (!modal || isSaving) return;
 
@@ -2504,6 +2597,14 @@ if (reservationCurrency) {
       });
     }
 
+    if (revertCheckinButton) {
+      revertCheckinButton.addEventListener('click', function (event) {
+        event.preventDefault();
+        event.stopPropagation();
+        revertReservationCheckin();
+      });
+    }
+
     if (overlay) {
       overlay.addEventListener('click', closeModal);
     }
@@ -3005,7 +3106,7 @@ if (checkinConfirmButton) {
         !profile ||
         profile.is_active !== true ||
         !profile.company_id ||
-        (['owner', 'admin', 'employee'].indexOf(profile.role) === -1 && profile.is_super_admin !== true)
+        (['owner', 'admin', 'employee', 'super_admin'].indexOf(profile.role) === -1 && profile.is_super_admin !== true)
       ) {
         window.location.replace('/login');
         return;
