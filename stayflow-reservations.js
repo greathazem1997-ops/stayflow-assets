@@ -1994,9 +1994,16 @@ async function saveSecurityDeposit(reservationId, reservationCurrency) {
     }) : null;
     var establishedStatuses = ['Confirmed', 'Checked In', 'Checked Out', 'Cancelled'];
     var priceOnlyEdit = !!(editingRecord && establishedStatuses.indexOf(editingRecord.reservation_status) !== -1);
+    var currencyChanged = !!(priceOnlyEdit && String(getValue('sf-res-currency') || 'EGP').toUpperCase() !== String(editingRecord.currency || 'EGP').toUpperCase());
+    var amountChanged = !!(priceOnlyEdit && Number(getValue('sf-res-total')) !== Number(editingRecord.total_amount));
     var priceAdjustmentReason = null;
 
-    if (priceOnlyEdit && Number(getValue('sf-res-total')) !== Number(editingRecord.total_amount)) {
+    if (currencyChanged && amountChanged) {
+      showFormMessage('Save the currency change separately from the reservation amount adjustment.', 'error');
+      return;
+    }
+
+    if (priceOnlyEdit && amountChanged) {
       priceAdjustmentReason = await requestPriceAdjustmentReason();
       if (priceAdjustmentReason === null) return;
       priceAdjustmentReason = String(priceAdjustmentReason).trim();
@@ -2066,15 +2073,21 @@ async function saveSecurityDeposit(reservationId, reservationCurrency) {
       var result;
 
       if (wasEditing && priceOnlyEdit) {
-        if (Number(reservationData.total_amount) === Number(editingRecord.total_amount)) {
-          result = { data: { id: editingReservationId }, error: null };
-        } else {
+        if (currencyChanged) {
+          result = await db.rpc('sf_change_reservation_currency', {
+            p_reservation_id: editingReservationId,
+            p_new_currency: reservationData.currency
+          });
+          if (!result.error) result.data = { id: editingReservationId, currency_change: result.data };
+        } else if (amountChanged) {
           result = await db.rpc('sf_adjust_reservation_amount', {
             p_reservation_id: editingReservationId,
             p_new_amount: reservationData.total_amount,
             p_reason: priceAdjustmentReason
           });
           if (!result.error) result.data = { id: editingReservationId, adjustment: result.data };
+        } else {
+          result = { data: { id: editingReservationId }, error: null };
         }
       } else if (wasEditing) {
         result = await db
