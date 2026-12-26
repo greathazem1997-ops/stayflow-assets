@@ -773,10 +773,9 @@ function renderStats() {
     if(['Confirmed','Checked In'].indexOf(reservation.reservation_status)!==-1)buttons+='<button type="button" data-action="extend" data-id="'+escapeHTML(reservation.id)+'">Extend stay</button>';
     if((profile.role==='owner'||profile.role==='admin') && ['Confirmed','Checked In'].indexOf(reservation.reservation_status)!==-1)buttons+='<button type="button" class="danger" data-action="cancel-start" data-id="'+escapeHTML(reservation.id)+'">Cancel reservation</button>';
     buttons+='<button type="button" data-action="payments" data-id="'+escapeHTML(reservation.id)+'">Payments</button>';
-    var registrationSource=String(reservation.booking_source||'').toLowerCase();
-    var canRegisterGuest=!!reservation.guest_id &&
-      (registrationSource.indexOf('airbnb')!==-1 || registrationSource.indexOf('booking.com')!==-1) &&
-      ['Cancelled','No Show'].indexOf(reservation.reservation_status)===-1;
+    // Registration must be possible before a guest profile exists.
+    // Keep the action available for every active reservation source.
+    var canRegisterGuest=['Pending','Confirmed','Checked In'].indexOf(reservation.reservation_status)!==-1;
     if(canRegisterGuest)buttons+='<button type="button" class="primary" data-action="guest-registration" data-id="'+escapeHTML(reservation.id)+'">Generate Guest Registration Link</button>';
     buttons+='<button type="button" class="primary sf-res-detail-edit" data-action="edit" data-id="'+escapeHTML(reservation.id)+'">Edit reservation</button>';
     if((profile.role==='owner'||profile.role==='admin') && ['Cancelled','No Show','Checked Out'].indexOf(reservation.reservation_status)!==-1)buttons+='<button type="button" class="danger sf-res-detail-delete" data-action="delete" data-id="'+escapeHTML(reservation.id)+'">Archive reservation</button>';
