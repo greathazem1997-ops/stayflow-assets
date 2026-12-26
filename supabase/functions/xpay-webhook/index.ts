@@ -92,7 +92,7 @@ Deno.serve(async (req: Request) => {
     const newStatus = event.type.endsWith(".expired") ? "expired" : "failed";
     await admin.from("xpay_checkout_sessions").update({
       status: newStatus, last_event_id: String(event.id), updated_at: new Date().toISOString(),
-    }).eq("id", checkout.id);
+    }).eq("id", checkout.id).neq("status", "paid");
     await admin.from("xpay_webhook_events").update({
       processing_status: "processed", processed_at: new Date().toISOString(),
     }).eq("event_id", String(event.id));
@@ -115,7 +115,7 @@ Deno.serve(async (req: Request) => {
       status: "reconciliation_required", last_event_id: String(event.id),
       provider_payload: { mismatch: true, received_amount: amount, received_currency: currency },
       updated_at: new Date().toISOString(),
-    }).eq("id", checkout.id);
+    }).eq("id", checkout.id).neq("status", "paid");
     await admin.from("xpay_webhook_events").update({
       processing_status: "failed", error_message: "Paid amount or currency mismatch",
     }).eq("event_id", String(event.id));
@@ -159,7 +159,7 @@ Deno.serve(async (req: Request) => {
       status: "reconciliation_required", last_event_id: String(event.id),
       provider_payload: { confirmation_error: rpcError.message ?? "Database confirmation failed" },
       updated_at: new Date().toISOString(),
-    }).eq("id", checkout.id);
+    }).eq("id", checkout.id).neq("status", "paid");
     await admin.from("xpay_webhook_events").update({
       processing_status: "failed", error_message: rpcError.message ?? "Payment confirmation failed",
     }).eq("event_id", String(event.id));
