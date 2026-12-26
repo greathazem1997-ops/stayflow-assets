@@ -3,9 +3,9 @@
 This branch contains the isolated XPay Hosted Checkout implementation. It is not deployed to Production.
 
 ## Components
-- `supabase/migrations/20261226_xpay_checkout_foundation.sql`: private-by-RLS checkout/session ledger and webhook event ledger; seeds an inactive XPay payment method.
+- `supabase/migrations/20261226_xpay_checkout_foundation.sql`: private-by-RLS checkout/session ledger and webhook event ledger; seeds an inactive XPay payment method; adds an atomic webhook-event claim RPC.
 - `supabase/functions/xpay-create-checkout/index.ts`: authenticated checkout session creation for SaaS and Homes.
-- `supabase/functions/xpay-webhook/index.ts`: raw-body HMAC-SHA256 signature verification, 5-minute replay window, event deduplication, amount/currency/metadata checks, and server-side confirmation.
+- `supabase/functions/xpay-webhook/index.ts`: raw-body HMAC-SHA256 signature verification, 5-minute replay window, atomic event claiming and deduplication, amount/currency/metadata checks, and server-side confirmation.
 - `supabase/functions/_shared/xpay-signature.ts` plus `xpay-signature.test.ts`: reusable signature verification and Deno tests.
 - `hostavation-xpay.js`: shared browser helper for SaaS subscriptions and Homes booking creation/checkout.
 - `stayflow-billing.js/html`: Billing invoice list recognizes XPay pending payments and redirects to hosted checkout.
@@ -39,14 +39,14 @@ Endpoint:
 - Signature verifier: valid HMAC, altered raw body, stale timestamp, malformed header (automated Deno tests included).
 - SaaS: authorized owner/billing admin, unauthorized member, pending payment only, amount/currency mismatch, duplicate webhook, already-paid payment.
 - Homes: booking owner only, non-Homes booking rejection, expired hold, wrong amount/currency, booking no longer available, duplicate webhook.
-- XPay events: card/ValU paid on `checkout.session.completed`; Fawry `completed` while unpaid followed by `async_payment_succeeded`; `async_payment_failed`; `expired`.
+- XPay events: card/ValU paid on `checkout.session.completed`; Homes: card only in phase one. SaaS may test asynchronous methods separately after provider-account configuration.
 - Replay and concurrency: repeated event ID, same session with different event ID, concurrent checkout start, same idempotency key retry, new attempt after failure/expiry.
 - Operational: provider timeout, invalid XPay response, database save failure, database confirmation failure and reconciliation path.
 
 ## Current limitations
 - Refund workflow is not enabled. Homes refund authorization, cancellation policy calculations, host earnings reversals, and refund reconciliation need a separate reviewed implementation.
-- The repository does not contain the complete Marketplace Homes checkout UI. The server endpoint and helper are prepared, but the actual booking page must call `HostavationXPay.startHomes(bookingId)` after `hv_create_homes_booking_v2` returns its booking ID. The current Homes browse page is not a checkout page.
-- Homes currently creates a 15-minute pending hold, while XPay requires at least 30 minutes for a Checkout Session. The endpoint safely rejects Homes checkout unless the remaining hold is at least 30 minutes. The booking-hold policy must be approved and adjusted before Homes payments can be enabled.
+- The current Homes marketplace page is browse-only: it has no booking form, guest/date validation, or booking-creation interaction. The endpoint/helper are ready for integration, but the customer-facing booking journey is not complete and must not be enabled until that UI is implemented and tested.
+- Homes pending hold is 35 minutes in Production. The endpoint requires at least 32 minutes remaining and restricts Homes Checkout to card settlement in phase one; asynchronous Fawry is excluded until voucher-aware hold extension and reconciliation are implemented.
 - Billing invoice action is wired in this branch for pending `xpay_card` payment rows. The XPay payment method remains inactive until Test Mode credentials are configured and approved.
 - The Ucoz live pages still reference `main`; this branch has not been merged or published to Ucoz.
-- The automated Deno tests have been added but not run in this environment because the Deno runtime is unavailable.
+- The automated Deno tests have been added. They must be executed in CI or a Deno environment before Production approval.
