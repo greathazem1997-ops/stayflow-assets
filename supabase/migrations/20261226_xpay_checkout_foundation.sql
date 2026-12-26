@@ -42,7 +42,7 @@ create table if not exists public.xpay_webhook_events (
   event_type text not null,
   session_id text,
   processing_status text not null default 'received'
-    check (processing_status in ('received','processed','ignored','failed')),
+    check (processing_status in ('received','processing','processed','ignored','failed')),
   error_message text,
   received_at timestamptz not null default now(),
   processed_at timestamptz
@@ -69,6 +69,34 @@ set display_name=excluded.display_name,
     configuration=excluded.configuration,
     updated_at=now();
 
--- The old Paymob webhook supplies provider explicitly. The default is changed
--- so new server-created Homes payment rows cannot silently inherit Paymob.
-alter table public.booking_payments alter column provider set default 'xpay';
+-- Keep booking_payments provider explicit at insert sites; do not change the table-wide default.
+
+-- Atomically claim each webhook event. Concurrent deliveries cannot process the same event.
+create or replace function public.xpay_claim_webhook_event(
+  p_event_id text, p_event_type text, p_session_id text
+) returns text
+language plpgsql security definer set search_path = public, pg_temp
+as $
+declare v_status text;
+begin
+  insert into public.xpay_webhook_events(event_id,event_type,session_id,processing_status)
+  values (p_event_id,p_event_type,p_session_id,'processing')
+  on conflict (event_id) do nothing;
+  if found then return 'claimed'; end if;
+
+  update public.xpay_webhook_events
+     set processing_status='processing', event_type=p_event_type,
+         session_id=p_session_id, error_message=null, received_at=now()
+   where event_id=p_event_id
+     and (processing_status in ('received','failed')
+          or (processing_status='processing' and received_at < now()-interval '5 minutes'));
+  if found then return 'claimed'; end if;
+
+  select processing_status into v_status
+    from public.xpay_webhook_events where event_id=p_event_id;
+  if v_status in ('processed','ignored') then return 'duplicate'; end if;
+  return 'busy';
+end;
+$;
+revoke all on function public.xpay_claim_webhook_event(text,text,text) from public, anon, authenticated;
+grant execute on function public.xpay_claim_webhook_event(text,text,text) to service_role;
