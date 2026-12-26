@@ -81,7 +81,7 @@ Deno.serve(async (req: Request) => {
   if (event.type === "checkout.session.completed" && session.paymentStatus !== "paid") {
     await admin.from("xpay_checkout_sessions").update({
       status: "awaiting_payment", last_event_id: String(event.id), updated_at: new Date().toISOString(),
-    }).eq("id", checkout.id).neq("status", "paid");
+    }).eq("id", checkout.id).in("status", ["open", "awaiting_payment"]);
     await admin.from("xpay_webhook_events").update({
       processing_status: "processed", processed_at: new Date().toISOString(),
     }).eq("event_id", String(event.id));
