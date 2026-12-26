@@ -775,7 +775,7 @@ function renderStats() {
     buttons+='<button type="button" data-action="payments" data-id="'+escapeHTML(reservation.id)+'">Payments</button>';
     // Registration must be possible before a guest profile exists.
     // Keep the action available for every active reservation source.
-    var canRegisterGuest=['Pending','Confirmed','Checked In'].indexOf(reservation.reservation_status)!==-1;
+    var canRegisterGuest=!reservation.archived_at && ['Pending','Confirmed','Checked In'].indexOf(reservation.reservation_status)!==-1;
     if(canRegisterGuest)buttons+='<button type="button" class="primary" data-action="guest-registration" data-id="'+escapeHTML(reservation.id)+'">Generate Guest Registration Link</button>';
     buttons+='<button type="button" class="primary sf-res-detail-edit" data-action="edit" data-id="'+escapeHTML(reservation.id)+'">Edit reservation</button>';
     if((profile.role==='owner'||profile.role==='admin') && ['Cancelled','No Show','Checked Out'].indexOf(reservation.reservation_status)!==-1)buttons+='<button type="button" class="danger sf-res-detail-delete" data-action="delete" data-id="'+escapeHTML(reservation.id)+'">Archive reservation</button>';
