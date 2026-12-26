@@ -35,26 +35,9 @@
     if(!paymentId)throw new Error('Subscription checkout did not return a payment reference.');
     return start('saas',paymentId);
   }
-  async function createHomesBookingAndPay(input){
-    input=input||{};
-    var db=w.StayFlowSupabase;
-    if(!db)throw new Error('Payment service is not ready.');
-    var created=await db.rpc('hv_create_homes_booking_v2',{
-      p_listing_id:input.listing_id,
-      p_check_in:input.check_in,
-      p_check_out:input.check_out,
-      p_guest_count:input.guest_count,
-      p_idempotency_key:w.crypto.randomUUID()
-    });
-    if(created.error)throw new Error(created.error.message||'Could not create Homes booking.');
-    var bookingId=created.data;
-    if(!bookingId)throw new Error('Homes booking did not return a booking reference.');
-    return start('homes',bookingId);
-  }
   w.HostavationXPay={
     startSaas:function(paymentId){return start('saas',paymentId);},
     startSaasSubscription:startSaasSubscription,
-    startHomes:function(bookingId){return start('homes',bookingId);},
-    createHomesBookingAndPay:createHomesBookingAndPay
+    startHomes:function(bookingId){return start('homes',bookingId);}
   };
 })(window);
