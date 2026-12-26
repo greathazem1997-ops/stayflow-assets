@@ -1,36 +1,11 @@
+import { verifyXPaySignature } from "../_shared/xpay-signature.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
 const headers = { "Content-Type": "application/json" };
 function json(status: number, body: Record<string, unknown>) {
   return new Response(JSON.stringify(body), { status, headers });
 }
-function safeEqual(a: string, b: string): boolean {
-  if (!/^[0-9a-f]{64}$/i.test(a) || !/^[0-9a-f]{64}$/i.test(b)) return false;
-  const x = new TextEncoder().encode(a.toLowerCase());
-  const y = new TextEncoder().encode(b.toLowerCase());
-  let diff = 0;
-  for (let i = 0; i < x.length; i++) diff |= x[i] ^ y[i];
-  return diff === 0;
-}
-async function verifySignature(raw: string, header: string, secret: string): Promise<boolean> {
-  const parts: Record<string, string> = {};
-  for (const item of header.split(",")) {
-    const idx = item.indexOf("=");
-    if (idx > 0) parts[item.slice(0, idx).trim()] = item.slice(idx + 1).trim();
-  }
-  const timestamp = parts.t;
-  const signature = parts.v1;
-  const ts = Number(timestamp);
-  if (!timestamp || !Number.isInteger(ts) || Math.abs(Date.now() / 1000 - ts) > 300 || !signature) return false;
-  const key = await crypto.subtle.importKey(
-    "raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"],
-  );
-  const digest = new Uint8Array(await crypto.subtle.sign(
-    "HMAC", key, new TextEncoder().encode(timestamp + "." + raw),
-  ));
-  const expected = Array.from(digest, b => b.toString(16).padStart(2, "0")).join("");
-  return safeEqual(expected, signature);
-}
+
 
 Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return json(405, { error: "Method not allowed" });
@@ -43,7 +18,7 @@ Deno.serve(async (req: Request) => {
   if (raw.length > 256_000) return json(413, { error: "Payload too large" });
   const signature = req.headers.get("XPay-Signature") ?? "";
   try {
-    if (!(await verifySignature(raw, signature, secret))) return json(400, { error: "Invalid webhook signature" });
+    if (!(await verifyXPaySignature(raw, signature, secret))) return json(400, { error: "Invalid webhook signature" });
   } catch {
     return json(400, { error: "Signature verification failed" });
   }
