@@ -148,17 +148,19 @@ begin
     raise exception 'Property not found' using errcode = '23503';
   end if;
 
-  if v_billing_account_id is not null then
+  if v_company_id is null and v_billing_account_id is not null then
     if new.company_id is not null
        or new.billing_account_id is distinct from v_billing_account_id
        or private.sf_pm_personal_account_id() is distinct from v_billing_account_id then
       raise exception 'Personal property access denied' using errcode = '42501';
     end if;
-  else
+  elsif v_company_id is not null then
     if new.company_id is distinct from v_company_id
        or new.billing_account_id is not null then
       raise exception 'Property tenant mismatch' using errcode = '42501';
     end if;
+  else
+    raise exception 'Property tenant is not configured' using errcode = '23514';
   end if;
 
   return new;
@@ -196,15 +198,14 @@ declare
   v_period_end timestamptz;
   v_count integer;
 begin
-  if new.billing_account_id is null then
-    if new.company_id is null then
-      raise exception 'A property must belong to a company or a personal billing account' using errcode = '23514';
-    end if;
+  -- Company properties may also carry their company's billing_account_id.
+  -- Only rows with company_id IS NULL are treated as personal SaaS properties.
+  if new.company_id is not null then
     return new;
   end if;
 
-  if new.company_id is not null then
-    raise exception 'Personal properties cannot be assigned to a company' using errcode = '23514';
+  if new.billing_account_id is null then
+    raise exception 'A property must belong to a company or a personal billing account' using errcode = '23514';
   end if;
 
   if private.sf_pm_personal_account_id() is distinct from new.billing_account_id then
