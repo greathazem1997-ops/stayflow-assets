@@ -197,7 +197,7 @@ begin
     if coalesce(trim(v_member->>'full_name'), '') = '' then
       raise exception 'Companion name is required';
     end if;
-    if v_member->>'member_type' not in ('adult', 'child') then
+    if coalesce(v_member->>'member_type', '') not in ('adult', 'child') then
       raise exception 'Invalid companion type';
     end if;
 
