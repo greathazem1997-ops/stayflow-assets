@@ -106,6 +106,14 @@ Deno.serve(async (req: Request) => {
         new Date(booking.pending_expires_at).getTime() <= Date.now()) {
       return json(409, { error: "Booking is not payable or its payment hold expired" });
     }
+    // XPay Checkout Sessions cannot expire in less than 30 minutes. Never
+    // start a session that could outlive the current booking inventory hold.
+    if (new Date(booking.pending_expires_at).getTime() < Date.now() + 30 * 60 * 1000) {
+      return json(409, {
+        error: "Homes payment hold is shorter than XPay's 30-minute minimum checkout window",
+        code: "BOOKING_HOLD_TOO_SHORT",
+      });
+    }
     target = booking;
     amountMinor = asMinorUnits(booking.total_amount);
     currency = cleanCurrency(booking.booking_currency);
@@ -171,6 +179,7 @@ Deno.serve(async (req: Request) => {
     ? "https://hostavation.com/billing?payment=processing"
     : "https://hostavation.com/guest-dashboard?payment=processing";
   const xpayBody = {
+    expiresAfterMinutes: 30,
     afterCompletion: {
       type: "redirect",
       redirect: { url: returnPath },
