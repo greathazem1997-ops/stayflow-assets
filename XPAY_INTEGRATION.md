@@ -13,6 +13,7 @@ This branch contains the isolated XPay Hosted Checkout implementation. It is not
 ## Required Supabase Edge Function secrets
 - `XPAY_SECRET_KEY`: XPay Test secret key (`sk_test_...`) for initial validation.
 - `XPAY_WEBHOOK_SECRET`: Test webhook signing secret (`whsec_...`).
+Both XPay secrets must be set for **both** Edge Functions. The webhook also checks that the incoming session's `livemode` matches the configured XPay key mode.
 Never put either value in GitHub, browser code, or chat.
 
 ## Test webhook events
@@ -29,9 +30,10 @@ Endpoint:
 1. Apply the migration only after review.
 2. Configure Test Mode secrets and webhook endpoint.
 3. Keep `payment_methods.method_code='xpay_card'` inactive until test credentials and end-to-end tests are ready.
-4. Run SaaS and Homes test flows, including repeated webhook delivery, bad signature, stale timestamp, wrong amount/currency, expired booking hold, and Fawry asynchronous settlement.
-5. Do not disable `paymob-homes-webhook` until XPay is fully verified and any old Paymob references have been ruled out.
-6. Do not switch to `sk_live_*` or enable live payments without explicit final approval.
+4. Run the signature unit tests with `deno test supabase/functions/_shared/xpay-signature.test.ts` in a Deno environment.
+5. Run SaaS and Homes test flows, including repeated webhook delivery, bad signature, stale timestamp, wrong amount/currency, expired booking hold, and Fawry asynchronous settlement.
+6. Do not disable `paymob-homes-webhook` until XPay is fully verified and any old Paymob references have been ruled out.
+7. Do not switch to `sk_live_*` or enable live payments without explicit final approval.
 
 ## Required Test Matrix
 - Signature verifier: valid HMAC, altered raw body, stale timestamp, malformed header (automated Deno tests included).
