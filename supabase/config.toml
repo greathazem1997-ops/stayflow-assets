@@ -1,0 +1,7 @@
+project_id = "lgqqdtbctaabhvokztmh"
+
+[functions.xpay-create-checkout]
+verify_jwt = true
+
+[functions.xpay-webhook]
+verify_jwt = false
