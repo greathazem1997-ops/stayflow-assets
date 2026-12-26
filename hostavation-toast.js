@@ -134,10 +134,13 @@
   function processNotice(node) {
     if (!node || node.nodeType !== 1 || node.id === 'hostavation-toast-region' || node.closest('#hostavation-toast-region')) return;
     if (!node.matches(selectors)) return;
-    if (node.dataset.hostToastProcessed === '1') return;
     var message = (node.textContent || '').trim();
-    if (!message || node.hidden || window.getComputedStyle(node).display === 'none') return;
-    node.dataset.hostToastProcessed = '1';
+    if (node.hidden || window.getComputedStyle(node).display === 'none') {
+      delete node.dataset.hostToastLastMessage;
+      return;
+    }
+    if (!message || node.dataset.hostToastLastMessage === message) return;
+    node.dataset.hostToastLastMessage = message;
     show(message, { type: inferType(message, node.className) });
     node.style.display = 'none';
     node.setAttribute('aria-hidden', 'true');
