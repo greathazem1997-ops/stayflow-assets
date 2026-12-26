@@ -88,9 +88,6 @@ Deno.serve(async (req: Request) => {
       ["owner", "billing_admin"].includes(membership?.member_role ?? "")
     );
     if (!authorized) return json(403, { error: "Billing account access denied" });
-    if (payment.initiated_by && payment.initiated_by !== user.id && !membership) {
-      return json(403, { error: "Payment initiator mismatch" });
-    }
     target = payment;
     amountMinor = asMinorUnits(payment.amount);
     currency = cleanCurrency(payment.currency);
@@ -117,7 +114,12 @@ Deno.serve(async (req: Request) => {
     return json(400, { error: "flow must be saas or homes" });
   }
 
-  const requestKey = "hv_" + flow + "_" + (paymentId ?? bookingId);
+
+  const attemptKey = String(body.idempotency_key ?? "");
+  if (!/^[0-9a-f-]{36}$/i.test(attemptKey)) {
+    return json(400, { error: "A UUID idempotency_key is required for each checkout attempt" });
+  }
+  const requestKey = "hv_" + flow + "_" + (paymentId ?? bookingId) + "_" + attemptKey;
   const { data: existing, error: existingError } = await admin
     .from("xpay_checkout_sessions").select("*").eq("request_key", requestKey).maybeSingle();
   if (existingError) return json(500, { error: "Could not read checkout state" });
