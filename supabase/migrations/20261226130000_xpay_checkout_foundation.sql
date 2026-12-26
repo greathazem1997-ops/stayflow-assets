@@ -76,7 +76,7 @@ create or replace function public.xpay_claim_webhook_event(
   p_event_id text, p_event_type text, p_session_id text
 ) returns text
 language plpgsql security definer set search_path = public, pg_temp
-as $
+as $$
 declare v_status text;
 begin
   insert into public.xpay_webhook_events(event_id,event_type,session_id,processing_status)
@@ -97,6 +97,6 @@ begin
   if v_status in ('processed','ignored') then return 'duplicate'; end if;
   return 'busy';
 end;
-$;
+$$;
 revoke all on function public.xpay_claim_webhook_event(text,text,text) from public, anon, authenticated;
 grant execute on function public.xpay_claim_webhook_event(text,text,text) to service_role;
