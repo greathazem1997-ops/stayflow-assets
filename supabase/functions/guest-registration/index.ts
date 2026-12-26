@@ -67,6 +67,19 @@ Deno.serve(async (req) => {
     if (action === "create_upload") {
       const link = await getLink(token);
       if (!link) return json({ error: "Registration link is expired or unavailable." }, 410);
+
+      // Re-check reservation eligibility before issuing any upload capability.
+      // A link must not authorize uploads after its reservation is cancelled or archived.
+      const { data: reservation, error: reservationError } = await admin.from("reservations")
+        .select("id,reservation_status,archived_at")
+        .eq("id", link.reservation_id)
+        .eq("company_id", link.company_id)
+        .maybeSingle();
+      if (reservationError || !reservation || reservation.archived_at ||
+          !["Pending", "Confirmed", "Checked In"].includes(reservation.reservation_status)) {
+        return json({ error: "This reservation is not available for registration." }, 410);
+      }
+
       const fileName = String(body.fileName || "identity-document").slice(0, 180);
       const mimeType = String(body.mimeType || "");
       const fileSize = Number(body.fileSize);
