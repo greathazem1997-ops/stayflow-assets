@@ -24,7 +24,16 @@ async function getLink(token: string) {
   const { data: link } = await admin.from("guest_registration_links")
     .select("id,company_id,reservation_id,token_hash,status,expires_at")
     .eq("token_hash", hex).maybeSingle();
-  if (!link || link.status !== "active" || new Date(link.expires_at).getTime() <= Date.now()) return null;
+  if (!link || link.status !== "active") return null;
+  if (new Date(link.expires_at).getTime() <= Date.now()) {
+    // Persist expiry and its audit event atomically before rejecting the request.
+    // The SQL helper is service_role-only and changes only an active, expired link.
+    const { error: expiryError } = await admin.rpc("sf_expire_guest_registration_link", {
+      p_link_id: link.id,
+    });
+    if (expiryError) console.error("Could not persist expired registration link:", expiryError.message);
+    return null;
+  }
   return link;
 }
 
