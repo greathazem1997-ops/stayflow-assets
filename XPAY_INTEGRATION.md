@@ -6,6 +6,7 @@ This branch contains the isolated XPay Hosted Checkout implementation. It is not
 - `supabase/migrations/20261226_xpay_checkout_foundation.sql`: private-by-RLS checkout/session ledger and webhook event ledger; seeds an inactive XPay payment method; adds an atomic webhook-event claim RPC.
 - `supabase/functions/xpay-create-checkout/index.ts`: authenticated checkout session creation for SaaS and Homes.
 - `supabase/functions/xpay-webhook/index.ts`: raw-body HMAC-SHA256 signature verification, 5-minute replay window, atomic event claiming and deduplication, amount/currency/metadata checks, and server-side confirmation.
+- `supabase/config.toml`: requires JWT for `xpay-create-checkout` and disables JWT verification only for the signed XPay webhook.
 - `supabase/functions/_shared/xpay-signature.ts` plus `xpay-signature.test.ts`: reusable signature verification and Deno tests.
 - `hostavation-xpay.js`: shared browser helper for SaaS subscriptions and Homes booking creation/checkout.
 - `stayflow-billing.js/html`: Billing invoice list recognizes XPay pending payments and redirects to hosted checkout.
@@ -13,7 +14,7 @@ This branch contains the isolated XPay Hosted Checkout implementation. It is not
 ## Required Supabase Edge Function secrets
 - `XPAY_SECRET_KEY`: XPay Test secret key (`sk_test_...`) for initial validation.
 - `XPAY_WEBHOOK_SECRET`: Test webhook signing secret (`whsec_...`).
-Both XPay secrets must be set for **both** Edge Functions. The webhook also checks that the incoming session's `livemode` matches the configured XPay key mode.
+Both XPay secrets must be set for **both** Edge Functions. The webhook also checks that the incoming session's `livemode` matches the configured XPay key mode. `supabase/config.toml` intentionally sets `verify_jwt=false` only for `xpay-webhook`; checkout remains JWT-protected.
 Never put either value in GitHub, browser code, or chat.
 
 ## Test webhook events
