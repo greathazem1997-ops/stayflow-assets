@@ -1,5 +1,5 @@
 <p>
- <link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-reservations.css?v=20261226-revert-checkin-v1">
+ <link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-reservations.css?v=20261226-refund-dialog-v1">
 </p>
 
 <style>
@@ -959,13 +959,20 @@
  <div><label for="sf-res-payment-receipt">Receipt Number</label><input id="sf-res-payment-receipt" type="text"></div>
  <div style="grid-column:1/-1"><label for="sf-res-payment-notes">Notes</label><textarea id="sf-res-payment-notes" rows="2"></textarea></div>
  </div><div id="sf-res-payment-message" style="display:none"></div><div class="sf-res-modal-actions"><button type="button" id="sf-res-payment-save">Record Payment</button></div></div>
- <div id="sf-res-refund-section" class="sf-res-form-section" style="display:none"><h3>Refund Selected Payment</h3><p id="sf-res-refund-original"></p><div class="sf-res-form-grid">
- <div><label for="sf-res-refund-amount">Amount *</label><input id="sf-res-refund-amount" type="number" min="0.01" step="0.01"></div>
- <div><label for="sf-res-refund-date">Refund Date *</label><input id="sf-res-refund-date" type="date"></div>
- <div><label for="sf-res-refund-method">Method *</label><select id="sf-res-refund-method"><option value="">Select</option><option>Cash</option><option>Bank Transfer</option><option>Card</option><option>Other</option></select></div>
- <div><label for="sf-res-refund-receipt">Receipt Number *</label><input id="sf-res-refund-receipt" type="text"></div>
- <div style="grid-column:1/-1"><label for="sf-res-refund-notes">Notes *</label><textarea id="sf-res-refund-notes" rows="2"></textarea></div>
- </div><div class="sf-res-modal-actions"><button type="button" id="sf-res-refund-save">Record Refund</button><button type="button" id="sf-res-refund-cancel">Cancel</button></div></div>
+ <div id="sf-res-refund-section" class="sf-res-refund-dialog" style="display:none" role="dialog" aria-modal="true" aria-labelledby="sf-res-refund-title">
+  <div class="sf-res-refund-backdrop"></div>
+  <div class="sf-res-refund-dialog-card">
+   <div class="sf-res-refund-dialog-header"><div><h3 id="sf-res-refund-title">Refund Selected Payment</h3><p id="sf-res-refund-original"></p></div><button type="button" id="sf-res-refund-close" aria-label="Close refund window">×</button></div>
+   <div class="sf-res-form-grid">
+    <div><label for="sf-res-refund-amount">Amount *</label><input id="sf-res-refund-amount" type="number" min="0.01" step="0.01" inputmode="decimal"></div>
+    <div><label for="sf-res-refund-date">Refund Date *</label><input id="sf-res-refund-date" type="date"></div>
+    <div><label for="sf-res-refund-method">Method *</label><select id="sf-res-refund-method"><option value="">Select</option><option>Cash</option><option>Bank Transfer</option><option>Card</option><option>Other</option></select></div>
+    <div><label for="sf-res-refund-receipt">Receipt Number *</label><input id="sf-res-refund-receipt" type="text"></div>
+    <div class="sf-res-refund-notes"><label for="sf-res-refund-notes">Notes *</label><textarea id="sf-res-refund-notes" rows="3"></textarea></div>
+   </div>
+   <div class="sf-res-modal-actions"><button type="button" id="sf-res-refund-cancel">Cancel</button><button type="button" id="sf-res-refund-save">Record Refund</button></div>
+  </div>
+ </div>
  </div></div>
 
  <!-- Upcoming Reservations Highlights -->
@@ -1150,5 +1157,5 @@
 
 
  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
- <script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-reservations.js?v=20261226-revert-checkin-v1"></script>
+ <script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-reservations.js?v=20261226-refund-dialog-v1"></script>
 </div>
