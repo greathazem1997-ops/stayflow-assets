@@ -25,15 +25,21 @@
     input=input||{};
     var db=w.StayFlowSupabase;
     if(!db)throw new Error('Payment service is not ready.');
+    var count=Number(input.unit_count);
+    if(!Number.isInteger(count)||count<1||count>20)throw new Error('Choose a property capacity between 1 and 20.');
+    if(!input.billing_account_id||!input.plan_id||!['monthly','semiannual','annual'].includes(input.billing_cycle))throw new Error('Complete the subscription selections first.');
     var method=await db.from('payment_methods').select('id')
-      .eq('method_code','xpay_card').eq('is_active',true).eq('is_customer_visible',true).single();
-    if(method.error||!method.data)throw new Error('Online payment is not currently available.');
-    var created=await db.rpc('sf_billing_create_subscription_checkout',{
+      .eq('method_code','xpay_card').eq('provider','xpay')
+      .eq('is_active',true).eq('is_customer_visible',true).maybeSingle();
+    if(method.error)throw method.error;
+    if(!method.data)throw new Error('Online card payment is not enabled yet. Test Mode setup is still required.');
+    var created=await db.rpc('sf_billing_create_personal_subscription_checkout',{
       p_billing_account_id:input.billing_account_id,
       p_plan_id:input.plan_id,
       p_billing_cycle:input.billing_cycle,
       p_payment_method_id:method.data.id,
-      p_idempotency_key:idempotencyKey('saas-subscription',[input.billing_account_id,input.plan_id,input.billing_cycle].join('_'))
+      p_idempotency_key:input.idempotency_key||idempotencyKey('saas-subscription',input.billing_account_id),
+      p_requested_unit_count:count
     });
     if(created.error)throw new Error(created.error.message||'Could not create subscription invoice.');
     var paymentId=created.data&&created.data.payment_id;
