@@ -6,10 +6,18 @@
   window.sfOpenCompanyModal = function () {
     var modal = document.getElementById('sf-company-modal');
     if (!modal) return;
-    ['sf-company-name', 'sf-company-email', 'sf-company-phone', 'sf-company-address', 'sf-company-logo'].forEach(function (id) {
+    ['sf-company-name', 'sf-company-email', 'sf-company-phone', 'sf-company-address', 'sf-company-logo-file'].forEach(function (id) {
       var field = document.getElementById(id);
       if (field) field.value = '';
     });
+    var preview = document.getElementById('sf-company-logo-preview');
+    var remove = document.getElementById('sf-company-logo-remove');
+    if (preview) preview.innerHTML = '<span class="sf-logo-hint">No logo selected</span>';
+    if (remove) remove.checked = false;
+    var preview = document.getElementById('sf-company-logo-preview');
+    var remove = document.getElementById('sf-company-logo-remove');
+    if (preview) preview.innerHTML = '<span class="sf-logo-hint">No logo selected</span>';
+    if (remove) remove.checked = false;
     var title = document.getElementById('sf-company-modal-title');
     var save = document.getElementById('sf-company-save');
     if (title) title.textContent = 'Add New Company';
@@ -20,7 +28,7 @@
   window.sfCloseCompanyModal = function () {
     var modal = document.getElementById('sf-company-modal');
     if (modal) modal.classList.remove('open');
-    ['sf-company-name', 'sf-company-email', 'sf-company-phone', 'sf-company-address', 'sf-company-logo'].forEach(function (id) {
+    ['sf-company-name', 'sf-company-email', 'sf-company-phone', 'sf-company-address', 'sf-company-logo-file'].forEach(function (id) {
       var field = document.getElementById(id);
       if (field) field.value = '';
     });
@@ -168,8 +176,9 @@
       var active = c.is_active === true;
 
       return '<tr>' +
+        '<td>' + (c.logo_url ? '<img src="' + escapeHTML(c.logo_url) + '" alt="' + escapeHTML(c.name) + ' logo" style="width:42px;height:42px;object-fit:contain;border:1px solid #eee;border-radius:7px;padding:3px;background:#fff" onerror="this.style.display=\'none\'">' : '—') + '</td>' +
         '<td><span class="sf-company-name">' +
-        escapeHTML(c.name) + '</span></td>' +
+        escapeHTML(c.name) + '</span></td>'
         '<td>' + escapeHTML(c.email || '—') + '</td>' +
         '<td>' + escapeHTML(c.phone || '—') + '</td>' +
         '<td>' + escapeHTML(c.address || '—') + '</td>' +
@@ -199,7 +208,7 @@
   }
 
   function resetForm() {
-    ['sf-company-name', 'sf-company-email', 'sf-company-phone', 'sf-company-address', 'sf-company-logo'].forEach(function (id) {
+    ['sf-company-name', 'sf-company-email', 'sf-company-phone', 'sf-company-address', 'sf-company-logo-file'].forEach(function (id) {
       var field = document.getElementById(id);
       if (field) field.value = '';
     });
@@ -225,7 +234,12 @@
     document.getElementById('sf-company-email').value = c.email || '';
     document.getElementById('sf-company-phone').value = c.phone || '';
     document.getElementById('sf-company-address').value = c.address || '';
-    document.getElementById('sf-company-logo').value = c.logo_url || '';
+    var logoInput = document.getElementById('sf-company-logo-file');
+    if (logoInput) logoInput.value = '';
+    var preview = document.getElementById('sf-company-logo-preview');
+    var remove = document.getElementById('sf-company-logo-remove');
+    if (preview) preview.innerHTML = c.logo_url ? '<img src="' + escapeHTML(c.logo_url) + '" alt="Current company logo"><span class="sf-logo-hint">Current company logo</span>' : '<span class="sf-logo-hint">No logo uploaded</span>';
+    if (remove) remove.checked = false;
 
     document.getElementById('sf-company-modal-title').textContent =
       'Edit Company';
@@ -289,6 +303,26 @@
       if (action === 'toggle') toggleCompany(id);
     });
   
+    var logoInput = document.getElementById('sf-company-logo-file');
+    var logoPreview = document.getElementById('sf-company-logo-preview');
+    var logoRemove = document.getElementById('sf-company-logo-remove');
+    if (logoInput) logoInput.addEventListener('change', function () {
+      var file = logoInput.files && logoInput.files[0];
+      if (!file) return;
+      if (!['image/png','image/jpeg','image/webp'].includes(file.type) || file.size > 2 * 1024 * 1024) {
+        logoInput.value = '';
+        notice('Choose a PNG, JPG or WEBP image no larger than 2 MB.', 'error');
+        return;
+      }
+      var previewUrl = URL.createObjectURL(file);
+      if (logoPreview) logoPreview.innerHTML = '<img src="' + previewUrl + '" alt="Logo preview"><span class="sf-logo-hint">Selected logo · ready to upload</span>';
+      if (logoRemove) logoRemove.checked = false;
+    });
+    if (logoRemove) logoRemove.addEventListener('change', function () {
+      if (logoRemove.checked && logoInput) logoInput.value = '';
+      if (logoPreview) logoPreview.innerHTML = logoRemove.checked ? '<span class="sf-logo-hint">Current logo will be removed when saved.</span>' : '<span class="sf-logo-hint">No new logo selected</span>';
+    });
+
     saveButton.addEventListener('click', async function (event) {
       event.preventDefault();
   
@@ -299,7 +333,6 @@
         email: document.getElementById('sf-company-email').value.trim() || null,
         phone: document.getElementById('sf-company-phone').value.trim() || null,
         address: document.getElementById('sf-company-address').value.trim() || null,
-        logo_url: document.getElementById('sf-company-logo').value.trim() || null,
         updated_at: new Date().toISOString()
       };
   
@@ -312,20 +345,48 @@
       saveButton.textContent = wasEditing ? 'Saving...' : 'Adding...';
   
       try {
+        var companyId = editingId;
+        var previousCompany = wasEditing ? companies.find(function (c) { return c.id === editingId; }) : null;
         var result;
-  
+
         if (wasEditing) {
-          result = await db
-            .from('companies')
-            .update(company)
-            .eq('id', editingId);
+          result = await db.from('companies').update(company).eq('id', editingId).select('id').single();
+          if (result.error) throw result.error;
         } else {
-          result = await db
-            .from('companies')
-            .insert(company);
+          result = await db.from('companies').insert(company).select('id').single();
+          if (result.error) throw result.error;
+          companyId = result.data.id;
         }
-  
-        if (result.error) throw result.error;
+
+        var selectedLogo = logoInput && logoInput.files && logoInput.files[0];
+        var oldLogoUrl = previousCompany && previousCompany.logo_url ? previousCompany.logo_url : null;
+        var nextLogoUrl = oldLogoUrl;
+
+        if (selectedLogo) {
+          var extension = selectedLogo.type === 'image/png' ? 'png' : (selectedLogo.type === 'image/webp' ? 'webp' : 'jpg');
+          var logoPath = companyId + '/logo-' + Date.now() + '.' + extension;
+          var upload = await db.storage.from('company-logos').upload(logoPath, selectedLogo, {
+            contentType: selectedLogo.type,
+            cacheControl: '3600',
+            upsert: false
+          });
+          if (upload.error) throw upload.error;
+          nextLogoUrl = db.storage.from('company-logos').getPublicUrl(logoPath).data.publicUrl;
+          var logoUpdate = await db.from('companies').update({ logo_url: nextLogoUrl, updated_at: new Date().toISOString() }).eq('id', companyId);
+          if (logoUpdate.error) {
+            await db.storage.from('company-logos').remove([logoPath]);
+            throw logoUpdate.error;
+          }
+        } else if (logoRemove && logoRemove.checked) {
+          nextLogoUrl = null;
+          var removeUpdate = await db.from('companies').update({ logo_url: null, updated_at: new Date().toISOString() }).eq('id', companyId);
+          if (removeUpdate.error) throw removeUpdate.error;
+        }
+
+        if (oldLogoUrl && oldLogoUrl !== nextLogoUrl && oldLogoUrl.indexOf('/storage/v1/object/public/company-logos/') !== -1) {
+          var oldPath = oldLogoUrl.split('/storage/v1/object/public/company-logos/')[1].split('?')[0];
+          if (oldPath) await db.storage.from('company-logos').remove([decodeURIComponent(oldPath)]);
+        }
   
         window.sfCloseCompanyModal();
   
