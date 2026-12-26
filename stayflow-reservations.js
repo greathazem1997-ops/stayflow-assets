@@ -774,7 +774,7 @@ function renderStats() {
     if((profile.role==='owner'||profile.role==='admin') && ['Confirmed','Checked In'].indexOf(reservation.reservation_status)!==-1)buttons+='<button type="button" class="danger" data-action="cancel-start" data-id="'+escapeHTML(reservation.id)+'">Cancel reservation</button>';
     buttons+='<button type="button" data-action="payments" data-id="'+escapeHTML(reservation.id)+'">Payments</button>';
     var registrationSource=String(reservation.booking_source||'').toLowerCase();
-    var canRegisterGuest=!!reservation.guest_id &&
+    var canRegisterGuest=
       (registrationSource.indexOf('airbnb')!==-1 || registrationSource.indexOf('booking.com')!==-1) &&
       ['Cancelled','No Show'].indexOf(reservation.reservation_status)===-1;
     if(canRegisterGuest)buttons+='<button type="button" class="primary" data-action="guest-registration" data-id="'+escapeHTML(reservation.id)+'">Generate Guest Registration Link</button>';
