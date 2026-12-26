@@ -98,7 +98,7 @@ async function loadPersonalSubscription(accountId){
  panel.hidden=false;el('sfb-subscribe-form').hidden=false;el('sfb-subscribe-current').hidden=true;
  var [planRes,priceRes,subRes,methodRes]=await Promise.all([
   db.from('subscription_plans').select('id,plan_code,plan_name,min_units,max_units').eq('account_type','personal').eq('is_active',true).order('min_units'),
-  db.from('subscription_prices').select('plan_id,billing_cycle,unit_price,currency').eq('is_active',true).lte('effective_from',new Date().toISOString().slice(0,10)).is('effective_to',null),
+  db.from('subscription_prices').select('plan_id,billing_cycle,unit_price,currency').eq('is_active',true).lte('effective_from',(function(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})()).is('effective_to',null),
   db.from('subscriptions').select('id,status,unit_count,billing_cycle,current_period_end,plan_id').eq('billing_account_id',accountId).order('created_at',{ascending:false}).limit(1),
   db.from('payment_methods').select('id').eq('method_code','xpay_card').eq('provider','xpay').eq('is_active',true).eq('is_customer_visible',true).maybeSingle()
  ]);
@@ -159,7 +159,7 @@ async function startPersonalSubscription(){
    billing_account_id:currentAccount.id,plan_id:plan.id,billing_cycle:cycle,
    unit_count:count,idempotency_key:getSubscriptionAttemptKey(currentAccount.id)
   });
- }catch(error){button.textContent='Continue to secure payment';renderPersonalQuote();throw error;}
+ }catch(error){if(error&&/already failed|already been used/i.test(error.message||'')){try{sessionStorage.removeItem('hv_saas_sub_attempt_'+currentAccount.id)}catch(e){}}button.textContent='Continue to secure payment';renderPersonalQuote();throw error;}
 }
 function openPayment(invoiceId){
  var invoice=invoices.find(function(i){return i.id===invoiceId}),payment=payments.find(function(p){return p.invoice_id===invoiceId});if(!invoice||!payment)return;
