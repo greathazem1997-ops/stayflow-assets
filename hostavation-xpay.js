@@ -1,11 +1,16 @@
 (function(w){
   'use strict';
   if(w.HostavationXPay)return;
+  function idempotencyKey(flow,targetId){
+    var keyName='hv_xpay_idem_'+flow+'_'+targetId;
+    try{var existing=w.sessionStorage.getItem(keyName);if(existing&&/^[0-9a-f-]{36}$/i.test(existing))return existing;var created=w.crypto.randomUUID();w.sessionStorage.setItem(keyName,created);return created;}
+    catch(e){return w.crypto.randomUUID();}
+  }
   async function start(flow, targetId){
     if(!['saas','homes'].includes(flow))throw new Error('Unsupported checkout type.');
     if(!targetId)throw new Error('Missing payment or booking reference.');
     if(!w.StayFlowSupabase||!w.StayFlowSupabase.functions)throw new Error('Payment service is not ready. Refresh and try again.');
-    var payload={flow:flow,idempotency_key:w.crypto.randomUUID()};
+    var payload={flow:flow,idempotency_key:idempotencyKey(flow,targetId)};
     if(flow==='saas')payload.payment_id=targetId;else payload.booking_id=targetId;
     var result=await w.StayFlowSupabase.functions.invoke('xpay-create-checkout',{body:payload});
     if(result.error)throw new Error(result.error.message||'Could not start online payment.');
@@ -28,7 +33,7 @@
       p_plan_id:input.plan_id,
       p_billing_cycle:input.billing_cycle,
       p_payment_method_id:method.data.id,
-      p_idempotency_key:w.crypto.randomUUID()
+      p_idempotency_key:idempotencyKey('saas-subscription',[input.billing_account_id,input.plan_id,input.billing_cycle].join('_'))
     });
     if(created.error)throw new Error(created.error.message||'Could not create subscription invoice.');
     var paymentId=created.data&&created.data.payment_id;
