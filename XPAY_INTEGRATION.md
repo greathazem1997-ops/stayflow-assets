@@ -45,7 +45,7 @@ Endpoint:
 
 ## Current limitations
 - Refund workflow is not enabled. Homes refund authorization, cancellation policy calculations, host earnings reversals, and refund reconciliation need a separate reviewed implementation.
-- The current Homes marketplace page is browse-only: it has no booking form, guest/date validation, or booking-creation interaction. The endpoint/helper are ready for integration, but the customer-facing booking journey is not complete and must not be enabled until that UI is implemented and tested.
+- The Homes browse page now adds a Reserve action. It validates selected dates and guest count, requires a registered Guest account, creates the booking through `hv_create_homes_booking_v2` (server-side price and availability checks), then redirects through the XPay Hosted Checkout helper. This UI change is branch-only and still requires an end-to-end Test Mode run after the Edge Functions and migration are deployed to a non-live test environment.
 - Homes pending hold is 35 minutes in Production. The endpoint requires at least 32 minutes remaining and restricts Homes Checkout to card settlement in phase one; asynchronous Fawry is excluded until voucher-aware hold extension and reconciliation are implemented.
 - Billing invoice action is wired in this branch for pending `xpay_card` payment rows. The XPay payment method remains inactive until Test Mode credentials are configured and approved.
 - The Ucoz live pages still reference `main`; this branch has not been merged or published to Ucoz.
