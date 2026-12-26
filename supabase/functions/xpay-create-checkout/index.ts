@@ -108,9 +108,9 @@ Deno.serve(async (req: Request) => {
     }
     // XPay Checkout Sessions cannot expire in less than 30 minutes. Never
     // start a session that could outlive the current booking inventory hold.
-    if (new Date(booking.pending_expires_at).getTime() < Date.now() + 30 * 60 * 1000) {
+    if (new Date(booking.pending_expires_at).getTime() < Date.now() + 32 * 60 * 1000) {
       return json(409, {
-        error: "Homes payment hold is shorter than XPay's 30-minute minimum checkout window",
+        error: "Homes payment hold is shorter than XPay's 30-minute minimum checkout window plus a 2-minute safety buffer",
         code: "BOOKING_HOLD_TOO_SHORT",
       });
     }
@@ -180,6 +180,9 @@ Deno.serve(async (req: Request) => {
     : "https://hostavation.com/guest-dashboard?payment=processing";
   const xpayBody = {
     expiresAfterMinutes: 30,
+    // Homes only supports immediate card settlement in phase one. Fawry is asynchronous
+    // and can settle after the inventory hold expires.
+    ...(flow === "homes" ? { paymentMethodTypes: ["card"] } : {}),
     afterCompletion: {
       type: "redirect",
       redirect: { url: returnPath },
