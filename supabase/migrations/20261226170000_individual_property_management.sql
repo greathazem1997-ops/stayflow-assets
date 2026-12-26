@@ -198,6 +198,14 @@ declare
   v_period_end timestamptz;
   v_count integer;
 begin
+  if tg_op = 'UPDATE' then
+    if (old.company_id is null and
+        (new.company_id is not null or old.billing_account_id is distinct from new.billing_account_id))
+       or (old.company_id is not null and new.company_id is distinct from old.company_id) then
+      raise exception 'Property ownership cannot be reassigned between tenants' using errcode = '42501';
+    end if;
+  end if;
+
   -- Company properties may also carry their company's billing_account_id.
   -- Only rows with company_id IS NULL are treated as personal SaaS properties.
   if new.company_id is not null then
