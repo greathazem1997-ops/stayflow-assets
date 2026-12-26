@@ -136,6 +136,68 @@ function syncDepositCurrency() {
     formMessage.style.display = 'none';
   }
 
+  function requestPriceAdjustmentReason() {
+    return new Promise(function (resolve) {
+      var overlay = document.createElement('div');
+      overlay.className = 'sf-modal-overlay sf-price-reason-overlay';
+      overlay.style.cssText = 'position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(20,24,17,.62);backdrop-filter:blur(3px);';
+      var panel = document.createElement('div');
+      panel.className = 'sf-modal-content sf-price-reason-modal';
+      panel.style.cssText = 'width:min(520px,100%);background:#F7F4EC;color:#30352A;border:1px solid rgba(89,102,58,.2);border-radius:16px;box-shadow:0 24px 70px rgba(0,0,0,.28);padding:26px;';
+      panel.innerHTML =
+        '<div style="display:flex;align-items:center;gap:12px;margin-bottom:8px;">' +
+          '<div style="width:40px;height:40px;display:flex;align-items:center;justify-content:center;border-radius:12px;background:rgba(89,102,58,.12);color:#59663A;font-size:20px;">↗</div>' +
+          '<div><div style="font-size:18px;font-weight:700;color:#30352A;">سبب تعديل مبلغ الحجز</div>' +
+          '<div style="font-size:13px;color:#737866;margin-top:3px;">مطلوب تسجيل سبب التعديل في سجل الحجز.</div></div>' +
+        '</div>' +
+        '<label for="sf-price-adjustment-reason" style="display:block;font-size:14px;font-weight:600;margin:18px 0 8px;">سبب التعديل <span style="color:#A33A32;">*</span></label>' +
+        '<textarea id="sf-price-adjustment-reason" maxlength="1000" rows="4" placeholder="اكتب سبب تغيير مبلغ الحجز..." style="box-sizing:border-box;width:100%;min-height:112px;resize:vertical;border:1px solid #C9CDBD;border-radius:10px;background:#fff;color:#30352A;padding:12px 14px;font:inherit;outline:none;"></textarea>' +
+        '<div class="sf-price-reason-error" role="alert" style="display:none;color:#A33A32;font-size:12px;margin-top:7px;"></div>' +
+        '<div style="display:flex;justify-content:flex-end;gap:10px;margin-top:22px;">' +
+          '<button type="button" data-action="cancel" style="border:1px solid #D5D8CC;background:#fff;color:#59663A;border-radius:10px;padding:10px 18px;font-weight:600;cursor:pointer;">إلغاء</button>' +
+          '<button type="button" data-action="confirm" style="border:1px solid #59663A;background:#59663A;color:#fff;border-radius:10px;padding:10px 20px;font-weight:600;cursor:pointer;">تأكيد التعديل</button>' +
+        '</div>';
+      overlay.appendChild(panel);
+      document.body.appendChild(overlay);
+      var input = panel.querySelector('#sf-price-adjustment-reason');
+      var error = panel.querySelector('.sf-price-reason-error');
+      var finished = false;
+      function close(value) {
+        if (finished) return;
+        finished = true;
+        document.removeEventListener('keydown', onKeydown);
+        if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+        resolve(value);
+      }
+      function onKeydown(event) {
+        if (event.key === 'Escape') close(null);
+        if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) confirm();
+      }
+      function confirm() {
+        var value = String(input.value || '').trim();
+        if (!value) {
+          error.textContent = 'يرجى كتابة سبب تعديل المبلغ.';
+          error.style.display = 'block';
+          input.focus();
+          return;
+        }
+        if (value.length > 1000) {
+          error.textContent = 'الحد الأقصى لسبب التعديل 1000 حرف.';
+          error.style.display = 'block';
+          input.focus();
+          return;
+        }
+        close(value);
+      }
+      panel.querySelector('[data-action="cancel"]').addEventListener('click', function () { close(null); });
+      panel.querySelector('[data-action="confirm"]').addEventListener('click', confirm);
+      overlay.addEventListener('click', function (event) { if (event.target === overlay) close(null); });
+      document.addEventListener('keydown', onKeydown);
+      input.addEventListener('input', function () { error.style.display = 'none'; });
+      window.setTimeout(function () { input.focus(); }, 0);
+    });
+  }
+
   function escapeHTML(value) {
     return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) {
       return {
@@ -1935,7 +1997,7 @@ async function saveSecurityDeposit(reservationId, reservationCurrency) {
     var priceAdjustmentReason = null;
 
     if (priceOnlyEdit && Number(getValue('sf-res-total')) !== Number(editingRecord.total_amount)) {
-      priceAdjustmentReason = window.prompt('Enter the reason for changing this reservation amount (required):');
+      priceAdjustmentReason = await requestPriceAdjustmentReason();
       if (priceAdjustmentReason === null) return;
       priceAdjustmentReason = String(priceAdjustmentReason).trim();
       if (!priceAdjustmentReason) {
