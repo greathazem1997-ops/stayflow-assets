@@ -21,6 +21,7 @@ as $function$
     from public.subscriptions s
     where s.billing_account_id = a.id
       and s.status in ('active','grace_period')
+      and s.unit_count between 1 and 20
       and s.current_period_end is not null
       and s.current_period_end + interval '7 days' > now()
     order by s.current_period_end desc
@@ -72,6 +73,7 @@ begin
   from public.subscriptions s
   where s.billing_account_id = v_account_id
     and s.status in ('active','grace_period')
+    and s.unit_count between 1 and 20
     and s.current_period_end is not null
     and s.current_period_end + interval '7 days' > now()
   order by s.current_period_end desc
@@ -242,8 +244,8 @@ begin
   limit 1
   for update of s;
 
-  if v_subscription_id is null then
-    raise exception 'An active Individual SaaS subscription is required' using errcode = '42501';
+  if v_subscription_id is null or v_unit_count is null or v_unit_count < 1 then
+    raise exception 'An active Individual SaaS subscription with property capacity is required' using errcode = '42501';
   end if;
 
   select count(*)::integer into v_count
