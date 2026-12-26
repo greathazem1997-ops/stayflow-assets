@@ -363,12 +363,16 @@ var occupancyCount = function (status) {
 
     if (result.error) throw result.error;
 
-    var requestResult = await db.from('maintenance_requests')
-      .select('id,property_id,title,status,assigned_to')
-      .eq(scopeField(), scopeValue())
-      .in('status', ['new','assigned','in_progress','waiting_for_parts']);
-    if (requestResult.error) throw requestResult.error;
-    openMaintenanceRequests = requestResult.data || [];
+    if (isIndividual) {
+      openMaintenanceRequests = [];
+    } else {
+      var requestResult = await db.from('maintenance_requests')
+        .select('id,property_id,title,status,assigned_to')
+        .eq('company_id', profile.company_id)
+        .in('status', ['new','assigned','in_progress','waiting_for_parts']);
+      if (requestResult.error) throw requestResult.error;
+      openMaintenanceRequests = requestResult.data || [];
+    }
 
     properties = (result.data || []).map(function (p) {
       return {
