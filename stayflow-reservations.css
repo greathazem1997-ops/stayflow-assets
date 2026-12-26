@@ -1970,3 +1970,22 @@
 
 .sf-res-adjust-confirmation{margin-top:14px;padding:14px;border:1px solid #59663A;border-radius:10px;background:#fff}
 .sf-res-adjust-confirmation[hidden]{display:none!important}
+
+
+/* Revert accidental check-in action inside Edit Reservation */
+#sf-reservations #sf-res-modal #sf-res-revert-checkin-btn {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: #fff5f3 !important;
+  color: #a33b32 !important;
+  border: 1px solid rgba(163,59,50,.35) !important;
+}
+#sf-reservations #sf-res-modal #sf-res-revert-checkin-btn:hover {
+  background: #fce7e4 !important;
+  border-color: #a33b32 !important;
+}
+#sf-reservations #sf-res-modal #sf-res-revert-checkin-btn:disabled {
+  opacity: .6;
+  cursor: not-allowed;
+}
