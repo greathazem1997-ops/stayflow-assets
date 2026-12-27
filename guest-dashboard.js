@@ -60,6 +60,7 @@ function bookingActionMarkup(b){
  if(mode==='request_to_book'&&status==='pending'&&b.payment_status==='unpaid'&&active)return '<div class="hvg-booking-action hvg-booking-awaiting"><b>Awaiting host decision</b><span>Your dates are held while the host reviews your request.</span></div>';
  var payable=b.payment_status==='unpaid'&&active&&((mode==='request_to_book'&&status==='accepted')||(mode==='instant'&&status==='pending'));
  if(payable)return '<div class="hvg-booking-action"><div><b>'+(status==='accepted'?'Approved · payment required':'Complete payment')+'</b><span>Complete secure card payment before '+safe(new Date(expiry).toLocaleString())+'.</span></div><button type="button" data-pay-booking="'+safe(b.id)+'">Pay now</button></div>';
+ if(status==='rejected'&&b._rejection_reason)return '<div class="hvg-booking-action hvg-booking-rejected"><b>Host note</b><span>'+safe(b._rejection_reason)+'</span></div>';
  if((status==='pending'||status==='accepted')&&b.payment_status==='unpaid'&&!active)return '<div class="hvg-booking-action hvg-booking-expired"><b>Booking hold expired</b><span>Return to Homes to request these dates again.</span></div>';
  return '';
 }
@@ -156,6 +157,20 @@ async function start(){
   if(result.error)throw result.error;
   bookings=result.data||[];
   await attachCoverImages(bookings);
+  try{
+   var bookingIds=bookings.map(function(b){return b.id;}).filter(Boolean);
+   if(bookingIds.length){
+    var history=await client.from('booking_status_history').select('booking_id,new_status,reason,created_at').in('booking_id',bookingIds).eq('new_status','rejected').order('created_at',{ascending:false});
+    if(history.error)throw history.error;
+    var seenReasons=new Set();
+    (history.data||[]).forEach(function(item){
+     if(seenReasons.has(item.booking_id))return;
+     seenReasons.add(item.booking_id);
+     var booking=bookings.find(function(b){return b.id===item.booking_id;});
+     if(booking&&item.reason)booking._rejection_reason=item.reason;
+    });
+   }
+  }catch(historyError){console.warn('Booking rejection notes could not be loaded:',historyError);}
   renderBookings();
  }catch(err){
   console.error('Guest Dashboard initialization:',err);
