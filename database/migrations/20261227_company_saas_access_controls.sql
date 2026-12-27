@@ -126,17 +126,17 @@ BEGIN
   LOOP
     v_guard:=CASE r.proname
       WHEN 'sf_exp_authorize' THEN
-        E'  IF NOT public.sf_company_saas_access_enabled(p_company_id,auth.uid()) THEN RAISE EXCEPTION ''Company SaaS access is disabled for this account.'' USING ERRCODE=''42501''; END IF;'
+        E'  IF NOT public.is_platform_admin() AND NOT public.sf_company_saas_access_enabled(p_company_id,auth.uid()) THEN RAISE EXCEPTION ''Company SaaS access is disabled for this account.'' USING ERRCODE=''42501''; END IF;'
       WHEN 'sf_financial_kpi_summary' THEN
         E'  IF NOT public.sf_company_saas_access_enabled(p_company_id,auth.uid()) THEN RAISE EXCEPTION ''Company SaaS access is disabled for this account.'' USING ERRCODE=''42501''; END IF;'
       WHEN 'sf_adjust_reservation_payment_balance' THEN
-        E'  IF NOT EXISTS (SELECT 1 FROM public.reservations r WHERE r.id=p_reservation_id AND public.sf_company_saas_access_enabled(r.company_id,auth.uid())) THEN RAISE EXCEPTION ''Company SaaS access is disabled for this reservation.'' USING ERRCODE=''42501''; END IF;'
+        E'  IF NOT public.is_platform_admin() AND NOT EXISTS (SELECT 1 FROM public.reservations r WHERE r.id=p_reservation_id AND public.sf_company_saas_access_enabled(r.company_id,auth.uid())) THEN RAISE EXCEPTION ''Company SaaS access is disabled for this reservation.'' USING ERRCODE=''42501''; END IF;'
       WHEN 'sf_change_property_status' THEN
-        E'  IF NOT EXISTS (SELECT 1 FROM public.properties p WHERE p.id=p_property_id AND public.sf_company_saas_access_enabled(p.company_id,auth.uid())) THEN RAISE EXCEPTION ''Company SaaS access is disabled for this property.'' USING ERRCODE=''42501''; END IF;'
+        E'  IF NOT public.is_platform_admin() AND NOT EXISTS (SELECT 1 FROM public.properties p WHERE p.id=p_property_id AND public.sf_company_saas_access_enabled(p.company_id,auth.uid())) THEN RAISE EXCEPTION ''Company SaaS access is disabled for this property.'' USING ERRCODE=''42501''; END IF;'
       WHEN 'sf_revert_reservation_checkin' THEN
         E'  IF NOT EXISTS (SELECT 1 FROM public.reservations r WHERE r.id=p_reservation_id AND public.sf_company_saas_access_enabled(r.company_id,auth.uid())) AND NOT public.is_platform_admin() THEN RAISE EXCEPTION ''Company SaaS access is disabled for this reservation.'' USING ERRCODE=''42501''; END IF;'
       WHEN 'sf_get_employee_permissions' THEN
-        E'  IF NOT EXISTS (SELECT 1 FROM public.profiles p WHERE p.id=p_employee_id AND p.company_id=public.current_user_company_id() AND p.company_saas_access=true) THEN RAISE EXCEPTION ''Employee is outside the active company SaaS scope.'' USING ERRCODE=''42501''; END IF;'
+        E'  IF NOT public.is_platform_admin() AND NOT EXISTS (SELECT 1 FROM public.profiles p WHERE p.id=p_employee_id AND p.company_id=public.current_user_company_id() AND p.company_saas_access=true) THEN RAISE EXCEPTION ''Employee is outside the active company SaaS scope.'' USING ERRCODE=''42501''; END IF;'
       WHEN 'sf_set_employee_permissions' THEN
         E'  IF NOT EXISTS (SELECT 1 FROM public.profiles p WHERE p.id=p_employee_id AND p.company_id=public.current_user_company_id() AND p.company_saas_access=true) THEN RAISE EXCEPTION ''Employee is outside the active company SaaS scope.'' USING ERRCODE=''42501''; END IF;'
       WHEN 'sf_set_maintenance_employee_permissions' THEN
@@ -144,7 +144,7 @@ BEGIN
       WHEN 'hv_publish_company_property_to_homes' THEN
         E'  IF NOT EXISTS (SELECT 1 FROM public.properties p WHERE p.id=p_property_id AND public.sf_company_saas_access_enabled(p.company_id,auth.uid())) THEN RAISE EXCEPTION ''Company SaaS access is disabled for this property.'' USING ERRCODE=''42501''; END IF;'
       WHEN 'stayflow_company_lease_activate' THEN
-        E'  IF NOT EXISTS (SELECT 1 FROM public.long_term_contracts c WHERE c.id=p_contract_id AND public.sf_company_saas_access_enabled(c.company_id,auth.uid())) THEN RAISE EXCEPTION ''Company SaaS access is disabled for this contract.'' USING ERRCODE=''42501''; END IF;'
+        E'  IF NOT public.is_platform_admin() AND NOT EXISTS (SELECT 1 FROM public.long_term_contracts c WHERE c.id=p_contract_id AND public.sf_company_saas_access_enabled(c.company_id,auth.uid())) THEN RAISE EXCEPTION ''Company SaaS access is disabled for this contract.'' USING ERRCODE=''42501''; END IF;'
       WHEN 'stayflow_company_lease_delete_draft' THEN
         E'  IF NOT EXISTS (SELECT 1 FROM public.long_term_contracts c WHERE c.id=p_contract_id AND public.sf_company_saas_access_enabled(c.company_id,auth.uid())) THEN RAISE EXCEPTION ''Company SaaS access is disabled for this contract.'' USING ERRCODE=''42501''; END IF;'
       WHEN 'stayflow_company_lease_terminate' THEN
