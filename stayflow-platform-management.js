@@ -45,7 +45,8 @@
     'bank-transfers': 'bank-transfers',
     'listing-moderation': 'listing-moderation',
     'all-listings': 'all-listings',
-    'marketplace-hosts': 'marketplace-hosts'
+    'marketplace-hosts': 'marketplace-hosts',
+    'reviews-moderation': 'reviews-moderation'
   };
   function platformViewFromHash() {
     var key = (window.location.hash || '').replace(/^#/, '').trim();
@@ -70,6 +71,7 @@
     var moderationView = document.getElementById('sfpm-moderation-view');
     var allListingsView = document.getElementById('sfpm-all-listings-view');
     var hostsView = document.getElementById('sfpm-hosts-view');
+    var reviewsView = document.getElementById('sfpm-reviews-view');
     if (overview) overview.hidden = view !== 'overview';
     if (companiesView) companiesView.hidden = view !== 'companies';
     if (profileView) profileView.hidden = true;
@@ -78,6 +80,7 @@
     if (moderationView) moderationView.hidden = view !== 'listing-moderation';
     if (allListingsView) allListingsView.hidden = view !== 'all-listings';
     if (hostsView) hostsView.hidden = view !== 'marketplace-hosts';
+    if (reviewsView) reviewsView.hidden = view !== 'reviews-moderation';
     root.querySelectorAll('.sfpm-nav-item').forEach(function (item) { item.classList.remove('active'); });
     if (view === 'overview') {
       var dash = root.querySelector('.sfpm-nav-item[data-page="overview"]');
@@ -88,7 +91,7 @@
     } else if (view === 'subscriptions') {
       var sg = root.querySelector('[data-group="companies"]');
       if (sg) sg.classList.add('active');
-    } else if (view === 'listing-moderation' || view === 'all-listings' || view === 'marketplace-hosts') {
+    } else if (view === 'listing-moderation' || view === 'all-listings' || view === 'marketplace-hosts' || view === 'reviews-moderation') {
       var marketplaceGroup = root.querySelector('[data-group="marketplace"]');
       if (marketplaceGroup) marketplaceGroup.classList.add('active');
     } else if (view === 'bank-transfers') {
@@ -102,6 +105,7 @@
     if (view === 'listing-moderation') loadListingModeration();
     if (view === 'all-listings') loadAllListings();
     if (view === 'marketplace-hosts') loadMarketplaceHosts();
+    if (view === 'reviews-moderation') loadMarketplaceReviewsModeration();
     icons();
   }
   root.querySelectorAll('.sfpm-nav-item[data-page="overview"]').forEach(function (button) {
@@ -115,6 +119,7 @@
   root.querySelectorAll('.sfpm-subnav button[data-page="listing-moderation"]').forEach(function(button){
     button.addEventListener('click',function(){showPlatformView('listing-moderation');});
   });
+  root.querySelectorAll('.sfpm-subnav button[data-page="reviews-moderation"]').forEach(function(button){button.addEventListener('click',function(){showPlatformView('reviews-moderation');});});
   root.querySelectorAll('.sfpm-subnav button[data-page="bank-transfer-reviews"]').forEach(function(button){
     button.addEventListener('click',function(){showPlatformView('bank-transfers');});
   });
@@ -657,6 +662,52 @@
     }catch(e){console.error('Listing moderation load failed:',e);list.innerHTML='<div class="sfpm-company-empty">Could not load listing submissions: '+safeText(e.message||'Unknown error')+'</div>';}
   }
   if(modRefresh)modRefresh.addEventListener('click',loadListingModeration);
+
+
+  var reviewModerationCache=[], reviewReportsCache=[], reviewProfilesCache={}, reviewListingCache={};
+  function reviewLabel(value){return ({spam:'Spam',abuse:'Abuse or harassment',false_information:'False information',privacy:'Privacy concern',other:'Other'})[value]||value||'—';}
+  function reviewDate(value){return value?new Date(value).toLocaleString():'—';}
+  function renderMarketplaceReviewsModeration(){
+    var status=document.getElementById('sfpm-review-status-filter').value,reportStatus=document.getElementById('sfpm-report-status-filter').value,q=document.getElementById('sfpm-reviews-search').value.trim().toLowerCase();
+    var filtered=reviewModerationCache.filter(function(r){var p=reviewProfilesCache[r.reviewer_user_id]||{},l=reviewListingCache[r.listing_id]||{};return (status==='all'||r.moderation_status===status)&&(!q||[p.full_name,l.title,r.comment].join(' ').toLowerCase().includes(q));});
+    document.getElementById('sfpm-reviews-count').textContent=filtered.length+' shown';
+    document.getElementById('sfpm-reviews-list').innerHTML=filtered.length?filtered.map(function(r){
+      var reviewer=reviewProfilesCache[r.reviewer_user_id]||{},reviewee=reviewProfilesCache[r.reviewee_user_id]||{},listing=reviewListingCache[r.listing_id]||{};
+      var actions=r.moderation_status==='visible'?'<button type="button" data-review-action="hidden" data-review-id="'+safeText(r.id)+'">Hide</button><button type="button" class="danger" data-review-action="removed" data-review-id="'+safeText(r.id)+'">Remove</button>':r.moderation_status==='hidden'?'<button type="button" data-review-action="visible" data-review-id="'+safeText(r.id)+'">Restore</button><button type="button" class="danger" data-review-action="removed" data-review-id="'+safeText(r.id)+'">Remove</button>':'<button type="button" data-review-action="visible" data-review-id="'+safeText(r.id)+'">Restore</button>';
+      return '<article class="sfpm-review-card"><div class="sfpm-review-card-top"><strong>'+safeText(listing.title||'Marketplace listing')+'</strong><span class="sfpm-review-status '+safeText(r.moderation_status)+'">'+safeText(r.moderation_status)+'</span></div><div class="sfpm-review-stars">'+('★'.repeat(Number(r.rating)||0))+('☆'.repeat(5-(Number(r.rating)||0)))+'</div><p class="sfpm-review-comment">'+safeText(r.comment||'No written comment')+'</p><div class="sfpm-review-meta">By '+safeText(reviewer.full_name||'User')+' ('+safeText(r.reviewer_role)+') · About '+safeText(reviewee.full_name||'User')+' · '+safeText(reviewDate(r.created_at))+'</div><div class="sfpm-review-actions">'+actions+'</div></article>';
+    }).join(''):'<div class="sfpm-company-empty">No reviews match these filters.</div>';
+    var reports=reviewReportsCache.filter(function(r){return reportStatus==='all'||r.status===reportStatus;});
+    document.getElementById('sfpm-reports-count').textContent=reports.length+' shown';
+    document.getElementById('sfpm-reports-list').innerHTML=reports.length?reports.map(function(r){var rev=reviewModerationCache.find(function(x){return x.id===r.review_id;})||{},user=reviewProfilesCache[r.reporter_user_id]||{};return '<article class="sfpm-report-card"><div class="sfpm-review-card-top"><strong>'+safeText(reviewLabel(r.reason))+'</strong><span class="sfpm-review-status '+safeText(r.status)+'">'+safeText(r.status)+'</span></div><p>'+safeText(r.details||'No additional details provided.')+'</p><div class="sfpm-review-meta">Reported by '+safeText(user.full_name||'User')+' · '+safeText(reviewDate(r.created_at))+' · Review: '+safeText(rev.id||r.review_id)+'</div><div class="sfpm-review-actions">'+(r.status==='open'?'<button data-report-action="reviewing" data-report-id="'+safeText(r.id)+'">Mark reviewing</button>':'')+(r.status==='open'||r.status==='reviewing'?'<button data-report-action="resolved" data-report-id="'+safeText(r.id)+'">Resolve</button><button data-report-action="dismissed" data-report-id="'+safeText(r.id)+'">Dismiss</button>':'')+'</div></article>';}).join(''):'<div class="sfpm-company-empty">No reports match this status.</div>';
+    var audit=document.getElementById('sfpm-review-audit-list');if(!audit.dataset.loaded) audit.textContent='Audit history will load with the next refresh.';
+    icons();
+  }
+  async function loadMarketplaceReviewsModeration(){
+    var list=document.getElementById('sfpm-reviews-list');if(!list)return;list.innerHTML='<div class="sfpm-company-empty">Loading reviews and reports…</div>';
+    try{
+      var db=await getClient();
+      var rr=await db.from('marketplace_reviews').select('id,booking_id,listing_id,reviewer_user_id,reviewee_user_id,reviewer_role,rating,comment,moderation_status,created_at,published_at,updated_at').order('created_at',{ascending:false}).limit(500);if(rr.error)throw rr.error;reviewModerationCache=rr.data||[];
+      var pr=await db.from('marketplace_review_reports').select('id,review_id,reporter_user_id,reason,details,status,created_at,resolved_at,resolved_by').order('created_at',{ascending:false}).limit(500);if(pr.error)throw pr.error;reviewReportsCache=pr.data||[];
+      var userIds=Array.from(new Set(reviewModerationCache.flatMap(function(x){return [x.reviewer_user_id,x.reviewee_user_id];}).concat(reviewReportsCache.map(function(x){return x.reporter_user_id;})).filter(Boolean)));
+      var listingIds=Array.from(new Set(reviewModerationCache.map(function(x){return x.listing_id;}).filter(Boolean)));
+      reviewProfilesCache={};reviewListingCache={};
+      if(userIds.length){var users=await db.from('profiles').select('id,full_name').in('id',userIds);if(users.error)throw users.error;(users.data||[]).forEach(function(x){reviewProfilesCache[x.id]=x;});}
+      if(listingIds.length){var listings=await db.from('marketplace_listings').select('id,title').in('id',listingIds);if(listings.error)throw listings.error;(listings.data||[]).forEach(function(x){reviewListingCache[x.id]=x;});}
+      document.getElementById('sfpm-reviews-total').textContent=reviewModerationCache.length;
+      document.getElementById('sfpm-reviews-visible').textContent=reviewModerationCache.filter(function(x){return x.moderation_status==='visible';}).length;
+      document.getElementById('sfpm-reviews-hidden').textContent=reviewModerationCache.filter(function(x){return x.moderation_status!=='visible';}).length;
+      document.getElementById('sfpm-reports-open').textContent=reviewReportsCache.filter(function(x){return x.status==='open'||x.status==='reviewing';}).length;
+      var ar=await db.from('marketplace_review_moderation_audit').select('id,review_id,report_id,action,old_value,new_value,performed_by,created_at').order('created_at',{ascending:false}).limit(50);
+      var audit=document.getElementById('sfpm-review-audit-list');if(ar.error){audit.textContent='Audit history unavailable: '+safeText(ar.error.message||'Access denied');}else{audit.dataset.loaded='1';audit.innerHTML=(ar.data||[]).length?(ar.data||[]).map(function(a){var p=reviewProfilesCache[a.performed_by]||{};return '<div class="sfpm-audit-row"><strong>'+safeText(a.action.replace(/_/g,' '))+'</strong><span>'+safeText(a.old_value||'—')+' → '+safeText(a.new_value||'—')+'</span><small>'+safeText(p.full_name||'Platform admin')+' · '+safeText(reviewDate(a.created_at))+'</small></div>';}).join(''):'<div class="sfpm-company-empty">No moderation actions recorded yet.</div>';}
+      renderMarketplaceReviewsModeration();
+    }catch(e){console.error('Review moderation load failed:',e);list.innerHTML='<div class="sfpm-company-empty">Could not load review moderation: '+safeText(e.message||'Unknown error')+'</div>';}
+  }
+  document.getElementById('sfpm-reviews-refresh').addEventListener('click',loadMarketplaceReviewsModeration);
+  ['sfpm-review-status-filter','sfpm-report-status-filter','sfpm-reviews-search'].forEach(function(id){var el=document.getElementById(id);el.addEventListener(id==='sfpm-reviews-search'?'input':'change',renderMarketplaceReviewsModeration);});
+  document.getElementById('sfpm-reviews-view').addEventListener('click',async function(e){
+    var rb=e.target.closest('[data-review-action]');if(rb){var id=rb.dataset.reviewId,next=rb.dataset.reviewAction,review=reviewModerationCache.find(function(x){return x.id===id;});if(!review)return;if(!window.confirm((next==='visible'?'Restore':next==='hidden'?'Hide':'Remove')+' this review from public display?'))return;rb.disabled=true;try{var db=await getClient(),res=await db.from('marketplace_reviews').update({moderation_status:next,updated_at:new Date().toISOString()}).eq('id',id);if(res.error)throw res.error;await loadMarketplaceReviewsModeration();}catch(err){alert('Review action failed: '+(err.message||'Unknown error'));rb.disabled=false;}return;}
+    var pb=e.target.closest('[data-report-action]');if(pb){var rid=pb.dataset.reportId,status=pb.dataset.reportAction;if(!window.confirm('Change report status to '+status+'?'))return;pb.disabled=true;try{var db2=await getClient(),payload={status:status,resolved_at:status==='resolved'||status==='dismissed'?new Date().toISOString():null,resolved_by:status==='resolved'||status==='dismissed'?(await db2.auth.getUser()).data.user.id:null};var res2=await db2.from('marketplace_review_reports').update(payload).eq('id',rid);if(res2.error)throw res2.error;await loadMarketplaceReviewsModeration();}catch(err2){alert('Report update failed: '+(err2.message||'Unknown error'));pb.disabled=false;}}
+  });
 
   async function authorize() {
     try {
