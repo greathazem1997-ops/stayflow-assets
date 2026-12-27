@@ -1,0 +1,54 @@
+name: Hostavation browser tests
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hostavation-browser-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  browser-tests:
+    name: JavaScript and Playwright tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run JavaScript syntax checks and browser tests
+        run: npm test
+        env:
+          HOSTAVATION_BASE_URL: https://hostavation.com
+          HOSTAVATION_TEST_EMAIL: ${{ secrets.HOSTAVATION_TEST_EMAIL }}
+          HOSTAVATION_TEST_PASSWORD: ${{ secrets.HOSTAVATION_TEST_PASSWORD }}
+          HOSTAVATION_EXPECTED_PROFILE_PATH: ${{ vars.HOSTAVATION_EXPECTED_PROFILE_PATH }}
+
+      - name: Upload Playwright report and failure evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hostavation-playwright-results
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
+          retention-days: 7
