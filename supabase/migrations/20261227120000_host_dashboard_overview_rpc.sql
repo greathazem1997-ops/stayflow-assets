@@ -274,7 +274,7 @@ begin
     'period_start', v_start,
     'period_end', v_end,
     'summary', jsonb_build_object(
-      'active_listings', (select count(*) from jsonb_array_elements(v_listings) x where x->>'publication_status' = 'published'),
+      'active_listings', (select count(*) from jsonb_array_elements(v_listings) as elem(value) where elem.value->>'publication_status' = 'published'),
       'total_bookings', v_booking_count,
       'pending_requests', v_pending_count,
       'upcoming_stays_14d', v_upcoming_count
