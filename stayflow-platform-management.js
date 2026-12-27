@@ -49,13 +49,21 @@
     'reviews-moderation': 'reviews-moderation',
     'marketplace-guests': 'marketplace-guests'
   };
+  var platformViewStorageKey = 'hostavation.platformManagement.currentView';
   function platformViewFromHash() {
     var key = (window.location.hash || '').replace(/^#/, '').trim();
-    return Object.prototype.hasOwnProperty.call(platformRouteMap, key) ? key : 'overview';
+    if (Object.prototype.hasOwnProperty.call(platformRouteMap, key)) return key;
+    try {
+      var saved = window.localStorage.getItem(platformViewStorageKey);
+      if (Object.prototype.hasOwnProperty.call(platformRouteMap, saved)) return saved;
+    } catch (e) {}
+    return 'overview';
   }
   function syncPlatformHash(view, fromHash) {
     var route = platformRouteMap[view];
-    if (!route || fromHash) return;
+    if (!route) return;
+    try { window.localStorage.setItem(platformViewStorageKey, view); } catch (e) {}
+    if (fromHash) return;
     var nextHash = '#' + route;
     if (window.location.hash !== nextHash) {
       window.history.pushState({ platformView: view }, '', nextHash);
