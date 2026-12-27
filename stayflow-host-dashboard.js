@@ -1026,7 +1026,7 @@
     var status = String(booking.booking_status || '').toLowerCase();
     if (status.indexOf('cancel') !== -1 || status === 'rejected') return 'cancelled';
     if (status === 'completed') return 'completed';
-    if (status === 'pending') return 'pending';
+    if (status === 'pending') return booking.listing_booking_mode === 'request_to_book' ? 'pending' : 'awaiting_payment';
     if (status === 'accepted') return 'awaiting_payment';
     var today = new Date(); today.setHours(0,0,0,0);
     var checkIn = new Date(booking.check_in + 'T00:00:00');
