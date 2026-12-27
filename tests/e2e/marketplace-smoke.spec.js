@@ -3,7 +3,7 @@ const { test, expect } = require('@playwright/test');
 test.describe('Hostavation public marketplace', () => {
   test('Homes page loads and exposes the marketplace root', async ({ page }) => {
     const pageErrors = [];
-    page.on('pageerror', error => pageErrors.push(error.message));
+    page.on('pageerror', error => pageErrors.push(error.stack || error.message));
 
     const response = await page.goto('/index/0-21', { waitUntil: 'domcontentloaded' });
     expect(response, 'Homes should return a document response').not.toBeNull();
