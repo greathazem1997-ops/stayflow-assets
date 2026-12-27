@@ -147,8 +147,6 @@
     });
   });
   root.querySelectorAll('.sfpm-quick-actions button').forEach(function (button) { button.addEventListener('click', function () { window.alert('This action will be enabled when its module is connected.'); }); });
-  var viewAll = document.getElementById('sfpm-view-all');
-  if (viewAll) viewAll.addEventListener('click', function () { window.alert('The full activity log will open when the Operations module is connected.'); });
 
   var period = document.getElementById('sfpm-period');
   if (period) period.addEventListener('change', function () { loadPlatformDashboard(); });
