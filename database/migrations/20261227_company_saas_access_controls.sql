@@ -1,0 +1,244 @@
+
+-- Company SaaS access is now independent from historical profiles.company_id.
+-- Existing company IDs remain intact for composite foreign keys and audit history.
+
+CREATE OR REPLACE FUNCTION public.sf_exp_current_company_id()
+RETURNS uuid
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path TO ''
+AS $function$
+DECLARE v_company_id uuid;
+BEGIN
+  SELECT p.company_id INTO v_company_id
+  FROM public.profiles p
+  JOIN public.companies c ON c.id=p.company_id AND c.is_active=true
+  WHERE p.id=auth.uid()
+    AND p.is_active=true
+    AND (p.company_saas_access=true OR p.is_platform_admin=true)
+  LIMIT 1;
+  RETURN v_company_id;
+END;
+$function$;
+
+ALTER POLICY "Company managers read team profiles"
+ON public.profiles
+USING (
+  company_id=public.current_user_company_id()
+  AND public.can_manage_company_users()
+  AND (company_saas_access=true OR id=(SELECT auth.uid()))
+);
+
+DO $policy_update$
+DECLARE
+  r record;
+  v_using text;
+  v_check text;
+  v_sql text;
+BEGIN
+  FOR r IN
+    SELECT * FROM pg_policies
+    WHERE schemaname='public'
+      AND tablename=ANY(ARRAY[
+        'calendar_connections','calendar_sync_logs','company_plugins',
+        'guest_documents','guests','reservation_channel_links',
+        'reservation_deposit_transactions','reservation_payment_transactions',
+        'reservation_security_deposits','reservations'
+      ])
+      AND (coalesce(qual,'') ILIKE '%profiles%' OR coalesce(with_check,'') ILIKE '%profiles%')
+  LOOP
+    v_using:=r.qual;
+    v_check:=r.with_check;
+
+    IF v_using IS NOT NULL THEN
+      v_using:=replace(v_using,'p.is_active = true','p.is_active = true AND p.company_saas_access = true');
+      v_using:=replace(v_using,'p.is_active=true','p.is_active=true AND p.company_saas_access=true');
+      v_using:=replace(v_using,'profiles.is_active = true','profiles.is_active = true AND profiles.company_saas_access = true');
+      v_using:=replace(v_using,'profiles.is_active=true','profiles.is_active=true AND profiles.company_saas_access=true');
+    END IF;
+
+    IF v_check IS NOT NULL THEN
+      v_check:=replace(v_check,'p.is_active = true','p.is_active = true AND p.company_saas_access = true');
+      v_check:=replace(v_check,'p.is_active=true','p.is_active=true AND p.company_saas_access=true');
+      v_check:=replace(v_check,'profiles.is_active = true','profiles.is_active = true AND profiles.company_saas_access = true');
+      v_check:=replace(v_check,'profiles.is_active=true','profiles.is_active=true AND profiles.company_saas_access=true');
+    END IF;
+
+    v_sql:=format('ALTER POLICY %I ON public.%I',r.policyname,r.tablename);
+    IF r.qual IS NOT NULL THEN v_sql:=v_sql||' USING ('||v_using||')'; END IF;
+    IF r.with_check IS NOT NULL THEN v_sql:=v_sql||' WITH CHECK ('||v_check||')'; END IF;
+    EXECUTE v_sql;
+  END LOOP;
+END;
+$policy_update$;
+
+DROP POLICY IF EXISTS hv_booking_participant_read ON public.booking_core;
+CREATE POLICY hv_booking_participant_read
+ON public.booking_core
+FOR SELECT TO authenticated
+USING (
+  (
+    guest_user_id=(SELECT auth.uid())
+    AND EXISTS (
+      SELECT 1 FROM public.account_signup_requests s
+      WHERE s.user_id=(SELECT auth.uid())
+        AND s.account_type='guest'
+        AND s.status='registered'
+    )
+  )
+  OR EXISTS (
+    SELECT 1 FROM public.marketplace_listings l
+    WHERE l.id=booking_core.listing_id
+      AND l.host_user_id=(SELECT auth.uid())
+  )
+);
+
+DO $function_guards$
+DECLARE
+  r record;
+  v_definition text;
+  v_guard text;
+BEGIN
+  FOR r IN
+    SELECT p.oid,p.proname,pg_get_functiondef(p.oid) AS definition
+    FROM pg_proc p
+    JOIN pg_namespace n ON n.oid=p.pronamespace
+    WHERE n.nspname='public'
+      AND p.prokind='f'
+      AND p.proname=ANY(ARRAY[
+        'sf_exp_authorize',
+        'sf_financial_kpi_summary',
+        'sf_adjust_reservation_payment_balance',
+        'sf_change_property_status',
+        'sf_revert_reservation_checkin',
+        'sf_get_employee_permissions',
+        'sf_set_employee_permissions',
+        'sf_set_maintenance_employee_permissions',
+        'hv_publish_company_property_to_homes',
+        'stayflow_company_lease_activate',
+        'stayflow_company_lease_delete_draft',
+        'stayflow_company_lease_terminate',
+        'stayflow_delete_long_term_contract',
+        'stayflow_recalculate_property_occupancy',
+        'stayflow_create_notification'
+      ])
+  LOOP
+    v_guard:=CASE r.proname
+      WHEN 'sf_exp_authorize' THEN
+        E'  IF NOT public.sf_company_saas_access_enabled(p_company_id,auth.uid()) THEN RAISE EXCEPTION ''Company SaaS access is disabled for this account.'' USING ERRCODE=''42501''; END IF;'
+      WHEN 'sf_financial_kpi_summary' THEN
+        E'  IF NOT public.sf_company_saas_access_enabled(p_company_id,auth.uid()) THEN RAISE EXCEPTION ''Company SaaS access is disabled for this account.'' USING ERRCODE=''42501''; END IF;'
+      WHEN 'sf_adjust_reservation_payment_balance' THEN
+        E'  IF NOT EXISTS (SELECT 1 FROM public.reservations r WHERE r.id=p_reservation_id AND public.sf_company_saas_access_enabled(r.company_id,auth.uid())) THEN RAISE EXCEPTION ''Company SaaS access is disabled for this reservation.'' USING ERRCODE=''42501''; END IF;'
+      WHEN 'sf_change_property_status' THEN
+        E'  IF NOT EXISTS (SELECT 1 FROM public.properties p WHERE p.id=p_property_id AND public.sf_company_saas_access_enabled(p.company_id,auth.uid())) THEN RAISE EXCEPTION ''Company SaaS access is disabled for this property.'' USING ERRCODE=''42501''; END IF;'
+      WHEN 'sf_revert_reservation_checkin' THEN
+        E'  IF NOT EXISTS (SELECT 1 FROM public.reservations r WHERE r.id=p_reservation_id AND public.sf_company_saas_access_enabled(r.company_id,auth.uid())) AND NOT public.is_platform_admin() THEN RAISE EXCEPTION ''Company SaaS access is disabled for this reservation.'' USING ERRCODE=''42501''; END IF;'
+      WHEN 'sf_get_employee_permissions' THEN
+        E'  IF NOT EXISTS (SELECT 1 FROM public.profiles p WHERE p.id=p_employee_id AND p.company_id=public.current_user_company_id() AND p.company_saas_access=true) THEN RAISE EXCEPTION ''Employee is outside the active company SaaS scope.'' USING ERRCODE=''42501''; END IF;'
+      WHEN 'sf_set_employee_permissions' THEN
+        E'  IF NOT EXISTS (SELECT 1 FROM public.profiles p WHERE p.id=p_employee_id AND p.company_id=public.current_user_company_id() AND p.company_saas_access=true) THEN RAISE EXCEPTION ''Employee is outside the active company SaaS scope.'' USING ERRCODE=''42501''; END IF;'
+      WHEN 'sf_set_maintenance_employee_permissions' THEN
+        E'  IF NOT EXISTS (SELECT 1 FROM public.profiles p WHERE p.id=p_employee_id AND p.company_id=public.current_user_company_id() AND p.company_saas_access=true) THEN RAISE EXCEPTION ''Employee is outside the active company SaaS scope.'' USING ERRCODE=''42501''; END IF;'
+      WHEN 'hv_publish_company_property_to_homes' THEN
+        E'  IF NOT EXISTS (SELECT 1 FROM public.properties p WHERE p.id=p_property_id AND public.sf_company_saas_access_enabled(p.company_id,auth.uid())) THEN RAISE EXCEPTION ''Company SaaS access is disabled for this property.'' USING ERRCODE=''42501''; END IF;'
+      WHEN 'stayflow_company_lease_activate' THEN
+        E'  IF NOT EXISTS (SELECT 1 FROM public.long_term_contracts c WHERE c.id=p_contract_id AND public.sf_company_saas_access_enabled(c.company_id,auth.uid())) THEN RAISE EXCEPTION ''Company SaaS access is disabled for this contract.'' USING ERRCODE=''42501''; END IF;'
+      WHEN 'stayflow_company_lease_delete_draft' THEN
+        E'  IF NOT EXISTS (SELECT 1 FROM public.long_term_contracts c WHERE c.id=p_contract_id AND public.sf_company_saas_access_enabled(c.company_id,auth.uid())) THEN RAISE EXCEPTION ''Company SaaS access is disabled for this contract.'' USING ERRCODE=''42501''; END IF;'
+      WHEN 'stayflow_company_lease_terminate' THEN
+        E'  IF NOT EXISTS (SELECT 1 FROM public.long_term_contracts c WHERE c.id=p_contract_id AND public.sf_company_saas_access_enabled(c.company_id,auth.uid())) THEN RAISE EXCEPTION ''Company SaaS access is disabled for this contract.'' USING ERRCODE=''42501''; END IF;'
+      WHEN 'stayflow_delete_long_term_contract' THEN
+        E'  IF NOT EXISTS (SELECT 1 FROM public.long_term_contracts c WHERE c.id=p_contract_id AND public.sf_company_saas_access_enabled(c.company_id,auth.uid())) THEN RAISE EXCEPTION ''Company SaaS access is disabled for this contract.'' USING ERRCODE=''42501''; END IF;'
+      WHEN 'stayflow_recalculate_property_occupancy' THEN
+        E'  IF NOT EXISTS (SELECT 1 FROM public.properties p WHERE p.id=p_property_id AND public.sf_company_saas_access_enabled(p.company_id,auth.uid())) THEN RAISE EXCEPTION ''Company SaaS access is disabled for this property.'' USING ERRCODE=''42501''; END IF;'
+      WHEN 'stayflow_create_notification' THEN
+        E'  IF auth.uid() IS NOT NULL AND NOT public.sf_company_saas_access_enabled(p_company_id,auth.uid()) AND NOT public.is_platform_admin() THEN RAISE EXCEPTION ''Company SaaS access is disabled for this company.'' USING ERRCODE=''42501''; END IF;'
+      ELSE NULL
+    END;
+
+    IF v_guard IS NULL THEN CONTINUE; END IF;
+    v_definition:=r.definition;
+    IF position(E'\nBEGIN\n' in v_definition)=0 THEN
+      RAISE EXCEPTION 'Could not safely add SaaS access guard to function %',r.proname;
+    END IF;
+    v_definition:=regexp_replace(v_definition,E'\nBEGIN\n',E'\nBEGIN\n'||v_guard||E'\n',1);
+    EXECUTE v_definition;
+  END LOOP;
+END;
+$function_guards$;
+
+-- Employee lookups and system-generated housekeeping assignments must exclude former company members.
+DO $profile_filter$
+DECLARE
+  r record;
+  v_definition text;
+BEGIN
+  FOR r IN
+    SELECT p.oid,p.proname,pg_get_functiondef(p.oid) AS definition
+    FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+    WHERE n.nspname='public' AND p.prokind='f'
+      AND p.proname=ANY(ARRAY[
+        'sf_exp_create_expense','sf_exp_record_ledger_entry',
+        'sf_internal_chat_create_conversation',
+        'sf_internal_chat_search_colleagues',
+        'sf_internal_chat_search_colleagues_with_avatars',
+        'stayflow_create_housekeeping_task_on_checkout',
+        'stayflow_validate_reservation_property'
+      ])
+  LOOP
+    v_definition:=r.definition;
+    v_definition:=replace(v_definition,'p.is_active = true','p.is_active = true AND p.company_saas_access = true');
+    v_definition:=replace(v_definition,'p.is_active=true','p.is_active=true AND p.company_saas_access=true');
+    v_definition:=replace(v_definition,'p.is_active = TRUE','p.is_active = TRUE AND p.company_saas_access = TRUE');
+    v_definition:=replace(v_definition,'p.is_active=TRUE','p.is_active=TRUE AND p.company_saas_access=TRUE');
+    EXECUTE v_definition;
+  END LOOP;
+END;
+$profile_filter$;
+
+CREATE OR REPLACE FUNCTION public.stayflow_validate_task_company()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO ''
+AS $function$
+BEGIN
+  IF NEW.property_id IS NOT NULL AND NOT EXISTS (
+    SELECT 1 FROM public.properties p
+    WHERE p.id=NEW.property_id AND p.company_id=NEW.company_id
+  ) THEN
+    RAISE EXCEPTION 'The selected property does not belong to this company';
+  END IF;
+
+  IF NEW.assigned_to IS NOT NULL
+     AND (TG_OP='INSERT' OR NEW.assigned_to IS DISTINCT FROM OLD.assigned_to)
+     AND NOT EXISTS (
+       SELECT 1 FROM public.profiles p
+       WHERE p.id=NEW.assigned_to AND p.company_id=NEW.company_id
+         AND p.is_active=true AND p.company_saas_access=true
+     ) THEN
+    RAISE EXCEPTION 'The assignee must have active SaaS access to this company';
+  END IF;
+
+  IF NEW.created_by IS NOT NULL
+     AND (TG_OP='INSERT' OR NEW.created_by IS DISTINCT FROM OLD.created_by)
+     AND NOT EXISTS (
+       SELECT 1 FROM public.profiles p
+       WHERE p.id=NEW.created_by AND p.is_active=true
+         AND p.company_id=NEW.company_id AND p.company_saas_access=true
+     )
+     AND NOT (
+       public.is_platform_admin()
+       AND NEW.created_by=(SELECT auth.uid())
+     ) THEN
+    RAISE EXCEPTION 'The task creator must have active SaaS access to this company or be a Platform Admin';
+  END IF;
+
+  RETURN NEW;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.sf_company_saas_access_enabled(uuid,uuid) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.sf_company_saas_access_enabled(uuid,uuid) TO authenticated;
