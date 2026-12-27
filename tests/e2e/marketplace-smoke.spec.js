@@ -64,3 +64,41 @@ test('authenticated account changes the mobile Login tab to Profile', async ({ p
   await expect(profileLink).toHaveText('Profile', { timeout: 20000 });
   await expect(profileLink).toHaveAttribute('href', expectedProfilePath);
 });
+
+
+test.describe('Guest account journeys', () => {
+  test.beforeEach(async ({ isMobile }) => {
+    test.skip(!email || !password, 'Guest test account secrets are required.');
+    test.skip(!isMobile, 'Guest account journey tests run in the mobile project.');
+  });
+
+  async function signInAsGuest(page) {
+    await page.goto('/login', { waitUntil: 'domcontentloaded' });
+    await page.locator('#sf-email').fill(email);
+    await page.locator('#sf-password').fill(password);
+    await page.locator('#sf-login-button').click();
+    await page.waitForURL(url => !url.pathname.endsWith('/login'), { timeout: 30000 });
+  }
+
+  test('Guest Wishlist opens and loads saved homes without modifying them', async ({ page }) => {
+    await signInAsGuest(page);
+    await page.goto('/guest-dashboard?view=saved', { waitUntil: 'domcontentloaded' });
+
+    await expect(page.locator('#hv-guest-dashboard')).toBeVisible({ timeout: 20000 });
+    await expect(page.locator('[data-view-panel="saved"]')).toBeVisible({ timeout: 20000 });
+    await expect(page.locator('#hvg-saved-homes')).toBeVisible();
+    await expect(page.locator('#hvg-saved-count')).not.toHaveText('—', { timeout: 20000 });
+    await expect(page.getByRole('heading', { name: 'Saved Homes' })).toBeVisible();
+  });
+
+  test('Guest can sign out and is returned to Login', async ({ page }) => {
+    await signInAsGuest(page);
+    await page.goto('/guest-dashboard', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('#hv-guest-dashboard')).toBeVisible({ timeout: 20000 });
+
+    await page.locator('#hvg-menu').click();
+    await page.locator('#hvg-logout').click();
+    await page.waitForURL(url => url.pathname.endsWith('/login'), { timeout: 20000 });
+    await expect(page.locator('#sf-login-button')).toBeVisible();
+  });
+});
