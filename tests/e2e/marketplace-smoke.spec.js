@@ -249,3 +249,131 @@ test.describe('Guest account journeys', () => {
     await expect(page).toHaveURL(/\/login(?:$|\?)/, { timeout: 20000 });
   });
 });
+
+
+test.describe('Guest dashboard functional coverage audit (read-only)', () => {
+  test.beforeEach(async ({ isMobile }) => {
+    test.skip(!email || !password, 'Guest test account secrets are required.');
+    test.skip(!isMobile, 'Authenticated dashboard audit runs in the mobile project.');
+  });
+
+  test('Guest overview, bookings, saved homes and profile render after data loading', async ({ page }) => {
+    await page.goto('/login', { waitUntil: 'domcontentloaded' });
+    await page.locator('#sf-email').fill(email);
+    await page.locator('#sf-password').fill(password);
+    await page.locator('#sf-login-button').click();
+    await page.waitForURL(url => !url.pathname.endsWith('/login'), { timeout: 30000 });
+    await page.goto('/guest-dashboard', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('#hv-guest-dashboard')).toBeVisible({ timeout: 20000 });
+    await expect(page.locator('#hvg-email')).not.toHaveText('Loading account…', { timeout: 20000 });
+    await expect(page.locator('#hvg-notice')).toBeHidden();
+
+    await expect(page.locator('#hvg-upcoming-count')).not.toHaveText('—');
+    await expect(page.locator('#hvg-total-count')).not.toHaveText('—');
+    await expect(page.locator('#hvg-all-bookings')).not.toContainText('Loading bookings…');
+    await expect(page.locator('#hvg-profile-details')).not.toContainText('Loading profile…');
+    await expect(page.locator('#hvg-saved-homes')).not.toContainText('Loading saved homes…');
+
+    for (const view of ['bookings', 'saved', 'profile']) {
+      await page.locator('#hvg-bottom-nav [data-view="' + view + '"]').click();
+      await expect(page.locator('[data-view-panel="' + view + '"]')).toHaveClass(/is-visible/);
+    }
+  });
+
+  test('Guest secondary views are reachable and unfinished modules are explicitly identified', async ({ page }) => {
+    await page.goto('/login', { waitUntil: 'domcontentloaded' });
+    await page.locator('#sf-email').fill(email);
+    await page.locator('#sf-password').fill(password);
+    await page.locator('#sf-login-button').click();
+    await page.waitForURL(url => !url.pathname.endsWith('/login'), { timeout: 30000 });
+    await page.goto('/guest-dashboard', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('#hv-guest-dashboard')).toBeVisible({ timeout: 20000 });
+    await expect(page.locator('#hvg-email')).not.toHaveText('Loading account…', { timeout: 20000 });
+
+    const expectedPlaceholders = {
+      messages: 'Marketplace messaging is connected',
+      payments: 'Payment details will appear here',
+      reviews: 'Reviews will appear here',
+      settings: 'Account settings will be available here',
+      support: 'Support options will appear here'
+    };
+    for (const [view, text] of Object.entries(expectedPlaceholders)) {
+      await page.locator('#hvg-bottom-more').click();
+      const menu = page.locator('#hvg-bottom-more-menu');
+      await expect(menu).toBeVisible();
+      await menu.locator('[data-view="' + view + '"]').click();
+      const panel = page.locator('[data-view-panel="' + view + ']');
+      await expect(panel).toHaveClass(/is-visible/);
+      await expect(panel).toContainText(text);
+    }
+  });
+});
+
+test.describe('Host dashboard functional coverage audit (read-only)', () => {
+  test.beforeEach(async ({ isMobile }) => {
+    test.skip(!hostEmail || !hostPassword, 'Host test account secrets are required.');
+    test.skip(!isMobile, 'Authenticated dashboard audit runs in the mobile project.');
+  });
+
+  async function signInAuditHost(page) {
+    await page.goto('/login', { waitUntil: 'domcontentloaded' });
+    await page.locator('#sf-email').fill(hostEmail);
+    await page.locator('#sf-password').fill(hostPassword);
+    await page.locator('#sf-login-button').click();
+    await page.waitForURL(url => !url.pathname.endsWith('/login'), { timeout: 30000 });
+    await page.goto('/host-dashboard', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('#sf-host-dashboard')).toBeVisible({ timeout: 20000 });
+    await expect(page.locator('#sfh-user-email')).not.toBeEmpty({ timeout: 20000 });
+    await expect(page.locator('#sfh-notice')).toContainText('Host account verified', { timeout: 20000 });
+  }
+
+  test('Host bookings, calendar, listings and pricing load and support read-only navigation', async ({ page }) => {
+    await signInAuditHost(page);
+
+    await page.locator('#sfh-bottom-nav [data-panel="bookings"]').click();
+    await expect(page.locator('[data-panel-view="bookings"]')).toHaveClass(/is-visible/);
+    await expect(page.locator('#sfh-bookings-content')).not.toContainText('Loading');
+
+    await page.locator('#sfh-bottom-nav [data-panel="calendar"]').click();
+    await expect(page.locator('[data-panel-view="calendar"]')).toHaveClass(/is-visible/);
+    await expect(page.locator('#sfh-host-calendar')).toBeVisible();
+    await expect(page.locator('#sfh-cal-selected-label')).not.toBeEmpty();
+    await page.locator('#sfh-host-calendar [data-sfh-cal-view="week"]').click();
+    await expect(page.locator('#sfh-host-calendar [data-sfh-cal-view="week"]')).toHaveClass(/is-active/);
+    await page.locator('#sfh-host-calendar [data-sfh-cal-view="month"]').click();
+    await expect(page.locator('#sfh-host-calendar [data-sfh-cal-view="month"]')).toHaveClass(/is-active/);
+
+    await page.locator('#sfh-bottom-nav [data-panel="listings"]').click();
+    await expect(page.locator('[data-panel-view="listings"]')).toHaveClass(/is-visible/);
+    await expect(page.locator('#sfh-listings-content')).not.toContainText('Loading your listings');
+
+    await page.locator('#sfh-bottom-more').click();
+    const menu = page.locator('#sfh-bottom-more-menu');
+    await menu.locator('[data-panel="pricing"]').click();
+    await expect(page.locator('[data-panel-view="pricing"]')).toHaveClass(/is-visible/);
+    await expect(page.locator('#sfh-pricing-status')).toBeVisible();
+    await expect(page.locator('#sfh-pricing-listing')).toBeVisible();
+    // Deliberately do not invoke Save Pricing or any listing/booking mutation.
+  });
+
+  test('Host secondary modules expose their current implementation status', async ({ page }) => {
+    await signInAuditHost(page);
+    const placeholders = {
+      earnings: 'Financial figures will be sourced',
+      reviews: 'Only eligible reviews linked to completed bookings',
+      messages: 'Marketplace conversations will remain isolated',
+      notifications: 'In-app, push and email preferences',
+      settings: 'Profile, verification, co-host permissions',
+      support: 'Support tickets and conversations'
+    };
+    for (const [panelName, description] of Object.entries(placeholders)) {
+      await page.locator('#sfh-bottom-more').click();
+      const menu = page.locator('#sfh-bottom-more-menu');
+      await expect(menu).toBeVisible();
+      await menu.locator('[data-panel="' + panelName + '"]').click();
+      const panel = page.locator('[data-panel-view="' + panelName + ']');
+      await expect(panel).toHaveClass(/is-visible/);
+      await expect(panel).toContainText(description);
+    }
+  });
+});
