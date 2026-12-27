@@ -114,6 +114,18 @@ USING (
     SELECT 1 FROM public.marketplace_listings l
     WHERE l.id=booking_core.listing_id
       AND l.host_user_id=(SELECT auth.uid())
+      AND (
+        EXISTS (
+          SELECT 1 FROM public.profiles p
+          WHERE p.id=(SELECT auth.uid()) AND p.is_active IS TRUE
+        )
+        OR EXISTS (
+          SELECT 1 FROM public.account_signup_requests s
+          WHERE s.user_id=(SELECT auth.uid())
+            AND s.account_type='individual_host'
+            AND s.status='registered'
+        )
+      )
   )
 );
 
@@ -432,11 +444,34 @@ BEGIN
   END IF;
   v_updated:=replace(
     v_definition,
-    'select p.company_id, p.role, p.is_active',
-    'SELECT p.company_id, p.role, (p.is_active AND p.company_saas_access)'
+    '  v_profile_active boolean := false;',
+    '  v_profile_active boolean := false;\n  v_company_saas_access boolean := false;'
   );
-  IF v_updated=v_definition THEN
-    RAISE EXCEPTION 'Could not add company SaaS access check to hv_host_dashboard_overview';
+  v_updated:=replace(
+    v_updated,
+    'select p.company_id, p.role, p.is_active\n    into v_company_id, v_role, v_profile_active',
+    'select p.company_id, p.role, p.is_active, p.company_saas_access\n    into v_company_id, v_role, v_profile_active, v_company_saas_access'
+  );
+  v_updated:=replace(
+    v_updated,
+    'if v_company_id is not null and v_profile_active is true\n     and v_role in (''owner'',''admin'') then',
+    'if v_company_id is not null and v_profile_active is true\n     and v_company_saas_access is true\n     and v_role in (''owner'',''admin'') then'
+  );
+  v_updated:=replace(
+    v_updated,
+    '  ) into v_individual_active;',
+    '  ) into v_individual_active;\n  v_individual_active := v_profile_active AND v_individual_active;'
+  );
+  v_updated:=replace(
+    v_updated,
+    '  ) into v_cohost_active;',
+    '  ) into v_cohost_active;\n  v_cohost_active := v_profile_active AND v_cohost_active;'
+  );
+  IF v_updated=v_definition
+     OR position('v_company_saas_access boolean' in v_updated)=0
+     OR position('v_individual_active := v_profile_active' in v_updated)=0
+     OR position('v_cohost_active := v_profile_active' in v_updated)=0 THEN
+    RAISE EXCEPTION 'Could not safely add individual and company access checks to hv_host_dashboard_overview';
   END IF;
   EXECUTE v_updated;
 END;
