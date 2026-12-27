@@ -18,7 +18,7 @@ begin
     raise exception 'Expected 35-minute hold expression not found in hv_create_homes_booking_v2';
   end if;
   v_definition := replace(v_definition,v_old,v_new);
-  v_definition := replace(v_definition,'b.booking_status in (''confirmed'',''checked_in'')','b.booking_status in (''confirmed'',''checked_in'',''accepted'')');
+  v_definition := replace(v_definition,'b.booking_status in (''confirmed'',''checked_in'')','(b.booking_status in (''confirmed'',''checked_in'') or (b.booking_status=''accepted'' and b.pending_expires_at>v_now))');
   execute v_definition;
 
   -- 2) Permit payment confirmation only for instant/pending or request-to-book/accepted.
@@ -40,7 +40,7 @@ begin
     raise exception 'Could not locate pending status check in payment confirmation';
   end if;
   v_definition := replace(v_definition,v_old,v_new);
-  v_definition := replace(v_definition,'b.booking_status in (''confirmed'',''checked_in'')','b.booking_status in (''confirmed'',''checked_in'',''accepted'')');
+  v_definition := replace(v_definition,'b.booking_status in (''confirmed'',''checked_in'')','(b.booking_status in (''confirmed'',''checked_in'') or (b.booking_status=''accepted'' and b.pending_expires_at>v_now))');
   v_definition := replace(v_definition,'p_booking_id,''booking'',''pending'',''confirmed'',null','p_booking_id,''booking'',v_booking.booking_status,''confirmed'',null');
   execute v_definition;
 
@@ -51,7 +51,7 @@ begin
   if position(v_old in v_definition)=0 then
     raise exception 'Could not locate booking availability status filter';
   end if;
-  v_definition := replace(v_definition,v_old,'b.booking_status in (''confirmed'',''checked_in'',''accepted'')');
+  v_definition := replace(v_definition,v_old,'(b.booking_status in (''confirmed'',''checked_in'') or (b.booking_status=''accepted'' and b.pending_expires_at>now()))');
   execute v_definition;
 
   -- 4) Include booking mode in the host feed and distinguish host review from guest payment.
