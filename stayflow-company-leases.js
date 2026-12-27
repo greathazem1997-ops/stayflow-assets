@@ -212,14 +212,26 @@ function configureDetailActions(c){
    try{var r=await db.rpc('stayflow_company_lease_delete_draft',{p_contract_id:c.id});if(r.error)throw r.error;closeDetailModal();closeFormModal(false);await load();state('Draft contract deleted.',false)}
    catch(e){console.error('Company Lease draft delete error:',e);state(e.message||'Unable to delete draft contract.',true)}
   },true);
- }else if(c.status==='active'){
-  action('Edit Details',function(){openActiveEdit(c)});
-  action('Terminate Contract',async function(){
-   if(!window.confirm('Terminate this active contract? Existing installments, payments and documents will be preserved.'))return;
-   try{var r=await db.rpc('stayflow_company_lease_terminate',{p_contract_id:c.id});if(r.error)throw r.error;await load();var fresh=contracts.find(function(x){return x.id===c.id});if(fresh)loadDetail(fresh);state('Contract terminated. Financial history was preserved.',false)}
-   catch(e){console.error('Company Lease termination error:',e);state(e.message||'Unable to terminate contract.',true)}
-  },true);
+ }else{
+  action('Record Payment',async function(){
+   try{
+    var q=await db.from('company_lease_installments').select('id,installment_number,due_date,amount_due,amount_paid,currency').eq('company_id',companyId).eq('contract_id',c.id).order('installment_number');
+    if(q.error)throw q.error;
+    var available=(q.data||[]).filter(function(x){return Number(x.amount_due)>Number(x.amount_paid||0)});
+    if(!available.length){state('There is no remaining balance to pay on this contract.',false);return}
+    openRecordPayment(c,q.data||[]);
+   }catch(e){state(e.message||'Unable to load installments.',true)}
+  });
+  if(c.status==='active'){
+   action('Edit Details',function(){openActiveEdit(c)});
+   action('Terminate Contract',async function(){
+    if(!window.confirm('Terminate this active contract? Existing installments, payments and documents will be preserved.'))return;
+    try{var r=await db.rpc('stayflow_company_lease_terminate',{p_contract_id:c.id});if(r.error)throw r.error;await load();var fresh=contracts.find(function(x){return x.id===c.id});if(fresh)loadDetail(fresh);state('Contract terminated. Financial history was preserved.',false)}
+    catch(e){console.error('Company Lease termination error:',e);state(e.message||'Unable to terminate contract.',true)}
+   },true);
+  }
  }
+
 }
 async function loadDetail(c){
  currentDetailContract=c;
