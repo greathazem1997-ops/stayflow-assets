@@ -182,9 +182,12 @@ async function start(){
 root.querySelectorAll('[data-view]').forEach(function(btn){
  btn.addEventListener('click',function(){
   var v=btn.getAttribute('data-view');
-  root.querySelectorAll('[data-view]').forEach(function(x){x.classList.toggle('is-active',x===btn)});
+  root.querySelectorAll('[data-view]').forEach(function(x){x.classList.toggle('is-active',x.getAttribute('data-view')===v)});
   root.querySelectorAll('[data-view-panel]').forEach(function(x){x.classList.toggle('is-visible',x.getAttribute('data-view-panel')===v)});
   closeMenu();
+  var moreMenu=el('hvg-bottom-more-menu'),moreButton=el('hvg-bottom-more');
+  if(moreMenu)moreMenu.hidden=true;
+  if(moreButton)moreButton.setAttribute('aria-expanded','false');
  });
 });
 root.querySelectorAll('[data-go]').forEach(function(btn){
@@ -223,6 +226,10 @@ async function signOutGuest(button){
 var sideLogout=el('hvg-logout'),topLogout=el('hvg-top-logout');
 if(sideLogout)sideLogout.addEventListener('click',function(){signOutGuest(this)});
 if(topLogout)topLogout.addEventListener('click',function(){signOutGuest(this)});
+var bottomLogout=el('hvg-bottom-logout');
+if(bottomLogout)bottomLogout.addEventListener('click',function(){signOutGuest(this)});
+var moreButton=el('hvg-bottom-more'),moreMenu=el('hvg-bottom-more-menu');
+if(moreButton&&moreMenu)moreButton.addEventListener('click',function(){moreMenu.hidden=!moreMenu.hidden;moreButton.setAttribute('aria-expanded',moreMenu.hidden?'false':'true')});
 /* Open Saved Homes directly from the Marketplace Wishlist shortcut. */
 if(new URLSearchParams(window.location.search).get('view')==='saved'){
  var savedTab=root.querySelector('[data-view="saved"]');
