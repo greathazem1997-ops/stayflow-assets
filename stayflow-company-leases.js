@@ -117,6 +117,38 @@ function renderContracts(){
  cell(tr,c.contract_number||c.id.slice(0,8),true);cell(tr,propertyNames[c.property_id]||'Property '+c.property_id.slice(0,8));cell(tr,c.landlord_name);cell(tr,date(c.start_date)+' – '+date(c.end_date));cell(tr,money(c.rent_amount,c.currency));var td=node('td');td.appendChild(status(c.status));tr.appendChild(td);
  tr.addEventListener('click',function(){loadDetail(c)});tr.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();loadDetail(c)}});body.appendChild(tr)})
 }
+function openActiveEdit(c){
+ var host=byId('sf-cl-form-host');host.textContent='';
+ var panel=node('section','sf-cl-create-panel');
+ var head=node('div','sf-fin-card-header'),heading=node('div');
+ heading.appendChild(node('h2','','Edit Contract Details'));
+ heading.appendChild(node('p','sf-fin-card-subtitle','Only contact details and internal notes can be changed after activation.'));
+ head.appendChild(heading);
+ var cancel=node('button','sf-fin-btn sf-fin-btn-secondary','Cancel');cancel.type='button';cancel.addEventListener('click',function(){host.textContent='';byId('sf-cl-detail').hidden=false});head.appendChild(cancel);panel.appendChild(head);
+ var grid=node('div','sf-cl-form-grid');
+ var name=makeField('Landlord Name','sf-cl-active-name','text',true);grid.appendChild(name);
+ var phone=makeField('Landlord Phone','sf-cl-active-phone','tel',false);grid.appendChild(phone);
+ var email=makeField('Landlord Email','sf-cl-active-email','email',false);grid.appendChild(email);
+ panel.appendChild(grid);
+ var notes=node('label','sf-cl-field sf-cl-notes-field');notes.appendChild(node('span','','Internal Notes'));var ta=node('textarea','sf-fin-input');ta.id='sf-cl-active-notes';ta.rows=3;notes.appendChild(ta);panel.appendChild(notes);
+ var msg=node('div','sf-cl-form-message');msg.id='sf-cl-active-message';msg.setAttribute('role','status');panel.appendChild(msg);
+ var actions=node('div','sf-cl-form-actions'),save=node('button','sf-fin-btn','Save Details');save.type='button';actions.appendChild(save);panel.appendChild(actions);host.appendChild(panel);
+ byId('sf-cl-active-name').value=c.landlord_name||'';byId('sf-cl-active-phone').value=c.landlord_phone||'';byId('sf-cl-active-email').value=c.landlord_email||'';byId('sf-cl-active-notes').value=c.notes||'';
+ save.addEventListener('click',async function(){
+  var name=byId('sf-cl-active-name').value.trim(),email=byId('sf-cl-active-email').value.trim(),phone=byId('sf-cl-active-phone').value.trim(),notesValue=byId('sf-cl-active-notes').value.trim();
+  msg.textContent='';msg.className='sf-cl-form-message';
+  if(!name){msg.textContent='Landlord name is required.';msg.classList.add('error');return}
+  if(email&&!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){msg.textContent='Enter a valid email address.';msg.classList.add('error');return}
+  save.disabled=true;save.textContent='Saving…';
+  try{
+   var user=(await db.auth.getUser()).data.user;
+   var result=await db.from('company_lease_contracts').update({landlord_name:name,landlord_phone:phone||null,landlord_email:email||null,notes:notesValue||null,updated_by:user.id}).eq('id',c.id).eq('company_id',companyId).eq('status','active').select('id').single();
+   if(result.error)throw result.error;
+   host.textContent='';await load();var fresh=contracts.find(function(x){return x.id===c.id});if(fresh)loadDetail(fresh);state('Contract details updated. Financial terms and installments were not changed.',false);
+  }catch(e){console.error('Company Lease active details update error:',e);msg.textContent=e.message||'Unable to update contract details.';msg.classList.add('error');save.disabled=false;save.textContent='Save Details'}
+ });
+ byId('sf-cl-detail').hidden=true;panel.scrollIntoView({behavior:'smooth',block:'start'});
+}
 function configureDetailActions(c){
  var header=byId('sf-cl-detail').querySelector('.sf-fin-card-header');
  header.querySelectorAll('[data-sf-cl-action]').forEach(function(x){x.remove()});
@@ -130,6 +162,7 @@ function configureDetailActions(c){
    catch(e){console.error('Company Lease draft delete error:',e);state(e.message||'Unable to delete draft contract.',true)}
   },true);
  }else if(c.status==='active'){
+  action('Edit Details',function(){openActiveEdit(c)});
   action('Terminate Contract',async function(){
    if(!window.confirm('Terminate this active contract? Existing installments, payments and documents will be preserved.'))return;
    try{var r=await db.rpc('stayflow_company_lease_terminate',{p_contract_id:c.id});if(r.error)throw r.error;await load();var fresh=contracts.find(function(x){return x.id===c.id});if(fresh)loadDetail(fresh);state('Contract terminated. Financial history was preserved.',false)}
