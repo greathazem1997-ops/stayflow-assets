@@ -160,10 +160,10 @@ BEGIN
 
     IF v_guard IS NULL THEN CONTINUE; END IF;
     v_definition:=r.definition;
-    IF position(E'\nBEGIN\n' in v_definition)=0 THEN
+    v_definition:=regexp_replace(v_definition,E'\r?\nbegin\r?\n',E'\nBEGIN\n'||v_guard||E'\n','i');
+    IF v_definition=r.definition THEN
       RAISE EXCEPTION 'Could not safely add SaaS access guard to function %',r.proname;
     END IF;
-    v_definition:=regexp_replace(v_definition,E'\nBEGIN\n',E'\nBEGIN\n'||v_guard||E'\n',1);
     EXECUTE v_definition;
   END LOOP;
 END;
