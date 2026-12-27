@@ -54,7 +54,7 @@ test.describe('Hostavation public marketplace', () => {
 
   test('Unauthenticated visitors cannot open the Host Dashboard', async ({ page }) => {
     await page.goto('/host-dashboard', { waitUntil: 'domcontentloaded' });
-    await expect(page).toHaveURL(/\\/login(?:$|\\?)/, { timeout: 20000 });
+    await expect(page).toHaveURL(/\/login(?:$|\?)/, { timeout: 20000 });
     await expect(page.locator('#sf-login-button')).toBeVisible();
   });
 
