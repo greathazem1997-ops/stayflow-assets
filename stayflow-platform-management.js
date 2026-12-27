@@ -288,7 +288,8 @@
             '<div class="sfpm-conversion-capacity"><strong>' + Number(activeProperties || 0) + ' active properties</strong><span>Individual SaaS plans currently support up to 20 active properties.</span>' +
             (overLimit ? '<p>This company exceeds the current Individual SaaS limit. Deactivate at least ' + (Number(activeProperties) - 20) + ' properties before preparing an Individual SaaS conversion. Marketplace Host conversion remains available.</p>' : '') +
             '</div>' +
-            '<p class="sfpm-conversion-warning">Company members will lose access after finalization. Historical company records remain preserved. Unsettled marketplace bookings transfer to the selected host. Settled earnings and payout history remain with the original account.</p>' +
+            '<p class="sfpm-conversion-warning" id="sfpm-conversion-scope"></p>' +
+            '<p class="sfpm-conversion-warning">Company members will lose access after finalization. Historical records remain preserved. Unsettled marketplace bookings transfer to the selected host; settled earnings and payouts remain with the original account.</p>' +
           '</div>' +
           '<div class="sfpm-conversion-actions"><button type="button" class="sfpm-conversion-cancel" data-conversion-close>Cancel</button><button type="button" class="sfpm-conversion-confirm" id="sfpm-conversion-confirm">Prepare Conversion</button></div>' +
         '</section>' +
@@ -303,6 +304,15 @@
     });
     var typeSelect = document.getElementById('sfpm-conversion-type');
     var confirmButton = document.getElementById('sfpm-conversion-confirm');
+    var scopeText = document.getElementById('sfpm-conversion-scope');
+    function updateConversionScope() {
+      if (!scopeText) return;
+      scopeText.textContent = typeSelect.value === 'marketplace_host'
+        ? 'Marketplace Host only: published marketplace listings and their bookings transfer to the selected host. Company SaaS properties, reservations, guest records, calendar connections and financial records remain preserved under the company and are not available in the Marketplace Host dashboard.'
+        : 'Individual Host SaaS: company properties transfer to the recipient’s personal billing account. Reservations, guests, calendar and financial history remain linked to the original company for audit, while the selected individual retains operational access. All other company members lose access.';
+    }
+    typeSelect.addEventListener('change', updateConversionScope);
+    updateConversionScope();
     confirmButton.addEventListener('click', async function () {
       var recipientId = document.getElementById('sfpm-conversion-recipient').value;
       var conversionType = typeSelect.value;
