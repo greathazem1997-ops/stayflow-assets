@@ -138,7 +138,7 @@ function openActiveEdit(c){
   var name=byId('sf-cl-active-name').value.trim(),email=byId('sf-cl-active-email').value.trim(),phone=byId('sf-cl-active-phone').value.trim(),notesValue=byId('sf-cl-active-notes').value.trim();
   msg.textContent='';msg.className='sf-cl-form-message';
   if(!name){msg.textContent='Landlord name is required.';msg.classList.add('error');return}
-  if(email&&!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){msg.textContent='Enter a valid email address.';msg.classList.add('error');return}
+  if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){msg.textContent='Enter a valid email address.';msg.classList.add('error');return}
   save.disabled=true;save.textContent='Saving…';
   try{
    var user=(await db.auth.getUser()).data.user;
