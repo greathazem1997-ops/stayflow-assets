@@ -17,13 +17,6 @@ async function init(){
   var bookingQuery=client.from('booking_core').select('id,listing_id,host_user_id,guest_user_id,check_in,check_out,booking_status,marketplace_listings(title)').eq(isGuest?'guest_user_id':'host_user_id',user.id).in('booking_status',['completed','confirmed','checked_in']).lte('check_out',todayIso).order('check_out',{ascending:false}).limit(200);
   var br=await bookingQuery;if(br.error)throw br.error;
   var bookings=br.data||[];
-  if(!isGuest&&bookings.length){
-   var guestIds=Array.from(new Set(bookings.map(function(b){return b.guest_user_id}).filter(Boolean)));
-   var registered=await client.from('account_signup_requests').select('user_id').in('user_id',guestIds).eq('account_type','guest').eq('status','registered');
-   if(registered.error)throw registered.error;
-   var registeredIds=new Set((registered.data||[]).map(function(x){return x.user_id}));
-   bookings=bookings.filter(function(b){return registeredIds.has(b.guest_user_id)});
-  }
   var own=await client.from('marketplace_reviews').select('id,booking_id,listing_id,reviewer_role,rating,comment,published_at,created_at,reviewee_user_id').eq('reviewer_user_id',user.id).order('created_at',{ascending:false}).limit(200);
   if(own.error)throw own.error;
   var ownRows=own.data||[],ownByBooking={};ownRows.forEach(function(r){ownByBooking[r.booking_id]=r});
