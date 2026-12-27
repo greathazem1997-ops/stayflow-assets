@@ -192,7 +192,6 @@
         db.from('companies').select('id,is_active,created_at').limit(5000),
         db.from('properties').select('id,created_at,status').limit(10000),
         db.from('marketplace_listings').select('id,title,publication_status,created_at').limit(5000),
-        db.from('reservations').select('id,reservation_status,booking_source,total_amount,paid_amount,currency,created_at,archived_at').is('archived_at',null).order('created_at',{ascending:false}).limit(5000),
         db.from('booking_core').select('id,source,booking_status,total_amount,booking_currency,created_at').order('created_at',{ascending:false}).limit(5000),
         db.from('account_signup_requests').select('user_id,status,requested_at').eq('account_type','guest').limit(5000),
         db.from('payments').select('amount,currency,status,processed_at,created_at').in('status',['succeeded','success','paid']).limit(5000),
@@ -200,8 +199,8 @@
         db.from('platform_company_audit_logs').select('action,company_id,created_at').order('created_at',{ascending:false}).limit(10)
       ]);
       results.forEach(function(r){if(r.error)throw r.error;});
-      var companies=results[0].data||[],properties=results[1].data||[],listings=results[2].data||[],reservations=results[3].data||[],marketBookings=results[4].data||[],guestRequests=results[5].data||[],payments=results[6].data||[],fees=results[7].data||[],audit=results[8].data||[];
-      var bookedReservations=reservations.filter(function(r){return dashboardInRange(r.created_at,range);}),bookedMarket=marketBookings.filter(function(r){return dashboardInRange(r.created_at,range);}),combined=bookedReservations.map(function(r){return {created_at:r.created_at,source:r.booking_source||'SaaS'};}).concat(bookedMarket.map(function(r){return {created_at:r.created_at,source:r.source||'Marketplace'};}));
+      var companies=results[0].data||[],properties=results[1].data||[],listings=results[2].data||[],marketBookings=results[3].data||[],guestRequests=results[4].data||[],payments=results[5].data||[],fees=results[6].data||[],audit=results[7].data||[];
+      var bookedMarket=marketBookings.filter(function(r){return dashboardInRange(r.created_at,range);}),combined=bookedMarket.map(function(r){return {created_at:r.created_at,source:r.source||'Marketplace'};});
       var guests={};guestRequests.forEach(function(g){if(g.status==='registered')guests[g.user_id]=true;});
       document.getElementById('sfpm-kpi-companies').textContent=companies.length.toLocaleString();
       document.getElementById('sfpm-kpi-companies-sub').textContent=companies.filter(function(c){return c.is_active;}).length+' active';
@@ -209,7 +208,7 @@
       document.getElementById('sfpm-kpi-listings').textContent=listings.length.toLocaleString();
       document.getElementById('sfpm-kpi-listings-sub').textContent=listings.filter(function(l){return l.publication_status==='published';}).length+' published';
       document.getElementById('sfpm-kpi-bookings').textContent=combined.length.toLocaleString();
-      document.getElementById('sfpm-kpi-bookings-sub').textContent=range.label+' · '+bookedReservations.length+' SaaS / '+bookedMarket.length+' Marketplace';
+      document.getElementById('sfpm-kpi-bookings-sub').textContent=range.label+' · Marketplace only';
       document.getElementById('sfpm-kpi-guests').textContent=Object.keys(guests).length.toLocaleString();
       document.getElementById('sfpm-kpi-guests-sub').textContent='Registered marketplace guest accounts';
       document.getElementById('sfpm-booking-trend-caption').textContent=range.label;
@@ -221,7 +220,6 @@
       var activity=[];
       companies.filter(function(c){return dashboardInRange(c.created_at,range);}).forEach(function(c){activity.push({date:c.created_at,icon:'building-2',text:'Company registered'});});
       listings.filter(function(l){return dashboardInRange(l.created_at,range);}).forEach(function(l){activity.push({date:l.created_at,icon:'house',text:'Marketplace listing created: '+(l.title||'Untitled listing')});});
-      bookedReservations.forEach(function(r){activity.push({date:r.created_at,icon:'calendar-days',text:'SaaS reservation created · '+(r.booking_source||'Direct')});});
       bookedMarket.forEach(function(r){activity.push({date:r.created_at,icon:'calendar-days',text:'Marketplace booking created · '+(r.source||'Marketplace')});});
       audit.forEach(function(a){if(dashboardInRange(a.created_at,range))activity.push({date:a.created_at,icon:'shield-check',text:'Company administration: '+String(a.action||'updated').replace(/_/g,' ')});});
       activity.sort(function(a,b){return new Date(b.date)-new Date(a.date);});
