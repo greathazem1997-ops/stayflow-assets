@@ -2,7 +2,7 @@
 (function(){
 'use strict';
 var root=document.getElementById('sf-financial');if(!root||root.dataset.companyLeasesInit==='1')return;root.dataset.companyLeasesInit='1';
-var db,companyId,contracts=[],propertyNames={},installments=[],loaded=false,editingContractId=null,modalRestoreDetail=false,currentDetailContract=null;
+var db,companyId,contracts=[],propertyNames={},installments=[],loaded=false,editingContractId=null,modalRestoreDetail=false,currentDetailContract=null,contractView='cards',contractSearch='';
 function byId(id){return document.getElementById(id)}
 function showDetailModal(){var host=byId('sf-cl-detail-host'),panel=byId('sf-cl-detail');if(!host||!panel)return;host.textContent='';panel.hidden=false;panel.classList.add('sf-cl-modal-panel');panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-labelledby','sf-cl-detail-title');host.classList.add('sf-cl-modal-open');host.appendChild(panel)}
 function closeDetailModal(){var host=byId('sf-cl-detail-host'),panel=byId('sf-cl-detail');if(host){host.textContent='';host.classList.remove('sf-cl-modal-open')}if(panel){panel.hidden=true;panel.classList.remove('sf-cl-modal-panel')}}
