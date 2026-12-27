@@ -2,9 +2,11 @@
 (function(){
 'use strict';
 var root=document.getElementById('sf-financial');if(!root||root.dataset.companyLeasesInit==='1')return;root.dataset.companyLeasesInit='1';
-var db,companyId,contracts=[],propertyNames={},installments=[],loaded=false,editingContractId=null,modalRestoreDetail=false;
+var db,companyId,contracts=[],propertyNames={},installments=[],loaded=false,editingContractId=null,modalRestoreDetail=false,currentDetailContract=null;
 function byId(id){return document.getElementById(id)}
-function closeFormModal(restoreDetail){var host=byId('sf-cl-form-host');host.textContent='';host.classList.remove('sf-cl-modal-open');if(restoreDetail||modalRestoreDetail)byId('sf-cl-detail').hidden=false;modalRestoreDetail=false}
+function showDetailModal(){var host=byId('sf-cl-detail-host'),panel=byId('sf-cl-detail');if(!host||!panel)return;host.textContent='';panel.hidden=false;panel.classList.add('sf-cl-modal-panel');panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-labelledby','sf-cl-detail-title');host.classList.add('sf-cl-modal-open');host.appendChild(panel)}
+function closeDetailModal(){var host=byId('sf-cl-detail-host'),panel=byId('sf-cl-detail');if(host){host.textContent='';host.classList.remove('sf-cl-modal-open')}if(panel){panel.hidden=true;panel.classList.remove('sf-cl-modal-panel')}}
+function closeFormModal(restoreDetail){var host=byId('sf-cl-form-host');host.textContent='';host.classList.remove('sf-cl-modal-open');if(restoreDetail||modalRestoreDetail)showDetailModal();modalRestoreDetail=false}
 function showFormModal(host,panel,restoreDetail){modalRestoreDetail=!!restoreDetail;panel.classList.add('sf-cl-modal-panel');panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');host.classList.add('sf-cl-modal-open');host.appendChild(panel)}
 function node(tag,cls,text){var n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=String(text);return n}
 function date(v){return v?new Date(v+'T00:00:00').toLocaleDateString('en-GB'):'—'}
@@ -49,6 +51,7 @@ function makeField(label,id,type,required,options){
  input.id=id;if(required)input.required=true;wrap.appendChild(input);return wrap
 }
 function openCreate(existing){
+ if(existing)closeDetailModal();
  editingContractId=existing&&existing.status==='draft'?existing.id:null;
  var host=byId('sf-cl-form-host');host.textContent='';host.classList.remove('sf-cl-modal-open');
  var panel=node('section','sf-cl-create-panel');panel.setAttribute('aria-labelledby','sf-cl-modal-title');
@@ -121,6 +124,7 @@ function renderContracts(){
  tr.addEventListener('click',function(){loadDetail(c)});tr.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();loadDetail(c)}});body.appendChild(tr)})
 }
 function openActiveEdit(c){
+ closeDetailModal();
  var host=byId('sf-cl-form-host');host.textContent='';host.classList.remove('sf-cl-modal-open');
  var panel=node('section','sf-cl-create-panel');panel.setAttribute('aria-labelledby','sf-cl-active-modal-title');
  var head=node('div','sf-fin-card-header'),heading=node('div'),activeTitle=node('h2','','Edit Contract Details');activeTitle.id='sf-cl-active-modal-title';heading.appendChild(activeTitle);
@@ -181,8 +185,9 @@ function configureDetailActions(c){
  }
 }
 async function loadDetail(c){
+ currentDetailContract=c;
  configureDetailActions(c);
- byId('sf-cl-detail').hidden=false;byId('sf-cl-detail-title').textContent='Contract '+(c.contract_number||c.id.slice(0,8));
+ showDetailModal();byId('sf-cl-detail-title').textContent='Contract '+(c.contract_number||c.id.slice(0,8));
  byId('sf-cl-detail-subtitle').textContent=(propertyNames[c.property_id]||'Property')+' · '+date(c.start_date)+' – '+date(c.end_date)+' · '+money(c.rent_amount,c.currency);
  byId('sf-cl-phone').textContent=c.landlord_phone||'—';byId('sf-cl-email').textContent=c.landlord_email||'—';byId('sf-cl-frequency').textContent=c.payment_frequency||'—';byId('sf-cl-deposit').textContent=money(c.security_deposit,c.currency);byId('sf-cl-notes').textContent=c.notes||'—';
  var ids=['sf-cl-installment-rows','sf-cl-payment-rows','sf-cl-increase-rows'];ids.forEach(function(id){byId(id).textContent='Loading…'});byId('sf-cl-documents').textContent='Loading…';
@@ -205,7 +210,7 @@ async function loadDetail(c){
   hs.forEach(function(x){var tr=node('tr');cell(tr,x.increase_number);cell(tr,date(x.effective_date));cell(tr,Number(x.increase_percent)+'%');cell(tr,money(x.previous_rent_amount,c.currency));cell(tr,money(x.new_rent_amount,c.currency));hb.appendChild(tr)});
   var audit=byId('sf-cl-audit');audit.textContent='';var logs=results[3].data||[];if(!logs.length)audit.textContent='No audit records.';
   logs.forEach(function(x){var item=node('div','sf-cl-record');var label=String(x.action||'updated').replace(/_/g,' ');item.appendChild(node('span','',label.charAt(0).toUpperCase()+label.slice(1)));item.appendChild(node('small','',new Date(x.created_at).toLocaleString('en-GB')+(x.performed_by?' · User '+x.performed_by.slice(0,8):'')));audit.appendChild(item)});
-  byId('sf-cl-detail').scrollIntoView({behavior:'smooth',block:'start'});
+  var detailPanel=byId('sf-cl-detail');if(detailPanel)detailPanel.scrollTop=0;
  }catch(e){console.error('Company Lease detail error:',e);byId('sf-cl-detail-subtitle').textContent='Unable to load contract details. Check table permissions and refresh.'}
 }
 async function load(){
@@ -225,7 +230,7 @@ async function init(){
  db=await Promise.resolve(window.StayFlowReady)||window.StayFlowSupabase;var u=await db.auth.getUser();if(u.error)throw u.error;if(!u.data||!u.data.user)throw Error('Not authenticated.');
  var p=await db.from('profiles').select('company_id,role,is_active,is_super_admin,is_platform_admin').eq('id',u.data.user.id).maybeSingle();if(p.error)throw p.error;var x=p.data;
  if(!x||!x.company_id||x.is_active!==true||x.is_platform_admin===true||(x.role!=='owner'&&x.role!=='admin'&&x.is_super_admin!==true))throw Error('Insufficient permissions to access Company Leases.');
- companyId=x.company_id;byId('sf-fin-tab-company-leases').addEventListener('click',function(){if(!loaded)load()});byId('sf-cl-refresh').addEventListener('click',load);byId('sf-cl-create').addEventListener('click',openCreate);byId('sf-cl-upcoming-range').addEventListener('change',renderUpcoming);byId('sf-cl-detail-close').addEventListener('click',function(){byId('sf-cl-detail').hidden=true});byId('sf-cl-form-host').addEventListener('click',function(e){if(e.target===this)closeFormModal()});document.addEventListener('keydown',function(e){if(e.key==='Escape'&&byId('sf-cl-form-host').classList.contains('sf-cl-modal-open'))closeFormModal()})
+ companyId=x.company_id;byId('sf-fin-tab-company-leases').addEventListener('click',function(){if(!loaded)load()});byId('sf-cl-refresh').addEventListener('click',load);byId('sf-cl-create').addEventListener('click',openCreate);byId('sf-cl-upcoming-range').addEventListener('change',renderUpcoming);byId('sf-cl-detail-close').addEventListener('click',closeDetailModal);byId('sf-cl-form-host').addEventListener('click',function(e){if(e.target===this)closeFormModal()});byId('sf-cl-detail-host').addEventListener('click',function(e){if(e.target===this)closeDetailModal()});document.addEventListener('keydown',function(e){if(e.key==='Escape'){if(byId('sf-cl-form-host').classList.contains('sf-cl-modal-open'))closeFormModal();else if(byId('sf-cl-detail-host').classList.contains('sf-cl-modal-open'))closeDetailModal()}})
  }catch(e){console.error('Company Lease init error:',e);state(e.message||'Unable to initialize Company Leases.',true)}
 }
 init();
