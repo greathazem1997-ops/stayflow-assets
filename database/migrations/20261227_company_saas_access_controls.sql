@@ -445,27 +445,27 @@ BEGIN
   v_updated:=replace(
     v_definition,
     '  v_profile_active boolean := false;',
-    '  v_profile_active boolean := false;\n  v_company_saas_access boolean := false;'
+    E'  v_profile_active boolean := false;\n  v_company_saas_access boolean := false;'
   );
   v_updated:=replace(
     v_updated,
-    'select p.company_id, p.role, p.is_active\n    into v_company_id, v_role, v_profile_active',
-    'select p.company_id, p.role, p.is_active, p.company_saas_access\n    into v_company_id, v_role, v_profile_active, v_company_saas_access'
+    E'select p.company_id, p.role, p.is_active\n    into v_company_id, v_role, v_profile_active',
+    E'select p.company_id, p.role, p.is_active, p.company_saas_access\n    into v_company_id, v_role, v_profile_active, v_company_saas_access'
   );
   v_updated:=replace(
     v_updated,
-    'if v_company_id is not null and v_profile_active is true\n     and v_role in (''owner'',''admin'') then',
-    'if v_company_id is not null and v_profile_active is true\n     and v_company_saas_access is true\n     and v_role in (''owner'',''admin'') then'
+    E'if v_company_id is not null and v_profile_active is true\n     and v_role in (''owner'',''admin'') then',
+    E'if v_company_id is not null and v_profile_active is true\n     and v_company_saas_access is true\n     and v_role in (''owner'',''admin'') then'
   );
   v_updated:=replace(
     v_updated,
     '  ) into v_individual_active;',
-    '  ) into v_individual_active;\n  v_individual_active := v_profile_active AND v_individual_active;'
+    E'  ) into v_individual_active;\n  v_individual_active := v_profile_active AND v_individual_active;'
   );
   v_updated:=replace(
     v_updated,
     '  ) into v_cohost_active;',
-    '  ) into v_cohost_active;\n  v_cohost_active := v_profile_active AND v_cohost_active;'
+    E'  ) into v_cohost_active;\n  v_cohost_active := v_profile_active AND v_cohost_active;'
   );
   IF v_updated=v_definition
      OR position('v_company_saas_access boolean' in v_updated)=0
