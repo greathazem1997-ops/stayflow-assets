@@ -38,8 +38,8 @@ jobs:
         run: npm test
         env:
           HOSTAVATION_BASE_URL: https://hostavation.com
-          HOSTAVATION_TEST_EMAIL: ${{ secrets.HOSTAVATION_TEST_EMAIL }}
-          HOSTAVATION_TEST_PASSWORD: ${{ secrets.HOSTAVATION_TEST_PASSWORD }}
+          HOSTAVATION_TEST_EMAIL: ${{ secrets.HOSTAVATION_GUEST_TEST_EMAIL }}
+          HOSTAVATION_TEST_PASSWORD: ${{ secrets.HOSTAVATION_GUEST_TEST_PASSWORD }}
           HOSTAVATION_EXPECTED_PROFILE_PATH: ${{ vars.HOSTAVATION_EXPECTED_PROFILE_PATH }}
 
       - name: Upload Playwright report and failure evidence
