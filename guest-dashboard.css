@@ -94,3 +94,6 @@
 #hv-guest-dashboard .hvg-booking-expired{background:#f8efed;border-color:#efdfdc}
 #hv-guest-dashboard .hvg-booking-expired b{color:#98594e}
 @media(max-width:600px){#hv-guest-dashboard .hvg-booking-action{margin-left:0;align-items:flex-start;flex-direction:column}#hv-guest-dashboard .hvg-booking-action button{width:100%}}
+
+#hv-guest-dashboard .hvg-booking-rejected{background:#f8efed;border-color:#efdfdc}
+#hv-guest-dashboard .hvg-booking-rejected b{color:#98594e}
