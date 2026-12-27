@@ -90,15 +90,16 @@ function generatedContractNumber(){
 async function saveDraft(){
  var button=byId('sf-cl-save-draft'),msg=byId('sf-cl-form-message');
  function val(id){return byId(id).value.trim()}
- var start=val('sf-cl-f-start'),end=val('sf-cl-f-end'),first=val('sf-cl-f-first-payment'),rent=Number(val('sf-cl-f-rent')),deposit=Number(val('sf-cl-f-deposit')||0),enabled=val('sf-cl-f-increase-enabled')==='true',pct=Number(val('sf-cl-f-increase-percent')||0),increaseDate=val('sf-cl-f-increase-date');
+ var start=val('sf-cl-f-start'),end=val('sf-cl-f-end'),first=val('sf-cl-f-first-payment'),rent=Number(val('sf-cl-f-rent')),deposit=Number(val('sf-cl-f-deposit')||0),currency=val('sf-cl-f-currency').trim().toUpperCase(),enabled=val('sf-cl-f-increase-enabled')==='true',pct=Number(val('sf-cl-f-increase-percent')||0),increaseDate=val('sf-cl-f-increase-date');
  msg.textContent='';msg.className='sf-cl-form-message';
  if(!val('sf-cl-f-property')||!val('sf-cl-f-landlord')||!start||!end||!first||!val('sf-cl-f-rent')||!val('sf-cl-f-frequency')){msg.textContent='Complete all required fields.';msg.classList.add('error');return}
+ if(!/^[A-Z]{3}$/.test(currency)){msg.textContent='Select a valid 3-letter currency code (for example EGP, USD, EUR or GBP).';msg.classList.add('error');return}
  if(end<start||first<start||first>end){msg.textContent='Check the contract dates and first payment date.';msg.classList.add('error');return}
  if(!Number.isFinite(rent)||rent<=0||!Number.isFinite(deposit)||deposit<0){msg.textContent='Enter a valid rent amount and security deposit.';msg.classList.add('error');return}
  if(enabled&&(!Number.isFinite(pct)||pct<=0||pct>100||!increaseDate||increaseDate<=start||increaseDate>end)){msg.textContent='Enter a valid annual increase percentage and date within the contract period.';msg.classList.add('error');return}
  if(!enabled&&(pct||increaseDate)){msg.textContent='Disable annual increase or clear its percentage and date.';msg.classList.add('error');return}
  var user=(await db.auth.getUser()).data.user;
- var payload={company_id:companyId,property_id:val('sf-cl-f-property'),landlord_name:val('sf-cl-f-landlord'),landlord_phone:val('sf-cl-f-phone')||null,landlord_email:val('sf-cl-f-email')||null,start_date:start,end_date:end,rent_amount:rent,currency:val('sf-cl-f-currency'),payment_frequency:val('sf-cl-f-frequency'),security_deposit:deposit,first_payment_date:first,annual_increase_enabled:enabled,annual_increase_percent:enabled?pct:null,first_increase_date:enabled?increaseDate:null,notes:val('sf-cl-f-notes')||null,updated_by:user.id};
+ var payload={company_id:companyId,property_id:val('sf-cl-f-property'),landlord_name:val('sf-cl-f-landlord'),landlord_phone:val('sf-cl-f-phone')||null,landlord_email:val('sf-cl-f-email')||null,start_date:start,end_date:end,rent_amount:rent,currency:currency,payment_frequency:val('sf-cl-f-frequency'),security_deposit:deposit,first_payment_date:first,annual_increase_enabled:enabled,annual_increase_percent:enabled?pct:null,first_increase_date:enabled?increaseDate:null,notes:val('sf-cl-f-notes')||null,updated_by:user.id};
  if(!editingContractId){payload.contract_number=generatedContractNumber();payload.status='draft';payload.created_by=user.id;}
  button.disabled=true;button.textContent='Saving…';
  try{
