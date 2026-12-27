@@ -4,13 +4,17 @@
   if (!root || root.dataset.overviewInitialized === '1') return;
   root.dataset.overviewInitialized = '1';
 
-  var clientPromise = window.StayFlowClientPromise ||
-    (window.StayFlowSupabase ? Promise.resolve(window.StayFlowSupabase) : window.StayFlowReady);
-  if (!clientPromise || typeof clientPromise.then !== 'function') {
-    setTimeout(init, 250);
-  } else {
-    Promise.resolve(clientPromise).then(init).catch(showError);
+  function waitForClient(attempt) {
+    var promise = window.StayFlowClientPromise ||
+      (window.StayFlowSupabase ? Promise.resolve(window.StayFlowSupabase) : window.StayFlowReady);
+    if (promise && typeof promise.then === 'function') {
+      Promise.resolve(promise).then(init).catch(showError);
+      return;
+    }
+    if (attempt < 40) { setTimeout(function(){ waitForClient(attempt + 1); }, 250); return; }
+    showError(new Error('Host authentication service did not initialize.'));
   }
+  waitForClient(0);
 
   var currentData = null;
   var selectedPeriod = 'last30';
@@ -57,17 +61,17 @@
       periodNode.disabled = false;
       periodNode.innerHTML = '<option value="today">Today</option><option value="yesterday">Yesterday</option><option value="last7">Last 7 Days</option><option value="last30" selected>Last 30 Days</option><option value="thisMonth">This Month</option><option value="lastMonth">Last Month</option>';
       periodNode.value = selectedPeriod;
-      periodNode.addEventListener('change', function(){ selectedPeriod=this.value; refresh(client); });
+      periodNode.addEventListener('change', function(){ selectedPeriod=this.value; refresh(client).catch(showError); });
     }
     if (listingNode) {
       listingNode.disabled = false;
-      listingNode.addEventListener('change', function(){ selectedListing=this.value; refresh(client); });
+      listingNode.addEventListener('change', function(){ selectedListing=this.value; refresh(client).catch(showError); });
     }
     var headingActions = root.querySelector('#sfh-panel-overview .sfh-heading-actions');
     if (headingActions && !root.querySelector('#sfh-overview-refresh')) {
       var refreshButton=document.createElement('button');
       refreshButton.type='button'; refreshButton.id='sfh-overview-refresh'; refreshButton.className='sfh-btn sfh-btn-secondary'; refreshButton.textContent='↻ Refresh';
-      refreshButton.addEventListener('click',function(){refresh(client);});
+      refreshButton.addEventListener('click',function(){refresh(client).catch(showError);});
       headingActions.appendChild(refreshButton);
     }
     await refresh(client);
