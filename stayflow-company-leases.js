@@ -172,7 +172,7 @@ function configureDetailActions(c){
   });
   action('Delete Draft',async function(){
    if(!window.confirm('Delete this draft contract? This action cannot be undone.'))return;
-   try{var r=await db.rpc('stayflow_company_lease_delete_draft',{p_contract_id:c.id});if(r.error)throw r.error;byId('sf-cl-detail').hidden=true;closeFormModal(false);await load();state('Draft contract deleted.',false)}
+   try{var r=await db.rpc('stayflow_company_lease_delete_draft',{p_contract_id:c.id});if(r.error)throw r.error;closeDetailModal();closeFormModal(false);await load();state('Draft contract deleted.',false)}
    catch(e){console.error('Company Lease draft delete error:',e);state(e.message||'Unable to delete draft contract.',true)}
   },true);
  }else if(c.status==='active'){
