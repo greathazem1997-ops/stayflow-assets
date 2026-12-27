@@ -96,6 +96,24 @@ BEGIN
 END;
 $policy_update$;
 
+CREATE OR REPLACE FUNCTION public.hv_is_booking_participant(p_booking_id uuid)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path TO ''
+AS $function$
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.booking_core b
+    JOIN public.profiles p ON p.id=(SELECT auth.uid())
+    LEFT JOIN public.marketplace_listings l ON l.id=b.listing_id
+    WHERE b.id=p_booking_id
+      AND p.is_active=true
+      AND (b.guest_user_id=p.id OR l.host_user_id=p.id)
+  );
+$function$;
+
 DROP POLICY IF EXISTS hv_booking_participant_read ON public.booking_core;
 CREATE POLICY hv_booking_participant_read
 ON public.booking_core
