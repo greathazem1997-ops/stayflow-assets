@@ -432,7 +432,7 @@ BEGIN
   END IF;
   v_updated:=replace(
     v_definition,
-    'SELECT p.company_id, p.role, p.is_active',
+    'select p.company_id, p.role, p.is_active',
     'SELECT p.company_id, p.role, (p.is_active AND p.company_saas_access)'
   );
   IF v_updated=v_definition THEN
