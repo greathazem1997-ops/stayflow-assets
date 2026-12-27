@@ -74,6 +74,9 @@
     root.querySelectorAll('[data-panel]').forEach(function (button) {
       button.classList.toggle('is-active', button.getAttribute('data-panel') === name);
     });
+    var bottomMoreButton = root.querySelector('#sfh-bottom-more');
+    var primaryHostPanels = ['overview','bookings','calendar','listings'];
+    if (bottomMoreButton) bottomMoreButton.classList.toggle('is-active', primaryHostPanels.indexOf(name) === -1);
     root.querySelectorAll('[data-open-panel]').forEach(function (button) {
       button.setAttribute('aria-current', button.getAttribute('data-open-panel') === name ? 'page' : 'false');
     });
