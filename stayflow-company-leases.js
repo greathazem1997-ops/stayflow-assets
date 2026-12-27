@@ -158,6 +158,14 @@ function configureDetailActions(c){
  function action(label,fn,secondary){var b=node('button','sf-fin-btn'+(secondary?' sf-fin-btn-secondary':''),label);b.type='button';b.setAttribute('data-sf-cl-action','1');b.addEventListener('click',fn);header.insertBefore(b,close)}
  if(c.status==='draft'){
   action('Edit Draft',function(){openCreate(c);byId('sf-cl-detail').hidden=true});
+  action('Activate Contract',async function(){
+   if(!window.confirm('Activate this lease contract? The contract will become active and its installment schedule will be generated. Financial terms will be locked after activation.'))return;
+   try{
+    var r=await db.rpc('stayflow_company_lease_activate',{p_contract_id:c.id});if(r.error)throw r.error;
+    await load();var fresh=contracts.find(function(x){return x.id===c.id});if(fresh)loadDetail(fresh);
+    state('Contract activated successfully. Installment schedule generated.',false);
+   }catch(e){console.error('Company Lease activation error:',e);state(e.message||'Unable to activate this contract.',true)}
+  });
   action('Delete Draft',async function(){
    if(!window.confirm('Delete this draft contract? This action cannot be undone.'))return;
    try{var r=await db.rpc('stayflow_company_lease_delete_draft',{p_contract_id:c.id});if(r.error)throw r.error;byId('sf-cl-detail').hidden=true;closeFormModal(false);await load();state('Draft contract deleted.',false)}
