@@ -17,8 +17,8 @@ async function init(){
    var br=await client.from('booking_core').select('id,listing_id,host_user_id,guest_user_id,check_in,check_out,booking_status,marketplace_listings(title)').eq('guest_user_id',user.id).in('booking_status',['completed','confirmed','checked_in']).lte('check_out',new Date().toISOString().slice(0,10)).order('check_out',{ascending:false}).limit(100);
    if(br.error)throw br.error;bookings=br.data||[];
   }else{
-   var br=await client.rpc('hv_host_dashboard_bookings',{p_limit:1000,p_offset:0});
-   if(br.error)throw br.error;var payload=br.data||{};bookings=(payload.bookings||[]).filter(function(b){return ['completed','confirmed','checked_in'].indexOf(String(b.booking_status||''))!==-1&&b.check_out<=new Date().toISOString().slice(0,10)});
+   var br=await client.from('booking_core').select('id,listing_id,host_user_id,guest_user_id,check_in,check_out,booking_status,marketplace_listings(title)').eq('host_user_id',user.id).in('booking_status',['completed','confirmed','checked_in']).lte('check_out',new Date().toISOString().slice(0,10)).order('check_out',{ascending:false}).limit(100);
+   if(br.error)throw br.error;bookings=br.data||[];
   }
   var own=await client.from('marketplace_reviews').select('id,booking_id,reviewer_role,rating,comment,published_at,created_at,reviewee_user_id').eq('reviewer_user_id',user.id).limit(200);
   if(own.error)throw own.error;
