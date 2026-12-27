@@ -2,6 +2,9 @@
 -- Hostavation: company to Individual Host conversion foundation.
 -- Historical company_id values are retained; company membership and billing ownership are separated.
 
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS company_saas_access boolean NOT NULL DEFAULT true;
+CREATE INDEX IF NOT EXISTS profiles_company_saas_access_idx ON public.profiles(company_id,company_saas_access);
+
 CREATE TABLE public.company_account_conversions (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   company_id uuid NOT NULL REFERENCES public.companies(id) ON DELETE RESTRICT,
@@ -65,22 +68,114 @@ AS $function$
 DECLARE v_recipient uuid;
 BEGIN
   IF NEW.company_id IS NULL THEN RETURN NEW; END IF;
+
   SELECT c.recipient_user_id INTO v_recipient
   FROM public.company_account_conversions c
   WHERE c.company_id=NEW.company_id AND c.status='completed'
   LIMIT 1;
-  IF v_recipient IS NOT NULL AND NEW.id IS DISTINCT FROM v_recipient THEN
-    RAISE EXCEPTION 'This company SaaS account has been converted. Additional company members are not allowed.'
+
+  IF v_recipient IS NOT NULL
+     AND NEW.id IS DISTINCT FROM v_recipient
+     AND coalesce(NEW.is_platform_admin,false)=false
+     AND coalesce(NEW.company_saas_access,true)=true THEN
+    RAISE EXCEPTION 'This company SaaS account has been converted. Additional company SaaS access is not allowed.'
       USING ERRCODE='42501';
   END IF;
+
+  IF v_recipient IS NOT NULL AND NEW.id=v_recipient THEN
+    NEW.company_saas_access:=true;
+  ELSIF v_recipient IS NOT NULL AND coalesce(NEW.is_platform_admin,false)=false THEN
+    NEW.company_saas_access:=false;
+  END IF;
+
   RETURN NEW;
 END;
 $function$;
 
 DROP TRIGGER IF EXISTS sf_guard_company_conversion_membership_trg ON public.profiles;
 CREATE TRIGGER sf_guard_company_conversion_membership_trg
-BEFORE INSERT OR UPDATE OF company_id ON public.profiles
+BEFORE INSERT OR UPDATE OF company_id,company_saas_access ON public.profiles
 FOR EACH ROW EXECUTE FUNCTION public.sf_guard_company_conversion_membership();
+
+CREATE OR REPLACE FUNCTION public.sf_company_saas_access_enabled(
+  p_company_id uuid,
+  p_user_id uuid DEFAULT auth.uid()
+)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path TO ''
+AS $function$
+  SELECT EXISTS (
+    SELECT 1 FROM public.profiles p
+    WHERE p.id=p_user_id AND p.company_id=p_company_id AND p.is_active=true
+      AND (p.company_saas_access=true OR p.is_platform_admin=true)
+  );
+$function$;
+
+CREATE OR REPLACE FUNCTION public.current_user_company_id()
+RETURNS uuid
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path TO ''
+AS $function$
+  SELECT p.company_id
+  FROM public.profiles p
+  JOIN public.companies c ON c.id=p.company_id
+  WHERE p.id=(SELECT auth.uid())
+    AND p.is_active=true
+    AND c.is_active=true
+    AND (p.company_saas_access=true OR p.is_platform_admin=true)
+  LIMIT 1;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.can_manage_company_users()
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path TO ''
+AS $function$
+  SELECT EXISTS (
+    SELECT 1 FROM public.profiles p
+    WHERE p.id=(SELECT auth.uid())
+      AND p.is_active=true
+      AND p.company_saas_access=true
+      AND p.role IN ('owner','admin')
+      AND p.company_id IS NOT NULL
+  );
+$function$;
+
+CREATE OR REPLACE FUNCTION public.sf_has_company_permission(
+  p_company_id uuid,p_user_id uuid,p_module text,p_action text
+)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path TO ''
+AS $function$
+  SELECT EXISTS (
+    SELECT 1 FROM public.profiles p
+    WHERE p.id=p_user_id AND p.company_id=p_company_id AND p.is_active=true
+      AND p.company_saas_access=true
+      AND (p.role IN ('owner','admin') OR p.is_super_admin=true)
+  )
+  OR EXISTS (
+    SELECT 1
+    FROM public.company_user_permissions cup
+    JOIN public.permission_catalog pc ON pc.id=cup.permission_id
+    JOIN public.profiles p ON p.id=cup.user_id AND p.company_id=cup.company_id AND p.is_active=true
+    WHERE cup.company_id=p_company_id AND cup.user_id=p_user_id
+      AND p.company_saas_access=true
+      AND p.role='employee'
+      AND coalesce(p.is_super_admin,false)=false
+      AND pc.module_key=p_module AND pc.action_key=p_action
+      AND pc.is_active=true AND cup.is_allowed=true
+  );
+$function$;
 
 CREATE OR REPLACE FUNCTION private.sf_pm_scope_role(p_billing_account_id uuid)
 RETURNS text
@@ -118,7 +213,7 @@ BEGIN
     RETURN NULL;
   END IF;
 
-  IF a.account_type='company' AND p.company_id=a.company_id AND p.is_platform_admin=false THEN
+  IF a.account_type='company' AND p.company_id=a.company_id AND p.is_platform_admin=false AND p.company_saas_access=true THEN
     IF p.role IN ('owner','admin') THEN RETURN p.role; END IF;
     IF p.role='employee' AND lower(btrim(coalesce(p.department,'')))='maintenance' THEN RETURN 'maintenance'; END IF;
   END IF;
@@ -140,6 +235,7 @@ BEGIN
 
   IF p.company_id IS NOT NULL THEN
     IF p.is_platform_admin THEN RETURN NULL; END IF;
+    IF p.company_saas_access IS DISTINCT FROM true THEN RETURN NULL; END IF;
     SELECT c.target_billing_account_id INTO v_id
     FROM public.company_account_conversions c
     WHERE c.company_id=p.company_id
@@ -187,7 +283,7 @@ BEGIN
 
   SELECT c.* INTO v_conversion
   FROM public.company_account_conversions c
-  JOIN public.profiles p ON p.id=auth.uid() AND p.company_id=c.company_id AND p.is_active=true
+  JOIN public.profiles p ON p.id=auth.uid() AND p.company_id=c.company_id AND p.is_active=true AND p.company_saas_access=true
   WHERE c.recipient_user_id=auth.uid()
     AND c.conversion_type='individual_saas'
     AND c.status='completed'
@@ -663,19 +759,32 @@ BEGIN
   );
 
   IF v_conversion.conversion_type='individual_saas' THEN
-    UPDATE public.profiles SET company_id=NULL
-    WHERE company_id=p_company_id AND id<>v_conversion.recipient_user_id;
-    UPDATE public.profiles SET role='owner'
+    UPDATE public.profiles
+    SET company_saas_access=false
+    WHERE company_id=p_company_id
+      AND id<>v_conversion.recipient_user_id
+      AND coalesce(is_platform_admin,false)=false;
+
+    UPDATE public.profiles
+    SET role='owner',company_saas_access=true
     WHERE id=v_conversion.recipient_user_id AND company_id=p_company_id;
+
     UPDATE public.company_user_permissions SET is_allowed=false,updated_at=now()
     WHERE company_id=p_company_id AND user_id<>v_conversion.recipient_user_id;
   ELSE
-    UPDATE public.profiles SET company_id=NULL WHERE company_id=p_company_id;
+    UPDATE public.profiles
+    SET company_saas_access=false
+    WHERE company_id=p_company_id
+      AND coalesce(is_platform_admin,false)=false;
+
     UPDATE public.company_user_permissions SET is_allowed=false,updated_at=now()
     WHERE company_id=p_company_id;
   END IF;
 
-  SELECT count(*)::integer INTO v_profile_count FROM public.profiles WHERE company_id=p_company_id;
+  SELECT count(*)::integer INTO v_profile_count
+  FROM public.profiles
+  WHERE company_id=p_company_id AND company_saas_access=true
+    AND coalesce(is_platform_admin,false)=false;
 
   IF v_conversion.source_billing_account_id IS NOT NULL THEN
     SELECT status INTO v_source_account_status FROM public.billing_accounts
