@@ -155,6 +155,43 @@ function openActiveEdit(c){
  });
  byId('sf-cl-detail').hidden=true;byId('sf-cl-active-name').focus();
 }
+function openRecordPayment(c,ins){
+ closeDetailModal();
+ var host=byId('sf-cl-form-host');host.textContent='';host.classList.remove('sf-cl-modal-open');
+ var panel=node('section','sf-cl-create-panel'),head=node('div','sf-fin-card-header'),heading=node('div');
+ heading.appendChild(node('h2','','Record Company Lease Payment'));
+ heading.appendChild(node('p','sf-fin-card-subtitle','Record an actual outgoing payment. The company cash outflow updates automatically.'));
+ head.appendChild(heading);var cancel=node('button','sf-fin-btn sf-fin-btn-secondary','Cancel');cancel.type='button';cancel.addEventListener('click',function(){closeFormModal(true)});head.appendChild(cancel);panel.appendChild(head);
+ var grid=node('div','sf-cl-form-grid');
+ var wrap=node('label','sf-cl-field');wrap.appendChild(node('span','','Installment *'));var select=node('select','sf-fin-select');select.id='sf-cl-pay-installment';
+ ins.filter(function(x){return Number(x.amount_due)>Number(x.amount_paid||0)}).forEach(function(x){var op=node('option','', '#'+x.installment_number+' · Due '+date(x.due_date)+' · Remaining '+money(Number(x.amount_due)-Number(x.amount_paid),x.currency));op.value=x.id;select.appendChild(op)});wrap.appendChild(select);grid.appendChild(wrap);
+ grid.appendChild(makeField('Amount Paid','sf-cl-pay-amount','number',true));
+ grid.appendChild(makeField('Payment Date','sf-cl-pay-date','date',true));
+ grid.appendChild(makeField('Payment Method','sf-cl-pay-method','select',true,[{value:'cash',label:'Cash'},{value:'bank_transfer',label:'Bank Transfer'},{value:'check',label:'Check'},{value:'other',label:'Other'}]));
+ grid.appendChild(makeField('Reference Number','sf-cl-pay-reference','text',false));panel.appendChild(grid);
+ var notes=node('label','sf-cl-field sf-cl-notes-field');notes.appendChild(node('span','','Notes'));var ta=node('textarea','sf-fin-input');ta.id='sf-cl-pay-notes';ta.rows=3;notes.appendChild(ta);panel.appendChild(notes);
+ var msg=node('div','sf-cl-form-message');msg.id='sf-cl-pay-message';msg.setAttribute('role','status');panel.appendChild(msg);
+ var actions=node('div','sf-cl-form-actions'),save=node('button','sf-fin-btn','Save Payment');save.type='button';actions.appendChild(save);panel.appendChild(actions);
+ showFormModal(host,panel,true);
+ var first=ins.filter(function(x){return Number(x.amount_due)>Number(x.amount_paid||0)})[0];if(first){select.value=first.id;byId('sf-cl-pay-amount').value=(Number(first.amount_due)-Number(first.amount_paid||0)).toFixed(2)}
+ byId('sf-cl-pay-date').value=cairoToday();
+ select.addEventListener('change',function(){var x=ins.find(function(v){return v.id===select.value});if(x)byId('sf-cl-pay-amount').value=(Number(x.amount_due)-Number(x.amount_paid||0)).toFixed(2)});
+ save.addEventListener('click',async function(){
+  var installmentId=select.value,amount=Number(byId('sf-cl-pay-amount').value),paymentDate=byId('sf-cl-pay-date').value,method=byId('sf-cl-pay-method').value,ref=byId('sf-cl-pay-reference').value.trim(),note=byId('sf-cl-pay-notes').value.trim(),chosen=ins.find(function(x){return x.id===installmentId}),remaining=chosen?Number(chosen.amount_due)-Number(chosen.amount_paid||0):0;
+  msg.textContent='';msg.className='sf-cl-form-message';
+  if(!chosen||!paymentDate||!method||!Number.isFinite(amount)||amount<=0){msg.textContent='Complete the required payment fields with a valid amount.';msg.classList.add('error');return}
+  if(amount>remaining+0.0001){msg.textContent='Payment exceeds the remaining installment balance ('+money(remaining,c.currency)+').';msg.classList.add('error');return}
+  save.disabled=true;save.textContent='Saving…';
+  try{
+   var user=(await db.auth.getUser()).data.user;
+   var result=await db.from('company_lease_payment_transactions').insert({company_id:companyId,installment_id:installmentId,amount:amount,payment_date:paymentDate,payment_method:method,reference_number:ref||null,notes:note||null,paid_by:user.id,created_by:user.id}).select('id').single();
+   if(result.error)throw result.error;
+   closeFormModal(false);await load();var fresh=contracts.find(function(x){return x.id===c.id});if(fresh)await loadDetail(fresh);
+   state('Payment recorded. Company cash outflow and financial totals have been refreshed.',false);
+  }catch(e){console.error('Company Lease payment error:',e);msg.textContent=e.message||'Unable to record payment.';msg.classList.add('error');save.disabled=false;save.textContent='Save Payment'}
+ });
+ byId('sf-cl-pay-amount').focus();
+}
 function configureDetailActions(c){
  var header=byId('sf-cl-detail').querySelector('.sf-fin-card-header');
  header.querySelectorAll('[data-sf-cl-action]').forEach(function(x){x.remove()});
@@ -195,7 +232,7 @@ async function loadDetail(c){
   var a=await db.from('company_lease_installments').select('id,installment_number,period_start,period_end,due_date,amount_due,amount_paid,currency,status').eq('company_id',companyId).eq('contract_id',c.id).order('installment_number');
   if(a.error)throw a.error;var ins=a.data||[],iid=ins.map(function(x){return x.id});
   var results=await Promise.all([
-   iid.length?db.from('company_lease_payment_transactions').select('id,installment_id,amount,payment_date,payment_method,reference_number,paid_by').eq('company_id',companyId).in('installment_id',iid).order('payment_date',{ascending:false}):Promise.resolve({data:[]}),
+   iid.length?db.from('company_lease_payment_transactions').select('id,installment_id,amount,payment_date,payment_method,reference_number,paid_by,notes').eq('company_id',companyId).in('installment_id',iid).order('payment_date',{ascending:false}):Promise.resolve({data:[]}),
    db.from('company_lease_documents').select('id,file_name,file_path,document_type,created_at').eq('company_id',companyId).eq('contract_id',c.id).order('created_at',{ascending:false}),
    db.from('company_lease_increase_history').select('id,increase_number,effective_date,increase_percent,previous_rent_amount,new_rent_amount').eq('company_id',companyId).eq('contract_id',c.id).order('increase_number'),
    db.from('company_lease_audit_log').select('id,action,performed_by,created_at').eq('company_id',companyId).eq('contract_id',c.id).order('created_at',{ascending:false})
