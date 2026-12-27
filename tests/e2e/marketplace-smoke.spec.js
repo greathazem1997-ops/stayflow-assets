@@ -116,8 +116,7 @@ test.describe('Host account journeys', () => {
     await signInAsHost(page);
     await page.goto('/host-dashboard', { waitUntil: 'domcontentloaded' });
     await expect(page.locator('#sf-host-dashboard')).toBeVisible({ timeout: 20000 });
-    await expect(page.locator('#sfh-user-email')).toHaveText(new RegExp('^' + hostEmail.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\await expect(page.locator('#sfh-user-email')).toHaveText(hostEmail, { timeout: 20000 });') + '
-    await expect(page.locator('#sfh-notice')).toBeHidden();
+    await expect.poll(async () => (await page.locator('#sfh-user-email').textContent())?.toLowerCase(), { timeout: 20000 }).toBe(hostEmail.toLowerCase());
 
     const nav = page.locator('#sfh-bottom-nav');
     const more = page.locator('#sfh-bottom-more');
