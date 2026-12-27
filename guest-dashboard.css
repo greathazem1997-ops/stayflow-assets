@@ -97,3 +97,9 @@
 
 #hv-guest-dashboard .hvg-booking-rejected{background:#f8efed;border-color:#efdfdc}
 #hv-guest-dashboard .hvg-booking-rejected b{color:#98594e}
+
+/* Always-visible sign-out action in the Guest Dashboard top bar */
+#hv-guest-dashboard .hvg-topbar>.hvg-top-logout{display:inline-flex;align-items:center;justify-content:center;gap:7px;margin-left:auto;border:1px solid #d9dfcb;background:#f3f5ed;color:#46532d;border-radius:11px;padding:10px 13px;font-size:12px;font-weight:800;white-space:nowrap;cursor:pointer}
+#hv-guest-dashboard .hvg-topbar>.hvg-top-logout:hover{background:#e9eddf}
+#hv-guest-dashboard .hvg-topbar>.hvg-top-logout:disabled{opacity:.6;cursor:wait}
+@media(max-width:700px){#hv-guest-dashboard .hvg-topbar>.hvg-top-logout{margin-left:auto;padding:9px 10px;font-size:11px}.hvg-top-account{margin-left:0}}
