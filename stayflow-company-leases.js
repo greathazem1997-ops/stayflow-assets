@@ -2,7 +2,7 @@
 (function(){
 'use strict';
 var root=document.getElementById('sf-financial');if(!root||root.dataset.companyLeasesInit==='1')return;root.dataset.companyLeasesInit='1';
-var db,companyId,contracts=[],propertyNames={},installments=[],loaded=false;
+var db,companyId,contracts=[],propertyNames={},installments=[],loaded=false,editingContractId=null;
 function byId(id){return document.getElementById(id)}
 function node(tag,cls,text){var n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=String(text);return n}
 function date(v){return v?new Date(v+'T00:00:00').toLocaleDateString('en-GB'):'—'}
@@ -46,10 +46,11 @@ function makeField(label,id,type,required,options){
  else {input=node('input','sf-fin-input');input.type=type||'text'}
  input.id=id;if(required)input.required=true;wrap.appendChild(input);return wrap
 }
-function openCreate(){
+function openCreate(existing){
+ editingContractId=existing&&existing.status==='draft'?existing.id:null;
  var host=byId('sf-cl-form-host');host.textContent='';
  var panel=node('section','sf-cl-create-panel');panel.setAttribute('aria-labelledby','sf-cl-create-title');
- var head=node('div','sf-fin-card-header');var heading=node('div');heading.appendChild(node('h2','', 'Create Company Lease Contract'));heading.appendChild(node('p','sf-fin-card-subtitle','Save a draft now. No installments or payments are created.'));head.appendChild(heading);
+ var head=node('div','sf-fin-card-header');var heading=node('div');heading.appendChild(node('h2','', editingContractId?'Edit Draft Contract':'Create Company Lease Contract'));heading.appendChild(node('p','sf-fin-card-subtitle',editingContractId?'Update this draft before activation.':'Save a draft now. No installments or payments are created.'));head.appendChild(heading);
  var close=node('button','sf-fin-btn sf-fin-btn-secondary','Cancel');close.type='button';close.addEventListener('click',function(){host.textContent=''});head.appendChild(close);panel.appendChild(head);
  var grid=node('div','sf-cl-form-grid');
  var property=makeField('Property','sf-cl-f-property','select',true,[{value:'',label:'Select property'}]);
@@ -71,8 +72,13 @@ function openCreate(){
  panel.appendChild(grid);
  var notes=node('label','sf-cl-field sf-cl-notes-field');notes.appendChild(node('span','','Internal Notes'));var ta=node('textarea','sf-fin-input');ta.id='sf-cl-f-notes';ta.rows=3;notes.appendChild(ta);panel.appendChild(notes);
  var msg=node('div','sf-cl-form-message');msg.id='sf-cl-form-message';msg.setAttribute('role','status');panel.appendChild(msg);
- var actions=node('div','sf-cl-form-actions');var save=node('button','sf-fin-btn','Save Draft');save.type='button';save.id='sf-cl-save-draft';actions.appendChild(save);panel.appendChild(actions);host.appendChild(panel);
- byId('sf-cl-f-deposit').value='0';byId('sf-cl-f-increase-percent').value='';byId('sf-cl-f-increase-date').disabled=true;
+ var actions=node('div','sf-cl-form-actions');var save=node('button','sf-fin-btn',editingContractId?'Save Changes':'Save Draft');save.type='button';save.id='sf-cl-save-draft';actions.appendChild(save);panel.appendChild(actions);host.appendChild(panel);
+ byId('sf-cl-f-deposit').value=existing?String(existing.security_deposit||0):'0';byId('sf-cl-f-increase-percent').value=existing&&existing.annual_increase_percent!=null?String(existing.annual_increase_percent):'';byId('sf-cl-f-increase-date').disabled=true;
+ if(existing){
+  var fields={'sf-cl-f-property':existing.property_id,'sf-cl-f-landlord':existing.landlord_name,'sf-cl-f-phone':existing.landlord_phone||'','sf-cl-f-email':existing.landlord_email||'','sf-cl-f-start':existing.start_date,'sf-cl-f-end':existing.end_date,'sf-cl-f-rent':existing.rent_amount,'sf-cl-f-currency':existing.currency,'sf-cl-f-frequency':existing.payment_frequency,'sf-cl-f-first-payment':existing.first_payment_date,'sf-cl-f-increase-enabled':String(!!existing.annual_increase_enabled),'sf-cl-f-increase-percent':existing.annual_increase_percent==null?'':existing.annual_increase_percent,'sf-cl-f-increase-date':existing.first_increase_date||'','sf-cl-f-notes':existing.notes||''};
+  Object.keys(fields).forEach(function(id){if(byId(id))byId(id).value=fields[id]});
+  byId('sf-cl-f-increase-percent').disabled=!existing.annual_increase_enabled;byId('sf-cl-f-increase-date').disabled=!existing.annual_increase_enabled;
+ }
  byId('sf-cl-f-increase-enabled').addEventListener('change',function(){var on=this.value==='true';byId('sf-cl-f-increase-percent').disabled=!on;byId('sf-cl-f-increase-date').disabled=!on});
  byId('sf-cl-save-draft').addEventListener('click',saveDraft);
  panel.scrollIntoView({behavior:'smooth',block:'start'});
@@ -91,15 +97,18 @@ async function saveDraft(){
  if(!Number.isFinite(rent)||rent<=0||!Number.isFinite(deposit)||deposit<0){msg.textContent='Enter a valid rent amount and security deposit.';msg.classList.add('error');return}
  if(enabled&&(!Number.isFinite(pct)||pct<=0||pct>100||!increaseDate||increaseDate<=start||increaseDate>end)){msg.textContent='Enter a valid annual increase percentage and date within the contract period.';msg.classList.add('error');return}
  if(!enabled&&(pct||increaseDate)){msg.textContent='Disable annual increase or clear its percentage and date.';msg.classList.add('error');return}
- var payload={company_id:companyId,property_id:val('sf-cl-f-property'),contract_number:generatedContractNumber(),landlord_name:val('sf-cl-f-landlord'),landlord_phone:val('sf-cl-f-phone')||null,landlord_email:val('sf-cl-f-email')||null,start_date:start,end_date:end,rent_amount:rent,currency:val('sf-cl-f-currency'),payment_frequency:val('sf-cl-f-frequency'),security_deposit:deposit,first_payment_date:first,annual_increase_enabled:enabled,annual_increase_percent:enabled?pct:null,first_increase_date:enabled?increaseDate:null,notes:val('sf-cl-f-notes')||null,status:'draft',created_by:(await db.auth.getUser()).data.user.id};
+ var user=(await db.auth.getUser()).data.user;
+ var payload={company_id:companyId,property_id:val('sf-cl-f-property'),landlord_name:val('sf-cl-f-landlord'),landlord_phone:val('sf-cl-f-phone')||null,landlord_email:val('sf-cl-f-email')||null,start_date:start,end_date:end,rent_amount:rent,currency:val('sf-cl-f-currency'),payment_frequency:val('sf-cl-f-frequency'),security_deposit:deposit,first_payment_date:first,annual_increase_enabled:enabled,annual_increase_percent:enabled?pct:null,first_increase_date:enabled?increaseDate:null,notes:val('sf-cl-f-notes')||null,updated_by:user.id};
+ if(!editingContractId){payload.contract_number=generatedContractNumber();payload.status='draft';payload.created_by=user.id;}
  button.disabled=true;button.textContent='Saving…';
  try{
-  var result=await db.from('company_lease_contracts').insert(payload).select('id').single();
+  var result=editingContractId?await db.from('company_lease_contracts').update(payload).eq('id',editingContractId).eq('company_id',companyId).eq('status','draft').select('id').single():await db.from('company_lease_contracts').insert(payload).select('id').single();
   if(result.error)throw result.error;
-  msg.textContent='Draft saved successfully. Contract '+payload.contract_number;msg.classList.add('success');
+  msg.textContent=editingContractId?'Draft updated successfully.':'Draft saved successfully. Contract '+payload.contract_number;msg.classList.add('success');
+  var savedId=editingContractId||result.data.id;editingContractId=null;
   await load();
-  window.setTimeout(function(){byId('sf-cl-form-host').textContent=''},900);
- }catch(e){console.error('Company Lease draft save error:',e);msg.textContent=e.message||'Unable to save draft. Check permissions and required fields.';msg.classList.add('error');button.disabled=false;button.textContent='Save Draft'}
+  window.setTimeout(function(){byId('sf-cl-form-host').textContent='';var fresh=contracts.find(function(x){return x.id===savedId});if(fresh)loadDetail(fresh)},900);
+ }catch(e){console.error('Company Lease draft save error:',e);msg.textContent=e.message||'Unable to save draft. Check permissions and required fields.';msg.classList.add('error');button.disabled=false;button.textContent=editingContractId?'Save Changes':'Save Draft'}
 }
 function renderContracts(){
  var body=byId('sf-cl-contract-rows');body.textContent='';
@@ -108,7 +117,28 @@ function renderContracts(){
  cell(tr,c.contract_number||c.id.slice(0,8),true);cell(tr,propertyNames[c.property_id]||'Property '+c.property_id.slice(0,8));cell(tr,c.landlord_name);cell(tr,date(c.start_date)+' – '+date(c.end_date));cell(tr,money(c.rent_amount,c.currency));var td=node('td');td.appendChild(status(c.status));tr.appendChild(td);
  tr.addEventListener('click',function(){loadDetail(c)});tr.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();loadDetail(c)}});body.appendChild(tr)})
 }
+function configureDetailActions(c){
+ var header=byId('sf-cl-detail').querySelector('.sf-fin-card-header');
+ header.querySelectorAll('[data-sf-cl-action]').forEach(function(x){x.remove()});
+ var close=byId('sf-cl-detail-close');
+ function action(label,fn,secondary){var b=node('button','sf-fin-btn'+(secondary?' sf-fin-btn-secondary':''),label);b.type='button';b.setAttribute('data-sf-cl-action','1');b.addEventListener('click',fn);header.insertBefore(b,close)}
+ if(c.status==='draft'){
+  action('Edit Draft',function(){openCreate(c);byId('sf-cl-detail').hidden=true});
+  action('Delete Draft',async function(){
+   if(!window.confirm('Delete this draft contract? This action cannot be undone.'))return;
+   try{var r=await db.rpc('stayflow_company_lease_delete_draft',{p_contract_id:c.id});if(r.error)throw r.error;byId('sf-cl-detail').hidden=true;byId('sf-cl-form-host').textContent='';await load();state('Draft contract deleted.',false)}
+   catch(e){console.error('Company Lease draft delete error:',e);state(e.message||'Unable to delete draft contract.',true)}
+  },true);
+ }else if(c.status==='active'){
+  action('Terminate Contract',async function(){
+   if(!window.confirm('Terminate this active contract? Existing installments, payments and documents will be preserved.'))return;
+   try{var r=await db.rpc('stayflow_company_lease_terminate',{p_contract_id:c.id});if(r.error)throw r.error;await load();var fresh=contracts.find(function(x){return x.id===c.id});if(fresh)loadDetail(fresh);state('Contract terminated. Financial history was preserved.',false)}
+   catch(e){console.error('Company Lease termination error:',e);state(e.message||'Unable to terminate contract.',true)}
+  },true);
+ }
+}
 async function loadDetail(c){
+ configureDetailActions(c);
  byId('sf-cl-detail').hidden=false;byId('sf-cl-detail-title').textContent='Contract '+(c.contract_number||c.id.slice(0,8));
  byId('sf-cl-detail-subtitle').textContent=(propertyNames[c.property_id]||'Property')+' · '+date(c.start_date)+' – '+date(c.end_date)+' · '+money(c.rent_amount,c.currency);
  byId('sf-cl-phone').textContent=c.landlord_phone||'—';byId('sf-cl-email').textContent=c.landlord_email||'—';byId('sf-cl-frequency').textContent=c.payment_frequency||'—';byId('sf-cl-deposit').textContent=money(c.security_deposit,c.currency);byId('sf-cl-notes').textContent=c.notes||'—';
