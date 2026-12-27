@@ -493,3 +493,27 @@
 #sf-host-dashboard .sfh-pricing-footer>span{max-width:560px;color:#777b6e;font-size:11px;line-height:1.6}
 @media(max-width:700px){#sf-host-dashboard .sfh-pricing-card{padding:15px}#sf-host-dashboard .sfh-pricing-toolbar{align-items:stretch;flex-direction:column}#sf-host-dashboard .sfh-pricing-toolbar>.sfh-pricing-field{width:100%}#sf-host-dashboard .sfh-pricing-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}#sf-host-dashboard .sfh-pricing-footer{align-items:stretch;flex-direction:column}#sf-host-dashboard .sfh-pricing-footer .sfh-btn{width:100%}}
 @media(max-width:420px){#sf-host-dashboard .sfh-pricing-fields{grid-template-columns:1fr}}
+
+
+/* Hostavation Overview — connected dashboard */
+#sf-host-dashboard .sfh-overview-bookings{display:grid;gap:9px}
+#sf-host-dashboard .sfh-overview-booking{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:16px;align-items:center;padding:13px 14px;border:1px solid var(--sfh-border);border-radius:10px;background:#fff}
+#sf-host-dashboard .sfh-overview-booking>div{display:flex;flex-direction:column;gap:4px;min-width:0}
+#sf-host-dashboard .sfh-overview-booking strong{font-size:12px;color:var(--sfh-olive-deep);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#sf-host-dashboard .sfh-overview-booking b{font-size:11px;color:var(--sfh-ink)}
+#sf-host-dashboard .sfh-overview-booking small{font-size:9px;color:var(--sfh-muted)}
+#sf-host-dashboard .sfh-overview-performance,#sf-host-dashboard .sfh-overview-activity{display:grid;gap:14px}
+#sf-host-dashboard .sfh-performance-row{display:grid;gap:8px}
+#sf-host-dashboard .sfh-performance-row>div{display:flex;justify-content:space-between;gap:12px}
+#sf-host-dashboard .sfh-performance-row strong{font-size:11px;color:var(--sfh-olive-deep)}
+#sf-host-dashboard .sfh-performance-row small{font-size:10px;color:var(--sfh-muted)}
+#sf-host-dashboard .sfh-performance-track{height:7px;display:block;overflow:hidden;border-radius:10px;background:#ECEDE6}
+#sf-host-dashboard .sfh-performance-track i{display:block;height:100%;border-radius:10px;background:var(--sfh-olive)}
+#sf-host-dashboard .sfh-activity-row{display:grid;grid-template-columns:9px minmax(0,1fr) auto;gap:9px;align-items:center}
+#sf-host-dashboard .sfh-activity-dot{width:7px;height:7px;border-radius:50%;background:var(--sfh-olive)}
+#sf-host-dashboard .sfh-activity-row>div{display:flex;flex-direction:column;gap:3px;min-width:0}
+#sf-host-dashboard .sfh-activity-row strong{font-size:10px;color:var(--sfh-olive-deep);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#sf-host-dashboard .sfh-activity-row small{font-size:9px;color:var(--sfh-muted)}
+#sf-host-dashboard .sfh-activity-row>b{font-size:10px;color:var(--sfh-ink);white-space:nowrap}
+#sf-host-dashboard .sfh-overview-error{grid-column:1/-1;padding:20px;border:1px solid #E8D8D0;border-radius:10px;color:#8A4C37;background:#FCF7F4;font-size:12px}
+@media(max-width:620px){#sf-host-dashboard .sfh-overview-booking{grid-template-columns:1fr 1fr}#sf-host-dashboard .sfh-overview-booking>div:first-child{grid-column:1/-1}}

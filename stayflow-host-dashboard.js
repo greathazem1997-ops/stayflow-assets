@@ -1387,16 +1387,25 @@
         return;
       }
 
-      // Marketplace Host authorization is independent of SaaS employee/company roles.
-      // The database RLS policy only allows the signed-in user to read their own row.
-      var hostAccess = await authClient
-        .from('marketplace_host_accounts')
-        .select('user_id, host_type, status')
-        .eq('user_id', session.user.id)
-        .maybeSingle();
-
-      if (hostAccess.error) throw hostAccess.error;
-      if (!hostAccess.data || hostAccess.data.status !== 'active') {
+      // Secure host access resolver supports Individual, approved Company Host and active Co-host accounts.
+      // The RPC validates the caller from auth.uid(); the legacy fallback keeps existing Individual Hosts working
+      // until the overview migration is installed in the target environment.
+      var hostAccess = await authClient.rpc('hv_host_dashboard_overview', {
+        p_period_start: null, p_period_end: null, p_listing_id: null
+      });
+      if (hostAccess.error) {
+        var legacyHostAccess = await authClient
+          .from('marketplace_host_accounts')
+          .select('user_id, host_type, status')
+          .eq('user_id', session.user.id)
+          .maybeSingle();
+        if (legacyHostAccess.error) throw legacyHostAccess.error;
+        if (!legacyHostAccess.data || legacyHostAccess.data.status !== 'active') {
+          showNotice('Your Marketplace Host account is not active yet. If you believe this is an error, contact Hostavation Support.');
+          return;
+        }
+        hostAccess = { data: { authorized: true, account_type: legacyHostAccess.data.host_type || 'individual' } };
+      } else if (!hostAccess.data || hostAccess.data.authorized !== true) {
         showNotice('Your Marketplace Host account is not active yet. If you believe this is an error, contact Hostavation Support.');
         return;
       }
@@ -1408,7 +1417,7 @@
         else setAccount(nextSession);
       });
 
-      root.dataset.hostType = hostAccess.data.host_type;
+      root.dataset.hostType = hostAccess.data.account_type || 'individual';
       root.dataset.hostAuthorized = '1';
       await loadListings(authClient);
       renderPricingListingOptions();
