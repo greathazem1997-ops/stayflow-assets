@@ -1,0 +1,14 @@
+{
+  "name": "hostavation-quality-checks",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Automated browser and JavaScript checks for Hostavation",
+  "scripts": {
+    "check:js": "node --check stayflow-marketplace-mobile-nav.js && node --check stayflow-marketplace-feed.js && node --check stayflow-homes.js && node --check stayflow-auth.js",
+    "test:e2e": "playwright test",
+    "test": "npm run check:js && npm run test:e2e"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.56.1"
+  }
+}
