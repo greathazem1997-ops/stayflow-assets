@@ -434,3 +434,19 @@
 .sfpm-guest-sub{display:block;color:#858879;font-size:10px;margin-top:4px;max-width:220px;overflow-wrap:anywhere}
 #sfpm-guests-mobile{display:none;padding:12px;gap:10px}
 @media(max-width:760px){#sfpm-guests-mobile{display:grid}#sfpm-guests-rows{display:none}}
+
+
+/* Live Platform Management dashboard */
+.sfpm-live-status{display:flex;align-items:center;gap:10px;margin:0 0 18px;padding:11px 14px;border:1px solid rgba(89,102,58,.18);border-radius:12px;background:rgba(89,102,58,.06);color:#59663a;font-size:12px}
+.sfpm-live-status>span{flex:1}.sfpm-live-status button{display:inline-flex;align-items:center;gap:6px;border:0;background:transparent;color:inherit;font:inherit;font-weight:700;cursor:pointer}.sfpm-live-status button:disabled{opacity:.5;cursor:wait}.sfpm-live-status.error{border-color:#e5b7b7;background:#fff4f3;color:#a33b36}
+.sfpm-dashboard-caption{font-size:12px;color:#777}
+.sfpm-live-chart{min-height:230px;padding:18px 14px 8px;display:flex;align-items:flex-end;overflow-x:auto}
+.sfpm-bars{width:100%;min-width:300px;height:205px;display:flex;align-items:flex-end;justify-content:space-around;gap:5px;border-bottom:1px solid #e8e6df}
+.sfpm-bar-col{height:100%;min-width:0;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:5px}
+.sfpm-bar-col>span{font-size:10px;color:#59663a;font-weight:700}.sfpm-bar-col>i{display:block;width:min(70%,30px);min-height:3px;border-radius:5px 5px 0 0;background:linear-gradient(180deg,#87955d,#59663a)}.sfpm-bar-col>small{font-size:9px;color:#777;white-space:nowrap}
+.sfpm-live-source{padding:18px;display:flex;flex-direction:column;gap:15px}
+.sfpm-source-row{display:grid;grid-template-columns:minmax(85px,1fr) auto 2fr auto;align-items:center;gap:10px;font-size:12px}.sfpm-source-row>span{color:#555}.sfpm-source-row>strong{color:#31372a}.sfpm-source-row>div{height:8px;border-radius:9px;background:#efeee9;overflow:hidden}.sfpm-source-row>div>i{display:block;height:100%;border-radius:9px;background:#687747}.sfpm-source-row>small{color:#777;min-width:30px;text-align:right}
+.sfpm-financial-metrics{padding:16px;display:grid;grid-template-columns:1fr 1fr;gap:14px}.sfpm-financial-block{padding:14px;border:1px solid #eceae2;border-radius:12px}.sfpm-financial-block>span{display:block;margin-bottom:12px;color:#6b6b61;font-size:12px;font-weight:700}.sfpm-financial-value{display:flex;flex-direction:column;gap:4px;margin:8px 0}.sfpm-financial-value strong{font-size:20px;color:#343a2a}.sfpm-financial-value span{font-size:11px;color:#888}
+.sfpm-dashboard-footnote{margin:0;padding:0 16px 16px;color:#888;font-size:11px;line-height:1.6}.sfpm-dashboard-empty{width:100%;padding:28px 12px;text-align:center;color:#888;font-size:12px}
+.sfpm-activity-row{display:grid;grid-template-columns:22px 1fr auto;align-items:start;gap:9px;padding:12px 15px;border-bottom:1px solid #efeee9;font-size:12px}.sfpm-activity-row>i{width:17px;color:#69784a}.sfpm-activity-row>span{color:#444;line-height:1.5}.sfpm-activity-row>time{color:#999;font-size:10px;white-space:nowrap}
+@media(max-width:700px){.sfpm-financial-metrics{grid-template-columns:1fr}.sfpm-source-row{grid-template-columns:minmax(70px,1fr) auto 1.4fr auto;gap:7px}.sfpm-activity-row{grid-template-columns:20px 1fr}.sfpm-activity-row>time{grid-column:2}.sfpm-live-status{align-items:flex-start}.sfpm-live-status button{white-space:nowrap}}
