@@ -103,3 +103,21 @@
 #hv-guest-dashboard .hvg-topbar>.hvg-top-logout:hover{background:#e9eddf}
 #hv-guest-dashboard .hvg-topbar>.hvg-top-logout:disabled{opacity:.6;cursor:wait}
 @media(max-width:700px){#hv-guest-dashboard .hvg-topbar>.hvg-top-logout{margin-left:auto;padding:9px 10px;font-size:11px}.hvg-top-account{margin-left:0}}
+
+/* Mobile bottom navigation — aligned with Hostavation SaaS olive/cream pattern */
+.hvg-bottom-nav{display:none}
+@media(max-width:700px){
+ #hv-guest-dashboard .hvg-sidebar,#hv-guest-dashboard .hvg-overlay,#hv-guest-dashboard .hvg-topbar>button#hvg-menu{display:none!important}
+ #hv-guest-dashboard{display:block;padding-bottom:calc(66px + env(safe-area-inset-bottom))}
+ #hv-guest-dashboard .hvg-bottom-nav{position:fixed;left:0;right:0;bottom:0;z-index:1000000;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;height:calc(62px + env(safe-area-inset-bottom));padding:4px 8px env(safe-area-inset-bottom);background:#536337;border:0;border-radius:18px 18px 0 0;box-shadow:0 -7px 26px rgba(39,49,25,.16);font-family:Inter,Arial,sans-serif}
+ #hv-guest-dashboard .hvg-bottom-nav>button,#hv-guest-dashboard .hvg-bottom-more-wrap>button{height:48px;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:0;border-radius:999px;background:transparent;color:#F7F4EC;font-size:10px;font-weight:650;padding:2px 3px}
+ #hv-guest-dashboard .hvg-bottom-nav>button.is-active{background:#E8EDDC;color:#344126}
+ #hv-guest-dashboard .hvg-bottom-icon{font-size:19px;line-height:21px}
+ #hv-guest-dashboard .hvg-bottom-more-wrap{position:relative;min-width:0}
+ #hv-guest-dashboard .hvg-bottom-more-wrap>button{width:100%}
+ #hv-guest-dashboard .hvg-bottom-more-menu{position:absolute;right:4px;bottom:calc(100% + 12px);width:190px;padding:7px;border:1px solid #e5e6dc;border-radius:14px;background:#fffdf8;box-shadow:0 8px 28px rgba(30,35,22,.2);display:grid;gap:3px}
+ #hv-guest-dashboard .hvg-bottom-more-menu[hidden]{display:none}
+ #hv-guest-dashboard .hvg-bottom-more-menu button{width:100%;padding:11px 12px;border:0;border-radius:8px;background:transparent;color:#39442A;text-align:left;font-size:12px;font-weight:650}
+ #hv-guest-dashboard .hvg-bottom-more-menu button:hover{background:#eff1e7}
+ #hv-guest-dashboard .hvg-content{padding-bottom:24px}
+}
