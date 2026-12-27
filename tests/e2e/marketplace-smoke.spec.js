@@ -96,7 +96,11 @@ test.describe('Guest account journeys', () => {
     await page.goto('/guest-dashboard', { waitUntil: 'domcontentloaded' });
     await expect(page.locator('#hv-guest-dashboard')).toBeVisible({ timeout: 20000 });
 
+    const sidebar = page.locator('#hvg-sidebar');
+    await expect(page.locator('#hvg-menu')).toBeVisible();
     await page.locator('#hvg-menu').click();
+    await expect(sidebar).toHaveClass(/is-open/, { timeout: 5000 });
+    await expect(page.locator('#hvg-logout')).toBeVisible({ timeout: 5000 });
     await page.locator('#hvg-logout').click();
     await page.waitForURL(url => url.pathname.endsWith('/login'), { timeout: 20000 });
     await expect(page.locator('#sf-login-button')).toBeVisible();
