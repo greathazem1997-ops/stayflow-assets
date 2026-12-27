@@ -160,7 +160,31 @@ test.describe('Guest account journeys', () => {
     await page.locator('#hvg-bottom-more').click();
     const logout = page.locator('#hvg-bottom-logout');
     await expect(logout).toBeVisible();
+    const runtimeErrors = [];
+    page.on('console', message => {
+      if (message.type() === 'error') runtimeErrors.push(message.text());
+    });
     await logout.click();
+    await page.waitForTimeout(1500);
+    const postLogoutState = await page.evaluate(async () => {
+      let sessionState = 'unavailable';
+      try {
+        const client = window.StayFlowSupabase || (window.StayFlowClientPromise && await window.StayFlowClientPromise);
+        if (client?.auth) {
+          const result = await client.auth.getSession();
+          sessionState = result.error ? 'error: ' + result.error.message : (result.data?.session ? 'session-present' : 'no-session');
+        }
+      } catch (error) {
+        sessionState = 'exception: ' + (error?.message || String(error));
+      }
+      return {
+        pathname: location.pathname,
+        notice: document.querySelector('#hvg-notice')?.textContent || document.querySelector('[role="status"]')?.textContent || '',
+        logoutDisabled: document.querySelector('#hvg-bottom-logout')?.disabled ?? null,
+        sessionState
+      };
+    });
+    console.log('Guest post-logout diagnostics:', JSON.stringify({ postLogoutState, runtimeErrors }));
 
     await expect.poll(async () => new URL(page.url()).pathname, { timeout: 20000 }).toMatch(/\/login$/);
     await expect(page.locator('#sf-login-button')).toBeVisible();
