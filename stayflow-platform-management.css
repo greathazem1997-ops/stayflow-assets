@@ -430,3 +430,7 @@
 .sfpm-audit-row small{color:#777b6e}
 @media(max-width:900px){.sfpm-review-columns{grid-template-columns:1fr}.sfpm-review-toolbar{grid-template-columns:1fr 1fr}.sfpm-review-toolbar label:last-child{grid-column:1/-1}}
 @media(max-width:560px){.sfpm-review-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.sfpm-review-toolbar{grid-template-columns:1fr}.sfpm-review-toolbar label:last-child{grid-column:auto}.sfpm-audit-row{grid-template-columns:1fr}.sfpm-review-card-top{align-items:flex-start;flex-direction:column}}
+
+.sfpm-guest-sub{display:block;color:#858879;font-size:10px;margin-top:4px;max-width:220px;overflow-wrap:anywhere}
+#sfpm-guests-mobile{display:none;padding:12px;gap:10px}
+@media(max-width:760px){#sfpm-guests-mobile{display:grid}#sfpm-guests-rows{display:none}}
