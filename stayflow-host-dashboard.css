@@ -315,7 +315,7 @@
 
 
 /* Host bookings workspace */
-#sf-host-dashboard .sfh-booking-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 18px}
+#sf-host-dashboard .sfh-booking-summary{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin:0 0 18px}
 #sf-host-dashboard .sfh-booking-summary article{padding:15px 17px;background:#fff;border:1px solid var(--sfh-border);border-radius:11px}
 #sf-host-dashboard .sfh-booking-summary small{display:block;color:var(--sfh-muted);font-size:10px}
 #sf-host-dashboard .sfh-booking-summary strong{display:block;margin-top:8px;color:var(--sfh-olive-deep);font-size:23px}
@@ -544,3 +544,5 @@
 #sf-host-dashboard .sfh-booking-review-note{margin-top:12px;padding:10px 12px;border-radius:8px;background:#eef2e7;color:#53633b;font-size:10px}
 @media(max-width:900px){#sf-host-dashboard .sfh-booking-summary{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:620px){#sf-host-dashboard .sfh-booking-review-actions{align-items:flex-start;flex-direction:column}#sf-host-dashboard .sfh-booking-review-actions>div{width:100%}#sf-host-dashboard .sfh-booking-review-actions button{flex:1}}
+
+@media(max-width:620px){#sf-host-dashboard .sfh-booking-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
