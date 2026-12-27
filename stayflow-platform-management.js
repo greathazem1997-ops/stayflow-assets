@@ -272,7 +272,9 @@
   function openCompanyConversionModal(users, activeProperties) {
     var existing = document.getElementById('sfpm-company-conversion-modal');
     if (existing) existing.remove();
-    var eligible = (users || []).filter(function (u) { return u.is_active === true; });
+    var eligible = (users || []).filter(function (u) {
+      return u.is_active === true && u.is_platform_admin !== true && u.is_super_admin !== true;
+    });
     var options = eligible.map(function (u) {
       return '<option value="' + safeText(u.id) + '">' + safeText(u.full_name || 'Unnamed user') + ' · ' + safeText(u.role || 'member') + '</option>';
     }).join('');
