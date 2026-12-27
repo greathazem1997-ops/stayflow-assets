@@ -182,7 +182,8 @@ async function loadDetail(c){
   var results=await Promise.all([
    iid.length?db.from('company_lease_payment_transactions').select('id,installment_id,amount,payment_date,payment_method,reference_number,paid_by').eq('company_id',companyId).in('installment_id',iid).order('payment_date',{ascending:false}):Promise.resolve({data:[]}),
    db.from('company_lease_documents').select('id,file_name,file_path,document_type,created_at').eq('company_id',companyId).eq('contract_id',c.id).order('created_at',{ascending:false}),
-   db.from('company_lease_increase_history').select('id,increase_number,effective_date,increase_percent,previous_rent_amount,new_rent_amount').eq('company_id',companyId).eq('contract_id',c.id).order('increase_number')
+   db.from('company_lease_increase_history').select('id,increase_number,effective_date,increase_percent,previous_rent_amount,new_rent_amount').eq('company_id',companyId).eq('contract_id',c.id).order('increase_number'),
+   db.from('company_lease_audit_log').select('id,action,performed_by,created_at').eq('company_id',companyId).eq('contract_id',c.id).order('created_at',{ascending:false})
   ]);results.forEach(function(x){if(x.error)throw x.error});
   var ib=byId(ids[0]);ib.textContent='';if(!ins.length)emptyRow(ib,7,'No installments generated.');
   ins.forEach(function(x){var tr=node('tr');cell(tr,x.installment_number);cell(tr,date(x.period_start)+' – '+date(x.period_end));cell(tr,date(x.due_date));cell(tr,money(x.amount_due,x.currency));cell(tr,money(x.amount_paid,x.currency));cell(tr,money(Math.max(0,Number(x.amount_due)-Number(x.amount_paid)),x.currency));var td=node('td');td.appendChild(status(x.status));tr.appendChild(td);ib.appendChild(tr)});
@@ -192,6 +193,8 @@ async function loadDetail(c){
   ds.forEach(function(x){var item=node('div','sf-cl-record');item.appendChild(node('span','',x.file_name||x.document_type||'Document'));item.appendChild(node('small','',date(String(x.created_at||'').slice(0,10))));docs.appendChild(item)});
   var hb=byId(ids[2]);hb.textContent='';var hs=results[2].data||[];if(!hs.length)emptyRow(hb,5,'No increase records.');
   hs.forEach(function(x){var tr=node('tr');cell(tr,x.increase_number);cell(tr,date(x.effective_date));cell(tr,Number(x.increase_percent)+'%');cell(tr,money(x.previous_rent_amount,c.currency));cell(tr,money(x.new_rent_amount,c.currency));hb.appendChild(tr)});
+  var audit=byId('sf-cl-audit');audit.textContent='';var logs=results[3].data||[];if(!logs.length)audit.textContent='No audit records.';
+  logs.forEach(function(x){var item=node('div','sf-cl-record');var label=String(x.action||'updated').replace(/_/g,' ');item.appendChild(node('span','',label.charAt(0).toUpperCase()+label.slice(1)));item.appendChild(node('small','',new Date(x.created_at).toLocaleString('en-GB')+(x.performed_by?' · User '+x.performed_by.slice(0,8):'')));audit.appendChild(item)});
   byId('sf-cl-detail').scrollIntoView({behavior:'smooth',block:'start'});
  }catch(e){console.error('Company Lease detail error:',e);byId('sf-cl-detail-subtitle').textContent='Unable to load contract details. Check table permissions and refresh.'}
 }
