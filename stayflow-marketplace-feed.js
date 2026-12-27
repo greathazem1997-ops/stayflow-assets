@@ -3,11 +3,7 @@
 if(window.__hvMarketplaceFeedInit)return;window.__hvMarketplaceFeedInit=true;
 var URL='https://lgqqdtbctaabhvokztmh.supabase.co';
 var KEY='sb_publishable_nPws8wXK9aHSvI9b2oHl6Q_6yGLpFkh';
-var clientPromise=null,allListings=[],savedListingIds=new Set(),localSavedListingIds=new Set(),currentGuestId=null;
-var SAVED_HOMES_STORAGE_KEY='hv_saved_homes_v1';
-function readLocalSavedListingIds(){try{var raw=localStorage.getItem(SAVED_HOMES_STORAGE_KEY),ids=raw?JSON.parse(raw):[];return Array.isArray(ids)?ids.filter(function(id){return typeof id==='string'&&id.length>0;}):[];}catch(e){return [];}}
-function persistLocalSavedListingIds(){try{localStorage.setItem(SAVED_HOMES_STORAGE_KEY,JSON.stringify(Array.from(localSavedListingIds)));}catch(e){console.warn('Local saved homes could not be stored:',e);}}
-readLocalSavedListingIds().forEach(function(id){localSavedListingIds.add(id);savedListingIds.add(id);});
+var clientPromise=null,allListings=[],savedListingIds=new Set(),currentGuestId=null;
 function client(){if(!clientPromise)clientPromise=new Promise(function(resolve,reject){function boot(){try{var c=window.supabase.createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true}});window.StayFlowSupabase=window.StayFlowSupabase||c;resolve(window.StayFlowSupabase);}catch(e){reject(e);}}if(window.supabase&&window.supabase.createClient){boot();return;}var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';s.onload=boot;s.onerror=function(){reject(new Error('Marketplace connection failed.'));};document.head.appendChild(s);});return clientPromise;}
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function info(l){var d=l.listing_data||{},b=d.basic_information||{},pd=d.property_record||{},loc=d.location||{},price=d.pricing||{},rules=d.house_rules||{},avail=d.availability||{};return {id:l.id,title:l.title||b.title||'Home',booking_mode:l.booking_mode||'instant',city:loc.city||loc.neighborhood||'',country:loc.country||'',address:'',type:String(b.property_type||'Home').toLowerCase(),beds:Number(b.bedrooms||pd.bedrooms||0),baths:Number(b.bathrooms||pd.bathrooms||0),guests:Number(b.maximum_guests||0),area:b.area||b.size||pd.area_sqm||'',floor:pd.floor_number||d.property_details&&d.property_details.floor_number||'',description:d.description||b.description||b.short_description||pd.description||'',price:price.nightly_price||0,weekendPrice:price.weekend_price||0,cleaningFee:price.cleaning_fee||0,extraGuestFee:price.extra_guest_fee||0,securityDeposit:price.security_deposit||0,weeklyDiscount:price.weekly_discount_percent||0,monthlyDiscount:price.monthly_discount_percent||0,minNights:avail.minimum_nights||1,maxNights:avail.maximum_nights||365,advanceBooking:avail.advance_booking||'anytime',currency:price.currency||l.listing_currency||'EGP',company:l.company_name||d.host_company||(d.company_profile||{}).name||'',companyLogo:d.company_logo_url||d.company_logo||'',host:(d.host_profile||{}).full_name||(d.host_employee||{}).full_name||d.host_employee_name||d.employee_name||'',hostAvatar:d.host_avatar_url||(d.host_profile||{}).avatar_url||(d.host_profile||{}).avatar||'',amenities:Array.isArray(d.amenities)?d.amenities:[],details:Object.assign({},d.property_details||{},pd),rules:rules,availability:avail,cancellation:l.cancellation_policy||{},photos:Array.isArray(d.photos)?d.photos:[],source:l.source_property_id,blockedDates:Array.isArray(avail.blocked_dates)?avail.blocked_dates:[]};}
@@ -99,26 +95,7 @@ root.querySelectorAll('[data-view]').forEach(function(btn){btn.addEventListener(
 if(dest)dest.addEventListener('input',render);
 var search=root.querySelector('#sfhm-search');if(search)search.addEventListener('click',function(){if(!dest.value.trim()){root.querySelector('#sfhm-search-message').textContent='Enter a destination to search.';dest.focus();return;}if(checkin&&checkout&&checkin.value&&checkout.value&&checkout.value<=checkin.value){root.querySelector('#sfhm-search-message').textContent='Check-out must be after check-in.';checkout.focus();return;}root.querySelector('#sfhm-search-message').textContent='Showing approved homes matching your destination.';render();root.querySelector('#sfhm-results-title').scrollIntoView({behavior:'smooth',block:'start'});});
 root.__hvRender=render;render();}
-async function loadSavedIds(c){
- try{
-  var sessionResult=await c.auth.getSession(),session=sessionResult.data&&sessionResult.data.session;
-  if(!session)return;
-  var user=session.user,signup=await c.from('account_signup_requests').select('account_type,status').eq('user_id',user.id).maybeSingle();
-  if(signup.error||!signup.data||signup.data.account_type!=='guest'||signup.data.status!=='registered')return;
-  currentGuestId=user.id;
-  var rows=await c.from('guest_saved_homes').select('listing_id').eq('guest_user_id',user.id);
-  if(rows.error)throw rows.error;
-  (rows.data||[]).forEach(function(x){savedListingIds.add(x.listing_id);});
-  var pending=Array.from(localSavedListingIds);
-  for(var i=0;i<pending.length;i++){
-   var listingId=pending[i];
-   var synced=await c.from('guest_saved_homes').upsert({guest_user_id:user.id,listing_id:listingId},{onConflict:'guest_user_id,listing_id',ignoreDuplicates:true});
-   if(!synced.error){savedListingIds.add(listingId);localSavedListingIds.delete(listingId);}
-   else console.warn('A locally saved home could not be synced yet:',listingId,synced.error);
-  }
-  persistLocalSavedListingIds();
- }catch(e){console.warn('Saved homes state unavailable:',e);}
-}
+async function loadSavedIds(c){try{var session=await c.auth.getSession();if(!session.data.session)return;var user=session.data.session.user;var signup=await c.from('account_signup_requests').select('account_type,status').eq('user_id',user.id).maybeSingle();if(signup.error||!signup.data||signup.data.account_type!=='guest'||signup.data.status!=='registered')return;currentGuestId=user.id;var rows=await c.from('guest_saved_homes').select('listing_id').eq('guest_user_id',user.id);if(!rows.error)(rows.data||[]).forEach(function(x){savedListingIds.add(x.listing_id);});}catch(e){console.warn('Saved homes state unavailable:',e);}}
 function promptGuestSignup(){
  var modal=window.HostavationModal;
  if(!modal||typeof modal.show!=='function'){window.location.href='/login?mode=signup';return;}
@@ -169,21 +146,6 @@ document.addEventListener('click',async function(event){
   }catch(error){console.error('Homes booking checkout:',error);bookingMessage(error.message||'Unable to start this reservation. Please try again.');bookBtn.disabled=false;bookBtn.textContent=originalText;}
   return;
  }
- var btn=event.target.closest('[data-save-home]');if(!btn)return;event.preventDefault();event.stopPropagation();var listingId=btn.getAttribute('data-save-home');if(!listingId)return;btn.disabled=true;try{
- var c=await client(),sessionResult=await c.auth.getSession(),session=sessionResult.data&&sessionResult.data.session,user=session&&session.user,isRegisteredGuest=false;
- if(user){
-  var signup=await c.from('account_signup_requests').select('account_type,status').eq('user_id',user.id).maybeSingle();
-  if(!signup.error&&signup.data&&signup.data.account_type==='guest'&&signup.data.status==='registered'){isRegisteredGuest=true;currentGuestId=user.id;}
- }
- if(savedListingIds.has(listingId)){
-  if(isRegisteredGuest){var removed=await c.from('guest_saved_homes').delete().eq('guest_user_id',user.id).eq('listing_id',listingId);if(removed.error)throw removed.error;}
-  savedListingIds.delete(listingId);localSavedListingIds.delete(listingId);persistLocalSavedListingIds();
- }else{
-  if(isRegisteredGuest){var added=await c.from('guest_saved_homes').upsert({guest_user_id:user.id,listing_id:listingId},{onConflict:'guest_user_id,listing_id',ignoreDuplicates:true});if(added.error)throw added.error;}
-  else{localSavedListingIds.add(listingId);persistLocalSavedListingIds();}
-  savedListingIds.add(listingId);
- }
- document.querySelectorAll('[data-save-home="'+listingId+'"]').forEach(function(x){var saved=savedListingIds.has(listingId);x.classList.toggle('is-saved',saved);x.setAttribute('aria-pressed',saved?'true':'false');x.setAttribute('aria-label',saved?'Remove from saved homes':'Save home');x.textContent=saved?'♥':'♡';});
-}catch(error){console.error('Unable to update saved home:',error);if(window.HostavationModal&&window.HostavationModal.alert){window.HostavationModal.alert({title:'Unable to save home',message:error.message||'Please try again.'});}else{window.alert(error.message||'Unable to save home. Please try again.');}}finally{btn.disabled=false;} });
+ var btn=event.target.closest('[data-save-home]');if(!btn)return;event.preventDefault();event.stopPropagation();var listingId=btn.getAttribute('data-save-home');btn.disabled=true;try{var c=await client(),session=await c.auth.getSession();if(!session.data.session){promptGuestSignup();return;}var user=session.data.session.user;if(currentGuestId!==user.id){var signup=await c.from('account_signup_requests').select('account_type,status').eq('user_id',user.id).maybeSingle();if(signup.error)throw signup.error;if(!signup.data||signup.data.account_type!=='guest'||signup.data.status!=='registered')throw new Error('Only registered Guest accounts can save homes.');currentGuestId=user.id;}if(savedListingIds.has(listingId)){var removed=await c.from('guest_saved_homes').delete().eq('guest_user_id',user.id).eq('listing_id',listingId);if(removed.error)throw removed.error;savedListingIds.delete(listingId);}else{var added=await c.from('guest_saved_homes').insert({guest_user_id:user.id,listing_id:listingId});if(added.error)throw added.error;savedListingIds.add(listingId);}document.querySelectorAll('[data-save-home="'+listingId+'"]').forEach(function(x){var saved=savedListingIds.has(listingId);x.classList.toggle('is-saved',saved);x.setAttribute('aria-pressed',saved?'true':'false');x.setAttribute('aria-label',saved?'Remove from saved homes':'Save home');x.textContent=saved?'♥':'♡';});}catch(error){console.error('Unable to update saved home:',error);if(window.HostavationModal&&window.HostavationModal.alert){window.HostavationModal.alert({title:'Unable to save home',message:error.message||'Please try again.'});}else{window.location.href='/login';}}finally{btn.disabled=false;} });
 var home=document.getElementById('stayflow-homes');if(home)bootHomes(home);start();
 })();
