@@ -632,6 +632,7 @@ DECLARE
   v_listing_count integer:=0;
   v_review_count integer:=0;
   v_booking_count integer:=0;
+  v_booking_reassigned_count integer:=0;
   v_host_earnings_count integer:=0;
   v_host_payouts_count integer:=0;
   v_profile_count integer:=0;
@@ -786,6 +787,19 @@ BEGIN
     WHERE l.company_id=p_company_id
   );
 
+  -- Reassign unsettled marketplace bookings to the new host. Earnings-backed bookings
+  -- retain their original host attribution so completed financial history is unchanged.
+  UPDATE public.booking_core b
+  SET host_user_id=v_conversion.recipient_user_id
+  WHERE b.listing_id IN (
+    SELECT l.id FROM public.marketplace_listings l WHERE l.company_id=p_company_id
+  )
+    AND b.host_user_id IS DISTINCT FROM v_conversion.recipient_user_id
+    AND NOT EXISTS (
+      SELECT 1 FROM public.host_earnings e WHERE e.booking_id=b.id
+    );
+  GET DIAGNOSTICS v_booking_reassigned_count=ROW_COUNT;
+
   IF v_conversion.conversion_type='individual_saas' THEN
     UPDATE public.profiles
     SET company_saas_access=false
@@ -840,10 +854,12 @@ BEGIN
         'marketplace_listings_transferred',v_listing_count,
         'guest_reviews_reassigned',v_review_count,
         'marketplace_bookings_visible_to_recipient',v_booking_count,
+        'marketplace_bookings_transferred',v_booking_reassigned_count,
         'host_earnings_preserved',v_host_earnings_count,
         'host_payouts_preserved',v_host_payouts_count,
         'profiles_remaining_in_company',v_profile_count,
-        'historical_booking_host_user_id_preserved',true,
+        'unsettled_bookings_transferred',v_booking_reassigned_count,
+        'settled_booking_host_user_id_preserved',true,
         'company_host_account_suspended',true
       )
   WHERE id=v_conversion.id;
@@ -859,7 +875,8 @@ BEGIN
       'marketplace_listings_transferred',v_listing_count,
       'guest_reviews_reassigned',v_review_count,
       'marketplace_bookings_visible_to_recipient',v_booking_count,
-      'historical_booking_host_user_id_preserved',true,
+      'marketplace_bookings_transferred',v_booking_reassigned_count,
+      'settled_booking_host_user_id_preserved',true,
       'host_earnings_and_payouts_not_reassigned',true),
     v_actor
   );
@@ -876,7 +893,8 @@ BEGIN
       'target_billing_account_id',v_conversion.target_billing_account_id,
       'marketplace_listings_transferred',v_listing_count,
       'guest_reviews_reassigned',v_review_count,
-      'marketplace_bookings_visible_to_recipient',v_booking_count),
+      'marketplace_bookings_visible_to_recipient',v_booking_count,
+      'marketplace_bookings_transferred',v_booking_reassigned_count),
     v_actor
   );
 
