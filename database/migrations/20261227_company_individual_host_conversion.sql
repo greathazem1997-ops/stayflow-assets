@@ -699,6 +699,7 @@ BEGIN
     FROM public.properties p WHERE p.company_id=p_company_id AND lower(pg_catalog.btrim(p.status))='active';
     SELECT count(*)::integer INTO v_active_personal_properties
     FROM public.properties p WHERE p.billing_account_id=v_conversion.target_billing_account_id
+      AND p.company_id IS DISTINCT FROM p_company_id
       AND lower(pg_catalog.btrim(p.status))='active';
     v_required_units:=greatest(1,v_active_company_properties+v_active_personal_properties);
     IF v_required_units>20 OR v_subscription.unit_count<v_required_units THEN
@@ -1039,7 +1040,8 @@ BEGIN
     VALUES(v_personal_account.id,'EGP',0) ON CONFLICT DO NOTHING;
 
     SELECT count(*)::integer INTO v_active_personal_properties FROM public.properties
-    WHERE billing_account_id=v_personal_account.id AND lower(pg_catalog.btrim(status))='active';
+    WHERE billing_account_id=v_personal_account.id AND company_id IS DISTINCT FROM p_company_id
+      AND lower(pg_catalog.btrim(status))='active';
     v_required_units:=greatest(1,v_active_company_properties+v_active_personal_properties);
     IF v_required_units>20 THEN
       RAISE EXCEPTION 'Individual SaaS plans support up to 20 active properties. This company has % active properties and the selected user already has % active personal properties. Reduce the active count before conversion.',
@@ -1155,6 +1157,7 @@ BEGIN
   WHERE p.company_id=v_conversion.company_id AND lower(pg_catalog.btrim(p.status))='active';
   SELECT count(*)::integer INTO v_personal_active FROM public.properties p
   WHERE p.billing_account_id=v_conversion.target_billing_account_id
+    AND p.company_id IS DISTINCT FROM v_conversion.company_id
     AND lower(pg_catalog.btrim(p.status))='active';
 
   RETURN jsonb_build_object('conversion_id',v_conversion.id,'company_id',v_conversion.company_id,
