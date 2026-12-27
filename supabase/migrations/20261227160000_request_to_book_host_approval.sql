@@ -18,6 +18,16 @@ begin
     raise exception 'Expected 35-minute hold expression not found in hv_create_homes_booking_v2';
   end if;
   v_definition := replace(v_definition,v_old,v_new);
+  -- accommodation_net is a STORED generated column (accommodation_gross - discount_amount);
+  -- remove it from the INSERT target and values to avoid PostgreSQL generated-column errors.
+  v_old := 'accommodation_gross,discount_amount,accommodation_net,cleaning_amount,addons_amount,taxes_amount,fees_amount,';
+  v_new := 'accommodation_gross,discount_amount,cleaning_amount,addons_amount,taxes_amount,fees_amount,';
+  if position(v_old in v_definition)=0 then raise exception 'Generated accommodation_net column target not found'; end if;
+  v_definition := replace(v_definition,v_old,v_new);
+  v_old := 'round(v_gross+v_extra,2),v_discount,round(v_gross+v_extra-v_discount,2),v_cleaning,0,0,v_security,v_total,';
+  v_new := 'round(v_gross+v_extra,2),v_discount,v_cleaning,0,0,v_security,v_total,';
+  if position(v_old in v_definition)=0 then raise exception 'Generated accommodation_net value not found'; end if;
+  v_definition := replace(v_definition,v_old,v_new);
   v_definition := replace(v_definition,'b.booking_status in (''confirmed'',''checked_in'')','(b.booking_status in (''confirmed'',''checked_in'') or (b.booking_status=''accepted'' and b.pending_expires_at>v_now))');
   execute v_definition;
 
