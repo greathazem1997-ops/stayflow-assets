@@ -22,6 +22,29 @@ BEGIN
 END;
 $function$;
 
+CREATE OR REPLACE FUNCTION private.sf_internal_chat_is_active_member(
+  p_company_id uuid,
+  p_user_id uuid DEFAULT auth.uid()
+)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path TO ''
+AS $function$
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.profiles p
+    JOIN public.companies c ON c.id=p.company_id
+    WHERE p.id=p_user_id
+      AND p.company_id=p_company_id
+      AND p.is_active=true
+      AND p.company_saas_access=true
+      AND c.is_active=true
+      AND p_user_id=(SELECT auth.uid())
+  );
+$function$;
+
 ALTER POLICY "Company managers read team profiles"
 ON public.profiles
 USING (
@@ -185,7 +208,11 @@ BEGIN
         'sf_internal_chat_search_colleagues',
         'sf_internal_chat_search_colleagues_with_avatars',
         'stayflow_create_housekeeping_task_on_checkout',
-        'stayflow_validate_reservation_property'
+        'stayflow_validate_reservation_property',
+        'company_lease_validate_payment',
+        'stayflow_task_comment_notification',
+        'stayflow_task_notification',
+        'stayflow_validate_task_comment_company'
       ])
   LOOP
     v_definition:=r.definition;
@@ -239,6 +266,108 @@ BEGIN
   RETURN NEW;
 END;
 $function$;
+
+CREATE OR REPLACE FUNCTION public.stayflow_refresh_property_occupancy()
+RETURNS integer
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO ''
+AS $function$
+DECLARE
+  v_company_id uuid;
+  v_is_platform_admin boolean;
+  v_company_saas_access boolean;
+  v_property_id uuid;
+  v_count integer:=0;
+BEGIN
+  IF auth.uid() IS NULL THEN
+    RAISE EXCEPTION 'Authentication required' USING ERRCODE='42501';
+  END IF;
+
+  SELECT p.company_id,coalesce(p.is_platform_admin,false),coalesce(p.company_saas_access,false)
+  INTO v_company_id,v_is_platform_admin,v_company_saas_access
+  FROM public.profiles p
+  WHERE p.id=auth.uid() AND p.is_active=true;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Active user profile not found' USING ERRCODE='42501';
+  END IF;
+
+  IF v_is_platform_admin THEN
+    FOR v_property_id IN SELECT p.id FROM public.properties p
+    LOOP
+      PERFORM private.sf_recalculate_property_occupancy_audited(v_property_id,'system',auth.uid());
+      v_count:=v_count+1;
+    END LOOP;
+  ELSE
+    IF v_company_id IS NULL OR NOT v_company_saas_access
+       OR public.current_user_company_id() IS DISTINCT FROM v_company_id THEN
+      RAISE EXCEPTION 'Company SaaS access is disabled for this account.' USING ERRCODE='42501';
+    END IF;
+
+    FOR v_property_id IN
+      SELECT p.id FROM public.properties p WHERE p.company_id=v_company_id
+    LOOP
+      PERFORM private.sf_recalculate_property_occupancy_audited(v_property_id,'system',auth.uid());
+      v_count:=v_count+1;
+    END LOOP;
+  END IF;
+
+  RETURN v_count;
+END;
+$function$;
+
+ALTER POLICY "Company members view guest documents"
+ON storage.objects
+USING (
+  bucket_id='guest-documents'
+  AND (storage.foldername(name))[1]=(
+    SELECT p.company_id::text
+    FROM public.profiles p
+    WHERE p.id=auth.uid() AND p.is_active=true AND p.company_saas_access=true
+  )
+);
+
+ALTER POLICY "Company members upload guest documents"
+ON storage.objects
+WITH CHECK (
+  bucket_id='guest-documents'
+  AND (storage.foldername(name))[1]=(
+    SELECT p.company_id::text
+    FROM public.profiles p
+    WHERE p.id=auth.uid() AND p.is_active=true AND p.company_saas_access=true
+  )
+);
+
+ALTER POLICY "Company members update guest documents"
+ON storage.objects
+USING (
+  bucket_id='guest-documents'
+  AND (storage.foldername(name))[1]=(
+    SELECT p.company_id::text
+    FROM public.profiles p
+    WHERE p.id=auth.uid() AND p.is_active=true AND p.company_saas_access=true
+  )
+)
+WITH CHECK (
+  bucket_id='guest-documents'
+  AND (storage.foldername(name))[1]=(
+    SELECT p.company_id::text
+    FROM public.profiles p
+    WHERE p.id=auth.uid() AND p.is_active=true AND p.company_saas_access=true
+  )
+);
+
+ALTER POLICY "Company members delete guest documents"
+ON storage.objects
+USING (
+  bucket_id='guest-documents'
+  AND (storage.foldername(name))[1]=(
+    SELECT p.company_id::text
+    FROM public.profiles p
+    WHERE p.id=auth.uid() AND p.is_active=true AND p.company_saas_access=true
+  )
+);
 
 REVOKE ALL ON FUNCTION public.sf_company_saas_access_enabled(uuid,uuid) FROM PUBLIC,anon;
 GRANT EXECUTE ON FUNCTION public.sf_company_saas_access_enabled(uuid,uuid) TO authenticated;
