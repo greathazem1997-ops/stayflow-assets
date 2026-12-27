@@ -1,0 +1,66 @@
+const { test, expect } = require('@playwright/test');
+
+test.describe('Hostavation public marketplace', () => {
+  test('Homes page loads and exposes the marketplace root', async ({ page }) => {
+    const pageErrors = [];
+    page.on('pageerror', error => pageErrors.push(error.message));
+
+    const response = await page.goto('/index/0-21', { waitUntil: 'domcontentloaded' });
+    expect(response, 'Homes should return a document response').not.toBeNull();
+    expect(response.status()).toBeLessThan(400);
+    await expect(page.locator('#stayflow-homes')).toBeVisible();
+    await expect(page.getByText('Homes to explore')).toBeVisible();
+
+    expect(pageErrors, 'Uncaught JavaScript errors on Homes').toEqual([]);
+  });
+
+  test('mobile marketplace navigation contains exactly three destinations', async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'This navigation is intentionally mobile-only.');
+
+    const response = await page.goto('/index/0-21', { waitUntil: 'domcontentloaded' });
+    expect(response).not.toBeNull();
+    expect(response.status()).toBeLessThan(400);
+
+    const nav = page.locator('#hv-market-mobile-bottom-nav');
+    await expect(nav).toBeVisible();
+    await expect(nav.locator('a')).toHaveCount(3);
+    await expect(nav.getByRole('link', { name: 'Explore' })).toHaveAttribute('href', '/index/0-21');
+    await expect(nav.getByRole('link', { name: 'Wishlist' })).toHaveAttribute('href', '/guest-dashboard?view=saved');
+    await expect(nav.getByRole('link', { name: 'Login' })).toHaveAttribute('href', '/login');
+  });
+
+  test('Login page exposes the expected sign-in controls', async ({ page }) => {
+    const pageErrors = [];
+    page.on('pageerror', error => pageErrors.push(error.message));
+
+    const response = await page.goto('/login', { waitUntil: 'domcontentloaded' });
+    expect(response).not.toBeNull();
+    expect(response.status()).toBeLessThan(400);
+    await expect(page.locator('#sf-email')).toBeVisible();
+    await expect(page.locator('#sf-password')).toBeVisible();
+    await expect(page.locator('#sf-login-button')).toBeVisible();
+
+    expect(pageErrors, 'Uncaught JavaScript errors on Login').toEqual([]);
+  });
+});
+
+const email = process.env.HOSTAVATION_TEST_EMAIL;
+const password = process.env.HOSTAVATION_TEST_PASSWORD;
+const expectedProfilePath = process.env.HOSTAVATION_EXPECTED_PROFILE_PATH || '/guest-dashboard';
+
+test('authenticated account changes the mobile Login tab to Profile', async ({ page, isMobile }) => {
+  test.skip(!email || !password, 'Set HOSTAVATION_TEST_EMAIL and HOSTAVATION_TEST_PASSWORD GitHub secrets to enable this test.');
+  test.skip(!isMobile, 'Authentication navigation test runs in the mobile project.');
+
+  await page.goto('/login', { waitUntil: 'domcontentloaded' });
+  await page.locator('#sf-email').fill(email);
+  await page.locator('#sf-password').fill(password);
+  await page.locator('#sf-login-button').click();
+
+  await page.waitForURL(url => !url.pathname.endsWith('/login'), { timeout: 30000 });
+  await page.goto('/index/0-21', { waitUntil: 'domcontentloaded' });
+
+  const profileLink = page.locator('#hv-market-mobile-bottom-nav [data-auth-nav-link]');
+  await expect(profileLink).toHaveText('Profile', { timeout: 20000 });
+  await expect(profileLink).toHaveAttribute('href', expectedProfilePath);
+});
