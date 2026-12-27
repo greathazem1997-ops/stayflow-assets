@@ -274,10 +274,13 @@ test.describe('Guest dashboard functional coverage audit (read-only)', () => {
     await expect(page.locator('#hvg-profile-details')).not.toContainText('Loading profile…');
     await expect(page.locator('#hvg-saved-homes')).not.toContainText('Loading saved homes…');
 
-    for (const view of ['bookings', 'saved', 'profile']) {
+    for (const view of ['bookings', 'saved']) {
       await page.locator('#hvg-bottom-nav [data-view="' + view + '"]').click();
       await expect(page.locator('[data-view-panel="' + view + '"]')).toHaveClass(/is-visible/);
     }
+    await page.locator('#hvg-bottom-more').click();
+    await page.locator('#hvg-bottom-more-menu [data-view="profile"]').click();
+    await expect(page.locator('[data-view-panel="profile"]')).toHaveClass(/is-visible/);
   });
 
   test('Guest secondary views are reachable and unfinished modules are explicitly identified', async ({ page }) => {
@@ -290,8 +293,10 @@ test.describe('Guest dashboard functional coverage audit (read-only)', () => {
     await expect(page.locator('#hv-guest-dashboard')).toBeVisible({ timeout: 20000 });
     await expect(page.locator('#hvg-email')).not.toHaveText('Loading account…', { timeout: 20000 });
 
+    await page.locator('#hvg-bottom-nav [data-view="messages"]').click();
+    await expect(page.locator('[data-view-panel="messages"]')).toHaveClass(/is-visible/);
+    await expect(page.locator('[data-view-panel="messages"]')).toContainText('Marketplace messaging is connected');
     const expectedPlaceholders = {
-      messages: 'Marketplace messaging is connected',
       payments: 'Payment details will appear here',
       reviews: 'Reviews will appear here',
       settings: 'Account settings will be available here',
@@ -302,7 +307,7 @@ test.describe('Guest dashboard functional coverage audit (read-only)', () => {
       const menu = page.locator('#hvg-bottom-more-menu');
       await expect(menu).toBeVisible();
       await menu.locator('[data-view="' + view + '"]').click();
-      const panel = page.locator('[data-view-panel="' + view + ']');
+      const panel = page.locator('[data-view-panel="' + view + '"]');
       await expect(panel).toHaveClass(/is-visible/);
       await expect(panel).toContainText(text);
     }
@@ -371,7 +376,7 @@ test.describe('Host dashboard functional coverage audit (read-only)', () => {
       const menu = page.locator('#sfh-bottom-more-menu');
       await expect(menu).toBeVisible();
       await menu.locator('[data-panel="' + panelName + '"]').click();
-      const panel = page.locator('[data-panel-view="' + panelName + ']');
+      const panel = page.locator('[data-panel-view="' + panelName + '"]');
       await expect(panel).toHaveClass(/is-visible/);
       await expect(panel).toContainText(description);
     }
