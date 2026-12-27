@@ -611,7 +611,12 @@ BEGIN
   );
   SELECT count(*)::integer INTO v_host_payouts_count
   FROM public.host_payouts p
-  WHERE p.host_user_id=v_conversion.recipient_user_id;
+  WHERE p.host_user_id IN (
+    SELECT DISTINCT b.host_user_id
+    FROM public.booking_core b
+    JOIN public.marketplace_listings l ON l.id=b.listing_id
+    WHERE l.company_id=p_company_id
+  );
 
   IF v_conversion.conversion_type='individual_saas' THEN
     UPDATE public.profiles SET company_id=NULL
