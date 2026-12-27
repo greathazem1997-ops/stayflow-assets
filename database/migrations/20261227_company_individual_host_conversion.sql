@@ -338,7 +338,13 @@ DECLARE
   v_conversion record;
 BEGIN
   IF NEW.company_id IS NOT NULL THEN
-    PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(NEW.company_id::text,0));
+    IF TG_OP='INSERT' THEN
+      PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(NEW.company_id::text,0));
+    ELSIF OLD.company_id IS DISTINCT FROM NEW.company_id
+       OR OLD.billing_account_id IS DISTINCT FROM NEW.billing_account_id
+       OR OLD.status IS DISTINCT FROM NEW.status THEN
+      PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(NEW.company_id::text,0));
+    END IF;
   END IF;
 
   IF TG_OP='UPDATE' THEN
