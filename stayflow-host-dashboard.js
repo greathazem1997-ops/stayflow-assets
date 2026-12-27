@@ -1186,7 +1186,7 @@
     if(decision==='accept') {
       if(!await window.HostavationModal.confirm({title:'Accept booking request',description:'Accept this request? The guest will have 60 minutes to complete secure card payment. The booking is not confirmed until payment succeeds.',confirmLabel:'Accept request'}))return;
     } else {
-      var response=await window.HostavationModal.show({title:'Decline booking request',description:'The guest will be notified that the request was declined. You may add an optional reason.',fields:[{name:'reason',label:'Reason (optional)',type:'textarea',rows:3,placeholder:'Add a short explanation for the guest…'}],confirmLabel:'Decline request',cancelLabel:'Keep request'});
+      var response=await window.HostavationModal.show({title:'Decline booking request',description:'The request will be marked as declined. You may add an optional reason, saved in booking history and visible to the guest.',fields:[{name:'reason',label:'Reason (optional)',type:'textarea',rows:3,placeholder:'Add a short explanation for the guest…'}],confirmLabel:'Decline request',cancelLabel:'Keep request'});
       if(response===null)return;
       reason=String(response.reason||'').trim();
     }
