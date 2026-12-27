@@ -186,6 +186,8 @@ root.querySelectorAll('[data-view]').forEach(function(btn){
   root.querySelectorAll('[data-view-panel]').forEach(function(x){x.classList.toggle('is-visible',x.getAttribute('data-view-panel')===v)});
   closeMenu();
   var moreMenu=el('hvg-bottom-more-menu'),moreButton=el('hvg-bottom-more');
+  var primaryViews=['overview','bookings','saved','messages'];
+  if(moreButton)moreButton.classList.toggle('is-active',primaryViews.indexOf(v)===-1);
   if(moreMenu)moreMenu.hidden=true;
   if(moreButton)moreButton.setAttribute('aria-expanded','false');
  });
