@@ -35,7 +35,7 @@ Deno.serve(async (req: Request) => {
     const [propertiesResult, usersResult] = await Promise.all([
       admin.from("properties").select("id,property_name,property_type,location,status,occupancy_status,created_at")
         .eq("company_id", companyId).order("property_name", { ascending: true }),
-      admin.from("profiles").select("id,full_name,role,is_active,phone,job_title,department,created_at")
+      admin.from("profiles").select("id,full_name,role,is_active,is_platform_admin,is_super_admin,phone,job_title,department,created_at")
         .eq("company_id", companyId).order("created_at", { ascending: false })
     ]);
     if (propertiesResult.error) throw new Error("properties: " + propertiesResult.error.message);
