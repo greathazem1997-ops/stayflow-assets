@@ -143,7 +143,7 @@ test.describe('Host account journeys', () => {
     const logout = page.locator('#sfh-bottom-logout');
     await expect(logout).toBeVisible();
     await logout.click();
-    await expect(page).toHaveURL(/\\/login(?:$|\\?)/, { timeout: 20000 });
+    await expect(page).toHaveURL(/\/login(?:$|\?)/, { timeout: 20000 });
     await expect(page.locator('#sf-login-button')).toBeVisible();
   });
 });
