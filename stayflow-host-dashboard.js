@@ -1027,6 +1027,7 @@
     if (status.indexOf('cancel') !== -1 || status === 'rejected') return 'cancelled';
     if (status === 'completed') return 'completed';
     if (status === 'pending') return 'pending';
+    if (status === 'accepted') return 'awaiting_payment';
     var today = new Date(); today.setHours(0,0,0,0);
     var checkIn = new Date(booking.check_in + 'T00:00:00');
     var checkOut = new Date(booking.check_out + 'T00:00:00');
@@ -1045,6 +1046,7 @@
     target.innerHTML = [
       ['Total bookings',counts.total == null ? bookingTotalCount : counts.total],
       ['Pending requests',counts.pending || 0],
+      ['Awaiting payment',counts.awaiting_payment || 0],
       ['Upcoming stays',counts.upcoming || 0],
       ['Current stays',counts.current || 0]
     ].map(function(item){return '<article><small>'+escapeHtml(item[0])+'</small><strong>'+Number(item[1]||0).toLocaleString()+'</strong></article>';}).join('');
@@ -1097,12 +1099,16 @@
       var ref = String(item.id || '').slice(0,8).toUpperCase();
       var guest = item.guest_name || (item.guest_user_id ? 'Registered guest' : 'Guest name not provided');
       var detailId = 'sfh-booking-detail-' + String(item.id).replace(/[^a-zA-Z0-9_-]/g,'');
+      var canReview = item.listing_booking_mode === 'request_to_book' && item.source === 'homes' && item.booking_status === 'pending' && item.payment_status === 'unpaid' && item.pending_expires_at && new Date(item.pending_expires_at).getTime() > Date.now();
+      var reviewActions = canReview
+        ? '<div class="sfh-booking-review-actions"><span>Host decision required</span><div><button type="button" class="sfh-review-accept" data-host-booking-decision="accept" data-booking-id="' + escapeHtml(item.id) + '">Accept request</button><button type="button" class="sfh-review-reject" data-host-booking-decision="reject" data-booking-id="' + escapeHtml(item.id) + '">Decline</button></div></div>'
+        : (item.booking_status === 'accepted' && item.payment_status === 'unpaid' ? '<div class="sfh-booking-review-note">Request accepted · Waiting for guest payment until ' + escapeHtml(item.pending_expires_at ? new Date(item.pending_expires_at).toLocaleString() : '—') + '</div>' : '');
       return '<article class="sfh-booking-item" data-booking-card="' + escapeHtml(item.id) + '">' +
         '<div class="sfh-booking-item-top"><div><span class="sfh-booking-ref">BOOKING #' + escapeHtml(ref) + ' · ' + escapeHtml(String(item.source || 'direct').toUpperCase()) + '</span><h3>' + escapeHtml(title) + '</h3><div class="sfh-booking-guest">' + escapeHtml(guest) + (item.guest_count ? ' · '+Number(item.guest_count)+' guest'+(Number(item.guest_count)===1?'':'s') : '') + '</div></div>' +
         '<span class="sfh-booking-pill ' + bookingStatusClass(item.booking_status) + '">' + escapeHtml(status) + '</span></div>' +
         '<div class="sfh-booking-dates"><div><small>CHECK-IN</small><strong>' + escapeHtml(bookingDate(item.check_in)) + '</strong></div><div><small>CHECK-OUT</small><strong>' + escapeHtml(bookingDate(item.check_out)) + '</strong></div></div>' +
         '<div class="sfh-booking-bottom"><div class="sfh-booking-money"><small>Booking total</small><strong>' + escapeHtml(amount) + '</strong></div><div class="sfh-booking-tags"><span class="sfh-booking-pill">' + escapeHtml(payment) + '</span><button type="button" class="sfh-booking-detail-toggle" data-booking-detail="' + escapeHtml(item.id) + '">Booking details</button></div></div>' +
-        '<div class="sfh-booking-detail" id="' + escapeHtml(detailId) + '"><dl>' +
+        reviewActions + '<div class="sfh-booking-detail" id="' + escapeHtml(detailId) + '"><dl>' +
           '<div><dt>Booking reference</dt><dd>' + escapeHtml(item.id) + '</dd></div>' +
           '<div><dt>Guest</dt><dd>' + escapeHtml(guest) + '</dd></div>' +
           '<div><dt>Guest account</dt><dd>' + escapeHtml(item.guest_user_id || 'Not linked') + '</dd></div>' +
@@ -1171,7 +1177,34 @@
   if(bookingSearch) bookingSearch.addEventListener('input',function(){bookingSearchTerm=this.value.trim().toLowerCase();bookingPage=1;renderBookings();});
   var bookingListingSelect=root.querySelector('#sfh-booking-listing-filter');
   if(bookingListingSelect) bookingListingSelect.addEventListener('change',function(){bookingListingFilter=this.value;bookingPage=1;renderBookings();});
-  root.addEventListener('click', function(event) {
+  async function handleHostBookingDecision(button) {
+    var bookingId=button.getAttribute('data-booking-id'),decision=button.getAttribute('data-host-booking-decision');
+    var booking=hostBookings.find(function(item){return String(item.id)===String(bookingId);});
+    if(!booking || !['accept','reject'].includes(decision)) return;
+    if(!window.HostavationModal) throw new Error('The secure confirmation dialog is not available. Refresh and try again.');
+    var reason='';
+    if(decision==='accept') {
+      if(!await window.HostavationModal.confirm({title:'Accept booking request',description:'Accept this request? The guest will have 35 minutes to complete secure card payment. The booking is not confirmed until payment succeeds.',confirmLabel:'Accept request'}))return;
+    } else {
+      var response=await window.HostavationModal.show({title:'Decline booking request',description:'The guest will be notified that the request was declined. You may add an optional reason.',fields:[{name:'reason',label:'Reason (optional)',type:'textarea',rows:3,placeholder:'Add a short explanation for the guest…'}],confirmLabel:'Decline request',cancelLabel:'Keep request'});
+      if(response===null)return;
+      reason=String(response.reason||'').trim();
+    }
+    var client=await loadClient(),result=await client.rpc('hv_host_review_booking',{p_booking_id:bookingId,p_decision:decision,p_reason:reason||null});
+    if(result.error)throw result.error;
+    showNotice(decision==='accept'?'Request accepted. The guest can now complete payment.':'Booking request declined.');
+    await loadBookings(client);
+  }
+  root.addEventListener('click', async function(event) {
+    var decisionButton=event.target.closest('[data-host-booking-decision]');
+    if(decisionButton){
+      event.preventDefault();if(decisionButton.disabled)return;
+      var card=decisionButton.closest('[data-booking-card]');
+      if(card)card.querySelectorAll('[data-host-booking-decision]').forEach(function(b){b.disabled=true;});
+      try{await handleHostBookingDecision(decisionButton);}
+      catch(error){console.error('Host booking decision failed:',error);showNotice(error.message||'Unable to update this booking request. Refresh and try again.');if(card)card.querySelectorAll('[data-host-booking-decision]').forEach(function(b){b.disabled=false;});}
+      return;
+    }
     var pageButton=event.target.closest('[data-booking-page]');
     if(pageButton){
       var direction=pageButton.getAttribute('data-booking-page');
