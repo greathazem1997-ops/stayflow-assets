@@ -29,6 +29,35 @@ test.describe('Hostavation public marketplace', () => {
     await expect(nav.getByRole('link', { name: 'Login' })).toHaveAttribute('href', '/login');
   });
 
+  test('Host dashboard serves the mobile navigation structure', async ({ request }) => {
+    const response = await request.get('/host-dashboard');
+    expect(response.status()).toBeLessThan(400);
+    const html = await response.text();
+
+    for (const selector of [
+      'id="sfh-bottom-nav"',
+      'id="sfh-bottom-more"',
+      'id="sfh-bottom-more-menu"',
+      'id="sfh-bottom-logout"',
+      'data-panel="overview"',
+      'data-panel="bookings"',
+      'data-panel="calendar"',
+      'data-panel="listings"'
+    ]) {
+      expect(html, `Host dashboard is missing ${selector}`).toContain(selector);
+    }
+
+    for (const label of ['Pricing &amp; Availability', 'Earnings &amp; Payouts', 'Help &amp; Support', 'Sign out']) {
+      expect(html).toContain(label);
+    }
+  });
+
+  test('Unauthenticated visitors cannot open the Host Dashboard', async ({ page }) => {
+    await page.goto('/host-dashboard', { waitUntil: 'domcontentloaded' });
+    await expect(page).toHaveURL(/\\/login(?:$|\\?)/, { timeout: 20000 });
+    await expect(page.locator('#sf-login-button')).toBeVisible();
+  });
+
   test('Login page exposes the expected sign-in controls', async ({ page }) => {
     const pageErrors = [];
     page.on('pageerror', error => pageErrors.push(error.message));
