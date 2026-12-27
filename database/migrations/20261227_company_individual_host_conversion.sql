@@ -1067,6 +1067,15 @@ BEGIN
         RAISE EXCEPTION 'The selected personal account has a pending, suspended, or past-due subscription. Resolve it before conversion.';
       END IF;
     ELSE
+      IF NOT EXISTS (
+        SELECT 1 FROM public.payment_methods pm
+        WHERE pm.method_code='xpay_card'
+          AND pm.provider='xpay'
+          AND pm.is_active=true
+          AND pm.is_customer_visible=true
+      ) THEN
+        RAISE EXCEPTION 'XPay card checkout is not active for customers. Activate and verify XPay before preparing an Individual SaaS conversion that requires a new subscription.';
+      END IF;
       v_status:='awaiting_subscription';
     END IF;
     v_host_type:='saas_linked';
