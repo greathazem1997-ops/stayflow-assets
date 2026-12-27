@@ -118,6 +118,7 @@
     if (view === 'marketplace-hosts') loadMarketplaceHosts();
     if (view === 'reviews-moderation') loadMarketplaceReviewsModeration();
     if (view === 'marketplace-guests') loadMarketplaceGuests();
+    if (view === 'overview') loadPlatformDashboard();
     icons();
   }
   root.querySelectorAll('.sfpm-nav-item[data-page="overview"]').forEach(function (button) {
@@ -150,9 +151,94 @@
   if (viewAll) viewAll.addEventListener('click', function () { window.alert('The full activity log will open when the Operations module is connected.'); });
 
   var period = document.getElementById('sfpm-period');
-  if (period) period.addEventListener('change', function () {
-    if (period.value === 'custom') window.alert('Custom date range will be enabled when live dashboard data is connected.');
-  });
+  if (period) period.addEventListener('change', function () { loadPlatformDashboard(); });
+
+  function dashboardDateRange(value) {
+    var now = new Date(), start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    if (value === 'today') return {start:start,end:new Date(start.getTime()+86400000),label:'Today'};
+    if (value === 'yesterday') { start.setDate(start.getDate()-1); return {start:start,end:new Date(start.getTime()+86400000),label:'Yesterday'}; }
+    if (value === '7' || value === '30') { start.setDate(start.getDate()-(Number(value)-1)); return {start:start,end:new Date(now.getTime()+86400000),label:'Last '+value+' Days'}; }
+    if (value === 'month') return {start:new Date(now.getFullYear(),now.getMonth(),1),end:new Date(now.getTime()+86400000),label:'This Month'};
+    if (value === 'lastmonth') return {start:new Date(now.getFullYear(),now.getMonth()-1,1),end:new Date(now.getFullYear(),now.getMonth(),1),label:'Last Month'};
+    if (value === 'year') return {start:new Date(now.getFullYear(),0,1),end:new Date(now.getTime()+86400000),label:'This Year'};
+    return {start:null,end:new Date(now.getTime()+86400000),label:'All Time'};
+  }
+  function dashboardInRange(value, range) { if (!value) return false; var d=new Date(value); return !isNaN(d.getTime()) && (!range.start || d>=range.start) && d<range.end; }
+  function dashboardMoney(rows, amountField, currencyField, dateField, range, refundField) {
+    var totals={}; (rows||[]).forEach(function(r){ if(!dashboardInRange(r[dateField],range))return; var c=String(r[currencyField]||'EGP').toUpperCase(),amount=Number(r[amountField])||0,kind=String(r[refundField]||'').toLowerCase(); if(/refund|reversal|chargeback/.test(kind))amount=-Math.abs(amount); totals[c]=(totals[c]||0)+amount; }); return totals;
+  }
+  function dashboardMoneyText(totals) {
+    var keys=Object.keys(totals).sort(); if(!keys.length)return '<div class="sfpm-financial-value"><strong>0.00</strong><span>No recorded collections</span></div>';
+    return keys.map(function(c){return '<div class="sfpm-financial-value"><strong>'+safeText(new Intl.NumberFormat(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}).format(totals[c]))+' '+safeText(c)+'</strong><span>Verified collections</span></div>';}).join('');
+  }
+  function renderDashboardTrend(bookings, range) {
+    var buckets={},now=new Date(),monthly=!range.start || (range.end-range.start)>120*86400000;
+    (bookings||[]).forEach(function(b){if(!dashboardInRange(b.created_at,range))return;var d=new Date(b.created_at),key=monthly?d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'):d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');buckets[key]=(buckets[key]||0)+1;});
+    var keys=Object.keys(buckets).sort(); if(monthly){var cutoff=new Date(now.getFullYear(),now.getMonth()-11,1);keys=keys.filter(function(k){return new Date(k+'-01')>=cutoff;});}
+    if(!keys.length){document.getElementById('sfpm-booking-trend').innerHTML='<div class="sfpm-dashboard-empty">No bookings in '+safeText(range.label.toLowerCase())+'.</div>';return;}
+    var max=Math.max.apply(null,keys.map(function(k){return buckets[k];}).concat([1]));
+    document.getElementById('sfpm-booking-trend').innerHTML='<div class="sfpm-bars">'+keys.map(function(k){var h=Math.max(5,Math.round(buckets[k]/max*100)),label=monthly?new Date(k+'-01').toLocaleDateString(undefined,{month:'short'}):new Date(k+'T00:00:00').toLocaleDateString(undefined,{day:'numeric',month:'short'});return '<div class="sfpm-bar-col" title="'+safeText(label+': '+buckets[k]+' bookings')+'"><span>'+buckets[k]+'</span><i style="height:'+h+'%"></i><small>'+safeText(label)+'</small></div>';}).join('')+'</div>';
+  }
+  function renderDashboardSources(bookings) {
+    var counts={}; (bookings||[]).forEach(function(b){var source=String(b.source||'Other').toLowerCase(),label=/airbnb/.test(source)?'Airbnb':/booking/.test(source)?'Booking.com':/marketplace|homes/.test(source)?'Marketplace':/direct|website/.test(source)?'Direct':source?source.charAt(0).toUpperCase()+source.slice(1):'Other';counts[label]=(counts[label]||0)+1;});
+    var total=Object.keys(counts).reduce(function(n,k){return n+counts[k];},0);
+    document.getElementById('sfpm-booking-sources').innerHTML=total?Object.keys(counts).sort(function(a,b){return counts[b]-counts[a];}).map(function(k){return '<div class="sfpm-source-row"><span>'+safeText(k)+'</span><strong>'+counts[k]+'</strong><div><i style="width:'+Math.round(counts[k]/total*100)+'%"></i></div><small>'+Math.round(counts[k]/total*100)+'%</small></div>';}).join(''):'<div class="sfpm-dashboard-empty">No booking source data for this period.</div>';
+  }
+  async function loadPlatformDashboard() {
+    var status=document.getElementById('sfpm-dashboard-status'); if(!status)return;
+    status.classList.remove('error'); status.querySelector('span').textContent='Refreshing live Production data…';
+    var refresh=document.getElementById('sfpm-dashboard-refresh'); if(refresh)refresh.disabled=true;
+    try {
+      var db=await getClient(),range=dashboardDateRange(period?period.value:'30');
+      var results=await Promise.all([
+        db.from('companies').select('id,is_active,created_at').limit(5000),
+        db.from('properties').select('id,created_at,status').limit(10000),
+        db.from('marketplace_listings').select('id,title,publication_status,created_at').limit(5000),
+        db.from('reservations').select('id,reservation_status,booking_source,total_amount,paid_amount,currency,created_at,archived_at').is('archived_at',null).order('created_at',{ascending:false}).limit(5000),
+        db.from('booking_core').select('id,source,booking_status,total_amount,booking_currency,created_at').order('created_at',{ascending:false}).limit(5000),
+        db.from('account_signup_requests').select('user_id,status,requested_at').eq('account_type','guest').limit(5000),
+        db.from('payments').select('amount,currency,status,processed_at,created_at').in('status',['succeeded','success','paid']).limit(5000),
+        db.from('reservation_service_fee_transactions').select('amount,currency,transaction_type,transaction_date,created_at').limit(5000),
+        db.from('platform_company_audit_logs').select('action,company_id,created_at').order('created_at',{ascending:false}).limit(10)
+      ]);
+      results.forEach(function(r){if(r.error)throw r.error;});
+      var companies=results[0].data||[],properties=results[1].data||[],listings=results[2].data||[],reservations=results[3].data||[],marketBookings=results[4].data||[],guestRequests=results[5].data||[],payments=results[6].data||[],fees=results[7].data||[],audit=results[8].data||[];
+      var bookedReservations=reservations.filter(function(r){return dashboardInRange(r.created_at,range);}),bookedMarket=marketBookings.filter(function(r){return dashboardInRange(r.created_at,range);}),combined=bookedReservations.map(function(r){return {created_at:r.created_at,source:r.booking_source||'SaaS'};}).concat(bookedMarket.map(function(r){return {created_at:r.created_at,source:r.source||'Marketplace'};}));
+      var guests={};guestRequests.forEach(function(g){if(g.status==='registered')guests[g.user_id]=true;});
+      document.getElementById('sfpm-kpi-companies').textContent=companies.length.toLocaleString();
+      document.getElementById('sfpm-kpi-companies-sub').textContent=companies.filter(function(c){return c.is_active;}).length+' active';
+      document.getElementById('sfpm-kpi-properties').textContent=properties.length.toLocaleString();
+      document.getElementById('sfpm-kpi-listings').textContent=listings.length.toLocaleString();
+      document.getElementById('sfpm-kpi-listings-sub').textContent=listings.filter(function(l){return l.publication_status==='published';}).length+' published';
+      document.getElementById('sfpm-kpi-bookings').textContent=combined.length.toLocaleString();
+      document.getElementById('sfpm-kpi-bookings-sub').textContent=range.label+' · '+bookedReservations.length+' SaaS / '+bookedMarket.length+' Marketplace';
+      document.getElementById('sfpm-kpi-guests').textContent=Object.keys(guests).length.toLocaleString();
+      document.getElementById('sfpm-kpi-guests-sub').textContent='Registered marketplace guest accounts';
+      document.getElementById('sfpm-booking-trend-caption').textContent=range.label;
+      renderDashboardTrend(combined,range);renderDashboardSources(combined);
+      var saasTotals=dashboardMoney(payments,'amount','currency','processed_at',range);
+      var feeTotals=dashboardMoney(fees,'amount','currency','transaction_date',range,'transaction_type');
+      document.getElementById('sfpm-financial-metrics').innerHTML='<div class="sfpm-financial-block"><span>SaaS subscription payments</span>'+dashboardMoneyText(saasTotals)+'</div><div class="sfpm-financial-block"><span>Marketplace service fees</span>'+dashboardMoneyText(feeTotals)+'</div>';
+      var companyMap={};companies.forEach(function(c){companyMap[c.id]=c.name;});
+      var activity=[];
+      companies.filter(function(c){return dashboardInRange(c.created_at,range);}).forEach(function(c){activity.push({date:c.created_at,icon:'building-2',text:'Company registered'});});
+      listings.filter(function(l){return dashboardInRange(l.created_at,range);}).forEach(function(l){activity.push({date:l.created_at,icon:'house',text:'Marketplace listing created: '+(l.title||'Untitled listing')});});
+      bookedReservations.forEach(function(r){activity.push({date:r.created_at,icon:'calendar-days',text:'SaaS reservation created · '+(r.booking_source||'Direct')});});
+      bookedMarket.forEach(function(r){activity.push({date:r.created_at,icon:'calendar-days',text:'Marketplace booking created · '+(r.source||'Marketplace')});});
+      audit.forEach(function(a){if(dashboardInRange(a.created_at,range))activity.push({date:a.created_at,icon:'shield-check',text:'Company administration: '+String(a.action||'updated').replace(/_/g,' ')});});
+      activity.sort(function(a,b){return new Date(b.date)-new Date(a.date);});
+      document.getElementById('sfpm-dashboard-activity').innerHTML=activity.length?activity.slice(0,8).map(function(a){return '<div class="sfpm-activity-row"><i data-lucide="'+a.icon+'"></i><span>'+safeText(a.text)+'</span><time>'+safeText(new Date(a.date).toLocaleString())+'</time></div>';}).join(''):'<div class="sfpm-dashboard-empty">No platform activity in '+safeText(range.label.toLowerCase())+'.</div>';
+      status.querySelector('span').textContent='Live data · Updated '+new Date().toLocaleTimeString();
+      icons();
+    } catch(e) {
+      console.error('Platform dashboard load failed:',e);status.classList.add('error');status.querySelector('span').textContent='Could not load live dashboard data: '+(e.message||'Unknown error');
+      ['sfpm-kpi-companies','sfpm-kpi-properties','sfpm-kpi-listings','sfpm-kpi-bookings','sfpm-kpi-guests'].forEach(function(id){document.getElementById(id).textContent='—';});
+    } finally {if(refresh)refresh.disabled=false;}
+  }
+  var dashboardRefresh=document.getElementById('sfpm-dashboard-refresh');
+  if(dashboardRefresh)dashboardRefresh.addEventListener('click',loadPlatformDashboard);
+  var dashboardViewAll=document.getElementById('sfpm-view-all');
+  if(dashboardViewAll)dashboardViewAll.addEventListener('click',loadPlatformDashboard);
 
   var companiesLoaded = false;
   var companyRowsCache = [];
