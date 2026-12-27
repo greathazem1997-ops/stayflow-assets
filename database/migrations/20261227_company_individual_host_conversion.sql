@@ -82,6 +82,50 @@ CREATE TRIGGER sf_guard_company_conversion_membership_trg
 BEFORE INSERT OR UPDATE OF company_id ON public.profiles
 FOR EACH ROW EXECUTE FUNCTION public.sf_guard_company_conversion_membership();
 
+CREATE OR REPLACE FUNCTION private.sf_pm_scope_role(p_billing_account_id uuid)
+RETURNS text
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path TO ''
+AS $function$
+DECLARE
+  a public.billing_accounts%rowtype;
+  p public.profiles%rowtype;
+BEGIN
+  IF auth.uid() IS NULL THEN RETURN NULL; END IF;
+  SELECT * INTO a FROM public.billing_accounts WHERE id=p_billing_account_id AND status='active';
+  IF NOT FOUND THEN RETURN NULL; END IF;
+  SELECT * INTO p FROM public.profiles WHERE id=auth.uid() AND is_active=true;
+  IF NOT FOUND THEN RETURN NULL; END IF;
+
+  IF a.account_type='personal' THEN
+    IF a.owner_user_id=auth.uid() AND (
+      EXISTS (
+        SELECT 1 FROM public.account_signup_requests s
+        WHERE s.user_id=auth.uid() AND s.account_type='individual_saas'
+      )
+      OR EXISTS (
+        SELECT 1 FROM public.company_account_conversions c
+        WHERE c.target_billing_account_id=a.id
+          AND c.recipient_user_id=auth.uid()
+          AND c.conversion_type='individual_saas'
+          AND c.status='completed'
+      )
+    ) THEN
+      RETURN 'owner';
+    END IF;
+    RETURN NULL;
+  END IF;
+
+  IF a.account_type='company' AND p.company_id=a.company_id AND p.is_platform_admin=false THEN
+    IF p.role IN ('owner','admin') THEN RETURN p.role; END IF;
+    IF p.role='employee' AND lower(btrim(coalesce(p.department,'')))='maintenance' THEN RETURN 'maintenance'; END IF;
+  END IF;
+  RETURN NULL;
+END;
+$function$;
+
 CREATE OR REPLACE FUNCTION public.sf_pm_current_billing_account_id()
 RETURNS uuid
 LANGUAGE plpgsql
