@@ -1000,6 +1000,13 @@
   var hostBookings = [];
   var hostListings = [];
   var activeBookingFilter = 'all';
+  var bookingSearchTerm = '';
+  var bookingListingFilter = '';
+  var bookingPage = 1;
+  var bookingPageSize = 10;
+  var bookingSummaryData = {};
+  var bookingTotalCount = 0;
+  var bookingTruncated = false;
 
   function bookingDate(value) {
     if (!value) return '—';
@@ -1019,41 +1026,45 @@
     var status = String(booking.booking_status || '').toLowerCase();
     if (status.indexOf('cancel') !== -1 || status === 'rejected') return 'cancelled';
     if (status === 'completed') return 'completed';
+    if (status === 'pending') return 'pending';
     var today = new Date(); today.setHours(0,0,0,0);
     var checkIn = new Date(booking.check_in + 'T00:00:00');
     var checkOut = new Date(booking.check_out + 'T00:00:00');
     if (status === 'confirmed' || status === 'checked_in') {
-      if (checkOut <= today) return 'completed';
-      if (checkIn <= today && checkOut > today) return 'current';
-      if (checkIn > today) return 'upcoming';
+      if (!Number.isNaN(checkOut.getTime()) && checkOut <= today) return 'completed';
+      if (!Number.isNaN(checkIn.getTime()) && !Number.isNaN(checkOut.getTime()) && checkIn <= today && checkOut > today) return 'current';
+      if (!Number.isNaN(checkIn.getTime()) && checkIn > today) return 'upcoming';
     }
-    return status === 'pending' ? 'pending' : 'other';
+    return 'other';
   }
 
   function renderBookingSummary() {
     var target = root.querySelector('#sfh-booking-summary');
     if (!target) return;
-    var today = new Date(); today.setHours(0,0,0,0);
-    var counts = { all:hostBookings.length, pending:0, upcoming:0, current:0 };
-    hostBookings.forEach(function(item) {
-      var category = classifyBooking(item);
-      if (category === 'pending') counts.pending++;
-      if (category === 'upcoming') counts.upcoming++;
-      if (category === 'current') counts.current++;
-    });
+    var counts = bookingSummaryData || {};
     target.innerHTML = [
-      ['Total bookings',counts.all],['Pending requests',counts.pending],
-      ['Upcoming stays',counts.upcoming],['Current stays',counts.current]
-    ].map(function(item){return '<article><small>'+escapeHtml(item[0])+'</small><strong>'+item[1]+'</strong></article>';}).join('');
+      ['Total bookings',counts.total == null ? bookingTotalCount : counts.total],
+      ['Pending requests',counts.pending || 0],
+      ['Upcoming stays',counts.upcoming || 0],
+      ['Current stays',counts.current || 0]
+    ].map(function(item){return '<article><small>'+escapeHtml(item[0])+'</small><strong>'+Number(item[1]||0).toLocaleString()+'</strong></article>';}).join('');
+  }
+
+  function bookingMatchesSearch(item) {
+    if (!bookingSearchTerm) return true;
+    var haystack = [item.id,item.external_booking_id,item._listing_title,item.guest_name,item.source,item.booking_status,item.payment_status]
+      .join(' ').toLowerCase();
+    return haystack.indexOf(bookingSearchTerm) !== -1;
   }
 
   function renderBookings() {
     var target = root.querySelector('#sfh-bookings-content');
     if (!target) return;
     var filtered = hostBookings.filter(function(item) {
-      if (activeBookingFilter === 'all') return true;
-      if (activeBookingFilter === 'modifications') return false;
-      return classifyBooking(item) === activeBookingFilter;
+      var category = classifyBooking(item);
+      if (activeBookingFilter !== 'all' && activeBookingFilter !== 'modifications' && category !== activeBookingFilter) return false;
+      if (bookingListingFilter && item.listing_id !== bookingListingFilter) return false;
+      return bookingMatchesSearch(item);
     });
     root.querySelectorAll('[data-booking-filter]').forEach(function(button) {
       var active = button.getAttribute('data-booking-filter') === activeBookingFilter;
@@ -1061,58 +1072,87 @@
       button.setAttribute('aria-selected', active ? 'true' : 'false');
     });
     if (activeBookingFilter === 'modifications') {
-      target.innerHTML = '<div class="sfh-empty-state sfh-bookings-empty"><span class="sfh-empty-icon">↔</span><strong>Modification requests are not connected yet</strong><p>The current booking database does not yet contain a guest modification-request workflow. This view will activate when that workflow is implemented.</p></div>';
+      target.innerHTML = '<div class="sfh-empty-state sfh-bookings-empty"><span class="sfh-empty-icon">↔</span><strong>Modification requests are not connected yet</strong><p>Guest modification requests are not stored as a separate workflow in the current Marketplace booking schema. This tab will be enabled when that workflow is introduced.</p></div>';
+      updateBookingCount(0,0);
       return;
     }
     if (!filtered.length) {
-      target.innerHTML = '<div class="sfh-empty-state sfh-bookings-empty"><span class="sfh-empty-icon">▣</span><strong>' + (hostBookings.length ? 'No bookings in this view' : 'No bookings yet') + '</strong><p>' + (hostBookings.length ? 'Try another booking filter.' : 'Reservations for your Marketplace listings will appear here when guests book.') + '</p></div>';
+      var hasFilters = !!(bookingSearchTerm || bookingListingFilter || activeBookingFilter !== 'all');
+      target.innerHTML = '<div class="sfh-empty-state sfh-bookings-empty"><span class="sfh-empty-icon">▣</span><strong>' + (hasFilters ? 'No matching bookings' : 'No bookings yet') + '</strong><p>' + (hasFilters ? 'Try changing the search text or filters.' : 'Reservations for your Marketplace listings will appear here when guests book.') + '</p></div>';
+      updateBookingCount(0,0);
       return;
     }
-    target.innerHTML = '<div class="sfh-bookings-list">' + filtered.map(function(item) {
+    var pageCount = Math.max(1,Math.ceil(filtered.length/bookingPageSize));
+    bookingPage = Math.min(Math.max(1,bookingPage),pageCount);
+    var firstIndex = (bookingPage-1)*bookingPageSize;
+    var pageRows = filtered.slice(firstIndex,firstIndex+bookingPageSize);
+    target.innerHTML = '<div class="sfh-bookings-list">' + pageRows.map(function(item) {
       var category = classifyBooking(item);
       var status = String(item.booking_status || 'unknown').replace(/_/g,' ');
+      if (category === 'pending' && item.pending_expires_at && new Date(item.pending_expires_at).getTime() <= Date.now()) status += ' · expired';
       var payment = String(item.payment_status || 'unknown').replace(/_/g,' ');
       var title = item._listing_title || 'Marketplace listing';
-      var amount = Number(item.total_amount || 0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}) + ' ' + (item.booking_currency || item.listing_currency || '');
+      var currency = item.booking_currency || item.listing_currency || '';
+      var amount = Number(item.total_amount || 0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}) + ' ' + currency;
       var ref = String(item.id || '').slice(0,8).toUpperCase();
-      var guest = item.guest_user_id ? 'Registered guest' : 'Guest details unavailable';
+      var guest = item.guest_name || (item.guest_user_id ? 'Registered guest' : 'Guest name not provided');
+      var detailId = 'sfh-booking-detail-' + String(item.id).replace(/[^a-zA-Z0-9_-]/g,'');
       return '<article class="sfh-booking-item" data-booking-card="' + escapeHtml(item.id) + '">' +
-        '<div class="sfh-booking-item-top"><div><span class="sfh-booking-ref">BOOKING #' + escapeHtml(ref) + ' · ' + escapeHtml(String(item.source || 'direct').toUpperCase()) + '</span><h3>' + escapeHtml(title) + '</h3><div class="sfh-booking-guest">' + guest + '</div></div>' +
+        '<div class="sfh-booking-item-top"><div><span class="sfh-booking-ref">BOOKING #' + escapeHtml(ref) + ' · ' + escapeHtml(String(item.source || 'direct').toUpperCase()) + '</span><h3>' + escapeHtml(title) + '</h3><div class="sfh-booking-guest">' + escapeHtml(guest) + (item.guest_count ? ' · '+Number(item.guest_count)+' guest'+(Number(item.guest_count)===1?'':'s') : '') + '</div></div>' +
         '<span class="sfh-booking-pill ' + bookingStatusClass(item.booking_status) + '">' + escapeHtml(status) + '</span></div>' +
         '<div class="sfh-booking-dates"><div><small>CHECK-IN</small><strong>' + escapeHtml(bookingDate(item.check_in)) + '</strong></div><div><small>CHECK-OUT</small><strong>' + escapeHtml(bookingDate(item.check_out)) + '</strong></div></div>' +
         '<div class="sfh-booking-bottom"><div class="sfh-booking-money"><small>Booking total</small><strong>' + escapeHtml(amount) + '</strong></div><div class="sfh-booking-tags"><span class="sfh-booking-pill">' + escapeHtml(payment) + '</span><button type="button" class="sfh-booking-detail-toggle" data-booking-detail="' + escapeHtml(item.id) + '">Booking details</button></div></div>' +
-        '<div class="sfh-booking-detail" id="sfh-booking-detail-' + escapeHtml(item.id) + '"><dl>' +
+        '<div class="sfh-booking-detail" id="' + escapeHtml(detailId) + '"><dl>' +
           '<div><dt>Booking reference</dt><dd>' + escapeHtml(item.id) + '</dd></div>' +
+          '<div><dt>Guest</dt><dd>' + escapeHtml(guest) + '</dd></div>' +
           '<div><dt>Guest account</dt><dd>' + escapeHtml(item.guest_user_id || 'Not linked') + '</dd></div>' +
+          '<div><dt>Guest count</dt><dd>' + escapeHtml(item.guest_count == null ? '—' : item.guest_count) + '</dd></div>' +
           '<div><dt>Booking source</dt><dd>' + escapeHtml(item.source || '—') + '</dd></div>' +
+          '<div><dt>External reference</dt><dd>' + escapeHtml(item.external_booking_id || '—') + '</dd></div>' +
           '<div><dt>Payment status</dt><dd>' + escapeHtml(payment) + '</dd></div>' +
-          '<div><dt>Accommodation</dt><dd>' + escapeHtml(Number(item.accommodation_net == null ? item.accommodation_gross : item.accommodation_net).toLocaleString() + ' ' + (item.booking_currency || '')) + '</dd></div>' +
-          '<div><dt>Cleaning / extras / taxes / fees</dt><dd>' + escapeHtml([item.cleaning_amount,item.addons_amount,item.taxes_amount,item.fees_amount].map(function(v){return Number(v||0).toLocaleString();}).join(' / ')) + ' ' + escapeHtml(item.booking_currency || '') + '</dd></div>' +
+          '<div><dt>Accommodation</dt><dd>' + escapeHtml(Number(item.accommodation_net == null ? item.accommodation_gross : item.accommodation_net).toLocaleString() + ' ' + currency) + '</dd></div>' +
+          '<div><dt>Cleaning / extras / taxes / fees</dt><dd>' + escapeHtml([item.cleaning_amount,item.addons_amount,item.taxes_amount,item.fees_amount].map(function(v){return Number(v||0).toLocaleString();}).join(' / ')) + ' ' + escapeHtml(currency) + '</dd></div>' +
+          '<div><dt>Pending expiry</dt><dd>' + escapeHtml(item.pending_expires_at ? new Date(item.pending_expires_at).toLocaleString() : '—') + '</dd></div>' +
           '<div><dt>Created</dt><dd>' + escapeHtml(bookingDate(item.created_at)) + '</dd></div>' +
           '<div><dt>Last updated</dt><dd>' + escapeHtml(bookingDate(item.updated_at)) + '</dd></div>' +
         '</dl></div></article>';
-    }).join('') + '</div><div class="sfh-bookings-note">Payment information is read-only. Confirmed payment transactions remain the source of truth; collection and payment status cannot be edited here.</div>';
+    }).join('') + '</div>' +
+    '<div class="sfh-booking-pagination"><span>' + (firstIndex+1) + '–' + Math.min(firstIndex+bookingPageSize,filtered.length) + ' of ' + filtered.length + '</span><div class="sfh-booking-page-actions">' +
+      '<button type="button" data-booking-page="prev" ' + (bookingPage===1?'disabled':'') + '>← Previous</button><span>Page '+bookingPage+' of '+pageCount+'</span><button type="button" data-booking-page="next" ' + (bookingPage===pageCount?'disabled':'') + '>Next →</button></div></div>' +
+    (bookingTruncated ? '<div class="sfh-bookings-note">Showing the latest 1,000 bookings. Refine the filters or contact support if you need older records.</div>' : '') +
+    '<div class="sfh-bookings-note">Payment information is read-only. Confirmed payment transactions remain the source of truth; collection and payment status cannot be edited here.</div>';
+    updateBookingCount(filtered.length,bookingTotalCount);
+  }
+
+  function updateBookingCount(filteredCount,totalCount) {
+    var node=root.querySelector('#sfh-booking-result-count');
+    if(node) node.textContent=filteredCount===totalCount?'Showing '+Number(totalCount||0).toLocaleString()+' bookings':'Showing '+Number(filteredCount||0).toLocaleString()+' of '+Number(totalCount||0).toLocaleString()+' bookings';
+  }
+
+  function renderBookingListingFilter() {
+    var select=root.querySelector('#sfh-booking-listing-filter');
+    if(!select)return;
+    var previous=bookingListingFilter;
+    var options=new Map();
+    hostBookings.forEach(function(item){if(item.listing_id)options.set(item.listing_id,item._listing_title||'Marketplace listing');});
+    select.innerHTML='<option value="">All listings</option>'+Array.from(options.entries()).map(function(pair){return '<option value="'+escapeHtml(pair[0])+'">'+escapeHtml(pair[1])+'</option>';}).join('');
+    if(options.has(previous))select.value=previous;else{bookingListingFilter='';select.value='';}
   }
 
   async function loadBookings(authClient) {
     var target = root.querySelector('#sfh-bookings-content');
     if (target) target.innerHTML = '<div class="sfh-listings-loading">Loading bookings…</div>';
     try {
-      var result = await authClient.from('booking_core')
-        .select('id, listing_id, source, external_booking_id, guest_user_id, check_in, check_out, booking_status, payment_status, listing_currency, booking_currency, accommodation_gross, accommodation_net, cleaning_amount, addons_amount, taxes_amount, fees_amount, total_amount, created_at, updated_at, pending_expires_at')
-        .eq('host_user_id', currentHostUserId)
-        .order('check_in', { ascending:true });
+      var result = await authClient.rpc('hv_host_dashboard_bookings', { p_limit:1000, p_offset:0 });
       if (result.error) throw result.error;
-      hostBookings = result.data || [];
-      var listingIds = Array.from(new Set(hostBookings.map(function(item){return item.listing_id;}).filter(Boolean)));
-      if (listingIds.length) {
-        var listingResult = await authClient.from('marketplace_listings').select('id,title').in('id',listingIds);
-        if (!listingResult.error) {
-          var titles = new Map((listingResult.data || []).map(function(item){return [item.id,item.title];}));
-          hostBookings.forEach(function(item){item._listing_title=titles.get(item.listing_id)||'Marketplace listing';});
-        }
-      }
+      var payload=result.data||{};
+      hostBookings=Array.isArray(payload.bookings)?payload.bookings:[];
+      bookingSummaryData=payload.summary||{};
+      bookingTotalCount=Number(payload.total_count||hostBookings.length);
+      bookingTruncated=!!payload.truncated;
+      hostBookings.forEach(function(item){item._listing_title=item.listing_title||'Marketplace listing';});
       renderBookingSummary();
+      renderBookingListingFilter();
       renderBookings();
     } catch (error) {
       console.error('Host bookings load error:', error);
@@ -1123,14 +1163,27 @@
   root.querySelectorAll('[data-booking-filter]').forEach(function(button) {
     button.addEventListener('click', function() {
       activeBookingFilter = button.getAttribute('data-booking-filter');
+      bookingPage=1;
       renderBookings();
     });
   });
+  var bookingSearch=root.querySelector('#sfh-booking-search');
+  if(bookingSearch) bookingSearch.addEventListener('input',function(){bookingSearchTerm=this.value.trim().toLowerCase();bookingPage=1;renderBookings();});
+  var bookingListingSelect=root.querySelector('#sfh-booking-listing-filter');
+  if(bookingListingSelect) bookingListingSelect.addEventListener('change',function(){bookingListingFilter=this.value;bookingPage=1;renderBookings();});
   root.addEventListener('click', function(event) {
+    var pageButton=event.target.closest('[data-booking-page]');
+    if(pageButton){
+      var direction=pageButton.getAttribute('data-booking-page');
+      bookingPage+=direction==='next'?1:-1;
+      renderBookings();
+      return;
+    }
     var detailButton = event.target.closest('[data-booking-detail]');
     if (!detailButton) return;
     var id = detailButton.getAttribute('data-booking-detail');
-    var panel = root.querySelector('#sfh-booking-detail-' + id);
+    var safeId=String(id).replace(/[^a-zA-Z0-9_-]/g,'');
+    var panel = root.querySelector('#sfh-booking-detail-' + safeId);
     if (panel) {
       var open = !panel.classList.contains('is-open');
       panel.classList.toggle('is-open', open);
@@ -1140,8 +1193,8 @@
   var refreshBookings = root.querySelector('#sfh-refresh-bookings');
   if (refreshBookings) refreshBookings.addEventListener('click', async function() {
     refreshBookings.disabled = true; refreshBookings.textContent = 'Loading…';
-    await loadBookings(await loadClient());
-    refreshBookings.disabled = false; refreshBookings.textContent = '↻ Refresh';
+    try { await loadBookings(await loadClient()); }
+    finally { refreshBookings.disabled = false; refreshBookings.textContent = '↻ Refresh'; }
   });
 
 
@@ -1194,7 +1247,7 @@
   function hostCalBookingCard(item) {
     var listing = hostCalListing(item.listing_id);
     var status = String(item.booking_status || 'unknown').replace(/_/g,' ');
-    var guest = item.guest_user_id ? 'Registered guest' : 'Guest details unavailable';
+    var guest = item.guest_name || (item.guest_user_id ? 'Registered guest' : 'Guest name not provided');
     var start = bookingDate(item.check_in), end = bookingDate(item.check_out);
     return '<button type="button" class="sfh-cal-booking-card ' + hostCalStatusClass(item.booking_status) + '" data-host-cal-booking="' + escapeHtml(item.id) + '">' +
       '<span class="sfh-cal-booking-photo">' + hostCalPhoto(listing) + '</span><span class="sfh-cal-booking-copy"><strong>' + escapeHtml(listing ? listing.title : 'Marketplace listing') + '</strong>' +
@@ -1426,7 +1479,7 @@
       initHostCalendar();
       var refreshListings = root.querySelector('#sfh-refresh-listings');
       if (refreshListings) refreshListings.addEventListener('click', function () { loadListings(authClient); });
-      showNotice('Host account verified. Your Host workspace is ready; dashboard sections will be connected to authorized Marketplace data in the next phase.');
+      showNotice('Host account verified. Your Host workspace is ready.');
     } catch (error) {
       console.error('Hostavation Host Dashboard initialization error:', error);
       showNotice(error.message || 'Unable to initialize the Host workspace.');
