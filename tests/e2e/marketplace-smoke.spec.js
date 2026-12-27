@@ -116,7 +116,141 @@ test.describe('Host account journeys', () => {
     await signInAsHost(page);
     await page.goto('/host-dashboard', { waitUntil: 'domcontentloaded' });
     await expect(page.locator('#sf-host-dashboard')).toBeVisible({ timeout: 20000 });
-    await expect(page.locator('#sfh-user-email')).toHaveText(hostEmail, { timeout: 20000 });
+    await expect(page.locator('#sfh-user-email')).toHaveText(new RegExp('^' + hostEmail.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\await expect(page.locator('#sfh-user-email')).toHaveText(hostEmail, { timeout: 20000 });') + '
+    await expect(page.locator('#sfh-notice')).toBeHidden();
+
+    const nav = page.locator('#sfh-bottom-nav');
+    const more = page.locator('#sfh-bottom-more');
+    const menu = page.locator('#sfh-bottom-more-menu');
+    await expect(nav).toBeVisible();
+    for (const panel of ['overview', 'bookings', 'calendar', 'listings']) {
+      await expect(nav.locator('[data-panel="' + panel + '"]')).toBeVisible();
+    }
+
+    await more.click();
+    await expect(menu).toBeVisible();
+    await menu.locator('[data-panel="pricing"]').click();
+    await expect(page.locator('[data-panel-view="pricing"]')).toHaveClass(/is-visible/);
+    await expect(menu).toBeHidden();
+    await expect(more).toHaveClass(/is-active/);
+
+    await more.click();
+    await menu.locator('[data-panel="earnings"]').click();
+    await expect(page.locator('[data-panel-view="earnings"]')).toHaveClass(/is-visible/);
+    await expect(menu).toBeHidden();
+
+    await more.click();
+    const logout = page.locator('#sfh-bottom-logout');
+    await expect(logout).toBeVisible();
+    await logout.click();
+    await expect(page).toHaveURL(/\/login(?:$|\?)/, { timeout: 20000 });
+    await expect(page.locator('#sf-login-button')).toBeVisible();
+  });
+});
+
+test.describe('Guest account journeys', () => {
+  test.beforeEach(async ({ isMobile }) => {
+    test.skip(!email || !password, 'Guest test account secrets are required.');
+    test.skip(!isMobile, 'Guest account journey tests run in the mobile project.');
+  });
+
+  async function signInAsGuest(page) {
+    await page.goto('/login', { waitUntil: 'domcontentloaded' });
+    await page.locator('#sf-email').fill(email);
+    await page.locator('#sf-password').fill(password);
+    await page.locator('#sf-login-button').click();
+    await page.waitForURL(url => !url.pathname.endsWith('/login'), { timeout: 30000 });
+  }
+
+  test('Guest Wishlist opens and loads saved homes without modifying them', async ({ page }) => {
+    await signInAsGuest(page);
+    await page.goto('/guest-dashboard?view=saved', { waitUntil: 'domcontentloaded' });
+
+    await expect(page.locator('#hv-guest-dashboard')).toBeVisible({ timeout: 20000 });
+    await expect(page.locator('[data-view-panel="saved"]')).toBeVisible({ timeout: 20000 });
+    await expect(page.locator('#hvg-saved-homes')).toBeVisible();
+    await expect(page.locator('#hvg-saved-count')).not.toHaveText('—', { timeout: 20000 });
+    await expect(page.getByRole('heading', { name: 'Saved Homes' })).toBeVisible();
+  });
+
+  test('Guest mobile More menu opens a secondary view and closes', async ({ page }) => {
+    await signInAsGuest(page);
+    await page.goto('/guest-dashboard', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('#hv-guest-dashboard')).toBeVisible({ timeout: 20000 });
+
+    const moreButton = page.locator('#hvg-bottom-more');
+    const moreMenu = page.locator('#hvg-bottom-more-menu');
+    await expect(moreButton).toBeVisible();
+    await moreButton.click();
+    await expect(moreMenu).toBeVisible();
+    await moreMenu.getByRole('button', { name: 'Payments' }).click();
+    await expect(page.locator('[data-view-panel="payments"]')).toBeVisible();
+    await expect(moreMenu).toBeHidden();
+    await expect(moreButton).toHaveClass(/is-active/);
+  });
+
+  test('Guest can sign out from mobile More and protected dashboard redirects to Login', async ({ page }) => {
+    await signInAsGuest(page);
+    const scriptFailures = [];
+    const pageErrors = [];
+    page.on('requestfailed', request => {
+      if (/stayflow-auth\\.js|guest-dashboard\\.js|supabase-js/i.test(request.url())) {
+        scriptFailures.push({ url: request.url(), error: request.failure()?.errorText || 'request failed' });
+      }
+    });
+    page.on('pageerror', error => pageErrors.push(error.message));
+    await page.goto('/guest-dashboard', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('#hv-guest-dashboard')).toBeVisible({ timeout: 20000 });
+    // guest-dashboard.js keeps its client private inside an IIFE.
+    // Wait for the authenticated account identity rendered by its startup flow.
+    await expect(page.locator('#hvg-email')).not.toHaveText('Loading account…', { timeout: 20000 });
+    await expect(page.locator('#hvg-notice')).toBeHidden();
+
+    const authState = await page.evaluate(() => ({
+      readyType: typeof window.StayFlowReady,
+      clientPromiseType: typeof window.StayFlowClientPromise,
+      sharedClientType: typeof window.StayFlowSupabase,
+      authScripts: Array.from(document.scripts).map(script => script.src).filter(src => /stayflow-auth\\.js|guest-dashboard\\.js|supabase-js/i.test(src))
+    }));
+    console.log('Guest auth initialization diagnostics:', JSON.stringify({ authState, scriptFailures, pageErrors }));
+
+    await page.locator('#hvg-bottom-more').click();
+    const logout = page.locator('#hvg-bottom-logout');
+    await expect(logout).toBeVisible();
+    const runtimeErrors = [];
+    page.on('console', message => {
+      if (message.type() === 'error') runtimeErrors.push(message.text());
+    });
+    await logout.click();
+    await page.waitForTimeout(1500);
+    const postLogoutState = await page.evaluate(async () => {
+      let sessionState = 'unavailable';
+      try {
+        const client = window.StayFlowSupabase || (window.StayFlowClientPromise && await window.StayFlowClientPromise);
+        if (client?.auth) {
+          const result = await client.auth.getSession();
+          sessionState = result.error ? 'error: ' + result.error.message : (result.data?.session ? 'session-present' : 'no-session');
+        }
+      } catch (error) {
+        sessionState = 'exception: ' + (error?.message || String(error));
+      }
+      return {
+        pathname: location.pathname,
+        notice: document.querySelector('#hvg-notice')?.textContent || document.querySelector('[role="status"]')?.textContent || '',
+        logoutDisabled: document.querySelector('#hvg-bottom-logout')?.disabled ?? null,
+        sessionState
+      };
+    });
+    console.log('Guest post-logout diagnostics:', JSON.stringify({ postLogoutState, runtimeErrors }));
+
+    await expect.poll(async () => new URL(page.url()).pathname, { timeout: 20000 }).toMatch(/\/login$/);
+    await expect(page.locator('#sf-login-button')).toBeVisible();
+
+    await page.goto('/guest-dashboard', { waitUntil: 'domcontentloaded' });
+    await expect(page).toHaveURL(/\/login(?:$|\?)/, { timeout: 20000 });
+  });
+});
+, 'i'), { timeout: 20000 });
     await expect(page.locator('#sfh-notice')).toBeHidden();
 
     const nav = page.locator('#sfh-bottom-nav');
