@@ -1017,7 +1017,7 @@
   function bookingStatusClass(status) {
     status = String(status || '').toLowerCase();
     if (status.indexOf('cancel') !== -1 || status === 'rejected') return 'is-cancelled';
-    if (status === 'confirmed' || status === 'checked_in' || status === 'completed') return 'is-confirmed';
+    if (status === 'confirmed' || status === 'checked_in' || status === 'completed' || status === 'accepted') return 'is-confirmed';
     if (status === 'pending') return 'is-pending';
     return '';
   }
@@ -1202,7 +1202,8 @@
       var card=decisionButton.closest('[data-booking-card]');
       if(card)card.querySelectorAll('[data-host-booking-decision]').forEach(function(b){b.disabled=true;});
       try{await handleHostBookingDecision(decisionButton);}
-      catch(error){console.error('Host booking decision failed:',error);showNotice(error.message||'Unable to update this booking request. Refresh and try again.');if(card)card.querySelectorAll('[data-host-booking-decision]').forEach(function(b){b.disabled=false;});}
+      catch(error){console.error('Host booking decision failed:',error);showNotice(error.message||'Unable to update this booking request. Refresh and try again.');}
+      finally{if(card&&card.isConnected)card.querySelectorAll('[data-host-booking-decision]').forEach(function(b){b.disabled=false;});}
       return;
     }
     var pageButton=event.target.closest('[data-booking-page]');
