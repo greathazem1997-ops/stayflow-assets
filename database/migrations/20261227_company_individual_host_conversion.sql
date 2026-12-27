@@ -65,13 +65,19 @@ LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path TO ''
 AS $function$
-DECLARE v_recipient uuid;
+DECLARE
+  v_recipient uuid;
+  v_conversion_type text;
 BEGIN
-  IF NEW.company_id IS NULL THEN RETURN NEW; END IF;
+  IF NEW.company_id IS NULL THEN
+    RETURN NEW;
+  END IF;
 
-  SELECT c.recipient_user_id INTO v_recipient
+  SELECT c.recipient_user_id,c.conversion_type
+  INTO v_recipient,v_conversion_type
   FROM public.company_account_conversions c
-  WHERE c.company_id=NEW.company_id AND c.status='completed'
+  WHERE c.company_id=NEW.company_id
+    AND c.status='completed'
   LIMIT 1;
 
   IF v_recipient IS NOT NULL
@@ -83,9 +89,9 @@ BEGIN
   END IF;
 
   IF v_recipient IS NOT NULL AND NEW.id=v_recipient THEN
-    NEW.company_saas_access:=true;
+    NEW.company_saas_access := (v_conversion_type='individual_saas');
   ELSIF v_recipient IS NOT NULL AND coalesce(NEW.is_platform_admin,false)=false THEN
-    NEW.company_saas_access:=false;
+    NEW.company_saas_access := false;
   END IF;
 
   RETURN NEW;
@@ -331,6 +337,10 @@ DECLARE
   v_conversion_id uuid;
   v_conversion record;
 BEGIN
+  IF NEW.company_id IS NOT NULL THEN
+    PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(NEW.company_id::text,0));
+  END IF;
+
   IF TG_OP='UPDATE' THEN
     IF (OLD.company_id IS NULL AND
         (NEW.company_id IS NOT NULL OR OLD.billing_account_id IS DISTINCT FROM NEW.billing_account_id))
@@ -623,6 +633,9 @@ DECLARE
   v_old_company_host jsonb:='{}'::jsonb;
   v_source_account_status text;
 BEGIN
+  PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(p_company_id::text,0));
+  PERFORM 1 FROM public.companies WHERE id=p_company_id FOR UPDATE;
+
   IF v_actor IS NULL OR NOT EXISTS (
     SELECT 1 FROM public.profiles p
     WHERE p.id=v_actor AND p.is_active=true AND p.is_platform_admin=true
