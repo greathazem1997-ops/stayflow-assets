@@ -399,5 +399,48 @@ USING (
   )
 );
 
+DO $marketplace_company_conversion_guard$
+DECLARE
+  v_definition text;
+  v_updated text;
+BEGIN
+  SELECT pg_get_functiondef(p.oid) INTO v_definition
+  FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+  WHERE n.nspname='public' AND p.proname='hv_approve_company_host'
+    AND p.prokind='f'
+  LIMIT 1;
+  IF v_definition IS NULL THEN
+    RAISE EXCEPTION 'hv_approve_company_host function was not found';
+  END IF;
+  v_updated:=replace(
+    v_definition,
+    E'  if v_actor is null then\n    raise exception ''Authentication required'' using errcode = ''42501'';\n  end if;\n',
+    E'  if v_actor is null then\n    raise exception ''Authentication required'' using errcode = ''42501'';\n  end if;\n\n  if exists (select 1 from public.company_account_conversions c where c.company_id=p_company_id and c.status=''completed'') then\n    raise exception ''Company Host access cannot be reactivated after a company conversion.'' using errcode = ''42501'';\n  end if;\n'
+  );
+  IF v_updated=v_definition THEN
+    RAISE EXCEPTION 'Could not add conversion guard to hv_approve_company_host';
+  END IF;
+  EXECUTE v_updated;
+
+  SELECT pg_get_functiondef(p.oid) INTO v_definition
+  FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+  WHERE n.nspname='public' AND p.proname='hv_host_dashboard_overview'
+    AND p.prokind='f'
+  LIMIT 1;
+  IF v_definition IS NULL THEN
+    RAISE EXCEPTION 'hv_host_dashboard_overview function was not found';
+  END IF;
+  v_updated:=replace(
+    v_definition,
+    'SELECT p.company_id, p.role, p.is_active',
+    'SELECT p.company_id, p.role, (p.is_active AND p.company_saas_access)'
+  );
+  IF v_updated=v_definition THEN
+    RAISE EXCEPTION 'Could not add company SaaS access check to hv_host_dashboard_overview';
+  END IF;
+  EXECUTE v_updated;
+END;
+$marketplace_company_conversion_guard$;
+
 REVOKE ALL ON FUNCTION public.sf_company_saas_access_enabled(uuid,uuid) FROM PUBLIC,anon;
 GRANT EXECUTE ON FUNCTION public.sf_company_saas_access_enabled(uuid,uuid) TO authenticated;
