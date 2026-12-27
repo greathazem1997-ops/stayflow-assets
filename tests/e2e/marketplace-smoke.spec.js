@@ -95,6 +95,59 @@ test('authenticated account changes the mobile Login tab to Profile', async ({ p
 });
 
 
+const hostEmail = process.env.HOSTAVATION_HOST_TEST_EMAIL;
+const hostPassword = process.env.HOSTAVATION_HOST_TEST_PASSWORD;
+
+test.describe('Host account journeys', () => {
+  test.beforeEach(async ({ isMobile }) => {
+    test.skip(!hostEmail || !hostPassword, 'Set HOSTAVATION_HOST_TEST_EMAIL and HOSTAVATION_HOST_TEST_PASSWORD GitHub secrets to enable Host tests.');
+    test.skip(!isMobile, 'Host account journey tests run in the mobile project.');
+  });
+
+  async function signInAsHost(page) {
+    await page.goto('/login', { waitUntil: 'domcontentloaded' });
+    await page.locator('#sf-email').fill(hostEmail);
+    await page.locator('#sf-password').fill(hostPassword);
+    await page.locator('#sf-login-button').click();
+    await page.waitForURL(url => !url.pathname.endsWith('/login'), { timeout: 30000 });
+  }
+
+  test('Host mobile navigation, More menu and sign out work', async ({ page }) => {
+    await signInAsHost(page);
+    await page.goto('/host-dashboard', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('#sf-host-dashboard')).toBeVisible({ timeout: 20000 });
+    await expect(page.locator('#sfh-user-email')).toHaveText(hostEmail, { timeout: 20000 });
+    await expect(page.locator('#sfh-notice')).toBeHidden();
+
+    const nav = page.locator('#sfh-bottom-nav');
+    const more = page.locator('#sfh-bottom-more');
+    const menu = page.locator('#sfh-bottom-more-menu');
+    await expect(nav).toBeVisible();
+    for (const panel of ['overview', 'bookings', 'calendar', 'listings']) {
+      await expect(nav.locator('[data-panel="' + panel + '"]')).toBeVisible();
+    }
+
+    await more.click();
+    await expect(menu).toBeVisible();
+    await menu.locator('[data-panel="pricing"]').click();
+    await expect(page.locator('[data-panel-view="pricing"]')).toHaveClass(/is-visible/);
+    await expect(menu).toBeHidden();
+    await expect(more).toHaveClass(/is-active/);
+
+    await more.click();
+    await menu.locator('[data-panel="earnings"]').click();
+    await expect(page.locator('[data-panel-view="earnings"]')).toHaveClass(/is-visible/);
+    await expect(menu).toBeHidden();
+
+    await more.click();
+    const logout = page.locator('#sfh-bottom-logout');
+    await expect(logout).toBeVisible();
+    await logout.click();
+    await expect(page).toHaveURL(/\\/login(?:$|\\?)/, { timeout: 20000 });
+    await expect(page.locator('#sf-login-button')).toBeVisible();
+  });
+});
+
 test.describe('Guest account journeys', () => {
   test.beforeEach(async ({ isMobile }) => {
     test.skip(!email || !password, 'Guest test account secrets are required.');
