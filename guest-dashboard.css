@@ -81,3 +81,19 @@
 #hv-guest-dashboard .hvg-saved-home-info button{margin-top:12px;border:1px solid #e4e0d5;border-radius:8px;padding:7px 10px;background:#faf9f5;color:#59663A;font-size:11px;font-weight:700;cursor:pointer}
 @media(max-width:900px){#hv-guest-dashboard .hvg-saved-home-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){#hv-guest-dashboard .hvg-saved-home-grid{grid-template-columns:1fr}#hv-guest-dashboard .hvg-saved-home-card>img,#hv-guest-dashboard .hvg-saved-home-placeholder{height:190px}}
+
+/* Guest request-to-book and payment actions */
+#hv-guest-dashboard .hvg-booking-action{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:10px 0 0 48px;padding:12px 14px;border:1px solid #e4e8d9;border-radius:11px;background:#fbfcf8}
+#hv-guest-dashboard .hvg-booking-action>div{display:flex;flex-direction:column;gap:4px;min-width:0}
+#hv-guest-dashboard .hvg-booking-action b{color:#465733;font-size:11px}
+#hv-guest-dashboard .hvg-booking-action span{color:var(--hvg-muted);font-size:10px;line-height:1.5}
+#hv-guest-dashboard .hvg-booking-action button{flex:0 0 auto;min-height:36px;padding:0 16px;border:0;border-radius:8px;background:var(--hvg-olive);color:#fff;font-size:11px;font-weight:800;cursor:pointer}
+#hv-guest-dashboard .hvg-booking-action button:disabled{opacity:.6;cursor:wait}
+#hv-guest-dashboard .hvg-booking-awaiting{background:#fbf7ec;border-color:#eee4c7}
+#hv-guest-dashboard .hvg-booking-awaiting b{color:#8b6d32}
+#hv-guest-dashboard .hvg-booking-expired{background:#f8efed;border-color:#efdfdc}
+#hv-guest-dashboard .hvg-booking-expired b{color:#98594e}
+@media(max-width:600px){#hv-guest-dashboard .hvg-booking-action{margin-left:0;align-items:flex-start;flex-direction:column}#hv-guest-dashboard .hvg-booking-action button{width:100%}}
+
+#hv-guest-dashboard .hvg-booking-rejected{background:#f8efed;border-color:#efdfdc}
+#hv-guest-dashboard .hvg-booking-rejected b{color:#98594e}

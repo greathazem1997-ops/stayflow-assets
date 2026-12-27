@@ -54,11 +54,21 @@ function imageMarkup(b,large){
 function unitDetailsControl(b){
  return canViewUnitDetails(b)?'<div class="hvg-booking-unit-access"><button type="button" class="hvg-unit-details-btn" data-booking-details="'+safe(b.id)+'">View unit details &amp; utilities</button><div class="hvg-unit-details-panel" hidden></div></div>':'';
 }
+function bookingActionMarkup(b){
+ var status=String(b.booking_status||'').toLowerCase(),mode=String((b.marketplace_listings||{}).booking_mode||'instant').toLowerCase();
+ var expiry=b.pending_expires_at?new Date(b.pending_expires_at).getTime():0,active=expiry>Date.now();
+ if(mode==='request_to_book'&&status==='pending'&&b.payment_status==='unpaid'&&active)return '<div class="hvg-booking-action hvg-booking-awaiting"><b>Awaiting host decision</b><span>Your dates are held while the host reviews your request.</span></div>';
+ var payable=b.payment_status==='unpaid'&&active&&((mode==='request_to_book'&&status==='accepted')||(mode==='instant'&&status==='pending'));
+ if(payable)return '<div class="hvg-booking-action"><div><b>'+(status==='accepted'?'Approved · payment required':'Complete payment')+'</b><span>Complete secure card payment before '+safe(new Date(expiry).toLocaleString())+'.</span></div><button type="button" data-pay-booking="'+safe(b.id)+'">Pay now</button></div>';
+ if(status==='rejected'&&b._rejection_reason)return '<div class="hvg-booking-action hvg-booking-rejected"><b>Host note</b><span>'+safe(b._rejection_reason)+'</span></div>';
+ if((status==='pending'||status==='accepted')&&b.payment_status==='unpaid'&&!active)return '<div class="hvg-booking-action hvg-booking-expired"><b>Booking hold expired</b><span>Return to Homes to request these dates again.</span></div>';
+ return '';
+}
 function row(b){
- return '<div class="hvg-booking-row-wrap"><div class="hvg-booking-row">'+imageMarkup(b,false)+'<span class="hvg-booking-row-main"><strong>'+safe(titleFor(b))+'</strong><small>'+safe(date(b.check_in))+' – '+safe(date(b.check_out))+'</small><small>Booking: '+safe(statusText(b.booking_status))+'</small></span><span class="hvg-row-status">'+paymentMarkup(b)+'</span></div>'+unitDetailsControl(b)+'</div>';
+ return '<div class="hvg-booking-row-wrap"><div class="hvg-booking-row">'+imageMarkup(b,false)+'<span class="hvg-booking-row-main"><strong>'+safe(titleFor(b))+'</strong><small>'+safe(date(b.check_in))+' – '+safe(date(b.check_out))+'</small><small>Booking: '+safe(statusText(b.booking_status))+'</small></span><span class="hvg-row-status">'+paymentMarkup(b)+'</span></div>'+bookingActionMarkup(b)+unitDetailsControl(b)+'</div>';
 }
 function feature(b){
- return '<div class="hvg-booking-feature-wrap"><div class="hvg-booking-feature">'+imageMarkup(b,true)+'<div class="hvg-booking-info"><span class="hvg-status">'+safe(statusText(b.booking_status))+'</span><h3>'+safe(titleFor(b))+'</h3><p>Check-in: '+safe(date(b.check_in))+'</p><p>Check-out: '+safe(date(b.check_out))+'</p><p>Booking reference: '+safe(String(b.id||'').slice(0,8).toUpperCase())+'</p>'+paymentMarkup(b)+'</div><div class="hvg-booking-price">'+safe(money(b.total_amount,b.booking_currency||b.listing_currency||'EGP'))+'<small>Total booking amount</small></div></div>'+unitDetailsControl(b)+'</div>';
+ return '<div class="hvg-booking-feature-wrap"><div class="hvg-booking-feature">'+imageMarkup(b,true)+'<div class="hvg-booking-info"><span class="hvg-status">'+safe(statusText(b.booking_status))+'</span><h3>'+safe(titleFor(b))+'</h3><p>Check-in: '+safe(date(b.check_in))+'</p><p>Check-out: '+safe(date(b.check_out))+'</p><p>Booking reference: '+safe(String(b.id||'').slice(0,8).toUpperCase())+'</p>'+paymentMarkup(b)+'</div><div class="hvg-booking-price">'+safe(money(b.total_amount,b.booking_currency||b.listing_currency||'EGP'))+'<small>Total booking amount</small></div></div>'+bookingActionMarkup(b)+unitDetailsControl(b)+'</div>';
 }
 function unitDetailsMarkup(data){
  var u=data&&data.utilities||{},inventory=Array.isArray(data&&data.inventory)?data.inventory:[];
@@ -142,11 +152,25 @@ async function start(){
   }
 
   var result=await client.from('booking_core')
-   .select('id,listing_id,check_in,check_out,booking_status,payment_status,listing_currency,booking_currency,total_amount,created_at,marketplace_listings(title,listing_data)')
+   .select('id,listing_id,check_in,check_out,booking_status,payment_status,listing_currency,booking_currency,total_amount,pending_expires_at,created_at,marketplace_listings(title,listing_data,booking_mode)')
    .eq('guest_user_id',user.id).order('created_at',{ascending:false}).limit(100);
   if(result.error)throw result.error;
   bookings=result.data||[];
   await attachCoverImages(bookings);
+  try{
+   var bookingIds=bookings.map(function(b){return b.id;}).filter(Boolean);
+   if(bookingIds.length){
+    var history=await client.from('booking_status_history').select('booking_id,new_status,reason,created_at').in('booking_id',bookingIds).eq('new_status','rejected').order('created_at',{ascending:false});
+    if(history.error)throw history.error;
+    var seenReasons=new Set();
+    (history.data||[]).forEach(function(item){
+     if(seenReasons.has(item.booking_id))return;
+     seenReasons.add(item.booking_id);
+     var booking=bookings.find(function(b){return b.id===item.booking_id;});
+     if(booking&&item.reason)booking._rejection_reason=item.reason;
+    });
+   }
+  }catch(historyError){console.warn('Booking rejection notes could not be loaded:',historyError);}
   renderBookings();
  }catch(err){
   console.error('Guest Dashboard initialization:',err);
@@ -167,6 +191,13 @@ root.querySelectorAll('[data-go]').forEach(function(btn){
  btn.addEventListener('click',function(){var target=btn.getAttribute('data-go');var nav=root.querySelector('[data-view="'+target+'"]');if(nav)nav.click()});
 });
 root.addEventListener('click',async function(event){
+ var payBooking=event.target.closest('[data-pay-booking]');
+ if(payBooking){
+  payBooking.disabled=true;payBooking.textContent='Opening secure checkout…';
+  try{if(!window.HostavationXPay||typeof window.HostavationXPay.startHomes!=='function')throw new Error('Secure payment is not available. Refresh and try again.');await window.HostavationXPay.startHomes(payBooking.getAttribute('data-pay-booking'));}
+  catch(payError){console.error('Guest booking payment:',payError);notice(payError.message||'Unable to start payment. Please try again.');payBooking.disabled=false;payBooking.textContent='Pay now';}
+  return;
+ }
  var removeSaved=event.target.closest('[data-remove-saved]');if(removeSaved){removeSaved.disabled=true;try{var del=await client.from('guest_saved_homes').delete().eq('id',removeSaved.getAttribute('data-remove-saved')).eq('guest_user_id',user.id);if(del.error)throw del.error;savedHomes=savedHomes.filter(function(x){return x.id!==removeSaved.getAttribute('data-remove-saved')});renderSavedHomes();}catch(err){notice(err.message||'Unable to remove saved home.');removeSaved.disabled=false;}return;}
  var button=event.target.closest('[data-booking-details]');if(!button)return;
  var wrap=button.closest('.hvg-booking-unit-access');if(!wrap)return;

@@ -97,11 +97,16 @@ Deno.serve(async (req: Request) => {
     if (!/^[0-9a-f-]{36}$/i.test(bookingId)) return json(400, { error: "Invalid booking_id" });
     const { data: booking, error: bookingError } = await admin
       .from("booking_core")
-      .select("id,guest_user_id,source,booking_status,payment_status,total_amount,booking_currency,pending_expires_at")
+      .select("id,listing_id,guest_user_id,source,booking_status,payment_status,total_amount,booking_currency,pending_expires_at")
       .eq("id", bookingId).maybeSingle();
     if (bookingError || !booking) return json(404, { error: "Homes booking not found" });
     if (booking.guest_user_id !== user.id) return json(403, { error: "Booking owner mismatch" });
-    if (booking.source !== "homes" || booking.booking_status !== "pending" ||
+    const { data: listing, error: listingError } = await admin.from("marketplace_listings")
+      .select("booking_mode").eq("id", booking.listing_id).maybeSingle();
+    if (listingError || !listing) return json(404, { error: "Homes listing not found" });
+    const expectedBookingStatus = listing.booking_mode === "request_to_book" ? "accepted"
+      : listing.booking_mode === "instant" ? "pending" : null;
+    if (booking.source !== "homes" || !expectedBookingStatus || booking.booking_status !== expectedBookingStatus ||
         booking.payment_status !== "unpaid" || !booking.pending_expires_at ||
         new Date(booking.pending_expires_at).getTime() <= Date.now()) {
       return json(409, { error: "Booking is not payable or its payment hold expired" });
