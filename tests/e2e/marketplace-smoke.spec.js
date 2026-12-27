@@ -138,8 +138,24 @@ test.describe('Guest account journeys', () => {
 
   test('Guest can sign out from mobile More and protected dashboard redirects to Login', async ({ page }) => {
     await signInAsGuest(page);
+    const scriptFailures = [];
+    const pageErrors = [];
+    page.on('requestfailed', request => {
+      if (/stayflow-auth\\.js|guest-dashboard\\.js|supabase-js/i.test(request.url())) {
+        scriptFailures.push({ url: request.url(), error: request.failure()?.errorText || 'request failed' });
+      }
+    });
+    page.on('pageerror', error => pageErrors.push(error.message));
     await page.goto('/guest-dashboard', { waitUntil: 'domcontentloaded' });
     await expect(page.locator('#hv-guest-dashboard')).toBeVisible({ timeout: 20000 });
+
+    const authState = await page.evaluate(() => ({
+      readyType: typeof window.StayFlowReady,
+      clientPromiseType: typeof window.StayFlowClientPromise,
+      sharedClientType: typeof window.StayFlowSupabase,
+      authScripts: Array.from(document.scripts).map(script => script.src).filter(src => /stayflow-auth\\.js|guest-dashboard\\.js|supabase-js/i.test(src))
+    }));
+    console.log('Guest auth initialization diagnostics:', JSON.stringify({ authState, scriptFailures, pageErrors }));
 
     await page.locator('#hvg-bottom-more').click();
     const logout = page.locator('#hvg-bottom-logout');
