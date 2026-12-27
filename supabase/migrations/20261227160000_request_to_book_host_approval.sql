@@ -112,7 +112,7 @@ begin
   if v_uid is null then
     raise exception 'Authentication required' using errcode='28000';
   end if;
-  if p_booking_id is null or p_decision not in ('accept','reject') then
+  if p_booking_id is null or p_decision is null or p_decision not in ('accept','reject') then
     raise exception 'Invalid booking decision' using errcode='22023';
   end if;
 
@@ -166,7 +166,7 @@ begin
         and b.check_in<v_booking.check_out
         and b.check_out>v_booking.check_in
         and (
-          b.booking_status in ('confirmed','checked_in','accepted')
+          (b.booking_status in ('confirmed','checked_in') or (b.booking_status='accepted' and b.pending_expires_at>v_now))
           or (b.booking_status='pending' and (b.pending_expires_at is null or b.pending_expires_at>v_now))
         )
     ) then
