@@ -49,7 +49,8 @@ async function init(){
  pendingCompanyConversion=conversionResult.data||null;
  if(pendingCompanyConversion&&currentAccount&&currentAccount.id===pendingCompanyConversion.billing_account_id){
   var countInput=el('sfb-property-count');
-  if(countInput)countInput.value=String(pendingCompanyConversion.required_unit_count||1);
+  var requiredUnits=Math.max(1,Number(pendingCompanyConversion.required_unit_count)||1);
+  if(countInput){countInput.min=String(requiredUnits);countInput.value=String(requiredUnits);}
   renderPersonalQuote();
  }
 }
@@ -160,6 +161,10 @@ function getSubscriptionAttemptKey(accountId){
 async function startPersonalSubscription(){
  var button=el('sfb-start-subscription');if(!currentAccount||currentAccount.account_type!=='personal')return;
  var count=Number(el('sfb-property-count').value),cycle=el('sfb-billing-cycle').value;
+ if(pendingCompanyConversion&&currentAccount.id===pendingCompanyConversion.billing_account_id){
+  var requiredUnits=Math.max(1,Number(pendingCompanyConversion.required_unit_count)||1);
+  if(count<requiredUnits)throw new Error('The subscription capacity cannot be lower than the '+requiredUnits+' active properties being transferred.');
+ }
  var plan=personalPlans.find(function(p){return count>=Number(p.min_units)&&count<=Number(p.max_units)});
  if(!plan)throw new Error('No plan matches the selected property capacity.');
  if(!xpayAvailable)throw new Error('XPay card checkout is not enabled yet.');
