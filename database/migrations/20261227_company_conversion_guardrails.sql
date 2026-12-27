@@ -119,6 +119,7 @@ BEGIN
       SELECT count(*)::integer INTO v_active_personal_properties
       FROM public.properties p
       WHERE p.billing_account_id=NEW.target_billing_account_id
+        AND p.company_id IS DISTINCT FROM NEW.company_id
         AND lower(pg_catalog.btrim(p.status))='active';
 
       SELECT s.unit_count INTO v_unit_count
