@@ -212,7 +212,9 @@ BEGIN
         'company_lease_validate_payment',
         'stayflow_task_comment_notification',
         'stayflow_task_notification',
-        'stayflow_validate_task_comment_company'
+        'stayflow_validate_task_comment_company',
+        'stayflow_process_company_lease_reminders',
+        'stayflow_create_notification'
       ])
   LOOP
     v_definition:=r.definition;
@@ -220,10 +222,38 @@ BEGIN
     v_definition:=replace(v_definition,'p.is_active=true','p.is_active=true AND p.company_saas_access=true');
     v_definition:=replace(v_definition,'p.is_active = TRUE','p.is_active = TRUE AND p.company_saas_access = TRUE');
     v_definition:=replace(v_definition,'p.is_active=TRUE','p.is_active=TRUE AND p.company_saas_access=TRUE');
+    v_definition:=replace(v_definition,'pr.is_active = TRUE','pr.is_active = TRUE AND pr.company_saas_access = TRUE');
+    v_definition:=replace(v_definition,'pr.is_active=TRUE','pr.is_active=TRUE AND pr.company_saas_access=TRUE');
     EXECUTE v_definition;
   END LOOP;
 END;
 $profile_filter$;
+
+DO $notification_recipient_guard$
+DECLARE
+  v_definition text;
+BEGIN
+  SELECT pg_get_functiondef(p.oid) INTO v_definition
+  FROM pg_proc p
+  JOIN pg_namespace n ON n.oid=p.pronamespace
+  WHERE n.nspname='public' AND p.proname='stayflow_create_notification'
+    AND p.prokind='f'
+  LIMIT 1;
+
+  IF v_definition IS NULL THEN
+    RAISE EXCEPTION 'stayflow_create_notification function was not found';
+  END IF;
+
+  v_definition:=regexp_replace(
+    v_definition,
+    E'\\r?\\nbegin\\r?\\n',
+    E'\nBEGIN\n  IF p_recipient_user_id IS NOT NULL AND EXISTS (\n    SELECT 1 FROM public.profiles recipient\n    WHERE recipient.id=p_recipient_user_id\n      AND recipient.company_id=p_company_id\n      AND recipient.is_active=true\n      AND recipient.company_saas_access=false\n      AND coalesce(recipient.is_platform_admin,false)=false\n  ) THEN\n    RETURN NULL;\n  END IF;\n',
+    'i'
+  );
+
+  EXECUTE v_definition;
+END;
+$notification_recipient_guard$;
 
 CREATE OR REPLACE FUNCTION public.stayflow_validate_task_company()
 RETURNS trigger
