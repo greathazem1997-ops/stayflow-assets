@@ -288,7 +288,7 @@
             '<div class="sfpm-conversion-capacity"><strong>' + Number(activeProperties || 0) + ' active properties</strong><span>Individual SaaS plans currently support up to 20 active properties.</span>' +
             (overLimit ? '<p>This company exceeds the current Individual SaaS limit. Deactivate at least ' + (Number(activeProperties) - 20) + ' properties before preparing an Individual SaaS conversion. Marketplace Host conversion remains available.</p>' : '') +
             '</div>' +
-            '<p class="sfpm-conversion-warning">Company members will lose access after finalization. Historical company records remain preserved. Marketplace booking host attribution and existing payouts will not be rewritten.</p>' +
+            '<p class="sfpm-conversion-warning">Company members will lose access after finalization. Historical company records remain preserved. Unsettled marketplace bookings transfer to the selected host. Settled earnings and payout history remain with the original account.</p>' +
           '</div>' +
           '<div class="sfpm-conversion-actions"><button type="button" class="sfpm-conversion-cancel" data-conversion-close>Cancel</button><button type="button" class="sfpm-conversion-confirm" id="sfpm-conversion-confirm">Prepare Conversion</button></div>' +
         '</section>' +
