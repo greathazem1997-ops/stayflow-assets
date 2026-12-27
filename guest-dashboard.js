@@ -215,11 +215,14 @@ var side=el('hvg-sidebar'),overlay=el('hvg-overlay'),menu=el('hvg-menu');
 function closeMenu(){side.classList.remove('is-open');overlay.classList.remove('is-open')}
 menu.addEventListener('click',function(){side.classList.toggle('is-open');overlay.classList.toggle('is-open')});
 overlay.addEventListener('click',closeMenu);
-el('hvg-logout').addEventListener('click',async function(){
- this.disabled=true;
+async function signOutGuest(button){
+ if(button)button.disabled=true;
  try{if(!client)throw new Error('Authentication is unavailable');var r=await client.auth.signOut({scope:'local'});if(r.error)throw r.error;location.replace('/login')}
- catch(e){notice(e.message||'Unable to sign out');this.disabled=false}
-});
+ catch(e){notice(e.message||'Unable to sign out');if(button)button.disabled=false}
+}
+var sideLogout=el('hvg-logout'),topLogout=el('hvg-top-logout');
+if(sideLogout)sideLogout.addEventListener('click',function(){signOutGuest(this)});
+if(topLogout)topLogout.addEventListener('click',function(){signOutGuest(this)});
 /* Open Saved Homes directly from the Marketplace Wishlist shortcut. */
 if(new URLSearchParams(window.location.search).get('view')==='saved'){
  var savedTab=root.querySelector('[data-view="saved"]');
