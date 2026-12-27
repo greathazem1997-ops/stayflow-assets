@@ -80,6 +80,10 @@
     var sidebar = root.querySelector('#sfh-sidebar');
     var overlay = root.querySelector('#sfh-overlay');
     var toggle = root.querySelector('#sfh-menu-toggle');
+    var moreMenu = root.querySelector('#sfh-bottom-more-menu');
+    var moreButton = root.querySelector('#sfh-bottom-more');
+    if (moreMenu) moreMenu.hidden = true;
+    if (moreButton) moreButton.setAttribute('aria-expanded', 'false');
     if (sidebar) sidebar.classList.remove('is-open');
     if (overlay) overlay.classList.remove('is-open');
     if (toggle) toggle.setAttribute('aria-expanded', 'false');
@@ -129,6 +133,14 @@
   });
 
   var logout = root.querySelector('#sfh-logout');
+  var bottomMore = root.querySelector('#sfh-bottom-more');
+  var bottomMoreMenu = root.querySelector('#sfh-bottom-more-menu');
+  if (bottomMore && bottomMoreMenu) bottomMore.addEventListener('click', function () {
+    bottomMoreMenu.hidden = !bottomMoreMenu.hidden;
+    bottomMore.setAttribute('aria-expanded', bottomMoreMenu.hidden ? 'false' : 'true');
+  });
+  var bottomLogout = root.querySelector('#sfh-bottom-logout');
+  if (bottomLogout && logout) bottomLogout.addEventListener('click', function () { logout.click(); });
   if (logout) logout.addEventListener('click', async function () {
     logout.disabled = true;
     try {
