@@ -98,6 +98,16 @@ begin
 end;
 $migration$;
 
+-- The booking lifecycle needs explicit host decision states.
+alter table public.booking_core
+  drop constraint if exists booking_core_booking_status_check;
+alter table public.booking_core
+  add constraint booking_core_booking_status_check
+  check (booking_status = any (array[
+    'pending'::text,'accepted'::text,'confirmed'::text,'checked_in'::text,
+    'completed'::text,'cancelled'::text,'rejected'::text
+  ]));
+
 create or replace function public.hv_host_review_booking(
   p_booking_id uuid,
   p_decision text,
