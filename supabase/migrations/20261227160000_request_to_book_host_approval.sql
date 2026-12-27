@@ -51,6 +51,7 @@ begin
   end if;
   v_definition := replace(v_definition,v_old,v_new);
   v_definition := replace(v_definition,'b.booking_status in (''confirmed'',''checked_in'')','(b.booking_status in (''confirmed'',''checked_in'') or (b.booking_status=''accepted'' and b.pending_expires_at>v_now))');
+  v_definition := replace(v_definition,'b.booking_status=''pending'' and','v_booking_mode=''instant'' and b.booking_status=''pending'' and');
   v_definition := replace(v_definition,'p_booking_id,''booking'',''pending'',''confirmed'',null','p_booking_id,''booking'',v_booking.booking_status,''confirmed'',null');
   execute v_definition;
 
@@ -187,7 +188,7 @@ begin
         and b.check_out>v_booking.check_in
         and (
           (b.booking_status in ('confirmed','checked_in') or (b.booking_status='accepted' and b.pending_expires_at>v_now))
-          or (b.booking_status='pending' and (b.pending_expires_at is null or b.pending_expires_at>v_now))
+          or (v_listing.booking_mode='instant' and b.booking_status='pending' and (b.pending_expires_at is null or b.pending_expires_at>v_now))
         )
     ) then
       raise exception 'Selected dates are no longer available' using errcode='23P01';
