@@ -148,6 +148,12 @@ test.describe('Guest account journeys', () => {
     page.on('pageerror', error => pageErrors.push(error.message));
     await page.goto('/guest-dashboard', { waitUntil: 'domcontentloaded' });
     await expect(page.locator('#hv-guest-dashboard')).toBeVisible({ timeout: 20000 });
+    // The dashboard starts its own async auth bootstrap after the shared auth script.
+    // Wait for its module-level client before exercising the sign-out control.
+    await expect.poll(() => page.evaluate(() => !!window.client), {
+      timeout: 20000,
+      message: 'Guest Dashboard must finish initializing its auth client before sign-out'
+    }).toBe(true);
 
     const authState = await page.evaluate(() => ({
       readyType: typeof window.StayFlowReady,
