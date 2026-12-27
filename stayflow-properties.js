@@ -36,16 +36,20 @@
     return isIndividual ? billingAccountId : profile.company_id;
   }
 
+  function storageScopeValue() {
+    return isIndividual && profile.company_id ? profile.company_id : scopeValue();
+  }
+
   function tenantFields() {
     return {
-      company_id: isIndividual ? null : profile.company_id,
+      company_id: isIndividual ? (profile.company_id || null) : profile.company_id,
       billing_account_id: isIndividual ? billingAccountId : null
     };
   }
 
   function propertyTenantFields() {
     return isIndividual
-      ? { company_id: null, billing_account_id: billingAccountId }
+      ? { company_id: profile.company_id || null, billing_account_id: billingAccountId }
       : { company_id: profile.company_id };
   }
 
@@ -478,7 +482,7 @@ var occupancyCount = function (status) {
           : (Date.now().toString(36) + Math.random().toString(36).slice(2));
         var safeBase = original.name.replace(/\\.[^.]+$/, '').replace(/[^a-zA-Z0-9_-]+/g, '-').slice(0, 60) || 'photo';
         var storageFileName = token + '-' + safeBase + '.' + extension;
-        var path = scopeValue() + '/' + propertyId + '/' + storageFileName;
+        var path = storageScopeValue() + '/' + propertyId + '/' + storageFileName;
         var upload = await db.storage.from('property-media').upload(path, compressed.blob, {
           contentType: compressed.mime,
           upsert: false
@@ -717,7 +721,7 @@ var occupancyCount = function (status) {
         var original=selectedPropertyPhotos[i],compressed=await compressPropertyImage(original),ext=compressed.mime==='image/webp'?'webp':'jpg';
         var token=window.crypto&&window.crypto.randomUUID?window.crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2);
         var safe=original.name.replace(/\\.[^.]+$/,'').replace(/[^a-zA-Z0-9_-]+/g,'-').slice(0,50)||'photo';
-        var fileName=token+'-'+safe+'.'+ext,path=scopeValue()+'/'+id+'/'+fileName;
+        var fileName=token+'-'+safe+'.'+ext,path=storageScopeValue()+'/'+id+'/'+fileName;
         var up=await db.storage.from('property-media').upload(path,compressed.blob,{contentType:compressed.mime,upsert:false});if(up.error)throw up.error;
         uploaded.push(path);records.push({property_id:id,...tenantFields(),storage_path:path,file_name:fileName,mime_type:compressed.mime,file_size:compressed.blob.size,display_order:start+i,is_cover:!existingPropertyPhotos.some(function(m){return m.is_cover;})&&i===0,uploaded_by:profile.id});
       }
@@ -2031,6 +2035,37 @@ updateAvailabilityCard();
         if (['owner', 'admin', 'employee'].indexOf(profile.role) === -1) {
           window.location.replace('/login');
           return;
+        }
+
+        var convertedContextResult = await db.rpc('sf_pm_get_converted_personal_property_context');
+        if (convertedContextResult.error) throw convertedContextResult.error;
+        var convertedContext = convertedContextResult.data;
+        if (convertedContext && convertedContext.converted === true) {
+          if (convertedContext.subscription_active !== true) {
+            notice('Your converted Individual SaaS subscription is not active. Open Billing to restore property management access.', 'error');
+            var convertedAddButton = root.querySelector('.sf-top .sf-primary');
+            if (convertedAddButton) convertedAddButton.disabled = true;
+            return;
+          }
+          billingAccountId = convertedContext.billing_account_id || null;
+          individualUnitCapacity = Number(convertedContext.unit_count || 0);
+          if (!billingAccountId || individualUnitCapacity < 1) {
+            notice('Your Individual SaaS subscription does not include property capacity. Please review Billing.', 'error');
+            return;
+          }
+          isIndividual = true;
+          var convertedNote = document.createElement('div');
+          convertedNote.className = 'sf-notice';
+          convertedNote.style.display = 'block';
+          convertedNote.textContent = 'Individual SaaS · ' + individualUnitCapacity + ' active property slots included. Your original company records remain preserved. Manage Marketplace listings from Host Dashboard.';
+          var convertedPageNotice = get('sf-page-notice');
+          if (convertedPageNotice && convertedPageNotice.parentNode) convertedPageNotice.parentNode.insertBefore(convertedNote, convertedPageNotice.nextSibling);
+          var convertedClassificationAlert = get('sf-classification-alert');
+          if (convertedClassificationAlert) convertedClassificationAlert.hidden = true;
+          var convertedActivityTab = root.querySelector('[data-property-tab="activity"]');
+          if (convertedActivityTab) convertedActivityTab.hidden = true;
+          var convertedMaintenanceStatus = get('sf-status') && get('sf-status').querySelector('option[value="Maintenance"]');
+          if (convertedMaintenanceStatus) convertedMaintenanceStatus.disabled = true;
         }
       } else {
         var contextResult = await db.rpc('sf_pm_get_personal_property_context');
