@@ -687,11 +687,19 @@ BEGIN
     ORDER BY s.current_period_end DESC LIMIT 1 FOR UPDATE OF s;
     IF NOT FOUND THEN RAISE EXCEPTION 'The recipient must complete an active Individual SaaS subscription before final conversion.'; END IF;
 
+    IF EXISTS (
+      SELECT 1 FROM public.billing_account_members m
+      WHERE m.billing_account_id=v_conversion.target_billing_account_id
+        AND m.user_id<>v_conversion.recipient_user_id
+    ) THEN
+      RAISE EXCEPTION 'The recipient personal billing account has additional members. Remove them before finalizing the conversion.';
+    END IF;
+
     SELECT count(*)::integer INTO v_active_company_properties
     FROM public.properties p WHERE p.company_id=p_company_id AND lower(pg_catalog.btrim(p.status))='active';
     SELECT count(*)::integer INTO v_active_personal_properties
     FROM public.properties p WHERE p.billing_account_id=v_conversion.target_billing_account_id
-      AND p.company_id IS NULL AND lower(pg_catalog.btrim(p.status))='active';
+      AND lower(pg_catalog.btrim(p.status))='active';
     v_required_units:=greatest(1,v_active_company_properties+v_active_personal_properties);
     IF v_required_units>20 OR v_subscription.unit_count<v_required_units THEN
       RAISE EXCEPTION 'The Individual SaaS subscription capacity is below the total active property count (% active properties). Upgrade the plan or deactivate properties before finalizing.',v_required_units;
@@ -1015,6 +1023,14 @@ BEGIN
       v_personal_created:=true;
     END IF;
 
+    IF EXISTS (
+      SELECT 1 FROM public.billing_account_members m
+      WHERE m.billing_account_id=v_personal_account.id
+        AND m.user_id<>p_recipient_user_id
+    ) THEN
+      RAISE EXCEPTION 'The selected personal billing account has other members. Remove them before converting the company.';
+    END IF;
+
     INSERT INTO public.billing_account_members(billing_account_id,user_id,member_role,added_by)
     VALUES(v_personal_account.id,p_recipient_user_id,'owner',v_actor)
     ON CONFLICT (billing_account_id,user_id) DO UPDATE SET member_role='owner';
@@ -1139,7 +1155,7 @@ BEGIN
   WHERE p.company_id=v_conversion.company_id AND lower(pg_catalog.btrim(p.status))='active';
   SELECT count(*)::integer INTO v_personal_active FROM public.properties p
   WHERE p.billing_account_id=v_conversion.target_billing_account_id
-    AND p.company_id IS NULL AND lower(pg_catalog.btrim(p.status))='active';
+    AND lower(pg_catalog.btrim(p.status))='active';
 
   RETURN jsonb_build_object('conversion_id',v_conversion.id,'company_id',v_conversion.company_id,
     'billing_account_id',v_conversion.target_billing_account_id,
