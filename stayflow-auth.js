@@ -10,7 +10,7 @@
   var isForgotPasswordPage = path === '/forgot-password';
   var isResetPasswordPage = path === '/reset-password';
   var isCompaniesPage = path === '/companies';
-  var isPlatformManagementPage = path === '/platform-management' || path === '/platform-support';
+  var isPlatformManagementPage = path === '/management' || path === '/platform-management' || path === '/platform-support';
   var isHostDashboardPage = path === '/host-dashboard';
   var isGuestDashboardPage = path === '/guest-dashboard';
   var isAccountSettingsPage = path === '/account-settings';
