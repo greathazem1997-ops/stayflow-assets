@@ -51,8 +51,12 @@ begin
   if v_company_id is not null and v_profile_active is true
      and v_role in ('owner','admin') then
     select exists (
-      select 1 from public.marketplace_company_host_accounts ch
-      where ch.company_id = v_company_id and ch.status = 'active'
+      select 1
+      from public.marketplace_company_host_accounts ch
+      join public.companies c on c.id = ch.company_id
+      where ch.company_id = v_company_id
+        and ch.status = 'active'
+        and c.is_active is true
     ) into v_company_active;
   end if;
 
