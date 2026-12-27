@@ -91,16 +91,36 @@ test.describe('Guest account journeys', () => {
     await expect(page.getByRole('heading', { name: 'Saved Homes' })).toBeVisible();
   });
 
-  test('Guest can sign out and is returned to Login', async ({ page }) => {
+  test('Guest mobile More menu opens a secondary view and closes', async ({ page }) => {
     await signInAsGuest(page);
     await page.goto('/guest-dashboard', { waitUntil: 'domcontentloaded' });
     await expect(page.locator('#hv-guest-dashboard')).toBeVisible({ timeout: 20000 });
 
-    const topLogout = page.locator('#hvg-top-logout');
-    await expect(topLogout).toBeVisible({ timeout: 10000 });
-    await expect(topLogout).toContainText('Sign out');
-    await topLogout.click();
-    await page.waitForURL(url => url.pathname.endsWith('/login'), { timeout: 20000 });
+    const moreButton = page.locator('#hvg-bottom-more');
+    const moreMenu = page.locator('#hvg-bottom-more-menu');
+    await expect(moreButton).toBeVisible();
+    await moreButton.click();
+    await expect(moreMenu).toBeVisible();
+    await moreMenu.getByRole('button', { name: 'Payments' }).click();
+    await expect(page.locator('[data-view-panel="payments"]')).toBeVisible();
+    await expect(moreMenu).toBeHidden();
+    await expect(moreButton).toHaveClass(/is-active/);
+  });
+
+  test('Guest can sign out from mobile More and protected dashboard redirects to Login', async ({ page }) => {
+    await signInAsGuest(page);
+    await page.goto('/guest-dashboard', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('#hv-guest-dashboard')).toBeVisible({ timeout: 20000 });
+
+    await page.locator('#hvg-bottom-more').click();
+    const logout = page.locator('#hvg-bottom-logout');
+    await expect(logout).toBeVisible();
+    await logout.click();
+
+    await expect.poll(async () => new URL(page.url()).pathname, { timeout: 20000 }).toMatch(/\\/login$/);
     await expect(page.locator('#sf-login-button')).toBeVisible();
+
+    await page.goto('/guest-dashboard', { waitUntil: 'domcontentloaded' });
+    await expect(page).toHaveURL(/\\/login(?:$|\\?)/, { timeout: 20000 });
   });
 });
