@@ -443,6 +443,10 @@
   if (companyStatus) companyStatus.addEventListener('change', renderCompaniesView);
 
   async function getClient() {
+    if (window.StayFlowClientPromise) {
+      var sharedClient = await window.StayFlowClientPromise;
+      if (sharedClient) return sharedClient;
+    }
     if (window.StayFlowSupabase) return window.StayFlowSupabase;
     if (!window.supabase || !window.supabase.createClient) {
       await new Promise(function (resolve, reject) {
