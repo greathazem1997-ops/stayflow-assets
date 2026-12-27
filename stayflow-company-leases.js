@@ -166,7 +166,7 @@ async function load(){
  if(!db||!companyId)return;state('Loading Company Lease records…',false);
  try{
   var r=await Promise.all([
-   db.from('company_lease_contracts').select('id,property_id,contract_number,landlord_name,landlord_phone,landlord_email,start_date,end_date,rent_amount,currency,payment_frequency,security_deposit,status,notes').eq('company_id',companyId).order('start_date',{ascending:false}),
+   db.from('company_lease_contracts').select('id,property_id,contract_number,landlord_name,landlord_phone,landlord_email,start_date,end_date,rent_amount,currency,payment_frequency,security_deposit,first_payment_date,annual_increase_enabled,annual_increase_percent,first_increase_date,status,notes').eq('company_id',companyId).order('start_date',{ascending:false}),
    db.from('properties').select('id,property_name').eq('company_id',companyId),
    db.from('company_lease_installments').select('id,contract_id,installment_number,due_date,amount_due,amount_paid,currency,status').eq('company_id',companyId)
   ]);r.forEach(function(x){if(x.error)throw x.error});
