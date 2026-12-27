@@ -146,10 +146,10 @@ test.describe('Guest account journeys', () => {
     await expect(logout).toBeVisible();
     await logout.click();
 
-    await expect.poll(async () => new URL(page.url()).pathname, { timeout: 20000 }).toMatch(/\\/login$/);
+    await expect.poll(async () => new URL(page.url()).pathname, { timeout: 20000 }).toMatch(/\/login$/);
     await expect(page.locator('#sf-login-button')).toBeVisible();
 
     await page.goto('/guest-dashboard', { waitUntil: 'domcontentloaded' });
-    await expect(page).toHaveURL(/\\/login(?:$|\\?)/, { timeout: 20000 });
+    await expect(page).toHaveURL(/\/login(?:$|\?)/, { timeout: 20000 });
   });
 });
