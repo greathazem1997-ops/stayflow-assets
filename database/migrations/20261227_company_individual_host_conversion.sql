@@ -837,9 +837,6 @@ BEGIN
     WHERE company_id=p_company_id AND billing_account_id IS DISTINCT FROM v_conversion.target_billing_account_id;
     UPDATE public.property_utilities SET billing_account_id=v_conversion.target_billing_account_id
     WHERE company_id=p_company_id AND billing_account_id IS DISTINCT FROM v_conversion.target_billing_account_id;
-    UPDATE public.maintenance_purchase_requests
-    SET billing_account_id=v_conversion.target_billing_account_id,updated_at=now()
-    WHERE company_id=p_company_id AND billing_account_id IS DISTINCT FROM v_conversion.target_billing_account_id;
     PERFORM set_config('hostavation.company_conversion_transfer','',true);
   END IF;
 
@@ -1050,6 +1047,7 @@ DECLARE
   v_pending_payments integer:=0;
   v_pending_transfers integer:=0;
   v_open_purchase_requests integer:=0;
+  v_open_maintenance_requests integer:=0;
   v_wallet_balance numeric(14,2):=0;
   v_active_company_properties integer:=0;
   v_active_personal_properties integer:=0;
@@ -1125,9 +1123,13 @@ BEGIN
   END IF;
 
   SELECT count(*)::integer INTO v_open_purchase_requests FROM public.maintenance_purchase_requests
-  WHERE company_id=p_company_id AND status IN ('draft','pending_approval','approved','partially_received','ordered');
-  IF p_conversion_type='marketplace_host' AND v_open_purchase_requests>0 THEN
-    RAISE EXCEPTION 'Complete or cancel open maintenance purchase requests before converting to Marketplace Host.';
+  WHERE company_id=p_company_id AND status IN ('draft','pending_approval','approved','partially_received');
+  SELECT count(*)::integer INTO v_open_maintenance_requests FROM public.maintenance_requests
+  WHERE company_id=p_company_id
+    AND lower(pg_catalog.btrim(status)) NOT IN ('closed','cancelled','completed');
+  IF v_open_purchase_requests>0 OR v_open_maintenance_requests>0 THEN
+    RAISE EXCEPTION 'Complete or cancel all open maintenance requests and maintenance purchase requests before conversion (maintenance %, purchasing %).',
+      v_open_maintenance_requests,v_open_purchase_requests;
   END IF;
 
   IF p_conversion_type='individual_saas' THEN
