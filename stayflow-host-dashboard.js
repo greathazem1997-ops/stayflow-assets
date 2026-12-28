@@ -1515,16 +1515,27 @@
       currentHostUserId = session.user.id;
       setAccount(session);
       var roleProfile = window.StayFlowAuthProfile || {};
-      if (roleProfile.is_guest === true) {
-        var hostSidebar = root.querySelector('#sfh-sidebar');
-        if (hostSidebar && !hostSidebar.querySelector('[data-hostavation-role-switch="guest"]')) {
-          var guestSwitch = document.createElement('a');
-          guestSwitch.href = '/guest-dashboard';
-          guestSwitch.setAttribute('data-hostavation-role-switch', 'guest');
-          guestSwitch.textContent = '⇄  Switch to Guest Mode';
-          guestSwitch.style.cssText = 'display:flex;align-items:center;justify-content:center;margin:14px 14px 8px;padding:11px 14px;border:1px solid #D8D8CC;border-radius:10px;background:#F7F4EC;color:#59663A;font-size:13px;font-weight:700;text-decoration:none;';
-          hostSidebar.appendChild(guestSwitch);
-        }
+      var hostSidebar = root.querySelector('#sfh-sidebar');
+      if (hostSidebar && !hostSidebar.querySelector('[data-hostavation-role-switch="guest"]')) {
+        var guestSwitch = document.createElement('a');
+        guestSwitch.href = '/guest-dashboard';
+        guestSwitch.setAttribute('data-hostavation-role-switch', 'guest');
+        guestSwitch.textContent = '⇄  Switch to Guest Mode';
+        guestSwitch.style.cssText = 'display:flex;align-items:center;justify-content:center;margin:14px 14px 8px;padding:11px 14px;border:1px solid #D8D8CC;border-radius:10px;background:#F7F4EC;color:#59663A;font-size:13px;font-weight:700;text-decoration:none;';
+        guestSwitch.addEventListener('click', async function(event) {
+          event.preventDefault();
+          guestSwitch.setAttribute('aria-busy','true');
+          try {
+            var guestProvision = await authClient.rpc('hv_ensure_guest_identity');
+            if (guestProvision.error) throw guestProvision.error;
+            window.location.href = '/guest-dashboard';
+          } catch (guestError) {
+            console.error('Host to Guest identity provisioning failed:',guestError);
+            showNotice(guestError.message || 'Unable to activate Guest Mode. Please try again.');
+            guestSwitch.removeAttribute('aria-busy');
+          }
+        });
+        hostSidebar.appendChild(guestSwitch);
       }
       authClient.auth.onAuthStateChange(function (_event, nextSession) {
         if (!nextSession) window.location.replace('/login');
