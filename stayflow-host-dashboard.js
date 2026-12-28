@@ -1514,6 +1514,18 @@
 
       currentHostUserId = session.user.id;
       setAccount(session);
+      var roleProfile = window.StayFlowAuthProfile || {};
+      if (roleProfile.is_guest === true) {
+        var hostSidebar = root.querySelector('#sfh-sidebar');
+        if (hostSidebar && !hostSidebar.querySelector('[data-hostavation-role-switch="guest"]')) {
+          var guestSwitch = document.createElement('a');
+          guestSwitch.href = '/guest-dashboard';
+          guestSwitch.setAttribute('data-hostavation-role-switch', 'guest');
+          guestSwitch.textContent = '⇄  Switch to Guest';
+          guestSwitch.style.cssText = 'display:flex;align-items:center;justify-content:center;margin:14px 14px 8px;padding:11px 14px;border:1px solid #D8D8CC;border-radius:10px;background:#F7F4EC;color:#59663A;font-size:13px;font-weight:700;text-decoration:none;';
+          hostSidebar.appendChild(guestSwitch);
+        }
+      }
       authClient.auth.onAuthStateChange(function (_event, nextSession) {
         if (!nextSession) window.location.replace('/login');
         else setAccount(nextSession);
