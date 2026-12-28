@@ -257,6 +257,24 @@
         var profile = await getValidProfile(client, session.user.id, true);
         window.StayFlowAuthProfile = profile;
 
+        if (isHostDashboardPage && profile.is_guest === true) {
+          var addGuestWorkspaceSwitch = function (attempt) {
+            var hostSidebar = document.getElementById('sfh-sidebar');
+            if (!hostSidebar) {
+              if (attempt < 12) window.setTimeout(function () { addGuestWorkspaceSwitch(attempt + 1); }, 250);
+              return;
+            }
+            if (hostSidebar.querySelector('[data-hostavation-role-switch="guest"]')) return;
+            var switchLink = document.createElement('a');
+            switchLink.href = '/guest-dashboard';
+            switchLink.setAttribute('data-hostavation-role-switch', 'guest');
+            switchLink.textContent = '⇄  Switch to Guest';
+            switchLink.style.cssText = 'display:flex;align-items:center;justify-content:center;margin:14px;padding:11px 14px;border:1px solid #D8D8CC;border-radius:10px;background:#F7F4EC;color:#59663A;font-size:13px;font-weight:700;text-decoration:none;';
+            hostSidebar.appendChild(switchLink);
+          };
+          addGuestWorkspaceSwitch(0);
+        }
+
         if (isGuestDashboardPage && profile.is_guest !== true && profile.is_platform_admin !== true) {
           window.location.replace(profile.is_host ? '/host-dashboard' : defaultLanding(profile));
           return;
