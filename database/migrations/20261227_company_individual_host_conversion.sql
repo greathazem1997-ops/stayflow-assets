@@ -89,7 +89,7 @@ BEGIN
   END IF;
 
   IF v_recipient IS NOT NULL AND NEW.id=v_recipient THEN
-    NEW.company_saas_access := (v_conversion_type='individual_saas');
+    NEW.company_saas_access := false;
   ELSIF v_recipient IS NOT NULL AND coalesce(NEW.is_platform_admin,false)=false THEN
     NEW.company_saas_access := false;
   END IF;
@@ -241,7 +241,6 @@ BEGIN
 
   IF p.company_id IS NOT NULL THEN
     IF p.is_platform_admin THEN RETURN NULL; END IF;
-    IF p.company_saas_access IS DISTINCT FROM true THEN RETURN NULL; END IF;
     SELECT c.target_billing_account_id INTO v_id
     FROM public.company_account_conversions c
     WHERE c.company_id=p.company_id
@@ -250,6 +249,7 @@ BEGIN
       AND c.status='completed'
     LIMIT 1;
     IF v_id IS NOT NULL THEN RETURN v_id; END IF;
+    IF p.company_saas_access IS DISTINCT FROM true THEN RETURN NULL; END IF;
 
     SELECT id INTO v_id
     FROM public.billing_accounts
@@ -289,7 +289,7 @@ BEGIN
 
   SELECT c.* INTO v_conversion
   FROM public.company_account_conversions c
-  JOIN public.profiles p ON p.id=auth.uid() AND p.company_id=c.company_id AND p.is_active=true AND p.company_saas_access=true
+  JOIN public.profiles p ON p.id=auth.uid() AND p.company_id=c.company_id AND p.is_active=true AND p.company_saas_access=false
   WHERE c.recipient_user_id=auth.uid()
     AND c.conversion_type='individual_saas'
     AND c.status='completed'
@@ -808,7 +808,7 @@ BEGIN
       AND coalesce(is_platform_admin,false)=false;
 
     UPDATE public.profiles
-    SET role='owner',company_saas_access=true
+    SET role='owner',company_saas_access=false
     WHERE id=v_conversion.recipient_user_id AND company_id=p_company_id;
 
     UPDATE public.company_user_permissions SET is_allowed=false,updated_at=now()
