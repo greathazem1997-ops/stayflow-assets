@@ -9,6 +9,8 @@ SET search_path TO ''
 AS $function$
 DECLARE
   v_active_tasks integer:=0;
+  v_open_maintenance_requests integer:=0;
+  v_open_purchase_requests integer:=0;
   v_active_properties integer:=0;
   v_active_personal_properties integer:=0;
   v_unit_count integer:=0;
@@ -36,14 +38,25 @@ BEGIN
     ) THEN
       RAISE EXCEPTION 'The recipient personal billing account has additional members. Remove them before conversion.';
     END IF;
+""
+  END IF;
 
+  IF TG_OP='INSERT' THEN
     SELECT count(*)::integer INTO v_active_tasks
     FROM public.tasks t
     WHERE t.company_id=NEW.company_id
       AND lower(pg_catalog.btrim(t.status)) NOT IN ('completed','cancelled');
-
-    IF v_active_tasks>0 THEN
-      RAISE EXCEPTION 'Complete or cancel all open company tasks before converting to Individual SaaS.';
+    SELECT count(*)::integer INTO v_open_maintenance_requests
+    FROM public.maintenance_requests m
+    WHERE m.company_id=NEW.company_id
+      AND lower(pg_catalog.btrim(m.status)) NOT IN ('closed','cancelled','completed');
+    SELECT count(*)::integer INTO v_open_purchase_requests
+    FROM public.maintenance_purchase_requests r
+    WHERE r.company_id=NEW.company_id
+      AND r.status IN ('draft','pending_approval','approved','partially_received');
+    IF v_active_tasks>0 OR v_open_maintenance_requests>0 OR v_open_purchase_requests>0 THEN
+      RAISE EXCEPTION 'Resolve all open company tasks, maintenance requests, and maintenance purchase requests before conversion (tasks %, maintenance %, purchasing %).',
+        v_active_tasks,v_open_maintenance_requests,v_open_purchase_requests;
     END IF;
   END IF;
 
@@ -82,6 +95,23 @@ BEGIN
       END IF;
     END IF;
 
+    SELECT count(*)::integer INTO v_active_tasks
+    FROM public.tasks t
+    WHERE t.company_id=NEW.company_id
+      AND lower(pg_catalog.btrim(t.status)) NOT IN ('completed','cancelled');
+    SELECT count(*)::integer INTO v_open_maintenance_requests
+    FROM public.maintenance_requests m
+    WHERE m.company_id=NEW.company_id
+      AND lower(pg_catalog.btrim(m.status)) NOT IN ('closed','cancelled','completed');
+    SELECT count(*)::integer INTO v_open_purchase_requests
+    FROM public.maintenance_purchase_requests r
+    WHERE r.company_id=NEW.company_id
+      AND r.status IN ('draft','pending_approval','approved','partially_received');
+    IF v_active_tasks>0 OR v_open_maintenance_requests>0 OR v_open_purchase_requests>0 THEN
+      RAISE EXCEPTION 'Company operations changed after preparation. Resolve all open tasks, maintenance requests, and maintenance purchase requests before finalization (tasks %, maintenance %, purchasing %).',
+        v_active_tasks,v_open_maintenance_requests,v_open_purchase_requests;
+    END IF;
+
     IF NEW.conversion_type='individual_saas' THEN
       IF NOT EXISTS (
         SELECT 1 FROM public.billing_accounts a
@@ -101,16 +131,7 @@ BEGIN
       ) THEN
         RAISE EXCEPTION 'The recipient personal billing account has additional members. Remove them before finalization.';
       END IF;
-
-      SELECT count(*)::integer INTO v_active_tasks
-      FROM public.tasks t
-      WHERE t.company_id=NEW.company_id
-        AND lower(pg_catalog.btrim(t.status)) NOT IN ('completed','cancelled');
-
-      IF v_active_tasks>0 THEN
-        RAISE EXCEPTION 'Complete or cancel all open company tasks before finalizing Individual SaaS conversion.';
-      END IF;
-
+""
       SELECT count(*)::integer INTO v_active_properties
       FROM public.properties p
       WHERE p.company_id=NEW.company_id
@@ -148,74 +169,7 @@ BEFORE INSERT OR UPDATE OF status ON public.company_account_conversions
 FOR EACH ROW
 EXECUTE FUNCTION public.sf_guard_company_account_conversion();
 
-CREATE OR REPLACE FUNCTION public.sf_company_conversion_after_finalize()
-RETURNS trigger
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path TO ''
-AS $function$
-DECLARE
-  v_request record;
-  v_reassigned integer:=0;
-BEGIN
-  IF NEW.status='completed'
-     AND OLD.status IS DISTINCT FROM NEW.status
-     AND NEW.conversion_type='individual_saas' THEN
-
-    FOR v_request IN
-      SELECT m.id,m.assigned_to
-      FROM public.maintenance_requests m
-      WHERE m.company_id=NEW.company_id
-        AND lower(pg_catalog.btrim(m.status)) NOT IN ('closed','cancelled','completed')
-        AND m.assigned_to IS DISTINCT FROM NEW.recipient_user_id
-      FOR UPDATE
-    LOOP
-      UPDATE public.maintenance_requests
-      SET assigned_to=NEW.recipient_user_id,
-          assigned_at=now(),
-          updated_at=now()
-      WHERE id=v_request.id;
-
-      INSERT INTO public.maintenance_request_activity(
-        company_id,maintenance_request_id,actor_id,activity_type,details
-      ) VALUES (
-        NEW.company_id,v_request.id,NEW.finalized_by,'company_conversion_reassigned',
-        jsonb_build_object(
-          'previous_assignee',v_request.assigned_to,
-          'new_assignee',NEW.recipient_user_id,
-          'conversion_id',NEW.id,
-          'reason','Open maintenance requests were assigned to the new Individual SaaS owner.'
-        )
-      );
-
-      v_reassigned:=v_reassigned+1;
-    END LOOP;
-
-    UPDATE public.company_account_conversions
-    SET snapshot=coalesce(snapshot,'{}'::jsonb)||jsonb_build_object(
-      'maintenance_requests_reassigned',v_reassigned
-    ),
-    updated_at=now()
-    WHERE id=NEW.id;
-
-    INSERT INTO public.company_account_conversion_events(
-      conversion_id,company_id,event_type,details,performed_by
-    ) VALUES (
-      NEW.id,NEW.company_id,'maintenance_requests_reassigned',
-      jsonb_build_object('count',v_reassigned,'assigned_to',NEW.recipient_user_id),
-      NEW.finalized_by
-    );
-  END IF;
-
-  RETURN NEW;
-END;
-$function$;
-
 DROP TRIGGER IF EXISTS sf_company_conversion_after_finalize_trg ON public.company_account_conversions;
-CREATE TRIGGER sf_company_conversion_after_finalize_trg
-AFTER UPDATE OF status ON public.company_account_conversions
-FOR EACH ROW
-EXECUTE FUNCTION public.sf_company_conversion_after_finalize();
+DROP FUNCTION IF EXISTS public.sf_company_conversion_after_finalize();
 
 REVOKE ALL ON FUNCTION public.sf_guard_company_account_conversion() FROM PUBLIC,anon;
-REVOKE ALL ON FUNCTION public.sf_company_conversion_after_finalize() FROM PUBLIC,anon;
