@@ -525,6 +525,14 @@ AS $function$
     )
     AND EXISTS (
       SELECT 1
+      FROM public.profiles profile
+      WHERE profile.id=auth.uid()
+        AND profile.company_id=p_company_id
+        AND profile.is_active=true
+        AND profile.company_saas_access=false
+    )
+    AND EXISTS (
+      SELECT 1
       FROM public.properties p
       WHERE p.id=p_property_id
         AND p.company_id=p_company_id
@@ -575,6 +583,55 @@ BEGIN
   END LOOP;
 END;
 $converted_property_policies$;
+
+-- Restrictive permission policies also need the converted-personal exception;
+-- permissive policies alone cannot override a restrictive Company SaaS check.
+ALTER POLICY sf_perm_select ON public.properties
+USING (
+  (company_id IS NULL)
+  OR sf_has_company_permission(company_id,(SELECT auth.uid()),'properties','view')
+  OR public.sf_pm_is_converted_personal_property(id,company_id,billing_account_id)
+);
+ALTER POLICY sf_perm_update ON public.properties
+USING (
+  (company_id IS NULL)
+  OR sf_has_company_permission(company_id,(SELECT auth.uid()),'properties','edit')
+  OR public.sf_pm_is_converted_personal_property(id,company_id,billing_account_id)
+)
+WITH CHECK (
+  (company_id IS NULL)
+  OR sf_has_company_permission(company_id,(SELECT auth.uid()),'properties','edit')
+  OR public.sf_pm_is_converted_personal_property(id,company_id,billing_account_id)
+);
+ALTER POLICY sf_perm_delete ON public.properties
+USING (
+  (company_id IS NULL)
+  OR sf_has_company_permission(company_id,(SELECT auth.uid()),'properties','delete')
+  OR public.sf_pm_is_converted_personal_property(id,company_id,billing_account_id)
+);
+
+DO $converted_child_restrictive_policies$
+DECLARE t text;
+BEGIN
+  FOREACH t IN ARRAY ARRAY[
+    'property_amenities','property_beds','property_details',
+    'property_inventory','property_locations','property_media','property_utilities'
+  ] LOOP
+    EXECUTE format(
+      'ALTER POLICY sf_perm_select ON public.%I USING ((company_id IS NULL AND billing_account_id=(SELECT private.sf_pm_personal_account_id())) OR sf_has_company_permission(company_id,(SELECT auth.uid()),''properties'',''view'') OR public.sf_pm_is_converted_personal_property(property_id,company_id,billing_account_id))',t
+    );
+    EXECUTE format(
+      'ALTER POLICY sf_perm_insert ON public.%I WITH CHECK ((company_id IS NULL AND billing_account_id=(SELECT private.sf_pm_personal_account_id())) OR sf_has_company_permission(company_id,(SELECT auth.uid()),''properties'',''edit'') OR public.sf_pm_is_converted_personal_property(property_id,company_id,billing_account_id))',t
+    );
+    EXECUTE format(
+      'ALTER POLICY sf_perm_update ON public.%I USING ((company_id IS NULL AND billing_account_id=(SELECT private.sf_pm_personal_account_id())) OR sf_has_company_permission(company_id,(SELECT auth.uid()),''properties'',''edit'') OR public.sf_pm_is_converted_personal_property(property_id,company_id,billing_account_id)) WITH CHECK ((company_id IS NULL AND billing_account_id=(SELECT private.sf_pm_personal_account_id())) OR sf_has_company_permission(company_id,(SELECT auth.uid()),''properties'',''edit'') OR public.sf_pm_is_converted_personal_property(property_id,company_id,billing_account_id))',t
+    );
+    EXECUTE format(
+      'ALTER POLICY sf_perm_delete ON public.%I USING ((company_id IS NULL AND billing_account_id=(SELECT private.sf_pm_personal_account_id())) OR sf_has_company_permission(company_id,(SELECT auth.uid()),''properties'',''delete'') OR public.sf_pm_is_converted_personal_property(property_id,company_id,billing_account_id))',t
+    );
+  END LOOP;
+END;
+$converted_child_restrictive_policies$;
 
 -- Existing image objects keep their company/property storage path. Access is
 -- granted only to the converted Individual SaaS owner of that exact property.
