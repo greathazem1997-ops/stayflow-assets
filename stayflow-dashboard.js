@@ -1758,6 +1758,13 @@ var welcomeTitle = root.querySelector('.sf-welcome-text h1');
     }
   }
 
-  initialize();
+  var hostavationInitPromise = initialize();
+  if (hostavationInitPromise && typeof hostavationInitPromise.then === 'function') {
+    hostavationInitPromise.then(function () {
+      if (window.HostavationLoader) window.HostavationLoader.ready();
+    }, function () {
+      if (window.HostavationLoader) window.HostavationLoader.fail();
+    });
+  }
 
 })();
