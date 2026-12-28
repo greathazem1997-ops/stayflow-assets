@@ -38,7 +38,6 @@ BEGIN
     ) THEN
       RAISE EXCEPTION 'The recipient personal billing account has additional members. Remove them before conversion.';
     END IF;
-""
   END IF;
 
   IF TG_OP='INSERT' THEN
@@ -131,7 +130,6 @@ BEGIN
       ) THEN
         RAISE EXCEPTION 'The recipient personal billing account has additional members. Remove them before finalization.';
       END IF;
-""
       SELECT count(*)::integer INTO v_active_properties
       FROM public.properties p
       WHERE p.company_id=NEW.company_id
