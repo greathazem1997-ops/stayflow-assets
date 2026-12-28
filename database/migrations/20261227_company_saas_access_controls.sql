@@ -499,7 +499,7 @@ $marketplace_company_conversion_guard$;
 -- Converted Individual SaaS owners retain operational access to transferred
 -- properties and their child records while company_id remains for historical
 -- reservation and audit relationships.
-CREATE OR REPLACE FUNCTION private.sf_pm_is_converted_personal_property(
+CREATE OR REPLACE FUNCTION public.sf_pm_is_converted_personal_property(
   p_property_id uuid,
   p_company_id uuid,
   p_billing_account_id uuid
@@ -532,8 +532,8 @@ AS $function$
     );
 $function$;
 
-REVOKE ALL ON FUNCTION private.sf_pm_is_converted_personal_property(uuid,uuid,uuid) FROM PUBLIC,anon;
-GRANT EXECUTE ON FUNCTION private.sf_pm_is_converted_personal_property(uuid,uuid,uuid) TO authenticated;
+REVOKE ALL ON FUNCTION public.sf_pm_is_converted_personal_property(uuid,uuid,uuid) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.sf_pm_is_converted_personal_property(uuid,uuid,uuid) TO authenticated;
 
 DO $converted_property_policies$
 DECLARE
@@ -549,14 +549,14 @@ BEGIN
 
   CREATE POLICY sf_pm_converted_personal_select ON public.properties
     FOR SELECT TO authenticated
-    USING (private.sf_pm_is_converted_personal_property(id,company_id,billing_account_id));
+    USING (public.sf_pm_is_converted_personal_property(id,company_id,billing_account_id));
   CREATE POLICY sf_pm_converted_personal_update ON public.properties
     FOR UPDATE TO authenticated
-    USING (private.sf_pm_is_converted_personal_property(id,company_id,billing_account_id))
-    WITH CHECK (private.sf_pm_is_converted_personal_property(id,company_id,billing_account_id));
+    USING (public.sf_pm_is_converted_personal_property(id,company_id,billing_account_id))
+    WITH CHECK (public.sf_pm_is_converted_personal_property(id,company_id,billing_account_id));
   CREATE POLICY sf_pm_converted_personal_delete ON public.properties
     FOR DELETE TO authenticated
-    USING (private.sf_pm_is_converted_personal_property(id,company_id,billing_account_id));
+    USING (public.sf_pm_is_converted_personal_property(id,company_id,billing_account_id));
 
   FOREACH t IN ARRAY v_tables LOOP
     EXECUTE format('DROP POLICY IF EXISTS sf_pm_converted_personal_select ON public.%I',t);
@@ -565,13 +565,13 @@ BEGIN
     EXECUTE format('DROP POLICY IF EXISTS sf_pm_converted_personal_delete ON public.%I',t);
 
     EXECUTE format(
-      'CREATE POLICY sf_pm_converted_personal_select ON public.%I FOR SELECT TO authenticated USING (private.sf_pm_is_converted_personal_property(property_id,company_id,billing_account_id))',t);
+      'CREATE POLICY sf_pm_converted_personal_select ON public.%I FOR SELECT TO authenticated USING (public.sf_pm_is_converted_personal_property(property_id,company_id,billing_account_id))',t);
     EXECUTE format(
-      'CREATE POLICY sf_pm_converted_personal_insert ON public.%I FOR INSERT TO authenticated WITH CHECK (private.sf_pm_is_converted_personal_property(property_id,company_id,billing_account_id))',t);
+      'CREATE POLICY sf_pm_converted_personal_insert ON public.%I FOR INSERT TO authenticated WITH CHECK (public.sf_pm_is_converted_personal_property(property_id,company_id,billing_account_id))',t);
     EXECUTE format(
-      'CREATE POLICY sf_pm_converted_personal_update ON public.%I FOR UPDATE TO authenticated USING (private.sf_pm_is_converted_personal_property(property_id,company_id,billing_account_id)) WITH CHECK (private.sf_pm_is_converted_personal_property(property_id,company_id,billing_account_id))',t);
+      'CREATE POLICY sf_pm_converted_personal_update ON public.%I FOR UPDATE TO authenticated USING (public.sf_pm_is_converted_personal_property(property_id,company_id,billing_account_id)) WITH CHECK (public.sf_pm_is_converted_personal_property(property_id,company_id,billing_account_id))',t);
     EXECUTE format(
-      'CREATE POLICY sf_pm_converted_personal_delete ON public.%I FOR DELETE TO authenticated USING (private.sf_pm_is_converted_personal_property(property_id,company_id,billing_account_id))',t);
+      'CREATE POLICY sf_pm_converted_personal_delete ON public.%I FOR DELETE TO authenticated USING (public.sf_pm_is_converted_personal_property(property_id,company_id,billing_account_id))',t);
   END LOOP;
 END;
 $converted_property_policies$;
@@ -588,7 +588,7 @@ ON storage.objects FOR SELECT TO authenticated
 USING (
   bucket_id='property-media'
   AND array_length(storage.foldername(name),1)=2
-  AND private.sf_pm_is_converted_personal_property(
+  AND public.sf_pm_is_converted_personal_property(
     (storage.foldername(name))[2]::uuid,
     (storage.foldername(name))[1]::uuid,
     private.sf_pm_personal_account_id()
@@ -599,7 +599,7 @@ ON storage.objects FOR INSERT TO authenticated
 WITH CHECK (
   bucket_id='property-media'
   AND array_length(storage.foldername(name),1)=2
-  AND private.sf_pm_is_converted_personal_property(
+  AND public.sf_pm_is_converted_personal_property(
     (storage.foldername(name))[2]::uuid,
     (storage.foldername(name))[1]::uuid,
     private.sf_pm_personal_account_id()
@@ -610,7 +610,7 @@ ON storage.objects FOR UPDATE TO authenticated
 USING (
   bucket_id='property-media'
   AND array_length(storage.foldername(name),1)=2
-  AND private.sf_pm_is_converted_personal_property(
+  AND public.sf_pm_is_converted_personal_property(
     (storage.foldername(name))[2]::uuid,
     (storage.foldername(name))[1]::uuid,
     private.sf_pm_personal_account_id()
@@ -619,7 +619,7 @@ USING (
 WITH CHECK (
   bucket_id='property-media'
   AND array_length(storage.foldername(name),1)=2
-  AND private.sf_pm_is_converted_personal_property(
+  AND public.sf_pm_is_converted_personal_property(
     (storage.foldername(name))[2]::uuid,
     (storage.foldername(name))[1]::uuid,
     private.sf_pm_personal_account_id()
@@ -630,7 +630,7 @@ ON storage.objects FOR DELETE TO authenticated
 USING (
   bucket_id='property-media'
   AND array_length(storage.foldername(name),1)=2
-  AND private.sf_pm_is_converted_personal_property(
+  AND public.sf_pm_is_converted_personal_property(
     (storage.foldername(name))[2]::uuid,
     (storage.foldername(name))[1]::uuid,
     private.sf_pm_personal_account_id()
