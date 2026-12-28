@@ -33,6 +33,7 @@
     path === '/housekeeping' ||
     path === '/maintenance' ||
     path === '/financial' ||
+    path === '/plugins' ||
     isHostDashboardPage;
 
   if (!isLoginPage && !isProtectedPage && !isForgotPasswordPage && !isResetPasswordPage) return;
@@ -292,7 +293,7 @@
         var isCompanySaaSRoute = [
           '/dashboard','/properties','/calendar','/employees',
           '/reservations','/guests','/longtermrentals','/tasks','/housekeeping',
-          '/maintenance','/financial','/chat'
+          '/maintenance','/financial','/plugins','/chat'
         ].includes(path);
         if (isCompanySaaSRoute && !profile.has_saas_access && profile.is_platform_admin !== true) {
           window.location.replace(profile.is_guest ? '/guest-dashboard' : (profile.is_host ? '/host-dashboard' : '/login'));
