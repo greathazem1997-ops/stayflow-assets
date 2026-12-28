@@ -68,6 +68,12 @@ begin
   insert into public.marketplace_host_admin_audit_logs(host_user_id,action,reason,old_values,new_values,performed_by) values(p_entity_id,case when p_status='suspended' then 'host_suspended' else 'host_activated' end,nullif(btrim(coalesce(p_reason,'')),''),v_old,v_new,v_actor);
   insert into public.platform_marketplace_admin_audit_logs(entity_type,entity_id,action,reason,old_values,new_values,performed_by) values('individual_host',p_entity_id,'host_status_changed',nullif(btrim(coalesce(p_reason,'')),''),v_old,v_new,v_actor);
  else
+  if p_status='active' and exists(select 1 from public.company_account_conversions c where c.company_id=p_entity_id and c.status='completed') then
+    raise exception 'Company Host access cannot be reactivated after a company conversion.' using errcode='42501';
+  end if;
+  if p_status='active' and not exists(select 1 from public.companies c where c.id=p_entity_id and c.is_active=true) then
+    raise exception 'Active company not found.' using errcode='P0002';
+  end if;
   select jsonb_build_object('status',status,'suspended_at',suspended_at,'suspension_reason',suspension_reason) into v_old from public.marketplace_company_host_accounts where company_id=p_entity_id for update;
   if not found then raise exception 'Company Host account not found.' using errcode='P0002'; end if;
   update public.marketplace_company_host_accounts set status=p_status,approved_at=case when p_status='active' then coalesce(approved_at,now()) else approved_at end,approved_by=case when p_status='active' then v_actor else approved_by end,suspended_at=case when p_status='suspended' then now() else null end,suspension_reason=case when p_status='suspended' then btrim(p_reason) else null end,updated_at=now() where company_id=p_entity_id;
@@ -76,6 +82,7 @@ begin
  end if;
  return jsonb_build_object('success',true,'host_kind',p_host_kind,'id',p_entity_id,'status',p_status);
 end; $$;
+
 
 create or replace function public.sfpm_admin_list_marketplace_audit(p_entity_type text,p_entity_id uuid)
 returns jsonb language plpgsql security definer set search_path = '' as $$
