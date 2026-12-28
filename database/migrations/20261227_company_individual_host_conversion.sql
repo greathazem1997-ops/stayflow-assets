@@ -510,6 +510,118 @@ BEGIN
 END;
 $function$;
 
+CREATE OR REPLACE FUNCTION public.sf_validate_property_media()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path TO ''
+AS $function$
+DECLARE
+  v_property_id uuid;
+  v_company_id uuid;
+  v_billing_account_id uuid;
+  v_media_count integer;
+  v_conversion_id uuid;
+BEGIN
+  v_conversion_id := NULLIF(current_setting('hostavation.company_conversion_transfer',true),'')::uuid;
+
+  IF TG_OP='UPDATE' THEN
+    IF NEW.property_id IS DISTINCT FROM OLD.property_id
+       OR NEW.company_id IS DISTINCT FROM OLD.company_id
+       OR NEW.storage_path IS DISTINCT FROM OLD.storage_path THEN
+      RAISE EXCEPTION 'Property media ownership and storage path are immutable';
+    END IF;
+
+    IF NEW.billing_account_id IS DISTINCT FROM OLD.billing_account_id
+       AND NOT (
+         v_conversion_id IS NOT NULL
+         AND public.is_platform_admin()
+         AND EXISTS (
+           SELECT 1 FROM public.company_account_conversions c
+           WHERE c.id=v_conversion_id
+             AND c.company_id=OLD.company_id
+             AND c.target_billing_account_id=NEW.billing_account_id
+             AND c.conversion_type='individual_saas'
+             AND c.status IN ('awaiting_subscription','ready_to_finalize')
+         )
+       ) THEN
+      RAISE EXCEPTION 'Property media ownership and storage path are immutable';
+    END IF;
+  END IF;
+
+  IF NEW.file_size > 5242880 OR NEW.file_size <= 0 THEN
+    RAISE EXCEPTION 'Each property image must be between 1 byte and 5 MB';
+  END IF;
+
+  IF NEW.mime_type NOT IN ('image/jpeg','image/png','image/webp') THEN
+    RAISE EXCEPTION 'Unsupported property image format';
+  END IF;
+
+  SELECT p.id,p.company_id,p.billing_account_id
+    INTO v_property_id,v_company_id,v_billing_account_id
+  FROM public.properties p
+  WHERE p.id=NEW.property_id
+    AND (
+      (
+        p.company_id IS NOT NULL
+        AND p.company_id=NEW.company_id
+        AND (
+          NEW.billing_account_id IS NULL
+          OR (
+            NEW.billing_account_id=p.billing_account_id
+            AND EXISTS (
+              SELECT 1 FROM public.company_account_conversions c
+              WHERE c.company_id=p.company_id
+                AND c.recipient_user_id=auth.uid()
+                AND c.target_billing_account_id=p.billing_account_id
+                AND c.conversion_type='individual_saas'
+                AND c.status='completed'
+                AND private.sf_pm_personal_account_id()=p.billing_account_id
+            )
+          )
+          OR (
+            v_conversion_id IS NOT NULL
+            AND public.is_platform_admin()
+            AND EXISTS (
+              SELECT 1 FROM public.company_account_conversions c
+              WHERE c.id=v_conversion_id
+                AND c.company_id=p.company_id
+                AND c.target_billing_account_id=NEW.billing_account_id
+                AND c.conversion_type='individual_saas'
+                AND c.status IN ('awaiting_subscription','ready_to_finalize')
+            )
+          )
+        )
+      )
+      OR
+      (
+        p.company_id IS NULL
+        AND NEW.company_id IS NULL
+        AND p.billing_account_id=NEW.billing_account_id
+        AND NEW.billing_account_id=private.sf_pm_personal_account_id()
+      )
+    )
+  FOR UPDATE;
+
+  IF v_property_id IS NULL THEN
+    RAISE EXCEPTION 'Property does not exist in the specified tenant';
+  END IF;
+
+  SELECT count(*)::integer
+    INTO v_media_count
+  FROM public.property_media m
+  WHERE m.property_id=NEW.property_id
+    AND m.company_id IS NOT DISTINCT FROM NEW.company_id
+    AND m.billing_account_id IS NOT DISTINCT FROM NEW.billing_account_id
+    AND m.id IS DISTINCT FROM NEW.id;
+
+  IF v_media_count >= 30 THEN
+    RAISE EXCEPTION 'A property cannot have more than 30 images';
+  END IF;
+
+  RETURN NEW;
+END;
+$function$;
+
 CREATE OR REPLACE FUNCTION public.sf_pm_create_purchase_request(
   p_billing_account_id uuid,
   p_property_id uuid,
