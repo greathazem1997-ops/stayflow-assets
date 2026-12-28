@@ -96,7 +96,7 @@
     if (isPlatformAdmin) {
       if (profile.is_active !== true) throw new Error('Your account is pending approval or inactive. Contact your administrator.');
       return Object.assign({}, profile, {
-        is_platform_admin: true, has_saas_access: true,
+        is_platform_admin: true, has_saas_access: true, is_individual_saas: false,
         is_guest: false, is_host: false, account_type: 'platform_admin'
       });
     }
@@ -105,6 +105,7 @@
     if (roleAccessResult.error) throw roleAccessResult.error;
     var roleAccess = roleAccessResult.data || {};
     var hasSaasAccess = roleAccess.has_saas_access === true;
+    var isIndividualSaas = roleAccess.is_individual_saas === true;
     var isGuest = allowMarketplaceRoles && roleAccess.is_guest === true;
     var isHost = allowMarketplaceRoles && roleAccess.is_host === true;
 
@@ -115,13 +116,15 @@
     return Object.assign({}, profile, {
       is_platform_admin: false,
       has_saas_access: hasSaasAccess,
+      is_individual_saas: isIndividualSaas,
       is_guest: isGuest,
       is_host: isHost,
-      account_type: hasSaasAccess ? 'saas' : (isGuest ? 'guest' : 'individual_host')
+      account_type: isIndividualSaas ? 'individual_saas' : (hasSaasAccess ? 'saas' : (isGuest ? 'guest' : 'individual_host'))
     });
   }
 
   function defaultLanding(profile) {
+    if (profile && profile.is_individual_saas) return '/properties';
     if (profile && profile.has_saas_access) return '/dashboard';
     if (profile && profile.is_guest) return '/guest-dashboard';
     if (profile && profile.is_host) return '/host-dashboard';
@@ -275,7 +278,11 @@
               hostSidebar.appendChild(link);
             }
             if (profile.is_guest === true) addSwitch('guest', '/guest-dashboard', 'Switch to Guest');
-            if (profile.has_saas_access === true) addSwitch('saas', '/dashboard', 'Company Workspace');
+            if (profile.is_individual_saas === true) {
+              addSwitch('saas', '/properties', 'Property Management');
+            } else if (profile.has_saas_access === true) {
+              addSwitch('saas', '/dashboard', 'Company Workspace');
+            }
           };
           addOtherWorkspaces(0);
         }
@@ -295,6 +302,11 @@
           '/reservations','/guests','/longtermrentals','/tasks','/housekeeping',
           '/maintenance','/financial','/plugins','/chat'
         ].includes(path);
+        if (profile.is_individual_saas === true && isCompanySaaSRoute && path !== '/properties') {
+          window.location.replace(profile.is_host ? '/host-dashboard' : '/properties');
+          return;
+        }
+
         if (isCompanySaaSRoute && !profile.has_saas_access && profile.is_platform_admin !== true) {
           window.location.replace(profile.is_guest ? '/guest-dashboard' : (profile.is_host ? '/host-dashboard' : '/login'));
           return;
