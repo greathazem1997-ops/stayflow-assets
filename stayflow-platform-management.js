@@ -417,9 +417,14 @@
           }
         } else {
           var actionBar = content.querySelector('.sfpm-profile-actions');
-          if (actionBar) {
-            actionBar.insertAdjacentHTML('beforeend', '<button type="button" class="sfpm-sub-secondary-btn" id="sfpm-company-convert">Convert to Individual Host</button>');
-            document.getElementById('sfpm-company-convert').addEventListener('click', function () {
+          if (actionBar && !content.querySelector('#sfpm-company-convert')) {
+            var convertButton = document.createElement('button');
+            convertButton.type = 'button';
+            convertButton.className = 'sfpm-sub-secondary-btn';
+            convertButton.id = 'sfpm-company-convert';
+            convertButton.textContent = 'Convert to Individual Host';
+            actionBar.appendChild(convertButton);
+            convertButton.addEventListener('click', function () {
               openCompanyConversionModal(users, activeProps);
             });
           }
