@@ -58,7 +58,11 @@
     var box = document.getElementById('sf-login-message');
 
     if (!box) {
-      alert(message);
+      var fallback = document.createElement('div');
+      fallback.setAttribute('role', 'status');
+      fallback.textContent = message;
+      fallback.style.cssText = 'padding:12px;margin-top:15px;border-radius:8px;background:#F7F4EC;color:#59663A;border:1px solid #D8D8CC;font-size:13px;';
+      if (button && button.parentNode) button.parentNode.insertBefore(fallback, button.nextSibling);
       return;
     }
 
@@ -77,58 +81,88 @@
     button.textContent = loading ? 'Signing in...' : 'Sign In';
   }
 
-  async function getValidProfile(client, userId, allowGuest) {
-    // SaaS profiles take priority over marketplace signup requests.
-    // A user may have an old Guest/Host signup request and later be added
-    // as an active employee/admin in a company.
+  async function getValidProfile(client, userId, allowMarketplaceRoles) {
     var result = await client
       .from('profiles')
-      .select('company_id, role, is_active, is_super_admin, is_platform_admin')
+      .select('company_id, role, is_active, is_super_admin, is_platform_admin, company_saas_access')
       .eq('id', userId)
       .maybeSingle();
-
     if (result.error) throw result.error;
 
-    var profile = result.data;
+    var profile = result.data || {};
+    var isPlatformAdmin = profile.is_platform_admin === true;
+    if (isPlatformAdmin) {
+      if (profile.is_active !== true) throw new Error('Your account is pending approval or inactive. Contact your administrator.');
+      return Object.assign({}, profile, {
+        is_platform_admin: true, has_saas_access: true,
+        is_guest: false, is_host: false, account_type: 'platform_admin'
+      });
+    }
 
-    if (profile && (profile.is_platform_admin === true || profile.role === 'platform_admin')) {
-      if (profile.is_active === true) {
-        return Object.assign({}, profile, { is_platform_admin: true, account_type: 'platform_admin' });
+    var companyActive = false;
+    if (profile.company_id && profile.is_active === true) {
+      var companyResult = await client.from('companies')
+        .select('is_active').eq('id', profile.company_id).maybeSingle();
+      if (companyResult.error) throw companyResult.error;
+      companyActive = !!(companyResult.data && companyResult.data.is_active === true);
+    }
+
+    var companyRole = ['owner', 'admin', 'employee'].includes(profile.role) || profile.is_super_admin === true;
+    var hasSaasAccess = profile.is_active === true &&
+      !!profile.company_id && companyActive &&
+      profile.company_saas_access === true && companyRole;
+
+    var isGuest = false;
+    if (allowMarketplaceRoles) {
+      var signup = await client.from('account_signup_requests')
+        .select('account_type, status').eq('user_id', userId).maybeSingle();
+      if (signup.error) throw signup.error;
+      isGuest = !!(signup.data &&
+        signup.data.account_type === 'guest' &&
+        signup.data.status === 'registered');
+    }
+
+    var isHost = false;
+    if (allowMarketplaceRoles && profile.is_active === true) {
+      var individualHost = await client.from('marketplace_host_accounts')
+        .select('status').eq('user_id', userId).eq('status', 'active').maybeSingle();
+      if (individualHost.error) throw individualHost.error;
+      isHost = !!individualHost.data;
+
+      if (!isHost && hasSaasAccess && ['owner', 'admin'].includes(profile.role)) {
+        var companyHost = await client.from('marketplace_company_host_accounts')
+          .select('status').eq('company_id', profile.company_id)
+          .eq('status', 'active').maybeSingle();
+        if (companyHost.error) throw companyHost.error;
+        isHost = !!companyHost.data;
       }
+
+      if (!isHost) {
+        var cohost = await client.from('marketplace_listing_cohosts')
+          .select('id').eq('cohost_user_id', userId).eq('status', 'active').limit(1);
+        if (cohost.error) throw cohost.error;
+        isHost = !!(cohost.data && cohost.data.length);
+      }
+    }
+
+    if (!hasSaasAccess && !isGuest && !isHost) {
       throw new Error('Your account is pending approval or inactive. Contact your administrator.');
     }
 
-    if (profile && ['owner', 'admin', 'employee', 'super_admin'].includes(profile.role)) {
-      if (profile.is_active !== true || !profile.company_id) {
-        throw new Error('Your account is pending approval or inactive. Contact your administrator.');
-      }
-      return Object.assign({}, profile, { account_type: 'saas' });
-    }
+    return Object.assign({}, profile, {
+      is_platform_admin: false,
+      has_saas_access: hasSaasAccess,
+      is_guest: isGuest,
+      is_host: isHost,
+      account_type: hasSaasAccess ? 'saas' : (isGuest ? 'guest' : 'individual_host')
+    });
+  }
 
-    // Only use marketplace account type when there is no valid SaaS role.
-    if (allowGuest) {
-      var signup = await client
-        .from('account_signup_requests')
-        .select('account_type, status')
-        .eq('user_id', userId)
-        .maybeSingle();
-
-      if (signup.error) throw signup.error;
-
-      if (signup.data && signup.data.account_type === 'guest') {
-        if (signup.data.status !== 'registered') throw new Error('Your guest account is not active. Please contact support.');
-        return { is_guest: true, account_type: 'guest' };
-      }
-
-      if (signup.data && signup.data.account_type === 'individual_host') {
-        if (signup.data.status !== 'registered') throw new Error('Your Host account is not active. Please contact support.');
-        return { is_host: true, account_type: 'individual_host' };
-      }
-    }
-
-    throw new Error(
-      'Your account is pending approval or inactive. Contact your administrator.'
-    );
+  function defaultLanding(profile) {
+    if (profile && profile.has_saas_access) return '/dashboard';
+    if (profile && profile.is_guest) return '/guest-dashboard';
+    if (profile && profile.is_host) return '/host-dashboard';
+    return '/login';
   }
 
   function getSharedSupabaseClient() {
@@ -189,7 +223,7 @@
             existingSession.data.session.user.id,
             true
           );
-          window.location.replace(existingProfile.is_guest ? '/guest-dashboard' : (existingProfile.is_host ? '/host-dashboard' : '/dashboard'));
+          window.location.replace(defaultLanding(existingProfile));
           return;
         } catch (error) {
           await client.auth.signOut();
@@ -223,7 +257,7 @@
           window.StayFlowAuthProfile = loginProfile;
 
           showMessage('Login successful. Redirecting...', true);
-          window.location.replace(loginProfile.is_guest ? '/guest-dashboard' : (loginProfile.is_host ? '/host-dashboard' : '/dashboard'));
+          window.location.replace(defaultLanding(loginProfile));
 
         } catch (error) {
           await client.auth.signOut();
@@ -262,16 +296,22 @@
         window.StayFlowAuthProfile = profile;
 
         if (isGuestDashboardPage && profile.is_guest !== true && profile.is_platform_admin !== true) {
-          window.location.replace(profile.is_host ? '/host-dashboard' : '/login');
+          window.location.replace(profile.is_host ? '/host-dashboard' : defaultLanding(profile));
           return;
         }
 
         if (isHostDashboardPage && profile.is_host !== true && profile.is_platform_admin !== true) {
-          window.location.replace(profile.is_guest ? '/' : '/dashboard');
+          window.location.replace(profile.is_guest ? '/guest-dashboard' : defaultLanding(profile));
           return;
         }
-        if (!isHostDashboardPage && !isGuestDashboardPage && !isAccountSettingsPage && (profile.is_host || profile.is_guest)) {
-          window.location.replace(profile.is_host ? '/host-dashboard' : '/');
+
+        var isCompanySaaSRoute = [
+          '/dashboard','/properties','/calendar','/companies','/employees',
+          '/reservations','/guests','/longtermrentals','/tasks','/housekeeping',
+          '/maintenance','/financial','/chat'
+        ].includes(path);
+        if (isCompanySaaSRoute && !profile.has_saas_access && profile.is_platform_admin !== true) {
+          window.location.replace(profile.is_guest ? '/guest-dashboard' : (profile.is_host ? '/host-dashboard' : '/login'));
           return;
         }
 
