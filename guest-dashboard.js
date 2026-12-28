@@ -127,6 +127,15 @@ async function start(){
     roleSwitch.textContent='⌂  Become a Host';
    }
   }
+  if(profile.has_saas_access===true){
+   var guestSaasSwitch=document.createElement('a');
+   guestSaasSwitch.href='/dashboard';
+   guestSaasSwitch.textContent='⇄  Switch to Company Workspace';
+   guestSaasSwitch.setAttribute('data-hostavation-role-switch','saas');
+   guestSaasSwitch.style.cssText='display:flex;align-items:center;justify-content:center;margin:8px 0;padding:11px 12px;border:1px solid #D8D8CC;border-radius:10px;background:#F7F4EC;color:#59663A;font-size:12px;font-weight:700;text-decoration:none;';
+   var guestSidebarBottom=document.querySelector('.hvg-sidebar-bottom');
+   if(guestSidebarBottom)guestSidebarBottom.insertBefore(guestSaasSwitch,guestSidebarBottom.querySelector('#hvg-logout'));
+  }
   var metadata=user.user_metadata||{};
   var name=isAdmin?'Platform Admin':(metadata.full_name||metadata.name||metadata.display_name||email.split('@')[0]);
   el('hvg-email').textContent=isAdmin?'ADMIN PREVIEW':email;
