@@ -3,8 +3,7 @@
  'use strict';
  var html=document.documentElement;
   var path=(location.pathname.replace(/\/+$/,'')||'/');
- var routes=['/login','/forgot-password','/reset-password','/host-dashboard','/guest-dashboard','/dashboard','/properties','/calendar','/companies','/employees','/reservations','/guests','/longtermrentals','/tasks','/housekeeping','/maintenance','/financial','/chat','/account-settings','/platform-management','/management','/platform-support','/plugins'];
- if(routes.indexOf(path)===-1)return;
+ // This controller is global: every page rendered by the Ucoz site template uses the loader.
  html.classList.add('hv-loading');
  var finished=false, fallbackTimer=null;
  function finish(){
