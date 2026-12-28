@@ -119,12 +119,25 @@ async function start(){
   if(!isAdmin && profile.is_guest!==true){location.replace(profile.is_host?'/host-dashboard':'/login');return}
   var roleSwitch=document.querySelector('.hvg-sidebar-bottom a');
   if(roleSwitch){
-   if(profile.is_host===true){
+   if(profile.has_saas_access===true){
+    roleSwitch.hidden=true;
+   }else if(profile.is_host===true){
     roleSwitch.href='/host-dashboard';
     roleSwitch.textContent='⇄  Switch to Host Mode';
     roleSwitch.setAttribute('aria-label','Switch to Host Mode');
    }else{
+    roleSwitch.href='#';
     roleSwitch.textContent='⌂  Become a Host';
+    roleSwitch.setAttribute('data-hostavation-become-host','');
+    roleSwitch.addEventListener('click',async function(event){
+     event.preventDefault();roleSwitch.setAttribute('aria-busy','true');roleSwitch.style.pointerEvents='none';
+     try{
+      var request=await client.rpc('hv_request_host_identity');if(request.error)throw request.error;
+      var status=request.data&&request.data.status;
+      notice(status==='active'?'Your Host identity is already active.':status==='pending'?'Your Host onboarding request is awaiting review.':'Your Host identity request has been submitted for review.');
+     }catch(error){console.error('Guest to Host onboarding:',error);notice(error.message||'Unable to start Host onboarding.');}
+     finally{roleSwitch.removeAttribute('aria-busy');roleSwitch.style.pointerEvents='';}
+    });
    }
   }
   if(profile.has_saas_access===true){
