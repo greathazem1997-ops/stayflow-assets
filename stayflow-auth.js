@@ -62,7 +62,8 @@
       fallback.setAttribute('role', 'status');
       fallback.textContent = message;
       fallback.style.cssText = 'padding:12px;margin-top:15px;border-radius:8px;background:#F7F4EC;color:#59663A;border:1px solid #D8D8CC;font-size:13px;';
-      if (button && button.parentNode) button.parentNode.insertBefore(fallback, button.nextSibling);
+      var loginButton = document.getElementById('sf-login-button');
+      if (loginButton && loginButton.parentNode) loginButton.parentNode.insertBefore(fallback, loginButton.nextSibling);
       return;
     }
 
