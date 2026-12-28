@@ -2130,7 +2130,14 @@ updateAvailabilityCard();
     }
   }
 
-  initialize();
+  var hostavationInitPromise = initialize();
+  if (hostavationInitPromise && typeof hostavationInitPromise.then === 'function') {
+    hostavationInitPromise.then(function () {
+      if (window.HostavationLoader) window.HostavationLoader.ready();
+    }, function () {
+      if (window.HostavationLoader) window.HostavationLoader.fail();
+    });
+  }
   }
 
   if (document.readyState === 'loading') {
