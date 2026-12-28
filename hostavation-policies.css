@@ -1,0 +1,108 @@
+#hostavation-policies{--olive:#59663A;--cream:#F7F4EC;--ink:#292c23;--muted:#74776c;--line:#e6e3d9;color:var(--ink);background:#fff;font:15px/1.7 Arial,Helvetica,sans-serif}
+#hostavation-policies *{box-sizing:border-box}#hostavation-policies a{color:inherit;text-decoration:none}#hostavation-policies .hvp-container{width:min(1160px,calc(100% - 48px));margin:0 auto}
+#hostavation-policies .hvp-nav{min-height:68px;padding:8px clamp(18px,4vw,58px);display:flex;align-items:center;gap:clamp(14px,2.5vw,38px);background:var(--cream);border-bottom:1px solid var(--line)}
+#hostavation-policies .hvp-brand{flex:0 0 180px;margin-right:12px}.hvp-brand img{display:block;width:165px;max-height:48px;object-fit:contain}
+#hostavation-policies .hvp-nav-item{flex:1 1 auto;text-align:center;font-size:12px;font-weight:700;color:#414638;line-height:1.3}
+#hostavation-policies .hvp-nav-item.is-active{color:var(--olive)}#hostavation-policies .hvp-nav-item small{display:block;font-size:9px;color:#8a8c81;font-weight:400}#hostavation-policies .hvp-software{max-width:160px}
+#hostavation-policies .hvp-hero{background:linear-gradient(120deg,rgba(36,42,29,.97),rgba(61,70,45,.91)),url('https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=2000&q=85') center/cover;color:#fff}
+#hostavation-policies .hvp-hero-inner{padding:86px 0 54px}.hvp-eyebrow,.hvp-section-kicker,.hvp-card-overline{display:block;font-size:10px;font-weight:700;letter-spacing:2px;color:#aeb99a}
+#hostavation-policies .hvp-hero h1{font:400 clamp(42px,5.2vw,68px)/1.08 Georgia,serif;letter-spacing:-1.5px;max-width:800px;margin:17px 0}
+#hostavation-policies .hvp-hero h1 em,#hostavation-policies h2 em{font-weight:400;color:#cbd4b8}
+#hostavation-policies .hvp-hero p{max-width:650px;color:#e0e3d9;font-size:15px;margin:0 0 26px}
+#hostavation-policies .hvp-hero-link{display:inline-flex;gap:24px;align-items:center;padding:13px 18px;background:var(--olive);color:white!important;font-size:12px;font-weight:700}
+#hostavation-policies .hvp-hero-note{display:flex;gap:12px;align-items:flex-start;margin-top:44px;padding:17px 19px;max-width:760px;border:1px solid rgba(255,255,255,.19);background:rgba(255,255,255,.07);backdrop-filter:blur(12px);color:#e5e8df;font-size:12px}
+#hostavation-policies .hvp-note-mark{width:21px;height:21px;flex:0 0 21px;border:1px solid #b7c49c;border-radius:50%;display:grid;place-items:center;color:#dce4ce;font:13px Georgia,serif}
+#hostavation-policies .hvp-intro{padding:78px 0 82px}.hvp-section-kicker{color:#8a956f;margin-bottom:16px}
+#hostavation-policies .hvp-intro-grid,#hostavation-policies .hvp-host-grid,#hostavation-policies .hvp-refunds-grid{display:grid;grid-template-columns:1fr 1fr;gap:70px;align-items:start}
+#hostavation-policies h2{font:400 clamp(31px,3.4vw,44px)/1.16 Georgia,serif;letter-spacing:-.5px;margin:0;color:var(--ink)}
+#hostavation-policies h2 em{color:var(--olive)}
+#hostavation-policies .hvp-intro-grid p,#hostavation-policies .hvp-host-grid p,#hostavation-policies .hvp-refunds-grid>div>p{color:var(--muted);font-size:14px;margin:0 0 14px}
+#hostavation-policies .hvp-policy-section{background:var(--cream);padding:78px 0 82px}
+#hostavation-policies .hvp-section-heading{text-align:center;max-width:720px;margin:0 auto 38px}
+#hostavation-policies .hvp-section-heading h2{margin:0 0 14px}
+#hostavation-policies .hvp-section-heading p{color:var(--muted);font-size:13px;margin:0}
+#hostavation-policies .hvp-grace{display:grid;grid-template-columns:76px 1fr;gap:22px;align-items:center;padding:25px 28px;background:#fff;border:1px solid #e3e2d7;margin-bottom:20px;box-shadow:0 12px 34px rgba(40,43,32,.04)}
+#hostavation-policies .hvp-grace-icon{width:66px;height:66px;border-radius:50%;display:grid;place-items:center;background:#eef0e7;color:var(--olive);font:30px Georgia,serif}
+#hostavation-policies .hvp-grace h3{font:400 22px Georgia,serif;margin:4px 0 6px}
+#hostavation-policies .hvp-grace p{font-size:12px;color:var(--muted);margin:0}
+#hostavation-policies .hvp-card-overline{font-size:9px;color:#8b956f;letter-spacing:1.5px}
+#hostavation-policies .hvp-policy-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+#hostavation-policies .hvp-policy-card{background:#fff;border:1px solid #e5e2d8;padding:25px 27px;min-height:300px;transition:transform .2s,border-color .2s}
+#hostavation-policies .hvp-policy-card:hover{transform:translateY(-3px);border-color:#b9c1a6}
+#hostavation-policies .hvp-policy-top{display:flex;justify-content:space-between;align-items:center}
+#hostavation-policies .hvp-policy-index{font:italic 18px Georgia,serif;color:#a0a58f}
+#hostavation-policies .hvp-tag{font-size:8px;letter-spacing:1px;color:var(--olive);background:#f0f2e9;padding:5px 8px;font-weight:700}
+#hostavation-policies .hvp-policy-card h3{font:400 27px Georgia,serif;margin:13px 0 2px}
+#hostavation-policies .hvp-policy-lead{font-size:11px;color:var(--muted);margin:0 0 16px}
+#hostavation-policies .hvp-rule{border-top:1px solid #eeece5;padding:11px 0;display:grid;gap:2px}
+#hostavation-policies .hvp-rule strong{font-size:11px;color:#414638}
+#hostavation-policies .hvp-rule span{font-size:11px;color:var(--muted);line-height:1.55}
+#hostavation-policies .hvp-footnote{font-size:10px;color:#85877c;line-height:1.6;margin:18px 2px 0}
+#hostavation-policies .hvp-longstay{padding:78px 0}
+#hostavation-policies .hvp-longstay-panel{display:grid;grid-template-columns:.8fr 1.2fr;gap:45px;padding:36px;background:#f8f7f2;border:1px solid var(--line)}
+#hostavation-policies .hvp-longstay-panel h2{margin:8px 0 10px}
+#hostavation-policies .hvp-longstay-panel p{color:var(--muted);font-size:13px;margin:0}
+#hostavation-policies .hvp-longstay-rule{border-left:2px solid var(--olive);padding:7px 0 7px 22px}
+#hostavation-policies .hvp-longstay-rule strong{font:400 19px Georgia,serif;display:block;margin-bottom:9px}
+#hostavation-policies .hvp-host-section{background:#30382a;color:white;padding:75px 0}
+#hostavation-policies .hvp-host-grid h2{color:#fff}#hostavation-policies .hvp-host-grid h2 em{color:#cbd4b8}
+#hostavation-policies .hvp-host-grid p{color:#d0d4c9}
+#hostavation-policies .hvp-issues{padding:80px 0}
+#hostavation-policies .hvp-issue-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+#hostavation-policies .hvp-issue-grid article{padding:24px 23px;border:1px solid var(--line);background:#fff}
+#hostavation-policies .hvp-issue-grid article>span{font:italic 19px Georgia,serif;color:#9aa286}
+#hostavation-policies .hvp-issue-grid h3{font:400 20px Georgia,serif;margin:14px 0 7px}
+#hostavation-policies .hvp-issue-grid p{font-size:12px;color:var(--muted);margin:0}
+#hostavation-policies .hvp-callout{margin-top:18px;padding:20px 24px;background:var(--cream);border-left:3px solid var(--olive)}
+#hostavation-policies .hvp-callout strong{font-size:12px}#hostavation-policies .hvp-callout p{font-size:12px;color:var(--muted);margin:4px 0 0}
+#hostavation-policies .hvp-refunds{padding:10px 0 80px}
+#hostavation-policies .hvp-refunds-grid{gap:75px}
+#hostavation-policies .hvp-refunds-grid>div>p{margin-top:14px}
+#hostavation-policies .hvp-refund-steps>div{display:grid;grid-template-columns:38px 1fr;gap:15px;padding:0 0 20px;margin-bottom:18px;border-bottom:1px solid var(--line)}
+#hostavation-policies .hvp-refund-steps b{width:32px;height:32px;display:grid;place-items:center;background:var(--cream);color:var(--olive);font:14px Georgia,serif}
+#hostavation-policies .hvp-refund-steps p{display:grid;gap:4px;margin:0}
+#hostavation-policies .hvp-refund-steps strong{font:400 17px Georgia,serif}
+#hostavation-policies .hvp-refund-steps span{font-size:12px;color:var(--muted)}
+#hostavation-policies .hvp-payment-note{padding:20px 24px;background:#f5f6f1;border:1px solid #e6e9de}
+#hostavation-policies .hvp-payment-note strong{font-size:12px}
+#hostavation-policies .hvp-payment-note p{font-size:12px;color:var(--muted);margin:4px 0 0}
+#hostavation-policies .hvp-more-rules{padding:0 0 82px;max-width:960px}
+#hostavation-policies .hvp-accordion{border-top:1px solid var(--line)}
+#hostavation-policies .hvp-accordion details{border-bottom:1px solid var(--line)}
+#hostavation-policies .hvp-accordion summary{list-style:none;cursor:pointer;position:relative;padding:19px 36px 19px 0;font:400 17px Georgia,serif}
+#hostavation-policies .hvp-accordion summary::-webkit-details-marker{display:none}
+#hostavation-policies .hvp-accordion summary:after{content:'+';position:absolute;right:4px;top:16px;color:var(--olive);font:23px Arial}
+#hostavation-policies .hvp-accordion details[open] summary:after{content:'−'}
+#hostavation-policies .hvp-accordion details p{font-size:12px;color:var(--muted);margin:0;padding:0 35px 19px 0}
+#hostavation-policies .hvp-contact-cta{background:var(--cream);padding:45px 0}
+#hostavation-policies .hvp-cta-inner{display:flex;align-items:center;justify-content:space-between;gap:25px}
+#hostavation-policies .hvp-contact-cta h2{font-size:30px;margin:7px 0}
+#hostavation-policies .hvp-contact-cta p{font-size:12px;color:var(--muted);margin:0}
+#hostavation-policies .hvp-contact-cta a{display:inline-flex;align-items:center;gap:30px;background:var(--olive);color:white;padding:14px 20px;font-size:12px;font-weight:700}
+#hostavation-policies .hvp-footer{background:#262c21;color:#d2d5cb;font-size:11px;padding:20px 0}
+#hostavation-policies .hvp-footer .hvp-container{display:flex;justify-content:space-between;gap:20px}
+#hostavation-policies .hvp-footer a{color:#fff}
+@media(max-width:760px){
+#hostavation-policies .hvp-container{width:calc(100% - 34px)}
+#hostavation-policies .hvp-nav{overflow-x:auto;justify-content:flex-start;gap:8px;padding:8px 12px;scrollbar-width:none}
+#hostavation-policies .hvp-nav::-webkit-scrollbar{display:none}
+#hostavation-policies .hvp-brand{flex:0 0 125px;margin-right:4px}#hostavation-policies .hvp-brand img{width:120px;max-height:42px}
+#hostavation-policies .hvp-nav-item{flex:0 0 auto;padding:8px;font-size:11px}#hostavation-policies .hvp-software{max-width:145px;white-space:normal}
+#hostavation-policies .hvp-hero-inner{padding:63px 0 38px}
+#hostavation-policies .hvp-hero h1{font-size:43px}
+#hostavation-policies .hvp-hero p{font-size:13px}
+#hostavation-policies .hvp-intro,#hostavation-policies .hvp-policy-section,#hostavation-policies .hvp-longstay,#hostavation-policies .hvp-issues{padding-top:58px;padding-bottom:58px}
+#hostavation-policies .hvp-intro-grid,#hostavation-policies .hvp-host-grid,#hostavation-policies .hvp-refunds-grid{grid-template-columns:1fr;gap:22px}
+#hostavation-policies .hvp-grace{grid-template-columns:52px 1fr;gap:13px;padding:18px}
+#hostavation-policies .hvp-grace-icon{width:48px;height:48px;font-size:22px}
+#hostavation-policies .hvp-grace h3{font-size:19px}
+#hostavation-policies .hvp-grace p{font-size:11px}
+#hostavation-policies .hvp-policy-grid{grid-template-columns:1fr}
+#hostavation-policies .hvp-policy-card{min-height:0;padding:22px}
+#hostavation-policies .hvp-longstay-panel{grid-template-columns:1fr;gap:24px;padding:24px}
+#hostavation-policies .hvp-issue-grid{grid-template-columns:1fr}
+#hostavation-policies .hvp-refunds{padding-bottom:58px}
+#hostavation-policies .hvp-cta-inner{align-items:flex-start;flex-direction:column}
+#hostavation-policies .hvp-footer .hvp-container{flex-direction:column;gap:7px}
+}
+@media(prefers-reduced-motion:reduce){#hostavation-policies *{transition:none!important;scroll-behavior:auto!important}}
