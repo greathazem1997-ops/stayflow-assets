@@ -121,8 +121,8 @@ async function start(){
   if(roleSwitch){
    if(profile.is_host===true){
     roleSwitch.href='/host-dashboard';
-    roleSwitch.textContent='⇄  Switch to Hosting';
-    roleSwitch.setAttribute('aria-label','Switch to Hosting');
+    roleSwitch.textContent='⇄  Switch to Host Mode';
+    roleSwitch.setAttribute('aria-label','Switch to Host Mode');
    }else{
     roleSwitch.textContent='⌂  Become a Host';
    }
