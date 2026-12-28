@@ -802,6 +802,39 @@ async function initializeLayout(layout) {
 
         layout.insertBefore(sidebar, layout.firstChild);
 
+        // Add only the other workspaces explicitly granted to this account.
+        Promise.resolve(window.StayFlowReady).then(function () {
+            const roleProfile = window.StayFlowAuthProfile || {};
+            const destinations = [];
+            if (roleProfile.is_guest === true) destinations.push({ href: '/guest-dashboard', label: 'Guest Dashboard', icon: '⌂' });
+            if (roleProfile.is_host === true) destinations.push({ href: '/host-dashboard', label: 'Host Dashboard', icon: '⌂' });
+            if (!destinations.length || sidebar.querySelector('[data-role-switch-nav]')) return;
+
+            const logoutArea = sidebar.querySelector('.sf-shared-logout-area');
+            if (!logoutArea) return;
+
+            const label = document.createElement('div');
+            label.className = 'sf-shared-nav-label';
+            label.textContent = 'OTHER WORKSPACES';
+            label.setAttribute('data-role-switch-nav', 'label');
+
+            const nav = document.createElement('nav');
+            nav.className = 'sf-shared-nav';
+            nav.setAttribute('aria-label', 'Other Hostavation workspaces');
+            destinations.forEach(function (destination) {
+                const link = document.createElement('a');
+                link.href = destination.href;
+                link.className = 'sf-shared-nav-link';
+                link.innerHTML = '<span class="sf-shared-nav-icon">' + destination.icon + '</span><span>' + destination.label + '</span>';
+                nav.appendChild(link);
+            });
+
+            sidebar.insertBefore(label, logoutArea);
+            sidebar.insertBefore(nav, logoutArea);
+        }).catch(function (error) {
+            console.error('Hostavation role switch navigation could not be initialized:', error);
+        });
+
         /* ========================================
            LOAD EMPLOYEE PERMISSION IN BACKGROUND
         ======================================== */
