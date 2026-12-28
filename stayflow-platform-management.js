@@ -291,6 +291,7 @@
             (overLimit ? '<p>This company exceeds the current Individual SaaS limit. Deactivate at least ' + (Number(activeProperties) - 20) + ' properties before preparing an Individual SaaS conversion. Marketplace Host conversion remains available.</p>' : '') +
             '</div>' +
             '<p class="sfpm-conversion-warning" id="sfpm-conversion-scope"></p>' +
+            '<p class="sfpm-conversion-warning">Before either conversion, complete or cancel all open tasks, maintenance requests and maintenance purchase requests. These records remain linked to the original company and are not transferred to the individual account.</p>' +
             '<p class="sfpm-conversion-warning">Company members will lose access after finalization. Historical records remain preserved. Unsettled marketplace bookings transfer to the selected host; settled earnings and payouts remain with the original account.</p>' +
           '</div>' +
           '<div class="sfpm-conversion-actions"><button type="button" class="sfpm-conversion-cancel" data-conversion-close>Cancel</button><button type="button" class="sfpm-conversion-confirm" id="sfpm-conversion-confirm">Prepare Conversion</button></div>' +
