@@ -135,3 +135,12 @@
  #hv-guest-dashboard .hvg-topbar>.hvg-top-logout{margin-left:0}
  #hv-guest-dashboard .hvg-top-account{margin-left:0}
 }
+
+/* Hard bounds for the centered brand mark; prevent intrinsic image overflow */
+#hv-guest-dashboard .hvg-topbar{position:relative!important;overflow:hidden}
+#hv-guest-dashboard .hvg-topbar .hvg-top-brand{position:absolute!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important;width:132px!important;max-width:30%!important;height:52px!important;max-height:52px!important;overflow:hidden!important;z-index:3!important}
+#hv-guest-dashboard .hvg-topbar .hvg-top-brand img{display:block!important;width:100%!important;max-width:132px!important;height:auto!important;max-height:46px!important;object-fit:contain!important}
+@media(max-width:700px){
+ #hv-guest-dashboard .hvg-topbar .hvg-top-brand{width:112px!important;max-width:28%!important;height:46px!important;max-height:46px!important}
+ #hv-guest-dashboard .hvg-topbar .hvg-top-brand img{max-width:112px!important;max-height:40px!important}
+}
