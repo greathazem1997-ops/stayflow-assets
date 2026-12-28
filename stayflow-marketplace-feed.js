@@ -58,6 +58,11 @@ function hvRangeBlocked(item,start,end){return (item.unavailableRanges||[]).some
 function hvDayOccupied(item,day){return (item.unavailableRanges||[]).some(function(x){return day>=String(x.check_in)&&day<String(x.check_out);});}
 function mountAvailabilityCalendar(item,el,ci,co){
  var fields=el.querySelector('.hv-details-fields');if(!fields)return;
+ // Keep the modal's date inputs as the calendar's source of truth.
+ // The homepage search inputs are synchronized after every selection.
+ var searchCi=ci,searchCo=co;
+ ci=fields.querySelector('#hv-detail-checkin')||ci;
+ co=fields.querySelector('#hv-detail-checkout')||co;
  var old=el.querySelector('#hv-availability-calendar');if(old)old.remove();
  fields.querySelectorAll('input[type=date]').forEach(function(x){x.style.display='none';});
  fields.insertAdjacentHTML('afterend','<div id="hv-availability-calendar" class="hv-availability-calendar"><div class="hv-cal-top"><button type="button" data-cal-prev aria-label="Previous month">‹</button><strong class="hv-cal-month"></strong><button type="button" data-cal-next aria-label="Next month">›</button></div><div class="hv-cal-weekdays"><span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span></div><div class="hv-cal-days"></div><div class="hv-cal-legend"><span><i class="available"></i> Available</span><span><i class="unavailable"></i> Unavailable</span><span><i class="selected"></i> Selected</span></div></div>');
@@ -74,7 +79,9 @@ function mountAvailabilityCalendar(item,el,ci,co){
   var start=ci&&ci.value||'',end=co&&co.value||'';
   if(!start||end){if(hvDayOccupied(item,value)||value<hvDateISO(new Date()))return;ci.value=value;if(co)co.value='';}
   else{if(value<=start||hvRangeBlocked(item,start,value))return;var nights=Math.round((new Date(value+'T00:00:00')-new Date(start+'T00:00:00'))/86400000);if(nights<Number(item.minNights||1)||nights>Number(item.maxNights||365))return;co.value=value;}
-  [ci,co].forEach(function(x){if(x)x.dispatchEvent(new Event('change',{bubbles:true}));});
+  if(searchCi)searchCi.value=ci&&ci.value||'';
+  if(searchCo)searchCo.value=co&&co.value||'';
+  [searchCi,searchCo].forEach(function(x){if(x)x.dispatchEvent(new Event('change',{bubbles:true}));});
   renderDetails(item);
  }
  cal.addEventListener('click',function(e){var b=e.target.closest('[data-cal-date]');if(b&&!b.disabled){choose(b.getAttribute('data-cal-date'));return;}if(e.target.closest('[data-cal-prev]')){hvCalendarMonth=new Date(hvCalendarMonth.getFullYear(),hvCalendarMonth.getMonth()-1,1);paint();}if(e.target.closest('[data-cal-next]')){hvCalendarMonth=new Date(hvCalendarMonth.getFullYear(),hvCalendarMonth.getMonth()+1,1);paint();}});
