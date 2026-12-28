@@ -334,8 +334,12 @@
         modal.remove();
         if (result.data && result.data.status === 'awaiting_subscription') {
           window.alert('Individual billing is ready. The selected user must sign in, open Billing & Payments, choose the recommended property capacity, and complete XPay checkout. Finalize the conversion after payment is confirmed.');
-        } else {
+        } else if (result.data && result.data.status === 'ready_to_finalize') {
+          window.alert('Conversion prepared successfully. Review the conversion status, then use Finalize Conversion to complete it.');
+        } else if (result.data && result.data.status === 'completed') {
           window.alert('Company conversion completed successfully.');
+        } else {
+          window.alert('Conversion prepared. Current status: ' + ((result.data && result.data.status) || 'pending'));
         }
         await renderCompanyProfileTab();
       } catch (error) {
@@ -393,7 +397,7 @@
               (conversion.status === 'completed' ? 'Company Host suspended after conversion.' : 'Company Host will be suspended when conversion is finalized.') +
               '</span>';
           }
-          if (conversion.status !== 'completed') {
+          if (conversion.status === 'ready_to_finalize') {
             var finalizeButton = document.createElement('button');
             finalizeButton.type = 'button';
             finalizeButton.className = 'sfpm-sub-create-btn';
@@ -401,7 +405,7 @@
             finalizeButton.textContent = 'Finalize Conversion';
             if (actionBar) actionBar.appendChild(finalizeButton);
             finalizeButton.addEventListener('click', async function () {
-              if (!window.confirm('Finalize this conversion now? Company SaaS access for the other members will be removed.')) return;
+              if (!window.confirm('Finalize this conversion now? Company SaaS access for all former company members will be removed.')) return;
               finalizeButton.disabled = true;
               finalizeButton.textContent = 'Finalizing…';
               try {
@@ -415,6 +419,11 @@
                 finalizeButton.textContent = 'Finalize Conversion';
               }
             });
+          } else if (conversion.status === 'awaiting_subscription' && actionBar) {
+            var subscriptionNote = document.createElement('span');
+            subscriptionNote.className = 'sfpm-profile-note';
+            subscriptionNote.textContent = 'Waiting for the selected user to complete XPay checkout. Finalization is locked until the payment is confirmed.';
+            actionBar.appendChild(subscriptionNote);
           }
         } else {
           var actionBar = content.querySelector('.sfpm-profile-actions');
