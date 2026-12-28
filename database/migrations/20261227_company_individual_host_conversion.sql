@@ -575,7 +575,7 @@ BEGIN
                 AND c.target_billing_account_id=p.billing_account_id
                 AND c.conversion_type='individual_saas'
                 AND c.status='completed'
-                AND private.sf_pm_personal_account_id()=p.billing_account_id
+                AND public.sf_pm_current_billing_account_id()=p.billing_account_id
             )
           )
           OR (
@@ -597,7 +597,7 @@ BEGIN
         p.company_id IS NULL
         AND NEW.company_id IS NULL
         AND p.billing_account_id=NEW.billing_account_id
-        AND NEW.billing_account_id=private.sf_pm_personal_account_id()
+        AND NEW.billing_account_id=public.sf_pm_current_billing_account_id()
       )
     )
   FOR UPDATE;
