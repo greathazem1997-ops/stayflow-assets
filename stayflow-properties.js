@@ -36,20 +36,31 @@
     return isIndividual ? billingAccountId : profile.company_id;
   }
 
-  function storageScopeValue() {
-    return isIndividual && profile.company_id ? profile.company_id : scopeValue();
+  function storageScopeValue(propertyId) {
+    if (!isIndividual) return profile.company_id;
+    var existingProperty = propertyId
+      ? properties.find(function (item) { return String(item.id) === String(propertyId); })
+      : null;
+    return existingProperty && existingProperty.company_id
+      ? existingProperty.company_id
+      : billingAccountId;
   }
 
-  function tenantFields() {
+  function tenantFields(propertyId) {
+    var existingProperty = isIndividual && propertyId
+      ? properties.find(function (item) { return String(item.id) === String(propertyId); })
+      : null;
     return {
-      company_id: isIndividual ? (profile.company_id || null) : profile.company_id,
+      company_id: isIndividual
+        ? (existingProperty && existingProperty.company_id ? existingProperty.company_id : null)
+        : profile.company_id,
       billing_account_id: isIndividual ? billingAccountId : null
     };
   }
 
   function propertyTenantFields() {
     return isIndividual
-      ? { company_id: profile.company_id || null, billing_account_id: billingAccountId }
+      ? { company_id: null, billing_account_id: billingAccountId }
       : { company_id: profile.company_id };
   }
 
@@ -482,7 +493,7 @@ var occupancyCount = function (status) {
           : (Date.now().toString(36) + Math.random().toString(36).slice(2));
         var safeBase = original.name.replace(/\\.[^.]+$/, '').replace(/[^a-zA-Z0-9_-]+/g, '-').slice(0, 60) || 'photo';
         var storageFileName = token + '-' + safeBase + '.' + extension;
-        var path = storageScopeValue() + '/' + propertyId + '/' + storageFileName;
+        var path = storageScopeValue(propertyId) + '/' + propertyId + '/' + storageFileName;
         var upload = await db.storage.from('property-media').upload(path, compressed.blob, {
           contentType: compressed.mime,
           upsert: false
@@ -491,7 +502,7 @@ var occupancyCount = function (status) {
         uploadedPaths.push(path);
         records.push({
           property_id: propertyId,
-          ...tenantFields(),
+          ...tenantFields(propertyId),
           storage_path: path,
           file_name: storageFileName,
           mime_type: compressed.mime,
@@ -721,7 +732,7 @@ var occupancyCount = function (status) {
         var original=selectedPropertyPhotos[i],compressed=await compressPropertyImage(original),ext=compressed.mime==='image/webp'?'webp':'jpg';
         var token=window.crypto&&window.crypto.randomUUID?window.crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2);
         var safe=original.name.replace(/\\.[^.]+$/,'').replace(/[^a-zA-Z0-9_-]+/g,'-').slice(0,50)||'photo';
-        var fileName=token+'-'+safe+'.'+ext,path=storageScopeValue()+'/'+id+'/'+fileName;
+        var fileName=token+'-'+safe+'.'+ext,path=storageScopeValue(id)+'/'+id+'/'+fileName;
         var up=await db.storage.from('property-media').upload(path,compressed.blob,{contentType:compressed.mime,upsert:false});if(up.error)throw up.error;
         uploaded.push(path);records.push({property_id:id,...tenantFields(),storage_path:path,file_name:fileName,mime_type:compressed.mime,file_size:compressed.blob.size,display_order:start+i,is_cover:!existingPropertyPhotos.some(function(m){return m.is_cover;})&&i===0,uploaded_by:profile.id});
       }
