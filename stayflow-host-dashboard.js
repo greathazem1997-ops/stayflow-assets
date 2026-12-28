@@ -1521,7 +1521,7 @@
           var guestSwitch = document.createElement('a');
           guestSwitch.href = '/guest-dashboard';
           guestSwitch.setAttribute('data-hostavation-role-switch', 'guest');
-          guestSwitch.textContent = '⇄  Switch to Guest';
+          guestSwitch.textContent = '⇄  Switch to Guest Mode';
           guestSwitch.style.cssText = 'display:flex;align-items:center;justify-content:center;margin:14px 14px 8px;padding:11px 14px;border:1px solid #D8D8CC;border-radius:10px;background:#F7F4EC;color:#59663A;font-size:13px;font-weight:700;text-decoration:none;';
           hostSidebar.appendChild(guestSwitch);
         }
