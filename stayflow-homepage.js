@@ -114,6 +114,16 @@ if (menuToggle && mainNav) {
  if (searchOpen) searchOpen.addEventListener("click", function(){ setSearchOpen(true); });
  if (searchClose) searchClose.addEventListener("click", function(){ setSearchOpen(false); });
 
+ /* Homepage date picker matching the Homes calendar UI. */
+ var homeCal=root.querySelector("#sfh-home-calendar"),homeCi=root.querySelector("#sfh-checkin"),homeCo=root.querySelector("#sfh-checkout"),homeMonth=new Date(new Date().getFullYear(),new Date().getMonth(),1),homePhase="checkin";
+ function homeISO(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+ function homeLabel(v){if(!v)return "Select date";var p=v.split("-");return new Date(+p[0],+p[1]-1,+p[2]).toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"});}
+ function homeRefresh(){root.querySelector('[data-sfh-date="checkin"]').textContent=homeLabel(homeCi.value);root.querySelector('[data-sfh-date="checkout"]').textContent=homeLabel(homeCo.value);}
+ function homePaint(){if(!homeCal)return;var y=homeMonth.getFullYear(),m=homeMonth.getMonth(),first=new Date(y,m,1),last=new Date(y,m+1,0),today=homeISO(new Date()),start=homeCi.value,end=homeCo.value;homeCal.querySelector(".sfh-home-cal-month").textContent=homeMonth.toLocaleDateString(undefined,{month:"long",year:"numeric"});var out="";for(var i=0;i<first.getDay();i++)out+='<span class="sfh-home-cal-empty"></span>';for(var n=1;n<=last.getDate();n++){var key=homeISO(new Date(y,m,n)),disabled=key<today||(homePhase==="checkout"&&start&&key<=start),selected=key===start||key===end,between=start&&end&&key>start&&key<end;out+='<button type="button" class="sfh-home-cal-day'+(selected?' is-selected':'')+(between?' is-between':'')+'" data-home-date="'+key+'" '+(disabled?'disabled':'')+'>'+n+'</button>';}homeCal.querySelector(".sfh-home-cal-days").innerHTML=out;homeCal.querySelector("[data-home-cal-prev]").disabled=y===new Date().getFullYear()&&m<=new Date().getMonth();}
+ root.querySelectorAll("[data-sfh-date]").forEach(function(btn){btn.addEventListener("click",function(){homePhase=btn.getAttribute("data-sfh-date");homeCal.classList.add("is-open");homePaint();});});
+ if(homeCal){homeCal.addEventListener("click",function(e){var day=e.target.closest("[data-home-date]");if(day&&!day.disabled){var value=day.getAttribute("data-home-date");if(homePhase==="checkin"){homeCi.value=value;homeCo.value="";homePhase="checkout";}else{homeCo.value=value;homePhase="checkin";homeCal.classList.remove("is-open");}homeRefresh();homePaint();return;}if(e.target.closest("[data-home-cal-prev]")){homeMonth=new Date(homeMonth.getFullYear(),homeMonth.getMonth()-1,1);homePaint();}if(e.target.closest("[data-home-cal-next]")){homeMonth=new Date(homeMonth.getFullYear(),homeMonth.getMonth()+1,1);homePaint();}});}
+ homePaint();
+ 
  /* Search widget: validates input and reports honestly that the
  marketplace search is not live yet. No fake results. */
  var form = document.getElementById("sfh-search-form");
