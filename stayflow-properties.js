@@ -2018,7 +2018,7 @@ updateAvailabilityCard();
 
       var profileResult = await db
         .from('profiles')
-        .select('id, company_id, role, is_active')
+        .select('id, company_id, role, is_active, company_saas_access')
         .eq('id', session.user.id)
         .maybeSingle();
 
@@ -2040,6 +2040,10 @@ updateAvailabilityCard();
         var convertedContextResult = await db.rpc('sf_pm_get_converted_personal_property_context');
         if (convertedContextResult.error) throw convertedContextResult.error;
         var convertedContext = convertedContextResult.data;
+        if (profile.company_saas_access === false && !(convertedContext && convertedContext.converted === true)) {
+          notice('Company SaaS access is disabled for this account. Use Host Dashboard to manage marketplace listings.', 'error');
+          return;
+        }
         if (convertedContext && convertedContext.converted === true) {
           if (convertedContext.subscription_active !== true) {
             notice('Your converted Individual SaaS subscription is not active. Open Billing to restore property management access.', 'error');
