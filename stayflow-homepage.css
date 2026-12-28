@@ -1180,3 +1180,25 @@ body.sf-home-page .sf-header {
 
 /* Hide legacy Ucoz promotional slider on the custom Homepage only */
 #sf-main-slider{display:none!important;}
+
+/* Homepage custom date picker matching Homes */
+#stayflow-home .sfh-date-display{display:block;width:100%;min-height:48px;padding:10px 13px;border:1px solid var(--border);border-radius:10px;background:var(--cream);color:var(--text);text-align:left;font:15px Arial,sans-serif;cursor:pointer}
+#stayflow-home .sfh-date-display:hover{border-color:var(--olive);box-shadow:0 0 0 3px rgba(89,102,58,.14)}
+#stayflow-home .sfh-home-calendar{display:none;margin:10px 0 14px;padding:12px;border:1px solid #e2ddcf;border-radius:14px;background:#fffefa;max-width:440px}
+#stayflow-home .sfh-home-calendar.is-open{display:block}
+#stayflow-home .sfh-home-cal-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+#stayflow-home .sfh-home-cal-top button{width:32px;height:32px;border:1px solid #e2ddcf;border-radius:50%;background:#fff;color:#303526;font-size:20px;cursor:pointer}
+#stayflow-home .sfh-home-cal-top button:disabled{opacity:.3;cursor:default}
+#stayflow-home .sfh-home-cal-weekdays,#stayflow-home .sfh-home-cal-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+#stayflow-home .sfh-home-cal-weekdays span{padding:5px 0;color:#777b6e;font-size:11px;font-weight:700}
+#stayflow-home .sfh-home-cal-day{height:36px;border:1px solid transparent;border-radius:9px;background:#edf0e6;color:#303526;font-size:13px;cursor:pointer}
+#stayflow-home .sfh-home-cal-day:hover:not(:disabled){border-color:#59663A}
+#stayflow-home .sfh-home-cal-day:disabled{background:#eeeae2;color:#b5b2a9;text-decoration:line-through;cursor:not-allowed}
+#stayflow-home .sfh-home-cal-day.is-selected{background:#59663A;color:#fff;font-weight:800}
+#stayflow-home .sfh-home-cal-day.is-between{background:#dfe5d2}
+#stayflow-home .sfh-home-cal-empty{height:36px}
+#stayflow-home .sfh-home-cal-legend{display:flex;gap:12px;margin-top:12px;color:#6b6f62;font-size:10px}
+#stayflow-home .sfh-home-cal-legend span{display:flex;align-items:center;gap:5px}
+#stayflow-home .sfh-home-cal-legend i{width:9px;height:9px;border-radius:3px;background:#edf0e6}
+#stayflow-home .sfh-home-cal-legend i.selected{background:#59663A}
+#stayflow-home .sfh-search-form{width:100%}
