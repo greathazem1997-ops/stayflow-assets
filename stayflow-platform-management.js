@@ -11,6 +11,23 @@
   }
   icons();
 
+  // All platform-admin dialogs must use the branded Hostavation modal system.
+  function hvAlert(message, title) {
+    return window.HostavationModal.alert({title:title||'Hostavation',message:String(message==null?'':message)});
+  }
+  function hvConfirm(message, title) {
+    return window.HostavationModal.confirm({title:title||'Confirm action',description:String(message||'')});
+  }
+  function hvPrompt(message, value, options) {
+    options=options||{};
+    return window.HostavationModal.show({
+      title:options.title||'Update information',
+      description:String(message||''),
+      confirmLabel:options.confirmLabel||'Save changes',
+      fields:[{name:'value',label:options.label||'Value',type:options.type||'text',value:value==null?'':value,required:!!options.required,placeholder:options.placeholder||''}]
+    }).then(function(result){return result===null?null:result.value;});
+  }
+
   var menu = document.getElementById('sfpm-menu-toggle');
   var close = document.getElementById('sfpm-mobile-close');
   var scrim = document.getElementById('sfpm-scrim');
@@ -143,10 +160,10 @@
   root.querySelectorAll('.sfpm-subnav button:not([data-page])').forEach(function (button) {
     button.addEventListener('click', function () {
       closeMobile();
-      window.alert('This section will be implemented in its own module.');
+      hvAlert('This section will be implemented in its own module.');
     });
   });
-  root.querySelectorAll('.sfpm-quick-actions button').forEach(function (button) { button.addEventListener('click', function () { window.alert('This action will be enabled when its module is connected.'); }); });
+  root.querySelectorAll('.sfpm-quick-actions button').forEach(function (button) { button.addEventListener('click', function () { hvAlert('This action will be enabled when its module is connected.'); }); });
 
   var period = document.getElementById('sfpm-period');
   if (period) period.addEventListener('change', function () { loadPlatformDashboard(); });
@@ -267,7 +284,7 @@
   function profileTable(headers, rows) {
     return '<div class="sfpm-profile-table-wrap"><table class="sfpm-profile-table"><thead><tr>'+headers.map(function(x){return '<th>'+safeText(x)+'</th>';}).join('')+'</tr></thead><tbody>'+(rows.length?rows.join(''):'<tr><td colspan="'+headers.length+'" class="sfpm-company-empty">No records found.</td></tr>')+'</tbody></table></div>';
   }
-  function renderCompanyEditForm(){var c=selectedCompany,content=document.getElementById('sfpm-profile-content');content.innerHTML='<article class="sfpm-profile-card sfpm-company-edit-card"><h2>Edit Company Details</h2><div class="sfpm-sub-form"><label>Company Name<input id="sfpm-edit-name" maxlength="160" value="'+safeText(c.name||'')+'"></label><label>Contact Email<input id="sfpm-edit-email" type="email" maxlength="254" value="'+safeText(c.email||'')+'"></label><label>Phone<input id="sfpm-edit-phone" maxlength="40" value="'+safeText(c.phone||'')+'"></label><label>Address<textarea id="sfpm-edit-address" rows="3" maxlength="500">'+safeText(c.address||'')+'</textarea></label><div class="sfpm-sub-form-actions"><button type="button" class="sfpm-sub-create-btn" id="sfpm-edit-save">Save Changes</button><button type="button" class="sfpm-sub-secondary-btn" id="sfpm-edit-cancel">Cancel</button></div><p class="sfpm-profile-note">Changes are recorded in the platform company audit log.</p></div></article>';document.getElementById('sfpm-edit-cancel').addEventListener('click',renderCompanyProfileTab);document.getElementById('sfpm-edit-save').addEventListener('click',async function(){var btn=this,name=document.getElementById('sfpm-edit-name').value.trim(),email=document.getElementById('sfpm-edit-email').value.trim(),phone=document.getElementById('sfpm-edit-phone').value.trim(),address=document.getElementById('sfpm-edit-address').value.trim();if(!name){alert('Company name is required.');return;}if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){alert('Enter a valid email address.');return;}btn.disabled=true;try{var db=await getClient(),r=await db.rpc('platform_admin_update_company',{p_company_id:c.id,p_name:name,p_email:email||null,p_phone:phone||null,p_address:address||null,p_is_active:c.is_active});if(r.error)throw r.error;Object.assign(c,{name:name,email:email||null,phone:phone||null,address:address||null});companyRowsCache=companyRowsCache.map(function(x){return x.id===c.id?Object.assign({},x,c):x;});document.getElementById('sfpm-profile-name').textContent=name;document.getElementById('sfpm-profile-subtitle').textContent=email||phone||'Company details and platform activity';await renderCompanyProfileTab();}catch(e){alert(e.message||'Company details could not be saved.');btn.disabled=false;}});}
+  function renderCompanyEditForm(){var c=selectedCompany,content=document.getElementById('sfpm-profile-content');content.innerHTML='<article class="sfpm-profile-card sfpm-company-edit-card"><h2>Edit Company Details</h2><div class="sfpm-sub-form"><label>Company Name<input id="sfpm-edit-name" maxlength="160" value="'+safeText(c.name||'')+'"></label><label>Contact Email<input id="sfpm-edit-email" type="email" maxlength="254" value="'+safeText(c.email||'')+'"></label><label>Phone<input id="sfpm-edit-phone" maxlength="40" value="'+safeText(c.phone||'')+'"></label><label>Address<textarea id="sfpm-edit-address" rows="3" maxlength="500">'+safeText(c.address||'')+'</textarea></label><div class="sfpm-sub-form-actions"><button type="button" class="sfpm-sub-create-btn" id="sfpm-edit-save">Save Changes</button><button type="button" class="sfpm-sub-secondary-btn" id="sfpm-edit-cancel">Cancel</button></div><p class="sfpm-profile-note">Changes are recorded in the platform company audit log.</p></div></article>';document.getElementById('sfpm-edit-cancel').addEventListener('click',renderCompanyProfileTab);document.getElementById('sfpm-edit-save').addEventListener('click',async function(){var btn=this,name=document.getElementById('sfpm-edit-name').value.trim(),email=document.getElementById('sfpm-edit-email').value.trim(),phone=document.getElementById('sfpm-edit-phone').value.trim(),address=document.getElementById('sfpm-edit-address').value.trim();if(!name){hvAlert('Company name is required.');return;}if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){hvAlert('Enter a valid email address.');return;}btn.disabled=true;try{var db=await getClient(),r=await db.rpc('platform_admin_update_company',{p_company_id:c.id,p_name:name,p_email:email||null,p_phone:phone||null,p_address:address||null,p_is_active:c.is_active});if(r.error)throw r.error;Object.assign(c,{name:name,email:email||null,phone:phone||null,address:address||null});companyRowsCache=companyRowsCache.map(function(x){return x.id===c.id?Object.assign({},x,c):x;});document.getElementById('sfpm-profile-name').textContent=name;document.getElementById('sfpm-profile-subtitle').textContent=email||phone||'Company details and platform activity';await renderCompanyProfileTab();}catch(e){hvAlert(e.message||'Company details could not be saved.');btn.disabled=false;}});}
 
   function openCompanyConversionModal(users, activeProperties) {
     var existing = document.getElementById('sfpm-company-conversion-modal');
@@ -321,7 +338,7 @@
       var recipientSelect = document.getElementById('sfpm-conversion-recipient');
       var recipientId = recipientSelect.value;
       var conversionType = typeSelect.value;
-      if (!recipientId) { window.alert('Select an active company user first.'); return; }
+      if (!recipientId) { hvAlert('Select an active company user first.'); return; }
       var recipientLabel = recipientSelect.options[recipientSelect.selectedIndex].text;
       var typeLabel = conversionType === 'individual_saas' ? 'Individual Host SaaS' : 'Marketplace Host only';
       var preview = document.getElementById('sfpm-conversion-preview');
@@ -395,16 +412,16 @@
             finalizeButton.textContent = 'Finalize Conversion';
             if (actionBar) actionBar.appendChild(finalizeButton);
             finalizeButton.addEventListener('click', async function () {
-              if (!window.confirm('Finalize this conversion now? Company SaaS access for all former company members will be removed.')) return;
+              if (!await hvConfirm('Finalize this conversion now? Company SaaS access for all former company members will be removed.')) return;
               finalizeButton.disabled = true;
               finalizeButton.textContent = 'Finalizing…';
               try {
                 var finalized = await db.rpc('platform_admin_finalize_company_conversion', { p_company_id: selectedCompany.id });
                 if (finalized.error) throw finalized.error;
-                window.alert('Company conversion completed successfully.');
+                hvAlert('Company conversion completed successfully.');
                 await renderCompanyProfileTab();
               } catch (error) {
-                window.alert(error.message || 'Conversion could not be finalized. Confirm the subscription payment and resolve any remaining eligibility checks.');
+                hvAlert(error.message || 'Conversion could not be finalized. Confirm the subscription payment and resolve any remaining eligibility checks.');
                 finalizeButton.disabled = false;
                 finalizeButton.textContent = 'Finalize Conversion';
               }
@@ -431,19 +448,19 @@
         }
 
         document.getElementById('sfpm-company-edit').addEventListener('click',function(){renderCompanyEditForm();});
-        document.getElementById('sfpm-company-toggle').addEventListener('click',async function(){var next=!selectedCompany.is_active;if(!window.confirm((next?'Reactivate':'Deactivate')+' this company? Deactivation may block company users from normal SaaS operations.'))return;this.disabled=true;try{var change=await db.rpc('platform_admin_update_company',{p_company_id:selectedCompany.id,p_name:selectedCompany.name,p_email:selectedCompany.email,p_phone:selectedCompany.phone,p_address:selectedCompany.address,p_is_active:next});if(change.error)throw change.error;selectedCompany.is_active=next;companyRowsCache=companyRowsCache.map(function(c){return c.id===selectedCompany.id?Object.assign({},c,{is_active:next}):c;});await renderCompanyProfileTab();}catch(e){alert(e.message||'Company status update failed.');this.disabled=false;}});
+        document.getElementById('sfpm-company-toggle').addEventListener('click',async function(){var next=!selectedCompany.is_active;if(!await hvConfirm((next?'Reactivate':'Deactivate')+' this company? Deactivation may block company users from normal SaaS operations.'))return;this.disabled=true;try{var change=await db.rpc('platform_admin_update_company',{p_company_id:selectedCompany.id,p_name:selectedCompany.name,p_email:selectedCompany.email,p_phone:selectedCompany.phone,p_address:selectedCompany.address,p_is_active:next});if(change.error)throw change.error;selectedCompany.is_active=next;companyRowsCache=companyRowsCache.map(function(c){return c.id===selectedCompany.id?Object.assign({},c,{is_active:next}):c;});await renderCompanyProfileTab();}catch(e){hvAlert(e.message||'Company status update failed.');this.disabled=false;}});
 
         var hostAction=content.querySelector('[data-company-host-action]');
         if(hostAction) hostAction.addEventListener('click',async function(){
           var action=hostAction.getAttribute('data-company-host-action');
-          if(action==='suspend'&&!window.confirm('Suspend this company Host account? Its company users will no longer be able to publish Properties to Homes.')) return;
-          var reason=action==='suspend'?(window.prompt('Reason for suspension (optional):')||null):null;
+          if(action==='suspend'&&!await hvConfirm('Suspend this company Host account? Its company users will no longer be able to publish Properties to Homes.')) return;
+          var reason=action==='suspend'?(await hvPrompt('Reason for suspension (optional):')||null):null;
           hostAction.disabled=true;
           try{
             var result=action==='approve'?await db.rpc('hv_approve_company_host',{p_company_id:selectedCompany.id}):await db.rpc('hv_suspend_company_host',{p_company_id:selectedCompany.id,p_reason:reason});
             if(result.error) throw result.error;
             await renderCompanyProfileTab();
-          }catch(error){window.alert('Could not update Marketplace Host status: '+(error.message||'Unknown error'));hostAction.disabled=false;}
+          }catch(error){hvAlert('Could not update Marketplace Host status: '+(error.message||'Unknown error'));hostAction.disabled=false;}
         });
       } else if (selectedCompanyTab === 'users') {
         var userData=await db.functions.invoke('platform-company-profile-data',{body:{company_id:selectedCompany.id}});
@@ -656,12 +673,12 @@
       rows.innerHTML=cards.map(function(x){var s=x.s;return '<tr><td><strong>'+safeText(x.account)+'</strong></td><td>'+safeText(x.invoice)+'</td><td>'+safeText(s.sender_name)+'</td><td>'+safeText(s.transfer_reference)+'</td><td>'+formatDate(s.transfer_date)+'</td><td>'+btMoney(s.claimed_amount,s.currency)+'</td><td>'+x.proof+'</td><td><div class="sfpm-bt-actions">'+x.actions+'</div></td></tr>';}).join('');
       mobile.innerHTML=cards.map(function(x){var s=x.s;return '<article class="sfpm-bt-card"><div><strong>'+safeText(x.account)+'</strong><span>'+safeText(x.invoice)+'</span></div><p>Sender: '+safeText(s.sender_name)+'</p><p>Reference: '+safeText(s.transfer_reference)+'</p><p>Date: '+formatDate(s.transfer_date)+' · '+btMoney(s.claimed_amount,s.currency)+'</p><div class="sfpm-bt-card-actions">'+x.proof+x.actions+'</div></article>';}).join('');
       root.querySelectorAll('[data-bt-approve]').forEach(function(button){button.addEventListener('click',async function(){
-        if(!window.confirm('Confirm that the bank transfer has been verified and the exact amount has reached the StayFlow bank account?'))return;
-        button.disabled=true;try{var r=await db.rpc('sf_billing_approve_bank_transfer',{p_submission_id:button.dataset.btApprove,p_review_notes:'Verified by Platform Owner'});if(r.error)throw r.error;window.alert('Transfer approved and subscription payment processed.');loadBankTransfers();}catch(e){window.alert(e.message||'Approval failed.');button.disabled=false;}
+        if(!await hvConfirm('Confirm that the bank transfer has been verified and the exact amount has reached the StayFlow bank account?'))return;
+        button.disabled=true;try{var r=await db.rpc('sf_billing_approve_bank_transfer',{p_submission_id:button.dataset.btApprove,p_review_notes:'Verified by Platform Owner'});if(r.error)throw r.error;hvAlert('Transfer approved and subscription payment processed.');loadBankTransfers();}catch(e){hvAlert(e.message||'Approval failed.');button.disabled=false;}
       });});
       root.querySelectorAll('[data-bt-reject]').forEach(function(button){button.addEventListener('click',async function(){
-        var reason=window.prompt('Enter the reason for rejecting this bank transfer:');if(!reason||reason.trim().length<3)return;
-        button.disabled=true;try{var r=await db.rpc('sf_billing_reject_bank_transfer',{p_submission_id:button.dataset.btReject,p_review_notes:reason.trim()});if(r.error)throw r.error;window.alert('Transfer rejected. The customer can submit a corrected proof.');loadBankTransfers();}catch(e){window.alert(e.message||'Rejection failed.');button.disabled=false;}
+        var reason=await hvPrompt('Enter the reason for rejecting this bank transfer:');if(!reason||reason.trim().length<3)return;
+        button.disabled=true;try{var r=await db.rpc('sf_billing_reject_bank_transfer',{p_submission_id:button.dataset.btReject,p_review_notes:reason.trim()});if(r.error)throw r.error;hvAlert('Transfer rejected. The customer can submit a corrected proof.');loadBankTransfers();}catch(e){hvAlert(e.message||'Rejection failed.');button.disabled=false;}
       });});
       icons();
     }catch(error){console.error('Bank transfer review error:',error);rows.innerHTML='<tr><td colspan="8" class="sfpm-company-empty">Could not load transfers: '+safeText(error.message||'Unknown error')+'</td></tr>';mobile.textContent='Could not load bank transfers.';}
@@ -704,7 +721,7 @@
       var subs=results[3].data||[];
       document.getElementById('sfpm-sub-count').textContent=subs.length+' records';
       rows.innerHTML=subs.length?subs.map(function(s){var action=['scheduled','pending'].includes(s.status)?'<button type="button" data-cancel-sub="'+safeText(s.id)+'">Cancel pending</button>':'—';return '<tr><td>'+safeText(accountMap[s.billing_account_id]||'—')+'</td><td>'+safeText(planMap[s.plan_id]||'—')+'</td><td>'+safeText(s.unit_count==null?'Unlimited':s.unit_count)+'</td><td>'+safeText(s.billing_cycle)+'</td><td><span class="sfpm-sub-status">'+safeText(s.status)+'</span></td><td>'+formatDate(s.current_period_start||s.starts_at)+'</td><td>'+formatDate(s.current_period_end)+'</td><td>'+subMoney(s.total_snapshot)+'</td><td>'+action+'</td></tr>';}).join(''):'<tr><td colspan="9" class="sfpm-company-empty">No subscriptions have been created.</td></tr>';
-      rows.querySelectorAll('[data-cancel-sub]').forEach(function(b){b.addEventListener('click',async function(){var reason=prompt('Cancellation reason:');if(!reason||reason.trim().length<3)return;if(!confirm('Cancel this pending checkout?'))return;try{var db=await getClient();var r=await db.rpc('sf_billing_admin_cancel_pending_checkout',{p_subscription_id:b.getAttribute('data-cancel-sub'),p_reason:reason.trim()});if(r.error)throw r.error;alert('Pending checkout cancelled.');await loadSubscriptions();}catch(e){alert(e.message||'Cancellation failed.');}});});
+      rows.querySelectorAll('[data-cancel-sub]').forEach(function(b){b.addEventListener('click',async function(){var reason=await hvPrompt('Cancellation reason:');if(!reason||reason.trim().length<3)return;if(!await hvConfirm('Cancel this pending checkout?'))return;try{var db=await getClient();var r=await db.rpc('sf_billing_admin_cancel_pending_checkout',{p_subscription_id:b.getAttribute('data-cancel-sub'),p_reason:reason.trim()});if(r.error)throw r.error;hvAlert('Pending checkout cancelled.');await loadSubscriptions();}catch(e){hvAlert(e.message||'Cancellation failed.');}});});
       document.getElementById('sfpm-sub-mobile').innerHTML=subs.map(function(s){return '<article class="sfpm-sub-card"><strong>'+safeText(accountMap[s.billing_account_id]||'Billing account')+'</strong><span>'+safeText(planMap[s.plan_id]||'Plan')+' · '+safeText(s.billing_cycle)+'</span><span>Status: '+safeText(s.status)+' · '+subMoney(s.total_snapshot)+'</span><span>'+formatDate(s.current_period_start||s.starts_at)+' – '+formatDate(s.current_period_end)+'</span></article>';}).join('');
       refreshSubscriptionPlans();
     }catch(e){console.error('Subscription management load error:',e);rows.innerHTML='<tr><td colspan="8" class="sfpm-company-empty">Could not load subscriptions: '+safeText(e.message||'Unknown error')+'</td></tr>';}
@@ -717,8 +734,8 @@
   document.getElementById('sfpm-sub-account').addEventListener('change',refreshSubscriptionPlans);
   document.getElementById('sfpm-sub-create-btn').addEventListener('click',async function(){
     var btn=this,accountId=document.getElementById('sfpm-sub-account').value,planId=document.getElementById('sfpm-sub-plan').value,cycle=document.getElementById('sfpm-sub-cycle').value,methodId=document.getElementById('sfpm-sub-method').value;
-    if(!accountId||!planId||!methodId){window.alert('Choose a billing account, plan, billing cycle and payment method.');return;}
-    if(!window.confirm('Create a subscription checkout, invoice and pending payment for this billing account? The subscription will not activate until payment is verified.'))return;
+    if(!accountId||!planId||!methodId){hvAlert('Choose a billing account, plan, billing cycle and payment method.');return;}
+    if(!await hvConfirm('Create a subscription checkout, invoice and pending payment for this billing account? The subscription will not activate until payment is verified.'))return;
     btn.disabled=true;btn.textContent='Creating…';
     try{
       var db=await getClient();
@@ -728,7 +745,7 @@
       document.getElementById('sfpm-sub-result').hidden=false;
       document.getElementById('sfpm-sub-result').textContent='Checkout created. Subscription: '+(data.subscription_id||'—')+' · Invoice: '+(data.invoice_number||data.invoice_id||'—')+' · Total: '+subMoney(data.total_amount||data.total);
       await loadSubscriptions();
-    }catch(e){window.alert(e.message||'Could not create subscription checkout.');}
+    }catch(e){hvAlert(e.message||'Could not create subscription checkout.');}
     finally{btn.disabled=false;btn.textContent='Create Subscription Checkout';}
   });
   var subRefresh=document.getElementById('sfpm-sub-refresh');
@@ -757,21 +774,21 @@
   document.getElementById('sfpm-ba-type').addEventListener('change',function(){document.getElementById('sfpm-ba-company').disabled=this.value!=='company';});
   document.getElementById('sfpm-ba-create').addEventListener('click',async function(){
     var t=document.getElementById('sfpm-ba-type').value,c=document.getElementById('sfpm-ba-company').value,o=document.getElementById('sfpm-ba-owner').value;
-    if(!o||(t==='company'&&!c)){alert('Choose company and account owner.');return;}if(!confirm('Create this '+t+' Billing Account?'))return;
-    try{var db=await getClient();var r=await db.rpc('sf_billing_admin_create_account',{p_account_type:t,p_owner_user_id:o,p_company_id:t==='company'?c:null});if(r.error)throw r.error;var x=document.getElementById('sfpm-ba-result');x.hidden=false;x.textContent='Created: '+r.data.account_name;await loadSubscriptions();}catch(e){alert(e.message||'Creation failed.');}
+    if(!o||(t==='company'&&!c)){hvAlert('Choose company and account owner.');return;}if(!await hvConfirm('Create this '+t+' Billing Account?'))return;
+    try{var db=await getClient();var r=await db.rpc('sf_billing_admin_create_account',{p_account_type:t,p_owner_user_id:o,p_company_id:t==='company'?c:null});if(r.error)throw r.error;var x=document.getElementById('sfpm-ba-result');x.hidden=false;x.textContent='Created: '+r.data.account_name;await loadSubscriptions();}catch(e){hvAlert(e.message||'Creation failed.');}
   });
   document.getElementById('sfpm-free-grant').addEventListener('click',async function(){
     var a=document.getElementById('sfpm-free-account').value,p=document.getElementById('sfpm-free-plan').value,d=Number(document.getElementById('sfpm-free-days').value),reason=document.getElementById('sfpm-free-reason').value.trim(),dt=document.getElementById('sfpm-free-start').value;
-    if(!a||!p||!Number.isInteger(d)||d<1||d>3650||reason.length<3){alert('Complete all free subscription fields.');return;}if(!confirm('Grant free subscription for '+d+' days?'))return;
-    try{var db=await getClient();var r=await db.rpc('sf_billing_admin_grant_free_subscription',{p_billing_account_id:a,p_plan_id:p,p_duration_days:d,p_starts_at:dt?new Date(dt+'T00:00:00').toISOString():null,p_reason:reason});if(r.error)throw r.error;var x=document.getElementById('sfpm-free-result');x.hidden=false;x.textContent='Granted. Subscription ID: '+r.data.subscription_id;await loadSubscriptions();}catch(e){alert(e.message||'Grant failed.');}
+    if(!a||!p||!Number.isInteger(d)||d<1||d>3650||reason.length<3){hvAlert('Complete all free subscription fields.');return;}if(!await hvConfirm('Grant free subscription for '+d+' days?'))return;
+    try{var db=await getClient();var r=await db.rpc('sf_billing_admin_grant_free_subscription',{p_billing_account_id:a,p_plan_id:p,p_duration_days:d,p_starts_at:dt?new Date(dt+'T00:00:00').toISOString():null,p_reason:reason});if(r.error)throw r.error;var x=document.getElementById('sfpm-free-result');x.hidden=false;x.textContent='Granted. Subscription ID: '+r.data.subscription_id;await loadSubscriptions();}catch(e){hvAlert(e.message||'Grant failed.');}
   });
   document.getElementById('sfpm-member-add').addEventListener('click',async function(){
-    var a=document.getElementById('sfpm-member-account').value,u=document.getElementById('sfpm-member-user').value,role=document.getElementById('sfpm-member-role').value;if(!a||!u){alert('Choose account and user.');return;}
-    try{var db=await getClient();var r=await db.rpc('sf_billing_admin_manage_member',{p_billing_account_id:a,p_user_id:u,p_member_role:role,p_operation:'add'});if(r.error)throw r.error;alert('Member saved.');}catch(e){alert(e.message||'Member update failed.');}
+    var a=document.getElementById('sfpm-member-account').value,u=document.getElementById('sfpm-member-user').value,role=document.getElementById('sfpm-member-role').value;if(!a||!u){hvAlert('Choose account and user.');return;}
+    try{var db=await getClient();var r=await db.rpc('sf_billing_admin_manage_member',{p_billing_account_id:a,p_user_id:u,p_member_role:role,p_operation:'add'});if(r.error)throw r.error;hvAlert('Member saved.');}catch(e){hvAlert(e.message||'Member update failed.');}
   });
   document.getElementById('sfpm-member-remove').addEventListener('click',async function(){
-    var a=document.getElementById('sfpm-member-account').value,u=document.getElementById('sfpm-member-user').value;if(!a||!u){alert('Choose account and user.');return;}if(!confirm('Remove this member?'))return;
-    try{var db=await getClient();var r=await db.rpc('sf_billing_admin_manage_member',{p_billing_account_id:a,p_user_id:u,p_member_role:'member',p_operation:'remove'});if(r.error)throw r.error;alert('Member removed.');}catch(e){alert(e.message||'Member removal failed.');}
+    var a=document.getElementById('sfpm-member-account').value,u=document.getElementById('sfpm-member-user').value;if(!a||!u){hvAlert('Choose account and user.');return;}if(!await hvConfirm('Remove this member?'))return;
+    try{var db=await getClient();var r=await db.rpc('sf_billing_admin_manage_member',{p_billing_account_id:a,p_user_id:u,p_member_role:'member',p_operation:'remove'});if(r.error)throw r.error;hvAlert('Member removed.');}catch(e){hvAlert(e.message||'Member removal failed.');}
   });
 
 
@@ -817,23 +834,23 @@
   }
   async function handleMarketplaceHostAction(btn){
     var id=btn.getAttribute('data-host-id'),kind=btn.getAttribute('data-host-kind'),action=btn.getAttribute('data-host-action'),host=marketplaceHostsCache.find(function(h){return h.id===id&&h.host_kind===kind;});if(!host)return;
-    var reason=null;if(action==='suspend'){reason=window.prompt('Enter the reason for suspending this Host account (minimum 3 characters):');if(reason===null)return;reason=reason.trim();if(reason.length<3){window.alert('Please enter a reason of at least 3 characters.');return;}if(!window.confirm('Suspend '+(host.display_name||'this Host')+'?'))return;}else if(!window.confirm((action==='approve'?'Approve / reactivate ':'')+(host.display_name||'this Host')+'?'))return;
+    var reason=null;if(action==='suspend'){reason=await hvPrompt('Enter the reason for suspending this Host account (minimum 3 characters):');if(reason===null)return;reason=reason.trim();if(reason.length<3){hvAlert('Please enter a reason of at least 3 characters.');return;}if(!await hvConfirm('Suspend '+(host.display_name||'this Host')+'?'))return;}else if(!await hvConfirm((action==='approve'?'Approve / reactivate ':'')+(host.display_name||'this Host')+'?'))return;
     btn.disabled=true;try{var db=await getClient(),result=await db.rpc('sfpm_admin_set_host_status',{p_host_kind:kind,p_entity_id:id,p_status:action==='suspend'?'suspended':'active',p_reason:reason});if(result.error)throw result.error;await loadMarketplaceHosts();}
-    catch(e){window.alert('Host status update failed: '+(e.message||'Unknown error'));btn.disabled=false;}
+    catch(e){hvAlert('Host status update failed: '+(e.message||'Unknown error'));btn.disabled=false;}
   }
   async function handleMarketplaceHostEdit(btn){
     var id=btn.getAttribute('data-host-id'),kind=btn.getAttribute('data-host-kind'),host=marketplaceHostsCache.find(function(h){return h.id===id&&h.host_kind===kind;});if(!host)return;
-    var name=window.prompt('Host display name:',host.display_name||'');if(name===null)return;
+    var name=await hvPrompt('Host display name:',host.display_name||'');if(name===null)return;
     var email=host.email||'',phone=host.phone||'';
-    if(kind==='company'){email=window.prompt('Company email:',email);if(email===null)return;}
-    phone=window.prompt('Contact phone:',phone);if(phone===null)return;
-    var reason=window.prompt('Reason for editing (optional):','');if(reason===null)return;
+    if(kind==='company'){email=await hvPrompt('Company email:',email);if(email===null)return;}
+    phone=await hvPrompt('Contact phone:',phone);if(phone===null)return;
+    var reason=await hvPrompt('Reason for editing (optional):','');if(reason===null)return;
     btn.disabled=true;try{var db=await getClient(),r=await db.rpc('sfpm_admin_update_host',{p_host_kind:kind,p_entity_id:id,p_display_name:name,p_email:email,p_phone:phone,p_reason:reason});if(r.error)throw r.error;await loadMarketplaceHosts();}
-    catch(e){window.alert('Host update failed: '+(e.message||'Unknown error'));btn.disabled=false;}
+    catch(e){hvAlert('Host update failed: '+(e.message||'Unknown error'));btn.disabled=false;}
   }
   async function showMarketplaceAudit(kind,id){
-    try{var db=await getClient(),r=await db.rpc('sfpm_admin_list_marketplace_audit',{p_entity_type:kind,p_entity_id:id});if(r.error)throw r.error;var rows=Array.isArray(r.data)?r.data:[];window.alert(rows.length?rows.map(function(x){return new Date(x.created_at).toLocaleString()+' — '+x.action+' — '+(x.reason||'No reason')+' — '+(x.performed_by_name||'Platform Admin')+'\\nBefore: '+JSON.stringify(x.old_values)+'\\nAfter: '+JSON.stringify(x.new_values);}).join('\\n\\n'):'No administrative history recorded yet.');}
-    catch(e){window.alert('Could not load audit history: '+(e.message||'Unknown error'));}
+    try{var db=await getClient(),r=await db.rpc('sfpm_admin_list_marketplace_audit',{p_entity_type:kind,p_entity_id:id});if(r.error)throw r.error;var rows=Array.isArray(r.data)?r.data:[];hvAlert(rows.length?rows.map(function(x){return new Date(x.created_at).toLocaleString()+' — '+x.action+' — '+(x.reason||'No reason')+' — '+(x.performed_by_name||'Platform Admin')+'\\nBefore: '+JSON.stringify(x.old_values)+'\\nAfter: '+JSON.stringify(x.new_values);}).join('\\n\\n'):'No administrative history recorded yet.');}
+    catch(e){hvAlert('Could not load audit history: '+(e.message||'Unknown error'));}
   }
   ['sfpm-host-search','sfpm-host-kind','sfpm-host-status'].forEach(function(id){var el=document.getElementById(id);if(el)el.addEventListener(id==='sfpm-host-search'?'input':'change',renderMarketplaceHosts);});
   var hostsRefresh=document.getElementById('sfpm-hosts-refresh');if(hostsRefresh)hostsRefresh.addEventListener('click',loadMarketplaceHosts);
@@ -911,13 +928,13 @@
         }));
       }));
       list.querySelectorAll('[data-mod-approve]').forEach(function(b){b.addEventListener('click',async function(){
-        var id=b.getAttribute('data-mod-approve');if(!confirm('Approve this listing and publish it on the marketplace?'))return;
-        b.disabled=true;try{var db=await getClient();var r=await db.rpc('hv_approve_marketplace_listing',{p_listing_id:id});if(r.error)throw r.error;alert('Listing approved and published.');await loadListingModeration();}catch(e){alert(e.message||'Approval failed.');b.disabled=false;}
+        var id=b.getAttribute('data-mod-approve');if(!await hvConfirm('Approve this listing and publish it on the marketplace?'))return;
+        b.disabled=true;try{var db=await getClient();var r=await db.rpc('hv_approve_marketplace_listing',{p_listing_id:id});if(r.error)throw r.error;hvAlert('Listing approved and published.');await loadListingModeration();}catch(e){hvAlert(e.message||'Approval failed.');b.disabled=false;}
       });});
       list.querySelectorAll('[data-mod-reject]').forEach(function(b){b.addEventListener('click',async function(){
-        var reason=window.prompt('Enter the reason for rejecting this listing:');if(reason===null)return;reason=reason.trim();if(reason.length<3){alert('Please enter a reason of at least 3 characters.');return;}
-        var id=b.getAttribute('data-mod-reject');if(!confirm('Reject this listing?'))return;
-        b.disabled=true;try{var db=await getClient();var r=await db.rpc('hv_reject_marketplace_listing',{p_listing_id:id,p_reason:reason});if(r.error)throw r.error;alert('Listing rejected.');await loadListingModeration();}catch(e){alert(e.message||'Rejection failed.');b.disabled=false;}
+        var reason=await hvPrompt('Enter the reason for rejecting this listing:');if(reason===null)return;reason=reason.trim();if(reason.length<3){hvAlert('Please enter a reason of at least 3 characters.');return;}
+        var id=b.getAttribute('data-mod-reject');if(!await hvConfirm('Reject this listing?'))return;
+        b.disabled=true;try{var db=await getClient();var r=await db.rpc('hv_reject_marketplace_listing',{p_listing_id:id,p_reason:reason});if(r.error)throw r.error;hvAlert('Listing rejected.');await loadListingModeration();}catch(e){hvAlert(e.message||'Rejection failed.');b.disabled=false;}
       });});
     }catch(e){console.error('Listing moderation load failed:',e);list.innerHTML='<div class="sfpm-company-empty">Could not load listing submissions: '+safeText(e.message||'Unknown error')+'</div>';}
   }
@@ -965,8 +982,8 @@
   document.getElementById('sfpm-reviews-refresh').addEventListener('click',loadMarketplaceReviewsModeration);
   ['sfpm-review-status-filter','sfpm-report-status-filter','sfpm-reviews-search'].forEach(function(id){var el=document.getElementById(id);el.addEventListener(id==='sfpm-reviews-search'?'input':'change',renderMarketplaceReviewsModeration);});
   document.getElementById('sfpm-reviews-view').addEventListener('click',async function(e){
-    var rb=e.target.closest('[data-review-action]');if(rb){var id=rb.dataset.reviewId,next=rb.dataset.reviewAction,review=reviewModerationCache.find(function(x){return x.id===id;});if(!review)return;if(!window.confirm((next==='visible'?'Restore':next==='hidden'?'Hide':'Remove')+' this review from public display?'))return;rb.disabled=true;try{var db=await getClient(),res=await db.from('marketplace_reviews').update({moderation_status:next,updated_at:new Date().toISOString()}).eq('id',id);if(res.error)throw res.error;await loadMarketplaceReviewsModeration();}catch(err){alert('Review action failed: '+(err.message||'Unknown error'));rb.disabled=false;}return;}
-    var pb=e.target.closest('[data-report-action]');if(pb){var rid=pb.dataset.reportId,status=pb.dataset.reportAction;if(!window.confirm('Change report status to '+status+'?'))return;pb.disabled=true;try{var db2=await getClient(),payload={status:status,resolved_at:status==='resolved'||status==='dismissed'?new Date().toISOString():null,resolved_by:status==='resolved'||status==='dismissed'?(await db2.auth.getUser()).data.user.id:null};var res2=await db2.from('marketplace_review_reports').update(payload).eq('id',rid);if(res2.error)throw res2.error;await loadMarketplaceReviewsModeration();}catch(err2){alert('Report update failed: '+(err2.message||'Unknown error'));pb.disabled=false;}}
+    var rb=e.target.closest('[data-review-action]');if(rb){var id=rb.dataset.reviewId,next=rb.dataset.reviewAction,review=reviewModerationCache.find(function(x){return x.id===id;});if(!review)return;if(!await hvConfirm((next==='visible'?'Restore':next==='hidden'?'Hide':'Remove')+' this review from public display?'))return;rb.disabled=true;try{var db=await getClient(),res=await db.from('marketplace_reviews').update({moderation_status:next,updated_at:new Date().toISOString()}).eq('id',id);if(res.error)throw res.error;await loadMarketplaceReviewsModeration();}catch(err){hvAlert('Review action failed: '+(err.message||'Unknown error'));rb.disabled=false;}return;}
+    var pb=e.target.closest('[data-report-action]');if(pb){var rid=pb.dataset.reportId,status=pb.dataset.reportAction;if(!await hvConfirm('Change report status to '+status+'?'))return;pb.disabled=true;try{var db2=await getClient(),payload={status:status,resolved_at:status==='resolved'||status==='dismissed'?new Date().toISOString():null,resolved_by:status==='resolved'||status==='dismissed'?(await db2.auth.getUser()).data.user.id:null};var res2=await db2.from('marketplace_review_reports').update(payload).eq('id',rid);if(res2.error)throw res2.error;await loadMarketplaceReviewsModeration();}catch(err2){hvAlert('Report update failed: '+(err2.message||'Unknown error'));pb.disabled=false;}}
   });
 
 
@@ -981,14 +998,14 @@
   }
   async function handleMarketplaceGuestEdit(btn){
     var id=btn.getAttribute('data-guest-edit'),g=marketplaceGuestsCache.find(function(x){return x.id===id;});if(!g)return;
-    var name=window.prompt('Guest full name:',g.full_name||'');if(name===null)return;
-    var phone=window.prompt('Guest phone:',g.phone||'');if(phone===null)return;
-    var active=window.confirm('Keep this Guest account active? Choose Cancel to disable account.');
-    var status=window.prompt('Registration status: registered, pending, or rejected',g.accountStatus||'registered');if(status===null)return;status=status.trim().toLowerCase();
-    if(!['registered','pending','rejected'].includes(status)){window.alert('Invalid registration status.');return;}
-    var reason=window.prompt('Reason / admin note (optional):','');if(reason===null)return;
+    var name=await hvPrompt('Guest full name:',g.full_name||'');if(name===null)return;
+    var phone=await hvPrompt('Guest phone:',g.phone||'');if(phone===null)return;
+    var active=await hvConfirm('Keep this Guest account active? Choose Cancel to disable account.');
+    var status=await hvPrompt('Registration status: registered, pending, or rejected',g.accountStatus||'registered');if(status===null)return;status=status.trim().toLowerCase();
+    if(!['registered','pending','rejected'].includes(status)){hvAlert('Invalid registration status.');return;}
+    var reason=await hvPrompt('Reason / admin note (optional):','');if(reason===null)return;
     btn.disabled=true;try{var db=await getClient(),r=await db.rpc('sfpm_admin_update_guest',{p_user_id:id,p_full_name:name,p_phone:phone,p_is_active:active,p_registration_status:status,p_reason:reason});if(r.error)throw r.error;await loadMarketplaceGuests();}
-    catch(e){window.alert('Guest update failed: '+(e.message||'Unknown error'));btn.disabled=false;}
+    catch(e){hvAlert('Guest update failed: '+(e.message||'Unknown error'));btn.disabled=false;}
   }
   async function loadMarketplaceGuests(){
     var tbody=document.getElementById('sfpm-guests-rows');if(!tbody)return;tbody.innerHTML='<tr><td colspan="6" class="sfpm-company-empty">Loading guest accounts…</td></tr>';
