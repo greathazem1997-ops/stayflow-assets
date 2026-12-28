@@ -35,13 +35,27 @@
    return flags;
   }
   function applyAccountMenu(flags,session){var signed=!!(session&&session.user);var become=topbar.querySelector('[data-menu-become-host]'),login=topbar.querySelector('[data-menu-login]'),divider=topbar.querySelector('[data-menu-auth-divider]'),roleLinks=topbar.querySelector('[data-menu-role-links]');if(become)become.hidden=signed&&(flags.host||flags.saas);if(login)login.hidden=signed;if(divider)divider.hidden=signed;if(roleLinks)roleLinks.hidden=!signed;[['guest',flags.guest],['host',flags.host],['saas',flags.saas]].forEach(function(pair){var a=topbar.querySelector('[data-role-'+pair[0]+']');if(a)a.hidden=!pair[1];var p=topbar.querySelector('[data-profile-'+pair[0]+']');if(p)p.hidden=!pair[1];});var switchGuest=topbar.querySelector('[data-profile-switch-guest]'),switchHost=topbar.querySelector('[data-profile-switch-host]');var canUseGuest=flags.host||flags.saas;if(switchGuest){switchGuest.hidden=!(signed&&canUseGuest);switchGuest.href='/index/0-24';}if(switchHost){switchHost.hidden=!(signed&&flags.guest&&flags.host&&!flags.saas);switchHost.href='/host-dashboard';}}
+  function showAccountActionMessage(message){
+   var node=profilePanel.querySelector('[data-account-action-message]');
+   if(!node){node=document.createElement('div');node.setAttribute('data-account-action-message','');node.setAttribute('role','status');node.style.cssText='margin:10px 0;padding:11px 13px;border:1px solid #D8D8CC;border-radius:10px;background:#F7F4EC;color:#59663A;font-size:13px;line-height:1.5;';profilePanel.insertBefore(node,profilePanel.firstChild);}
+   node.textContent=message;
+  }
   topbar.querySelectorAll('[data-profile-switch-guest]').forEach(function(link){
    link.addEventListener('click',async function(event){
     if(!authClient||!authSession||!authSession.user)return;
     event.preventDefault();
     var target=link.href||'/index/0-24';link.setAttribute('aria-busy','true');link.style.pointerEvents='none';
     try{var provision=await authClient.rpc('hv_ensure_guest_identity');if(provision.error)throw provision.error;window.location.href=target;}
-    catch(error){console.error('Guest identity provisioning failed:',error);link.removeAttribute('aria-busy');link.style.pointerEvents='';if(window.HostavationModal&&typeof window.HostavationModal.alert==='function')window.HostavationModal.alert(error.message||'Unable to activate Guest Mode. Please try again.');else console.error(error.message||'Unable to activate Guest Mode.');}
+    catch(error){console.error('Guest identity provisioning failed:',error);link.removeAttribute('aria-busy');link.style.pointerEvents='';showAccountActionMessage(error.message||'Unable to activate Guest Mode. Please try again.');}
+   });
+  });
+  topbar.querySelectorAll('.hv-become-host,[data-menu-become-host] a').forEach(function(link){
+   link.addEventListener('click',async function(event){
+    if(!authClient||!authSession||!authSession.user||!accountFlags.guest||accountFlags.saas)return;
+    event.preventDefault();link.setAttribute('aria-busy','true');
+    try{var request=await authClient.rpc('hv_request_host_identity');if(request.error)throw request.error;var status=request.data&&request.data.status;showAccountActionMessage(status==='active'?'Your Host identity is already active.':status==='pending'?'Your Host onboarding request is already awaiting review.':'Your Host identity request has been submitted for review.');}
+    catch(error){console.error('Host onboarding request failed:',error);showAccountActionMessage(error.message||'Unable to start Host onboarding.');}
+    finally{link.removeAttribute('aria-busy');}
    });
   });
   function renderProfile(){
