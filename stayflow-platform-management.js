@@ -316,38 +316,27 @@
     }
     typeSelect.addEventListener('change', updateConversionScope);
     updateConversionScope();
-    confirmButton.addEventListener('click', async function () {
-      var recipientId = document.getElementById('sfpm-conversion-recipient').value;
+    confirmButton.textContent = 'Preview Conversion';
+    confirmButton.addEventListener('click', function () {
+      var recipientSelect = document.getElementById('sfpm-conversion-recipient');
+      var recipientId = recipientSelect.value;
       var conversionType = typeSelect.value;
       if (!recipientId) { window.alert('Select an active company user first.'); return; }
-      if (conversionType === 'marketplace_host' && !window.confirm('Convert this company to Marketplace Host only? All company SaaS members will lose access, and only marketplace listings and bookings will move to the individual host.')) return;
-      if (conversionType === 'individual_saas' && !window.confirm('Prepare Individual Host SaaS conversion? The selected user must complete the personal subscription before finalization.')) return;
-      confirmButton.disabled = true;
-      confirmButton.textContent = 'Preparing…';
-      try {
-        var db = await getClient();
-        var result = await db.rpc('platform_admin_prepare_company_conversion', {
-          p_company_id: selectedCompany.id,
-          p_recipient_user_id: recipientId,
-          p_conversion_type: conversionType
-        });
-        if (result.error) throw result.error;
-        modal.remove();
-        if (result.data && result.data.status === 'awaiting_subscription') {
-          window.alert('Individual billing is ready. The selected user must sign in, open Billing & Payments, choose the recommended property capacity, and complete XPay checkout. Finalize the conversion after payment is confirmed.');
-        } else if (result.data && result.data.status === 'ready_to_finalize') {
-          window.alert('Conversion prepared successfully. Review the conversion status, then use Finalize Conversion to complete it.');
-        } else if (result.data && result.data.status === 'completed') {
-          window.alert('Company conversion completed successfully.');
-        } else {
-          window.alert('Conversion prepared. Current status: ' + ((result.data && result.data.status) || 'pending'));
-        }
-        await renderCompanyProfileTab();
-      } catch (error) {
-        window.alert(error.message || 'Company conversion could not be prepared.');
-        confirmButton.disabled = false;
-        confirmButton.textContent = 'Prepare Conversion';
+      var recipientLabel = recipientSelect.options[recipientSelect.selectedIndex].text;
+      var typeLabel = conversionType === 'individual_saas' ? 'Individual Host SaaS' : 'Marketplace Host only';
+      var preview = document.getElementById('sfpm-conversion-preview');
+      if (!preview) {
+        preview = document.createElement('div');
+        preview.id = 'sfpm-conversion-preview';
+        preview.className = 'sfpm-conversion-capacity';
+        confirmButton.parentNode.parentNode.insertBefore(preview, confirmButton.parentNode);
       }
+      preview.innerHTML = '<strong>Conversion preview only</strong>' +
+        '<p>Selected recipient: ' + safeText(recipientLabel) + '</p>' +
+        '<p>Target account type: ' + safeText(typeLabel) + '</p>' +
+        '<p>No changes have been made. This preview does not create a conversion request, change company access, transfer properties or bookings, or start billing. Actual conversion will be enabled after the required payment setup is ready.</p>';
+      confirmButton.textContent = 'Preview Displayed';
+      confirmButton.disabled = true;
     });
   }
 
