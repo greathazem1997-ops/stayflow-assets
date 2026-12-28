@@ -124,7 +124,6 @@ async function start(){
     roleSwitch.textContent='⇄  Switch to Hosting';
     roleSwitch.setAttribute('aria-label','Switch to Hosting');
    }else{
-    roleSwitch.href='/host-application';
     roleSwitch.textContent='⌂  Become a Host';
    }
   }
