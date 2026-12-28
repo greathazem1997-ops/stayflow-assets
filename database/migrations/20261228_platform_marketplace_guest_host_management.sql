@@ -15,19 +15,20 @@ revoke all on public.platform_marketplace_admin_audit_logs from public,anon,auth
 
 create or replace function public.sfpm_admin_update_guest(p_user_id uuid,p_full_name text,p_phone text,p_is_active boolean,p_registration_status text,p_reason text default null)
 returns jsonb language plpgsql security definer set search_path = '' as $$
-declare v_actor uuid:=auth.uid(); v_old jsonb; v_new jsonb; v_request_id uuid;
+declare v_actor uuid:=auth.uid(); v_old jsonb; v_new jsonb; v_request_id uuid; v_status text;
 begin
  if v_actor is null or not exists(select 1 from public.profiles p where p.id=v_actor and p.is_active and p.is_platform_admin) or not public.hv_has_admin_permission('manage_listings_review') then raise exception 'Not authorized to manage Marketplace Guests.' using errcode='42501'; end if;
- if p_user_id is null or p_is_active is null or p_registration_status not in ('registered','pending','rejected') or length(btrim(coalesce(p_full_name,'')))<2 then raise exception 'Invalid guest details or registration status.' using errcode='22023'; end if;
+ if p_user_id is null or p_is_active is null or p_registration_status not in ('registered','pending','pending_review','rejected') or length(btrim(coalesce(p_full_name,'')))<2 then raise exception 'Invalid guest details or registration status.' using errcode='22023'; end if;
+ v_status:=case when p_registration_status='pending' then 'pending_review' else p_registration_status end;
  select jsonb_build_object('full_name',full_name,'phone',phone,'is_active',is_active) into v_old from public.profiles where id=p_user_id for update;
  if not found then raise exception 'Guest profile not found.' using errcode='P0002'; end if;
  update public.profiles set full_name=btrim(p_full_name),phone=nullif(btrim(coalesce(p_phone,'')),''),is_active=p_is_active where id=p_user_id;
  select id into v_request_id from public.account_signup_requests where user_id=p_user_id and account_type='guest' order by requested_at desc,id desc limit 1 for update;
  if v_request_id is null then raise exception 'Guest registration record not found.' using errcode='P0002'; end if;
- update public.account_signup_requests set status=p_registration_status,reviewed_at=now(),reviewed_by=v_actor,admin_notes=case when nullif(btrim(coalesce(p_reason,'')),'') is not null then btrim(p_reason) else admin_notes end where id=v_request_id;
+ update public.account_signup_requests set status=v_status,reviewed_at=now(),reviewed_by=v_actor,admin_notes=case when nullif(btrim(coalesce(p_reason,'')),'') is not null then btrim(p_reason) else admin_notes end where id=v_request_id;
  select jsonb_build_object('full_name',full_name,'phone',phone,'is_active',is_active) into v_new from public.profiles where id=p_user_id;
- insert into public.platform_marketplace_admin_audit_logs(entity_type,entity_id,action,reason,old_values,new_values,performed_by) values('guest',p_user_id,'guest_updated',nullif(btrim(coalesce(p_reason,'')),''),v_old,v_new||jsonb_build_object('registration_status',p_registration_status),v_actor);
- return jsonb_build_object('success',true,'user_id',p_user_id,'is_active',p_is_active,'registration_status',p_registration_status);
+ insert into public.platform_marketplace_admin_audit_logs(entity_type,entity_id,action,reason,old_values,new_values,performed_by) values('guest',p_user_id,'guest_updated',nullif(btrim(coalesce(p_reason,'')),''),v_old,v_new||jsonb_build_object('registration_status',v_status),v_actor);
+ return jsonb_build_object('success',true,'user_id',p_user_id,'is_active',p_is_active,'registration_status',v_status);
 end; $$;
 
 create or replace function public.sfpm_admin_update_host(p_host_kind text,p_entity_id uuid,p_display_name text,p_email text,p_phone text,p_reason text default null)
