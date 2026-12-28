@@ -840,13 +840,19 @@
   }
   async function handleMarketplaceHostEdit(btn){
     var id=btn.getAttribute('data-host-id'),kind=btn.getAttribute('data-host-kind'),host=marketplaceHostsCache.find(function(h){return h.id===id&&h.host_kind===kind;});if(!host)return;
-    var name=await hvPrompt('Host display name:',host.display_name||'');if(name===null)return;
-    var email=host.email||'',phone=host.phone||'';
-    if(kind==='company'){email=await hvPrompt('Company email:',email);if(email===null)return;}
-    phone=await hvPrompt('Contact phone:',phone);if(phone===null)return;
-    var reason=await hvPrompt('Reason for editing (optional):','');if(reason===null)return;
+    var fields=[
+      {name:'name',label:'Host display name',type:'text',value:host.display_name||'',required:true},
+      {name:'phone',label:'Contact phone',type:'tel',value:host.phone||''},
+      {name:'reason',label:'Reason for editing (optional)',type:'textarea',value:'',rows:3}
+    ];
+    if(kind==='company')fields.splice(1,0,{name:'email',label:'Company email',type:'email',value:host.email||''});
+    var values=await window.HostavationModal.show({title:'Edit Marketplace Host',description:'Update the Host profile details. Changes will be recorded in the administrative audit history.',confirmLabel:'Save changes',fields:fields});
+    if(!values)return;
+    var name=String(values.name||'').trim(),email=kind==='company'?String(values.email||'').trim():(host.email||''),phone=String(values.phone||'').trim(),reason=String(values.reason||'').trim();
+    if(!name){await hvAlert('Host display name is required.','Missing information');return;}
+    if(email&&!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){await hvAlert('Enter a valid company email address.','Invalid email');return;}
     btn.disabled=true;try{var db=await getClient(),r=await db.rpc('sfpm_admin_update_host',{p_host_kind:kind,p_entity_id:id,p_display_name:name,p_email:email,p_phone:phone,p_reason:reason});if(r.error)throw r.error;await loadMarketplaceHosts();}
-    catch(e){hvAlert('Host update failed: '+(e.message||'Unknown error'));btn.disabled=false;}
+    catch(e){await hvAlert('Host update failed: '+(e.message||'Unknown error'),'Update failed');btn.disabled=false;}
   }
   async function showMarketplaceAudit(kind,id){
     try{var db=await getClient(),r=await db.rpc('sfpm_admin_list_marketplace_audit',{p_entity_type:kind,p_entity_id:id});if(r.error)throw r.error;var rows=Array.isArray(r.data)?r.data:[];hvAlert(rows.length?rows.map(function(x){return new Date(x.created_at).toLocaleString()+' — '+x.action+' — '+(x.reason||'No reason')+' — '+(x.performed_by_name||'Platform Admin')+'\\nBefore: '+JSON.stringify(x.old_values)+'\\nAfter: '+JSON.stringify(x.new_values);}).join('\\n\\n'):'No administrative history recorded yet.');}
@@ -998,14 +1004,24 @@
   }
   async function handleMarketplaceGuestEdit(btn){
     var id=btn.getAttribute('data-guest-edit'),g=marketplaceGuestsCache.find(function(x){return x.id===id;});if(!g)return;
-    var name=await hvPrompt('Guest full name:',g.full_name||'');if(name===null)return;
-    var phone=await hvPrompt('Guest phone:',g.phone||'');if(phone===null)return;
-    var active=await hvConfirm('Keep this Guest account active? Choose Cancel to disable account.');
-    var status=await hvPrompt('Registration status: registered, pending, or rejected',g.accountStatus||'registered');if(status===null)return;status=status.trim().toLowerCase();
-    if(!['registered','pending','rejected'].includes(status)){hvAlert('Invalid registration status.');return;}
-    var reason=await hvPrompt('Reason / admin note (optional):','');if(reason===null)return;
+    var values=await window.HostavationModal.show({
+      title:'Edit Marketplace Guest',
+      description:'Update guest details, account access and registration status.',
+      confirmLabel:'Save changes',
+      fields:[
+        {name:'name',label:'Guest full name',type:'text',value:g.full_name||'',required:true},
+        {name:'phone',label:'Guest phone',type:'tel',value:g.phone||''},
+        {name:'active',label:'Account access',type:'select',value:g.is_active===false?'disabled':'active',options:[{value:'active',label:'Active'},{value:'disabled',label:'Disabled'}]},
+        {name:'status',label:'Registration status',type:'select',value:g.accountStatus||'registered',options:[{value:'registered',label:'Registered'},{value:'pending',label:'Pending'},{value:'rejected',label:'Rejected'}]},
+        {name:'reason',label:'Reason / admin note (optional)',type:'textarea',value:'',rows:3}
+      ]
+    });
+    if(!values)return;
+    var name=String(values.name||'').trim(),phone=String(values.phone||'').trim(),active=values.active==='active',status=String(values.status||'').trim().toLowerCase(),reason=String(values.reason||'').trim();
+    if(!name){await hvAlert('Guest full name is required.','Missing information');return;}
+    if(!['registered','pending','rejected'].includes(status)){await hvAlert('Invalid registration status.','Invalid status');return;}
     btn.disabled=true;try{var db=await getClient(),r=await db.rpc('sfpm_admin_update_guest',{p_user_id:id,p_full_name:name,p_phone:phone,p_is_active:active,p_registration_status:status,p_reason:reason});if(r.error)throw r.error;await loadMarketplaceGuests();}
-    catch(e){hvAlert('Guest update failed: '+(e.message||'Unknown error'));btn.disabled=false;}
+    catch(e){await hvAlert('Guest update failed: '+(e.message||'Unknown error'),'Update failed');btn.disabled=false;}
   }
   async function loadMarketplaceGuests(){
     var tbody=document.getElementById('sfpm-guests-rows');if(!tbody)return;tbody.innerHTML='<tr><td colspan="6" class="sfpm-company-empty">Loading guest accounts…</td></tr>';
