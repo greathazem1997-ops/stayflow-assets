@@ -290,7 +290,7 @@
         }
 
         var isCompanySaaSRoute = [
-          '/dashboard','/properties','/calendar','/companies','/employees',
+          '/dashboard','/properties','/calendar','/employees',
           '/reservations','/guests','/longtermrentals','/tasks','/housekeeping',
           '/maintenance','/financial','/chat'
         ].includes(path);
