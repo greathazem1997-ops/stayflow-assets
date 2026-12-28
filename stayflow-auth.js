@@ -100,51 +100,12 @@
       });
     }
 
-    var companyActive = false;
-    if (profile.company_id && profile.is_active === true) {
-      var companyResult = await client.from('companies')
-        .select('is_active').eq('id', profile.company_id).maybeSingle();
-      if (companyResult.error) throw companyResult.error;
-      companyActive = !!(companyResult.data && companyResult.data.is_active === true);
-    }
-
-    var companyRole = ['owner', 'admin', 'employee'].includes(profile.role) || profile.is_super_admin === true;
-    var hasSaasAccess = profile.is_active === true &&
-      !!profile.company_id && companyActive &&
-      profile.company_saas_access === true && companyRole;
-
-    var isGuest = false;
-    if (allowMarketplaceRoles) {
-      var signup = await client.from('account_signup_requests')
-        .select('account_type, status').eq('user_id', userId).maybeSingle();
-      if (signup.error) throw signup.error;
-      isGuest = !!(signup.data &&
-        signup.data.account_type === 'guest' &&
-        signup.data.status === 'registered');
-    }
-
-    var isHost = false;
-    if (allowMarketplaceRoles && profile.is_active === true) {
-      var individualHost = await client.from('marketplace_host_accounts')
-        .select('status').eq('user_id', userId).eq('status', 'active').maybeSingle();
-      if (individualHost.error) throw individualHost.error;
-      isHost = !!individualHost.data;
-
-      if (!isHost && hasSaasAccess && ['owner', 'admin'].includes(profile.role)) {
-        var companyHost = await client.from('marketplace_company_host_accounts')
-          .select('status').eq('company_id', profile.company_id)
-          .eq('status', 'active').maybeSingle();
-        if (companyHost.error) throw companyHost.error;
-        isHost = !!companyHost.data;
-      }
-
-      if (!isHost) {
-        var cohost = await client.from('marketplace_listing_cohosts')
-          .select('id').eq('cohost_user_id', userId).eq('status', 'active').limit(1);
-        if (cohost.error) throw cohost.error;
-        isHost = !!(cohost.data && cohost.data.length);
-      }
-    }
+    var roleAccessResult = await client.rpc('hv_current_user_role_access');
+    if (roleAccessResult.error) throw roleAccessResult.error;
+    var roleAccess = roleAccessResult.data || {};
+    var hasSaasAccess = roleAccess.has_saas_access === true;
+    var isGuest = allowMarketplaceRoles && roleAccess.is_guest === true;
+    var isHost = allowMarketplaceRoles && roleAccess.is_host === true;
 
     if (!hasSaasAccess && !isGuest && !isHost) {
       throw new Error('Your account is pending approval or inactive. Contact your administrator.');
