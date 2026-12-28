@@ -495,5 +495,147 @@ BEGIN
 END;
 $marketplace_company_conversion_guard$;
 
+
+-- Converted Individual SaaS owners retain operational access to transferred
+-- properties and their child records while company_id remains for historical
+-- reservation and audit relationships.
+CREATE OR REPLACE FUNCTION private.sf_pm_is_converted_personal_property(
+  p_property_id uuid,
+  p_company_id uuid,
+  p_billing_account_id uuid
+)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path TO ''
+AS $function$
+  SELECT p_property_id IS NOT NULL
+    AND p_company_id IS NOT NULL
+    AND p_billing_account_id IS NOT NULL
+    AND p_billing_account_id=private.sf_pm_personal_account_id()
+    AND EXISTS (
+      SELECT 1
+      FROM public.company_account_conversions c
+      WHERE c.company_id=p_company_id
+        AND c.recipient_user_id=auth.uid()
+        AND c.target_billing_account_id=p_billing_account_id
+        AND c.conversion_type='individual_saas'
+        AND c.status='completed'
+    )
+    AND EXISTS (
+      SELECT 1
+      FROM public.properties p
+      WHERE p.id=p_property_id
+        AND p.company_id=p_company_id
+        AND p.billing_account_id=p_billing_account_id
+    );
+$function$;
+
+REVOKE ALL ON FUNCTION private.sf_pm_is_converted_personal_property(uuid,uuid,uuid) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION private.sf_pm_is_converted_personal_property(uuid,uuid,uuid) TO authenticated;
+
+DO $converted_property_policies$
+DECLARE
+  t text;
+  v_tables text[]:=ARRAY[
+    'property_amenities','property_beds','property_details',
+    'property_inventory','property_locations','property_media','property_utilities'
+  ];
+BEGIN
+  DROP POLICY IF EXISTS sf_pm_converted_personal_select ON public.properties;
+  DROP POLICY IF EXISTS sf_pm_converted_personal_update ON public.properties;
+  DROP POLICY IF EXISTS sf_pm_converted_personal_delete ON public.properties;
+
+  CREATE POLICY sf_pm_converted_personal_select ON public.properties
+    FOR SELECT TO authenticated
+    USING (private.sf_pm_is_converted_personal_property(id,company_id,billing_account_id));
+  CREATE POLICY sf_pm_converted_personal_update ON public.properties
+    FOR UPDATE TO authenticated
+    USING (private.sf_pm_is_converted_personal_property(id,company_id,billing_account_id))
+    WITH CHECK (private.sf_pm_is_converted_personal_property(id,company_id,billing_account_id));
+  CREATE POLICY sf_pm_converted_personal_delete ON public.properties
+    FOR DELETE TO authenticated
+    USING (private.sf_pm_is_converted_personal_property(id,company_id,billing_account_id));
+
+  FOREACH t IN ARRAY v_tables LOOP
+    EXECUTE format('DROP POLICY IF EXISTS sf_pm_converted_personal_select ON public.%I',t);
+    EXECUTE format('DROP POLICY IF EXISTS sf_pm_converted_personal_insert ON public.%I',t);
+    EXECUTE format('DROP POLICY IF EXISTS sf_pm_converted_personal_update ON public.%I',t);
+    EXECUTE format('DROP POLICY IF EXISTS sf_pm_converted_personal_delete ON public.%I',t);
+
+    EXECUTE format(
+      'CREATE POLICY sf_pm_converted_personal_select ON public.%I FOR SELECT TO authenticated USING (private.sf_pm_is_converted_personal_property(property_id,company_id,billing_account_id))',t);
+    EXECUTE format(
+      'CREATE POLICY sf_pm_converted_personal_insert ON public.%I FOR INSERT TO authenticated WITH CHECK (private.sf_pm_is_converted_personal_property(property_id,company_id,billing_account_id))',t);
+    EXECUTE format(
+      'CREATE POLICY sf_pm_converted_personal_update ON public.%I FOR UPDATE TO authenticated USING (private.sf_pm_is_converted_personal_property(property_id,company_id,billing_account_id)) WITH CHECK (private.sf_pm_is_converted_personal_property(property_id,company_id,billing_account_id))',t);
+    EXECUTE format(
+      'CREATE POLICY sf_pm_converted_personal_delete ON public.%I FOR DELETE TO authenticated USING (private.sf_pm_is_converted_personal_property(property_id,company_id,billing_account_id))',t);
+  END LOOP;
+END;
+$converted_property_policies$;
+
+-- Existing image objects keep their company/property storage path. Access is
+-- granted only to the converted Individual SaaS owner of that exact property.
+DROP POLICY IF EXISTS sf_pm_converted_personal_property_media_select ON storage.objects;
+DROP POLICY IF EXISTS sf_pm_converted_personal_property_media_insert ON storage.objects;
+DROP POLICY IF EXISTS sf_pm_converted_personal_property_media_update ON storage.objects;
+DROP POLICY IF EXISTS sf_pm_converted_personal_property_media_delete ON storage.objects;
+
+CREATE POLICY sf_pm_converted_personal_property_media_select
+ON storage.objects FOR SELECT TO authenticated
+USING (
+  bucket_id='property-media'
+  AND array_length(storage.foldername(name),1)=2
+  AND private.sf_pm_is_converted_personal_property(
+    (storage.foldername(name))[2]::uuid,
+    (storage.foldername(name))[1]::uuid,
+    private.sf_pm_personal_account_id()
+  )
+);
+CREATE POLICY sf_pm_converted_personal_property_media_insert
+ON storage.objects FOR INSERT TO authenticated
+WITH CHECK (
+  bucket_id='property-media'
+  AND array_length(storage.foldername(name),1)=2
+  AND private.sf_pm_is_converted_personal_property(
+    (storage.foldername(name))[2]::uuid,
+    (storage.foldername(name))[1]::uuid,
+    private.sf_pm_personal_account_id()
+  )
+);
+CREATE POLICY sf_pm_converted_personal_property_media_update
+ON storage.objects FOR UPDATE TO authenticated
+USING (
+  bucket_id='property-media'
+  AND array_length(storage.foldername(name),1)=2
+  AND private.sf_pm_is_converted_personal_property(
+    (storage.foldername(name))[2]::uuid,
+    (storage.foldername(name))[1]::uuid,
+    private.sf_pm_personal_account_id()
+  )
+)
+WITH CHECK (
+  bucket_id='property-media'
+  AND array_length(storage.foldername(name),1)=2
+  AND private.sf_pm_is_converted_personal_property(
+    (storage.foldername(name))[2]::uuid,
+    (storage.foldername(name))[1]::uuid,
+    private.sf_pm_personal_account_id()
+  )
+);
+CREATE POLICY sf_pm_converted_personal_property_media_delete
+ON storage.objects FOR DELETE TO authenticated
+USING (
+  bucket_id='property-media'
+  AND array_length(storage.foldername(name),1)=2
+  AND private.sf_pm_is_converted_personal_property(
+    (storage.foldername(name))[2]::uuid,
+    (storage.foldername(name))[1]::uuid,
+    private.sf_pm_personal_account_id()
+  )
+);
+
 REVOKE ALL ON FUNCTION public.sf_company_saas_access_enabled(uuid,uuid) FROM PUBLIC,anon;
 GRANT EXECUTE ON FUNCTION public.sf_company_saas_access_enabled(uuid,uuid) TO authenticated;
