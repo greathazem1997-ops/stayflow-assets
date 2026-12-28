@@ -144,3 +144,19 @@
  #hv-guest-dashboard .hvg-topbar .hvg-top-brand{width:112px!important;max-width:28%!important;height:46px!important;max-height:46px!important}
  #hv-guest-dashboard .hvg-topbar .hvg-top-brand img{max-width:112px!important;max-height:40px!important}
 }
+
+/* Guest Dashboard: logo is a normal flex item at the top-left, never overlay content */
+#hv-guest-dashboard .hvg-topbar{display:flex!important;position:relative!important;align-items:center!important;gap:14px!important;overflow:visible!important}
+#hv-guest-dashboard .hvg-topbar .hvg-top-brand{position:static!important;left:auto!important;top:auto!important;transform:none!important;display:flex!important;align-items:center!important;justify-content:flex-start!important;flex:0 1 118px!important;width:118px!important;max-width:30%!important;height:56px!important;max-height:56px!important;margin:0 auto 0 0!important;overflow:hidden!important;z-index:3!important}
+#hv-guest-dashboard .hvg-topbar .hvg-top-brand img{display:block!important;width:100%!important;max-width:118px!important;height:auto!important;max-height:52px!important;object-fit:contain!important;object-position:left center!important}
+#hv-guest-dashboard .hvg-topbar>.hvg-top-logout{margin-left:0!important;flex:0 0 auto!important}
+#hv-guest-dashboard .hvg-top-account{margin-left:0!important;flex:0 0 auto!important}
+@media(max-width:700px){
+ #hv-guest-dashboard .hvg-topbar{padding:0 12px!important;gap:9px!important}
+ #hv-guest-dashboard .hvg-topbar .hvg-top-brand{flex:0 1 94px!important;width:94px!important;max-width:26%!important;height:48px!important;max-height:48px!important;margin-right:auto!important}
+ #hv-guest-dashboard .hvg-topbar .hvg-top-brand img{max-width:94px!important;max-height:42px!important}
+ #hv-guest-dashboard .hvg-topbar>.hvg-top-logout{padding:8px 9px!important;font-size:10px!important}
+ #hv-guest-dashboard .hvg-top-account{gap:5px!important}
+ #hv-guest-dashboard .hvg-top-account .hvg-top-avatar{width:34px!important;height:34px!important}
+ #hv-guest-dashboard .hvg-bell{margin-right:0!important}
+}
