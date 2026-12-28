@@ -116,10 +116,17 @@ async function start(){
   user=s.data.session.user;
   var profile=window.StayFlowAuthProfile||{};
   var email=user.email||'Account',isAdmin=profile.is_platform_admin===true;
-  if(!isAdmin){
-   var signup=await client.from('account_signup_requests').select('account_type,status').eq('user_id',user.id).maybeSingle();
-   if(signup.error)throw signup.error;
-   if(!signup.data||signup.data.account_type!=='guest'||signup.data.status!=='registered'){location.replace('/login');return}
+  if(!isAdmin && profile.is_guest!==true){location.replace(profile.is_host?'/host-dashboard':'/login');return}
+  var roleSwitch=document.querySelector('.hvg-sidebar-bottom a');
+  if(roleSwitch){
+   if(profile.is_host===true){
+    roleSwitch.href='/host-dashboard';
+    roleSwitch.textContent='⇄  Switch to Hosting';
+    roleSwitch.setAttribute('aria-label','Switch to Hosting');
+   }else{
+    roleSwitch.href='/host-application';
+    roleSwitch.textContent='⌂  Become a Host';
+   }
   }
   var metadata=user.user_metadata||{};
   var name=isAdmin?'Platform Admin':(metadata.full_name||metadata.name||metadata.display_name||email.split('@')[0]);
