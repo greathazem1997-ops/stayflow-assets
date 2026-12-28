@@ -513,6 +513,7 @@ $function$;
 CREATE OR REPLACE FUNCTION public.sf_validate_property_media()
 RETURNS trigger
 LANGUAGE plpgsql
+SECURITY DEFINER
 SET search_path TO ''
 AS $function$
 DECLARE
