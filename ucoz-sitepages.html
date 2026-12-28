@@ -3,6 +3,17 @@
 <meta name="color-scheme" content="$COLOR_SCHEME$">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 
+<!-- HOSTAVATION GLOBAL SKELETON LOADER: apply before first paint -->
+<script>
+(function () {
+  var path = window.location.pathname.replace(/\\/+$/, '') || '/';
+  var routes = ['/login','/forgot-password','/reset-password','/host-dashboard','/guest-dashboard','/dashboard','/properties','/calendar','/companies','/employees','/reservations','/guests','/longtermrentals','/tasks','/housekeeping','/maintenance','/financial','/chat','/account-settings','/platform-management','/management','/platform-support','/plugins'];
+  if (routes.indexOf(path) !== -1) document.documentElement.classList.add('hv-loading');
+})();
+</script>
+<link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/hostavation-loader.css?v=20261228-v1">
+<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/hostavation-loader.js?v=20261228-v2"></script>
+
 <!-- Identify password recovery pages by their Ucoz page IDs. -->
 <?if($URI_ID$='page29' || $URI_ID$='page30')?>
 <script>
@@ -76,6 +87,24 @@ document.documentElement.classList.add('hostavation-recovery-page');
 </head>
 
 <body class="module-$MODULE_ID$">
+
+<div id="hostavation-global-loader" aria-label="Loading Hostavation" role="status">
+  <div class="hv-loader-inner">
+    <div class="hv-loader-top">
+      <div class="hv-loader-brand hv-shimmer"></div>
+      <div class="hv-loader-chip hv-shimmer"></div>
+    </div>
+    <div class="hv-loader-hero hv-shimmer"></div>
+    <div class="hv-loader-grid">
+      <div class="hv-loader-card hv-shimmer"></div>
+      <div class="hv-loader-card hv-shimmer"></div>
+      <div class="hv-loader-card hv-shimmer"></div>
+    </div>
+    <div class="hv-loader-line hv-shimmer"></div>
+    <div class="hv-loader-line short hv-shimmer"></div>
+    <div class="hv-loader-table hv-shimmer"></div>
+  </div>
+</div>
 
 <div id="layout" class="layout $PAGE_ID$-layout">
 
