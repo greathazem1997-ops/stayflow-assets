@@ -1,0 +1,21 @@
+/* Hostavation Global Skeleton Loader */
+:root{--hv-olive:#59663A;--hv-cream:#F7F4EC}
+html.hv-loading,html.hv-loading body{min-height:100%;background:var(--hv-cream)!important}
+html.hv-loading body>*:not(#hostavation-global-loader){visibility:hidden!important}
+#hostavation-global-loader{display:none}
+html.hv-loading #hostavation-global-loader{visibility:visible!important;display:block;position:fixed;inset:0;z-index:2147483646;background:var(--hv-cream);padding:clamp(18px,4vw,42px);font-family:Inter,Arial,sans-serif;color:#343a29;overflow:hidden}
+.hv-loader-inner{width:min(1180px,100%);margin:0 auto}
+.hv-loader-top{height:54px;display:flex;align-items:center;justify-content:space-between;margin-bottom:clamp(24px,5vh,48px)}
+.hv-loader-brand{width:150px;height:24px;border-radius:8px}
+.hv-loader-chip{width:112px;height:34px;border-radius:18px}
+.hv-loader-hero{height:clamp(90px,16vh,150px);border-radius:20px;margin-bottom:22px}
+.hv-loader-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:22px}
+.hv-loader-card{height:118px;border-radius:18px}
+.hv-loader-line{height:15px;border-radius:8px;margin:14px 0;width:72%}
+.hv-loader-line.short{width:43%}
+.hv-loader-table{height:clamp(110px,22vh,220px);border-radius:18px;margin-top:22px}
+.hv-shimmer{position:relative;overflow:hidden;background:#e9e7dd}
+.hv-shimmer:after{content:"";position:absolute;inset:0;transform:translateX(-100%);background:linear-gradient(90deg,transparent,rgba(255,255,255,.72),transparent);animation:hv-shimmer 1.35s infinite}
+@keyframes hv-shimmer{to{transform:translateX(100%)}}
+@media(max-width:640px){html.hv-loading #hostavation-global-loader{padding:16px}.hv-loader-top{margin-bottom:26px}.hv-loader-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.hv-loader-card{height:92px}.hv-loader-grid .hv-loader-card:last-child{display:none}.hv-loader-hero{height:100px}.hv-loader-table{height:160px}}
+@media(prefers-reduced-motion:reduce){.hv-shimmer:after{animation:none;transform:none;opacity:.25}}
