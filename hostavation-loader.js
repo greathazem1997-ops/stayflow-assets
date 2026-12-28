@@ -2,7 +2,7 @@
 (function(){
  'use strict';
  var html=document.documentElement;
- var path=(location.pathname.replace(/\\/+$/,'')||'/');
+  var path=(location.pathname.replace(/\/+$/,'')||'/');
  var routes=['/login','/forgot-password','/reset-password','/host-dashboard','/guest-dashboard','/dashboard','/properties','/calendar','/companies','/employees','/reservations','/guests','/longtermrentals','/tasks','/housekeeping','/maintenance','/financial','/chat','/account-settings','/platform-management','/management','/platform-support','/plugins'];
  if(routes.indexOf(path)===-1)return;
  html.classList.add('hv-loading');
