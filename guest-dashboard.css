@@ -121,3 +121,17 @@
  #hv-guest-dashboard .hvg-bottom-more-menu button:hover{background:#eff1e7}
  #hv-guest-dashboard .hvg-content{padding-bottom:24px}
 }
+
+
+/* Centered Hostavation home logo in Guest Dashboard top bar */
+#hv-guest-dashboard .hvg-topbar{position:relative}
+#hv-guest-dashboard .hvg-top-brand{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;width:190px;max-width:32%;height:76px;z-index:1}
+#hv-guest-dashboard .hvg-top-brand img{display:block;width:100%;max-width:190px;max-height:62px;height:auto;object-fit:contain}
+#hv-guest-dashboard .hvg-topbar>.hvg-top-logout,#hv-guest-dashboard .hvg-top-account{position:relative;z-index:2}
+@media(max-width:700px){
+ #hv-guest-dashboard .hvg-topbar{justify-content:space-between}
+ #hv-guest-dashboard .hvg-top-brand{width:132px;max-width:34%;height:58px}
+ #hv-guest-dashboard .hvg-top-brand img{max-width:132px;max-height:46px}
+ #hv-guest-dashboard .hvg-topbar>.hvg-top-logout{margin-left:0}
+ #hv-guest-dashboard .hvg-top-account{margin-left:0}
+}
