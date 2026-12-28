@@ -38,6 +38,10 @@ root.dataset.initialized='1';document.body.classList.add('sf-homes-page');
      if(!memberships.error&&Array.isArray(memberships.data))accountIds=accountIds.concat(memberships.data.map(function(x){return x.billing_account_id;}));
      accountIds=Array.from(new Set(accountIds.filter(Boolean)));
      if(accountIds.length){
+      var activeAccounts=await authClient.from('billing_accounts').select('id').eq('status','active').in('id',accountIds);
+      accountIds=!activeAccounts.error&&Array.isArray(activeAccounts.data)?activeAccounts.data.map(function(x){return x.id;}):[];
+     }
+     if(accountIds.length){
       var now=new Date().toISOString();
       var subs=await authClient.from('subscriptions').select('id,status,current_period_end').in('billing_account_id',accountIds).in('status',['active','complimentary']).or('current_period_end.is.null,current_period_end.gt.'+now).limit(1);
       flags.saas=!subs.error&&Array.isArray(subs.data)&&subs.data.length>0;
