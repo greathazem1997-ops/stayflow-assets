@@ -257,22 +257,26 @@
         var profile = await getValidProfile(client, session.user.id, true);
         window.StayFlowAuthProfile = profile;
 
-        if (isHostDashboardPage && profile.is_guest === true) {
-          var addGuestWorkspaceSwitch = function (attempt) {
+        if (isHostDashboardPage && (profile.is_guest === true || profile.has_saas_access === true)) {
+          var addOtherWorkspaces = function (attempt) {
             var hostSidebar = document.getElementById('sfh-sidebar');
             if (!hostSidebar) {
-              if (attempt < 12) window.setTimeout(function () { addGuestWorkspaceSwitch(attempt + 1); }, 250);
+              if (attempt < 12) window.setTimeout(function () { addOtherWorkspaces(attempt + 1); }, 250);
               return;
             }
-            if (hostSidebar.querySelector('[data-hostavation-role-switch="guest"]')) return;
-            var switchLink = document.createElement('a');
-            switchLink.href = '/guest-dashboard';
-            switchLink.setAttribute('data-hostavation-role-switch', 'guest');
-            switchLink.textContent = '⇄  Switch to Guest';
-            switchLink.style.cssText = 'display:flex;align-items:center;justify-content:center;margin:14px;padding:11px 14px;border:1px solid #D8D8CC;border-radius:10px;background:#F7F4EC;color:#59663A;font-size:13px;font-weight:700;text-decoration:none;';
-            hostSidebar.appendChild(switchLink);
+            function addSwitch(key, href, label) {
+              if (hostSidebar.querySelector('[data-hostavation-role-switch="' + key + '"]')) return;
+              var link = document.createElement('a');
+              link.href = href;
+              link.setAttribute('data-hostavation-role-switch', key);
+              link.textContent = '⇄  ' + label;
+              link.style.cssText = 'display:flex;align-items:center;justify-content:center;margin:8px 14px;padding:11px 14px;border:1px solid #D8D8CC;border-radius:10px;background:#F7F4EC;color:#59663A;font-size:13px;font-weight:700;text-decoration:none;';
+              hostSidebar.appendChild(link);
+            }
+            if (profile.is_guest === true) addSwitch('guest', '/guest-dashboard', 'Switch to Guest');
+            if (profile.has_saas_access === true) addSwitch('saas', '/dashboard', 'Company Workspace');
           };
-          addGuestWorkspaceSwitch(0);
+          addOtherWorkspaces(0);
         }
 
         if (isGuestDashboardPage && profile.is_guest !== true && profile.is_platform_admin !== true) {
