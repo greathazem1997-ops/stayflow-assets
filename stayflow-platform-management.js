@@ -269,6 +269,88 @@
   }
   function renderCompanyEditForm(){var c=selectedCompany,content=document.getElementById('sfpm-profile-content');content.innerHTML='<article class="sfpm-profile-card sfpm-company-edit-card"><h2>Edit Company Details</h2><div class="sfpm-sub-form"><label>Company Name<input id="sfpm-edit-name" maxlength="160" value="'+safeText(c.name||'')+'"></label><label>Contact Email<input id="sfpm-edit-email" type="email" maxlength="254" value="'+safeText(c.email||'')+'"></label><label>Phone<input id="sfpm-edit-phone" maxlength="40" value="'+safeText(c.phone||'')+'"></label><label>Address<textarea id="sfpm-edit-address" rows="3" maxlength="500">'+safeText(c.address||'')+'</textarea></label><div class="sfpm-sub-form-actions"><button type="button" class="sfpm-sub-create-btn" id="sfpm-edit-save">Save Changes</button><button type="button" class="sfpm-sub-secondary-btn" id="sfpm-edit-cancel">Cancel</button></div><p class="sfpm-profile-note">Changes are recorded in the platform company audit log.</p></div></article>';document.getElementById('sfpm-edit-cancel').addEventListener('click',renderCompanyProfileTab);document.getElementById('sfpm-edit-save').addEventListener('click',async function(){var btn=this,name=document.getElementById('sfpm-edit-name').value.trim(),email=document.getElementById('sfpm-edit-email').value.trim(),phone=document.getElementById('sfpm-edit-phone').value.trim(),address=document.getElementById('sfpm-edit-address').value.trim();if(!name){alert('Company name is required.');return;}if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){alert('Enter a valid email address.');return;}btn.disabled=true;try{var db=await getClient(),r=await db.rpc('platform_admin_update_company',{p_company_id:c.id,p_name:name,p_email:email||null,p_phone:phone||null,p_address:address||null,p_is_active:c.is_active});if(r.error)throw r.error;Object.assign(c,{name:name,email:email||null,phone:phone||null,address:address||null});companyRowsCache=companyRowsCache.map(function(x){return x.id===c.id?Object.assign({},x,c):x;});document.getElementById('sfpm-profile-name').textContent=name;document.getElementById('sfpm-profile-subtitle').textContent=email||phone||'Company details and platform activity';await renderCompanyProfileTab();}catch(e){alert(e.message||'Company details could not be saved.');btn.disabled=false;}});}
 
+  function openCompanyConversionModal(users, activeProperties) {
+    var existing = document.getElementById('sfpm-company-conversion-modal');
+    if (existing) existing.remove();
+    var eligible = (users || []).filter(function (u) {
+      return u.is_active === true && u.is_platform_admin !== true && u.is_super_admin !== true;
+    });
+    var options = eligible.map(function (u) {
+      return '<option value="' + safeText(u.id) + '">' + safeText(u.full_name || 'Unnamed user') + ' · ' + safeText(u.role || 'member') + '</option>';
+    }).join('');
+    var overLimit = Number(activeProperties || 0) > 20;
+    document.body.insertAdjacentHTML('beforeend',
+      '<div class="sfpm-conversion-overlay" id="sfpm-company-conversion-modal">' +
+        '<section class="sfpm-conversion-dialog" role="dialog" aria-modal="true" aria-labelledby="sfpm-conversion-title">' +
+          '<div class="sfpm-conversion-header"><div><span class="sfpm-conversion-eyebrow">ACCOUNT TRANSFER</span><h2 id="sfpm-conversion-title">Convert Company Account</h2><p>Choose the individual who will receive the account and its marketplace listings.</p></div>' +
+          '<button type="button" class="sfpm-conversion-close" data-conversion-close aria-label="Close">×</button></div>' +
+          '<div class="sfpm-conversion-body">' +
+            '<label>New Individual Host<select id="sfpm-conversion-recipient"><option value="">Select an active company user</option>' + options + '</select></label>' +
+            '<label>New Account Type<select id="sfpm-conversion-type"><option value="individual_saas" ' + (overLimit ? 'disabled' : '') + '>Individual Host SaaS</option><option value="marketplace_host">Marketplace Host only</option></select></label>' +
+            '<div class="sfpm-conversion-capacity"><strong>' + Number(activeProperties || 0) + ' active properties</strong><span>Individual SaaS plans currently support up to 20 active properties.</span>' +
+            (overLimit ? '<p>This company exceeds the current Individual SaaS limit. Deactivate at least ' + (Number(activeProperties) - 20) + ' properties before preparing an Individual SaaS conversion. Marketplace Host conversion remains available.</p>' : '') +
+            '</div>' +
+            '<p class="sfpm-conversion-warning" id="sfpm-conversion-scope"></p>' +
+            '<p class="sfpm-conversion-warning">Before either conversion, complete or cancel all open tasks, maintenance requests and maintenance purchase requests. These records remain linked to the original company and are not transferred to the individual account.</p>' +
+            '<p class="sfpm-conversion-warning">Company members will lose access after finalization. Historical records remain preserved. Unsettled marketplace bookings transfer to the selected host; settled earnings and payouts remain with the original account.</p>' +
+          '</div>' +
+          '<div class="sfpm-conversion-actions"><button type="button" class="sfpm-conversion-cancel" data-conversion-close>Cancel</button><button type="button" class="sfpm-conversion-confirm" id="sfpm-conversion-confirm">Prepare Conversion</button></div>' +
+        '</section>' +
+      '</div>'
+    );
+    var modal = document.getElementById('sfpm-company-conversion-modal');
+    modal.querySelectorAll('[data-conversion-close]').forEach(function (button) {
+      button.addEventListener('click', function () { modal.remove(); });
+    });
+    modal.addEventListener('click', function (event) {
+      if (event.target === modal) modal.remove();
+    });
+    var typeSelect = document.getElementById('sfpm-conversion-type');
+    var confirmButton = document.getElementById('sfpm-conversion-confirm');
+    var scopeText = document.getElementById('sfpm-conversion-scope');
+    function updateConversionScope() {
+      if (!scopeText) return;
+      scopeText.textContent = typeSelect.value === 'marketplace_host'
+        ? 'Marketplace Host only: published marketplace listings and their bookings transfer to the selected host. Company SaaS properties, reservations, guest records, calendar connections and financial records remain preserved under the company and are not available in the Marketplace Host dashboard.'
+        : 'Individual Host SaaS: company properties transfer to the recipient’s personal billing account. Reservations, guests, calendar and financial history remain linked to the original company for audit, while the selected individual retains operational access. All other company members lose access.';
+    }
+    typeSelect.addEventListener('change', updateConversionScope);
+    updateConversionScope();
+    confirmButton.addEventListener('click', async function () {
+      var recipientId = document.getElementById('sfpm-conversion-recipient').value;
+      var conversionType = typeSelect.value;
+      if (!recipientId) { window.alert('Select an active company user first.'); return; }
+      if (conversionType === 'marketplace_host' && !window.confirm('Convert this company to Marketplace Host only? All company SaaS members will lose access, and only marketplace listings and bookings will move to the individual host.')) return;
+      if (conversionType === 'individual_saas' && !window.confirm('Prepare Individual Host SaaS conversion? The selected user must complete the personal subscription before finalization.')) return;
+      confirmButton.disabled = true;
+      confirmButton.textContent = 'Preparing…';
+      try {
+        var db = await getClient();
+        var result = await db.rpc('platform_admin_prepare_company_conversion', {
+          p_company_id: selectedCompany.id,
+          p_recipient_user_id: recipientId,
+          p_conversion_type: conversionType
+        });
+        if (result.error) throw result.error;
+        modal.remove();
+        if (result.data && result.data.status === 'awaiting_subscription') {
+          window.alert('Individual billing is ready. The selected user must sign in, open Billing & Payments, choose the recommended property capacity, and complete XPay checkout. Finalize the conversion after payment is confirmed.');
+        } else if (result.data && result.data.status === 'ready_to_finalize') {
+          window.alert('Conversion prepared successfully. Review the conversion status, then use Finalize Conversion to complete it.');
+        } else if (result.data && result.data.status === 'completed') {
+          window.alert('Company conversion completed successfully.');
+        } else {
+          window.alert('Conversion prepared. Current status: ' + ((result.data && result.data.status) || 'pending'));
+        }
+        await renderCompanyProfileTab();
+      } catch (error) {
+        window.alert(error.message || 'Company conversion could not be prepared.');
+        confirmButton.disabled = false;
+        confirmButton.textContent = 'Prepare Conversion';
+      }
+    });
+  }
+
   async function renderCompanyProfileTab() {
     if (!selectedCompany) return;
     var content = document.getElementById('sfpm-profile-content');
@@ -285,6 +367,75 @@
         var companyHost=hostResult.data;
         var hostStatus=companyHost ? companyHost.status : 'not_approved';
         content.innerHTML='<div class="sfpm-profile-actions"><button type="button" class="sfpm-sub-create-btn" id="sfpm-company-edit">Edit Company Details</button><button type="button" class="sfpm-sub-secondary-btn" id="sfpm-company-toggle">'+(selectedCompany.is_active?'Deactivate Company':'Reactivate Company')+'</button></div><div class="sfpm-profile-kpis"><div class="sfpm-profile-kpi"><span>Total Users</span><strong>'+users.length+'</strong></div><div class="sfpm-profile-kpi"><span>Active Users</span><strong>'+users.filter(function(u){return u.is_active;}).length+'</strong></div><div class="sfpm-profile-kpi"><span>Total Properties</span><strong>'+props.length+'</strong></div><div class="sfpm-profile-kpi"><span>Active Properties</span><strong>'+activeProps+'</strong></div></div><div class="sfpm-profile-grid"><article class="sfpm-profile-card"><h2>Company Information</h2><div class="sfpm-profile-details"><div><span>Company Name</span><strong>'+safeText(selectedCompany.name||'—')+'</strong></div><div><span>Email</span><strong>'+safeText(selectedCompany.email||'—')+'</strong></div><div><span>Phone</span><strong>'+safeText(selectedCompany.phone||'—')+'</strong></div><div><span>Address</span><strong>'+safeText(selectedCompany.address||'—')+'</strong></div><div><span>Registration Date</span><strong>'+formatDate(selectedCompany.created_at)+'</strong></div><div><span>Company ID</span><strong>'+safeText(selectedCompany.id)+'</strong></div></div></article><article class="sfpm-profile-card"><h2>Account Summary</h2><div class="sfpm-profile-details"><div><span>Account Status</span><strong>'+(selectedCompany.is_active?'Active':'Inactive')+'</strong></div><div><span>Active Users</span><strong>'+users.filter(function(u){return u.is_active;}).length+' / '+users.length+'</strong></div><div><span>Active Properties</span><strong>'+activeProps+' / '+props.length+'</strong></div><div><span>Marketplace Host Status</span><strong>'+safeText(hostStatus)+'</strong></div><div class="sfpm-host-actions">'+(hostStatus==='active'?'<button type="button" data-company-host-action="suspend">Suspend Marketplace Host</button>':'<button type="button" data-company-host-action="approve">Approve as Marketplace Host</button>')+'</div>'+(companyHost&&companyHost.approved_at?'<div><span>Approved At</span><strong>'+formatDate(companyHost.approved_at)+'</strong></div>':'')+'</div></article></div>';
+        var conversionResult = await db.from('company_account_conversions')
+          .select('id,conversion_type,status,recipient_user_id,target_billing_account_id,snapshot,created_at,completed_at')
+          .eq('company_id', selectedCompany.id).maybeSingle();
+        if (conversionResult.error) throw conversionResult.error;
+        var conversion = conversionResult.data;
+        if (conversion && conversion.status !== 'cancelled') {
+          var recipientName = (users.find(function (u) { return u.id === conversion.recipient_user_id; }) || {}).full_name || '';
+          if (!recipientName) {
+            var recipientResult = await db.from('profiles').select('full_name').eq('id', conversion.recipient_user_id).maybeSingle();
+            if (!recipientResult.error && recipientResult.data) recipientName = recipientResult.data.full_name || '';
+          }
+          var conversionLabel = conversion.conversion_type === 'individual_saas' ? 'Individual Host SaaS' : 'Marketplace Host';
+          var conversionStatusLabel = conversion.status === 'completed' ? 'Completed' : conversion.status === 'awaiting_subscription' ? 'Awaiting subscription' : 'Ready to finalize';
+          var actionBar = content.querySelector('.sfpm-profile-actions');
+          if (actionBar) {
+            actionBar.insertAdjacentHTML('beforeend',
+              '<span class="sfpm-conversion-status is-' + safeText(conversion.status) + '">' +
+              safeText(conversionLabel) + ' · ' + safeText(conversionStatusLabel) +
+              (recipientName ? ' · ' + safeText(recipientName) : '') + '</span>');
+          }
+          var companyToggle = document.getElementById('sfpm-company-toggle');
+          if (companyToggle) {
+            companyToggle.disabled = true;
+            companyToggle.title = 'Company conversion is pending or completed.';
+          }
+          var hostActions = content.querySelector('.sfpm-host-actions');
+          if (hostActions) {
+            hostActions.innerHTML = '<span class="sfpm-profile-note">' +
+              (conversion.status === 'completed' ? 'Company Host suspended after conversion.' : 'Company Host will be suspended when conversion is finalized.') +
+              '</span>';
+          }
+          if (conversion.status === 'ready_to_finalize') {
+            var finalizeButton = document.createElement('button');
+            finalizeButton.type = 'button';
+            finalizeButton.className = 'sfpm-sub-create-btn';
+            finalizeButton.id = 'sfpm-company-conversion-finalize';
+            finalizeButton.textContent = 'Finalize Conversion';
+            if (actionBar) actionBar.appendChild(finalizeButton);
+            finalizeButton.addEventListener('click', async function () {
+              if (!window.confirm('Finalize this conversion now? Company SaaS access for all former company members will be removed.')) return;
+              finalizeButton.disabled = true;
+              finalizeButton.textContent = 'Finalizing…';
+              try {
+                var finalized = await db.rpc('platform_admin_finalize_company_conversion', { p_company_id: selectedCompany.id });
+                if (finalized.error) throw finalized.error;
+                window.alert('Company conversion completed successfully.');
+                await renderCompanyProfileTab();
+              } catch (error) {
+                window.alert(error.message || 'Conversion could not be finalized. Confirm the subscription payment and resolve any remaining eligibility checks.');
+                finalizeButton.disabled = false;
+                finalizeButton.textContent = 'Finalize Conversion';
+              }
+            });
+          } else if (conversion.status === 'awaiting_subscription' && actionBar) {
+            var subscriptionNote = document.createElement('span');
+            subscriptionNote.className = 'sfpm-profile-note';
+            subscriptionNote.textContent = 'Waiting for the selected user to complete XPay checkout. Finalization is locked until the payment is confirmed.';
+            actionBar.appendChild(subscriptionNote);
+          }
+        } else {
+          var actionBar = content.querySelector('.sfpm-profile-actions');
+          if (actionBar) {
+            actionBar.insertAdjacentHTML('beforeend', '<button type="button" class="sfpm-sub-secondary-btn" id="sfpm-company-convert">Convert to Individual Host</button>');
+            document.getElementById('sfpm-company-convert').addEventListener('click', function () {
+              openCompanyConversionModal(users, activeProps);
+            });
+          }
+        }
+
         document.getElementById('sfpm-company-edit').addEventListener('click',function(){renderCompanyEditForm();});
         document.getElementById('sfpm-company-toggle').addEventListener('click',async function(){var next=!selectedCompany.is_active;if(!window.confirm((next?'Reactivate':'Deactivate')+' this company? Deactivation may block company users from normal SaaS operations.'))return;this.disabled=true;try{var change=await db.rpc('platform_admin_update_company',{p_company_id:selectedCompany.id,p_name:selectedCompany.name,p_email:selectedCompany.email,p_phone:selectedCompany.phone,p_address:selectedCompany.address,p_is_active:next});if(change.error)throw change.error;selectedCompany.is_active=next;companyRowsCache=companyRowsCache.map(function(c){return c.id===selectedCompany.id?Object.assign({},c,{is_active:next}):c;});await renderCompanyProfileTab();}catch(e){alert(e.message||'Company status update failed.');this.disabled=false;}});
 

@@ -5,7 +5,7 @@ var URL='https://lgqqdtbctaabhvokztmh.supabase.co',KEY='sb_publishable_nPws8wXK9
 var db=window.StayFlowSupabase||(window.supabase&&window.supabase.createClient(URL,KEY));
 if(!db){show('Could not initialize StayFlow. Refresh the page and try again.',true);return;}
 window.StayFlowSupabase=db;
-var accounts=[],currentAccount=null,invoices=[],payments=[],submissions=[],personalPlans=[],personalPrices=[],personalSubscription=null,xpayAvailable=false;
+var accounts=[],currentAccount=null,invoices=[],payments=[],submissions=[],personalPlans=[],personalPrices=[],personalSubscription=null,xpayAvailable=false,pendingCompanyConversion=null;
 function el(id){return document.getElementById(id)}
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function money(v,c){return new Intl.NumberFormat('en-EG',{style:'currency',currency:(c||'EGP').trim(),maximumFractionDigits:2}).format(Number(v||0))}
@@ -44,6 +44,15 @@ async function init(){
  el('sfb-account').addEventListener('change',function(){loadAccount(el('sfb-account').value).catch(function(e){show(e.message||'Unable to load billing account.',true)})});
  var defaultAccount=accounts.find(function(a){return a.account_type==='personal'})||accounts[0];
  await loadAccount(defaultAccount.id);
+ var conversionResult=await db.rpc('sf_billing_get_my_pending_company_conversion');
+ if(conversionResult.error)throw conversionResult.error;
+ pendingCompanyConversion=conversionResult.data||null;
+ if(pendingCompanyConversion&&currentAccount&&currentAccount.id===pendingCompanyConversion.billing_account_id){
+  var countInput=el('sfb-property-count');
+  var requiredUnits=Math.max(1,Number(pendingCompanyConversion.required_unit_count)||1);
+  if(countInput){countInput.min=String(requiredUnits);countInput.value=String(requiredUnits);}
+  renderPersonalQuote();
+ }
 }
 async function loadAccount(id){
  currentAccount=accounts.find(function(a){return a.id===id});if(!currentAccount)return;
@@ -137,7 +146,10 @@ function renderPersonalQuote(){
   '<div class="sfb-price-line"><span>'+count+' properties subtotal</span><strong>'+money(subtotal,price.currency)+'</strong></div>'+
   '<div class="sfb-price-line"><span>VAT (14%)</span><strong>'+money(vat,price.currency)+'</strong></div>'+
   '<div class="sfb-price-line sfb-price-total"><span>Total due now</span><strong>'+money(total,price.currency)+'</strong></div>'+
-  '<div class="sfb-price-caption">Prices are shown before VAT. The selected property capacity can be used immediately after successful payment. '+(cycle==='monthly'?'Monthly pricing includes a 20% surcharge.':cycle==='semiannual'?'Semiannual pricing includes a 10% surcharge.':'Annual base pricing.')+'</div>';
+  '<div class="sfb-price-caption">Prices are shown before VAT. The selected property capacity can be used immediately after successful payment. '+(cycle==='monthly'?'Monthly pricing includes a 20% surcharge.':cycle==='semiannual'?'Semiannual pricing includes a 10% surcharge.':'Annual base pricing.')+'</div>' +
+  (pendingCompanyConversion && currentAccount && currentAccount.id===pendingCompanyConversion.billing_account_id
+   ? '<div class="sfb-price-caption">This subscription is required to complete your company-to-Individual Host conversion. The recommended capacity includes your company properties.</div>'
+   : '');
  button.disabled=!xpayAvailable;
  note.textContent=xpayAvailable?'Your subscription activates only after XPay confirms payment.':'Online card checkout is not enabled yet. XPay Test Mode setup is still required.';
 }
@@ -149,6 +161,10 @@ function getSubscriptionAttemptKey(accountId){
 async function startPersonalSubscription(){
  var button=el('sfb-start-subscription');if(!currentAccount||currentAccount.account_type!=='personal')return;
  var count=Number(el('sfb-property-count').value),cycle=el('sfb-billing-cycle').value;
+ if(pendingCompanyConversion&&currentAccount.id===pendingCompanyConversion.billing_account_id){
+  var requiredUnits=Math.max(1,Number(pendingCompanyConversion.required_unit_count)||1);
+  if(count<requiredUnits)throw new Error('The subscription capacity cannot be lower than the '+requiredUnits+' active properties being transferred.');
+ }
  var plan=personalPlans.find(function(p){return count>=Number(p.min_units)&&count<=Number(p.max_units)});
  if(!plan)throw new Error('No plan matches the selected property capacity.');
  if(!xpayAvailable)throw new Error('XPay card checkout is not enabled yet.');
