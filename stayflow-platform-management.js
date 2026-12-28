@@ -850,7 +850,7 @@
     if(!values)return;
     var name=String(values.name||'').trim(),email=kind==='company'?String(values.email||'').trim():(host.email||''),phone=String(values.phone||'').trim(),reason=String(values.reason||'').trim();
     if(!name){await hvAlert('Host display name is required.','Missing information');return;}
-    if(email&&!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){await hvAlert('Enter a valid company email address.','Invalid email');return;}
+    if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){await hvAlert('Enter a valid company email address.','Invalid email');return;}
     btn.disabled=true;try{var db=await getClient(),r=await db.rpc('sfpm_admin_update_host',{p_host_kind:kind,p_entity_id:id,p_display_name:name,p_email:email,p_phone:phone,p_reason:reason});if(r.error)throw r.error;await loadMarketplaceHosts();}
     catch(e){await hvAlert('Host update failed: '+(e.message||'Unknown error'),'Update failed');btn.disabled=false;}
   }
