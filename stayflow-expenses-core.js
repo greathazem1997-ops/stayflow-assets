@@ -186,16 +186,16 @@
       tbody.innerHTML = rows.map(function (e) {
         var category = e.category_slug === 'other' ? e.custom_category_name : e.category_label_en;
         return '<tr>' +
-          '<td>' + esc(e.expense_date) + '</td>' +
-          '<td>' + esc(e.title) + '</td>' +
-          '<td><span class="sf-exp-cat">' + esc(category || '—') + '</span></td>' +
-          '<td>' + esc(e.property_name || '—') + '</td>' +
-          '<td>' + money(e.amount, e.currency) + '</td>' +
-          '<td>' + money(e.paid, e.currency) + '</td>' +
-          '<td>' + money(e.outstanding, e.currency) + '</td>' +
-          '<td><span class="sf-exp-status sf-exp-status-' + esc(e.status) + '">' + esc(e.status.replace(/_/g, ' ')) + '</span></td>' +
-          '<td>' + renderPaymentLedger(e) + '</td>' +
-          '<td class="sf-exp-actions-cell">' +
+          '<td data-label="Date">' + esc(e.expense_date) + '</td>' +
+          '<td data-label="Title">' + esc(e.title) + '</td>' +
+          '<td data-label="Category"><span class="sf-exp-cat">' + esc(category || '—') + '</span></td>' +
+          '<td data-label="Property">' + esc(e.property_name || '—') + '</td>' +
+          '<td data-label="Amount">' + money(e.amount, e.currency) + '</td>' +
+          '<td data-label="Paid">' + money(e.paid, e.currency) + '</td>' +
+          '<td data-label="Outstanding">' + money(e.outstanding, e.currency) + '</td>' +
+          '<td data-label="Status"><span class="sf-exp-status sf-exp-status-' + esc(e.status) + '">' + esc(e.status.replace(/_/g, ' ')) + '</span></td>' +
+          '<td data-label="Payment ledger">' + renderPaymentLedger(e) + '</td>' +
+          '<td data-label="Actions" class="sf-exp-actions-cell">' +
             (['cancelled','voided'].indexOf(e.status) < 0 ? '<button type="button" class="sf-fin-btn sf-fin-btn-secondary sf-exp-edit-btn" data-expense-id="' + esc(e.id) + '">Edit</button> ' : '') +
             ((Number(e.outstanding) > 0 && ['paid','cancelled','voided'].indexOf(e.status) < 0) ? '<button type="button" class="sf-fin-btn sf-exp-pay-btn" data-expense-id="' + esc(e.id) + '">Pay</button>' : '') +
             (['cancelled','voided'].indexOf(e.status) >= 0 ? '<span class="sf-exp-helper">—</span>' : '') +
