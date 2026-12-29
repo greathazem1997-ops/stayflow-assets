@@ -1182,23 +1182,20 @@ async function deleteGuest(guestId) {
       return;
     }
 
-    // Check linked long-term rental contracts
-    var contractCheck = await db
-      .from('long_term_contracts')
-      .select('id')
-      .eq(tenantField(), tenantValue())
-      .eq('guest_id', guestId)
-      .limit(1);
+    // Long-term rental contracts remain company-scoped in the current schema.
+    if (!isIndividualSaas) {
+      var contractCheck = await db
+        .from('long_term_contracts')
+        .select('id')
+        .eq('company_id', profile.company_id)
+        .eq('guest_id', guestId)
+        .limit(1);
 
-    if (contractCheck.error) {
-      throw contractCheck.error;
-    }
-
-    if (contractCheck.data && contractCheck.data.length > 0) {
-      window.alert(
-        'This guest cannot be deleted because they are linked to a long-term rental contract.'
-      );
-      return;
+      if (contractCheck.error) throw contractCheck.error;
+      if (contractCheck.data && contractCheck.data.length > 0) {
+        window.alert('This guest cannot be deleted because they are linked to a long-term rental contract.');
+        return;
+      }
     }
 
     // Collect every document path before the guest row cascades its document records.
