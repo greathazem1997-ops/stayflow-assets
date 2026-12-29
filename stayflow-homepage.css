@@ -2199,3 +2199,8 @@ body.sf-home-page #stayflow-home .sfh-search-close{top:5px!important;right:9px!i
  #stayflow-home .sfh-hero-image{transition:none!important;animation:none!important}
  #stayflow-home .sfh-hero-cinematic .sfh-hero-copy{opacity:1!important;transform:none!important}
 }
+
+
+/* Keep the cinematic overlays above both crossfading hero photographs. */
+#stayflow-home .sfh-hero-shade{z-index:2}
+#stayflow-home .sfh-hero-light{z-index:3}
