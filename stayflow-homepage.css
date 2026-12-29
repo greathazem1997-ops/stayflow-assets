@@ -2182,3 +2182,20 @@ body.sf-home-page #stayflow-home .sfh-search-close{top:5px!important;right:9px!i
  #stayflow-home .sfh-closing-inner{opacity:1!important;transform:none!important;filter:none!important;transition:none!important}
  #stayflow-home .sfh-closing-title.is-typing:after{animation:none!important}
 }
+
+/* HERO TWO-SCENE CINEMATIC SLIDESHOW */
+#stayflow-home .sfh-hero-backdrop{background:#1c342d}
+#stayflow-home .sfh-hero-image{transition:opacity 1.35s ease,transform 9s ease}
+#stayflow-home .sfh-hero-image-alt{opacity:0;z-index:1;transform:scale(1.045);animation:none}
+#stayflow-home .sfh-hero-image:not(.sfh-hero-image-alt){z-index:0}
+#stayflow-home .sfh-hero-cinematic.is-hero-scene-two .sfh-hero-image-alt{opacity:1;transform:scale(1.09)}
+#stayflow-home .sfh-hero-cinematic.is-hero-scene-two .sfh-hero-image:not(.sfh-hero-image-alt){opacity:0}
+#stayflow-home .sfh-hero-copy{transition:opacity .45s ease,transform .55s ease}
+#stayflow-home .sfh-hero-cinematic:not(.is-hero-ready) .sfh-hero-copy{opacity:.25;transform:translateY(10px)}
+@media(max-width:768px){
+ #stayflow-home .sfh-hero-image-alt{object-position:62% center}
+}
+@media(prefers-reduced-motion:reduce){
+ #stayflow-home .sfh-hero-image{transition:none!important;animation:none!important}
+ #stayflow-home .sfh-hero-cinematic .sfh-hero-copy{opacity:1!important;transform:none!important}
+}
