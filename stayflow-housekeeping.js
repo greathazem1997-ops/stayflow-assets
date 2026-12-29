@@ -1294,6 +1294,21 @@ function renderTasks() {
      UPLOAD HOUSEKEEPING PHOTO
   ======================================== */
 
+  function chooseHousekeepingPhotoStage() {
+    return new Promise(function(resolve) {
+      var overlay=document.createElement('div');
+      overlay.style.cssText='position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(20,24,16,.48);backdrop-filter:blur(8px);';
+      var dialog=document.createElement('div');
+      dialog.style.cssText='width:min(420px,100%);background:#F7F4EC;color:#27301D;border:1px solid rgba(89,102,58,.25);border-radius:18px;padding:22px;box-shadow:0 18px 60px rgba(0,0,0,.22);';
+      dialog.innerHTML='<h3 style="margin:0 0 8px;font-size:18px">Photo stage</h3><p style="margin:0 0 16px;color:#66705A">Choose where this photo belongs.</p><select id="sf-hk-photo-stage-choice" style="width:100%;padding:12px;border:1px solid #C8CDBB;border-radius:10px;background:#fff;color:#27301D"><option value="Before">Before</option><option value="During" selected>During</option><option value="After">After</option></select><div style="display:flex;justify-content:flex-end;gap:10px;margin-top:18px"><button type="button" data-cancel style="padding:10px 16px;border:1px solid #C8CDBB;border-radius:10px;background:transparent;color:#27301D">Cancel</button><button type="button" data-continue style="padding:10px 16px;border:0;border-radius:10px;background:#59663A;color:#F7F4EC;font-weight:600">Continue</button></div>';
+      overlay.appendChild(dialog);document.body.appendChild(overlay);
+      function finish(value){if(overlay.parentNode)overlay.parentNode.removeChild(overlay);resolve(value);}
+      dialog.querySelector('[data-cancel]').addEventListener('click',function(){finish(null);});
+      dialog.querySelector('[data-continue]').addEventListener('click',function(){finish(dialog.querySelector('#sf-hk-photo-stage-choice').value);});
+      overlay.addEventListener('click',function(event){if(event.target===overlay)finish(null);});
+    });
+  }
+
   async function uploadTaskPhoto(taskId) {
 
     var task = tasks.find(function (item) {
@@ -1313,23 +1328,8 @@ function renderTasks() {
       return;
     }
 
-    var stage = window.prompt(
-      'Enter photo stage: Before, During, or After'
-    );
-
+    var stage = await chooseHousekeepingPhotoStage();
     if (!stage) return;
-
-    stage = stage.trim();
-
-    var validStages = ['Before', 'During', 'After'];
-
-    if (!validStages.includes(stage)) {
-      showNotice(
-        'Invalid photo stage. Use Before, During, or After.',
-        'error'
-      );
-      return;
-    }
 
     var property = getProperty(task.property_id);
 
