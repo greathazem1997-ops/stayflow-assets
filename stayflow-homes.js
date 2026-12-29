@@ -3,6 +3,20 @@
 var root=document.getElementById('stayflow-homes');
 if(!root||root.dataset.initialized==='1')return;
 root.dataset.initialized='1';document.body.classList.add('sf-homes-page');
+/* Set the shared global marketplace navigation active state for Homes. */
+(function(){
+ var header=document.querySelector('[data-hv-topbar]');
+ if(!header)return;
+ var links=header.querySelectorAll('.hv-primary-nav .hv-nav-link[href]');
+ links.forEach(function(link){
+  var href=link.getAttribute('href')||'';
+  var isHomes=href==='/index/0-21'||href.replace(/\\/$/,'')==='/index/0-21';
+  link.classList.toggle('is-active',isHomes);
+  if(isHomes){link.setAttribute('aria-current','page');}
+  else{link.removeAttribute('aria-current');}
+ });
+})();
+
  var nav=root.querySelector('#sfhm-nav'),toggle=root.querySelector('.sfhm-menu-toggle');
 if(toggle&&nav)toggle.addEventListener('click',function(){var open=nav.classList.toggle('is-open');toggle.setAttribute('aria-expanded',open?'true':'false');toggle.textContent=open?'✕':'☰';});
 var searchArea=root.querySelector('.sfhm-search-area'),searchOpen=root.querySelector('#sfhm-search-open'),searchClose=root.querySelector('#sfhm-search-close');
