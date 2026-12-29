@@ -209,6 +209,12 @@
           return;
         }
 
+        if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+          showMessage('Please enter a valid email address.', false);
+          emailInput.focus();
+          return;
+        }
+
         setButtonLoading(button, true);
 
         try {
