@@ -250,3 +250,61 @@ body.sf-homes-page .hv-primary-nav a.hv-nav-link[href="/"] svg{stroke:#59663A!im
 .hv-menu-symbol,.hv-menu-feature-icon{color:#59663A!important}
 .hv-menu-divider{background:rgba(255,255,255,.62)!important}
 @media(prefers-reduced-motion:reduce){.hv-menu-panel,.hv-menu-panel *{animation:none!important;transition:none!important}}
+
+
+/* HOSTAVATION HEADER — refined desktop hover feedback for brand and navigation */
+@media(hover:hover) and (pointer:fine){
+ .hv-brand{
+  position:relative;transform-origin:left center;
+  transition:transform .38s cubic-bezier(.2,.75,.25,1),filter .38s ease;
+ }
+ .hv-brand:after{
+  content:"";position:absolute;left:0;right:8%;bottom:-5px;height:2px;
+  border-radius:3px;background:linear-gradient(90deg,transparent,rgba(89,102,58,.65),transparent);
+  transform:scaleX(.18);transform-origin:left center;opacity:0;
+  transition:transform .38s ease,opacity .3s ease;
+ }
+ .hv-brand img{
+  transform:translateY(0) scale(1);
+  filter:drop-shadow(0 2px 2px rgba(30,42,25,.06));
+  transition:transform .42s cubic-bezier(.2,.75,.25,1),filter .42s ease;
+ }
+ .hv-brand:hover{transform:translateY(-2px);filter:drop-shadow(0 8px 15px rgba(45,59,34,.14))}
+ .hv-brand:hover img{transform:scale(1.045);filter:drop-shadow(0 4px 5px rgba(40,55,29,.20))}
+ .hv-brand:hover:after{transform:scaleX(1);opacity:1}
+ .hv-nav-link{
+  position:relative;overflow:hidden;
+  transition:background .28s ease,color .28s ease,transform .28s cubic-bezier(.2,.75,.25,1),box-shadow .28s ease!important;
+ }
+ .hv-nav-link:not(.is-coming):hover{
+  background:rgba(89,102,58,.13)!important;color:#39442a!important;
+  transform:translateY(-3px)!important;
+  box-shadow:0 7px 17px rgba(35,49,27,.10),inset 0 1px 0 rgba(255,255,255,.38);
+ }
+ .hv-nav-link:not(.is-coming):after{
+  content:"";position:absolute;left:22%;right:22%;bottom:3px;height:2px;
+  border-radius:4px;background:currentColor;transform:scaleX(0);
+  transition:transform .28s ease;opacity:.65;
+ }
+ .hv-nav-link:not(.is-coming):hover:after{transform:scaleX(1)}
+ .hv-nav-link.is-active:hover{
+  background:linear-gradient(135deg,#687747,#4d5b32)!important;color:#fff!important;
+  box-shadow:0 8px 20px rgba(45,59,34,.22),inset 0 1px 0 rgba(255,255,255,.22);
+ }
+ .hv-icon-button{
+  transition:transform .3s cubic-bezier(.2,.75,.25,1),background .3s ease,box-shadow .3s ease,border-color .3s ease!important;
+ }
+ .hv-icon-button:hover{
+  transform:translateY(-3px) scale(1.045)!important;
+  background:rgba(255,255,255,.94)!important;
+  border-color:rgba(89,102,58,.35)!important;
+  box-shadow:0 8px 20px rgba(35,49,27,.16),inset 0 1px 0 rgba(255,255,255,.9)!important;
+ }
+ .hv-icon-button:hover svg{transform:scale(1.06)}
+ .hv-icon-button svg{transition:transform .3s ease}
+ .hv-become-host{transition:color .25s ease,transform .25s ease}
+ .hv-become-host:hover{transform:translateY(-2px)}
+}
+@media(prefers-reduced-motion:reduce){
+ .hv-brand,.hv-brand img,.hv-brand:after,.hv-nav-link,.hv-icon-button,.hv-icon-button svg,.hv-become-host{transition:none!important}
+}
