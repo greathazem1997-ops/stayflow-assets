@@ -743,3 +743,77 @@ body.sf-homes-page .hv-icon-button{background:rgba(255,255,255,.42)!important;bo
  #stayflow-homes.sfhm-page-ready .sfhm-search-btn,
  #stayflow-homes.sfhm-page-ready .sfhm-destination-card.is-visible{animation:none!important}
 }
+
+/* HOMES TO EXPLORE — cinematic motion layer; card dimensions and layout remain unchanged */
+#stayflow-homes .sfhm-listing-results .hv-market-card{
+ position:relative!important;isolation:isolate;
+ transform:translate3d(0,0,0);
+ transition:transform .65s cubic-bezier(.2,.75,.25,1),filter .55s ease!important;
+ will-change:transform;
+}
+#stayflow-homes .sfhm-listing-results .hv-market-card .hv-market-photo{
+ position:relative!important;isolation:isolate;overflow:hidden!important;
+ transform:translateZ(0);
+ box-shadow:0 7px 18px rgba(24,35,24,.10);
+ transition:box-shadow .6s cubic-bezier(.2,.75,.25,1),border-radius .6s ease!important;
+}
+#stayflow-homes .sfhm-listing-results .hv-market-card .hv-market-photo:after{
+ content:"";position:absolute;inset:-35% auto -35% -80%;width:48%;z-index:2;
+ transform:skewX(-18deg);pointer-events:none;
+ background:linear-gradient(90deg,transparent,rgba(255,255,255,.34),rgba(255,255,255,.08),transparent);
+ opacity:0;
+}
+#stayflow-homes .sfhm-listing-results .hv-market-card .hv-market-photo img{
+ transform:scale(1.001);
+ transition:transform 1.15s cubic-bezier(.16,.72,.22,1),filter .75s ease!important;
+ backface-visibility:hidden;
+}
+#stayflow-homes .sfhm-listing-results .hv-market-card .hv-market-body{
+ position:relative;transition:transform .55s cubic-bezier(.2,.75,.25,1),text-shadow .4s ease!important;
+}
+#stayflow-homes .sfhm-listing-results .hv-market-card .hv-market-body h3{
+ transition:color .35s ease,text-shadow .35s ease!important;
+}
+#stayflow-homes .sfhm-listing-results .hv-market-card:hover{
+ transform:translate3d(0,-8px,0)!important;filter:drop-shadow(0 15px 18px rgba(23,36,25,.15));
+}
+#stayflow-homes .sfhm-listing-results .hv-market-card:hover .hv-market-photo{
+ box-shadow:0 18px 38px rgba(20,35,25,.24),0 0 0 1px rgba(255,255,255,.58);
+}
+#stayflow-homes .sfhm-listing-results .hv-market-card:hover .hv-market-photo img{
+ transform:scale(1.075)!important;filter:saturate(1.08) contrast(1.025);
+}
+#stayflow-homes .sfhm-listing-results .hv-market-card:hover .hv-market-photo:after{
+ opacity:1;animation:sfhm-card-light-sweep 1.15s cubic-bezier(.2,.65,.25,1) both;
+}
+#stayflow-homes .sfhm-listing-results .hv-market-card:hover .hv-market-body{transform:translateY(-2px)}
+#stayflow-homes .sfhm-listing-results .hv-market-card:hover .hv-market-body h3{
+ color:#59663A;text-shadow:0 3px 16px rgba(89,102,58,.12);
+}
+#stayflow-homes .sfhm-listing-results .hv-market-card:focus-within{
+ outline:2px solid rgba(89,102,58,.5);outline-offset:5px;border-radius:18px;
+}
+#stayflow-homes .sfhm-listing-results .hv-market-card.sfhm-card-pending{
+ opacity:0;transform:translate3d(0,30px,0) scale(.975);filter:blur(5px);
+}
+#stayflow-homes .sfhm-listing-results .hv-market-card.sfhm-card-entered{
+ opacity:1;transform:translate3d(0,0,0) scale(1);filter:blur(0);
+ transition:opacity .8s ease,transform .9s cubic-bezier(.16,.72,.22,1),filter .8s ease!important;
+}
+@keyframes sfhm-card-light-sweep{
+ 0%{left:-80%;opacity:0}
+ 18%{opacity:1}
+ 100%{left:145%;opacity:0}
+}
+@media(hover:none){
+ #stayflow-homes .sfhm-listing-results .hv-market-card:hover{transform:none!important;filter:none}
+ #stayflow-homes .sfhm-listing-results .hv-market-card:hover .hv-market-photo img{transform:none!important;filter:none}
+ #stayflow-homes .sfhm-listing-results .hv-market-card:hover .hv-market-body{transform:none}
+ #stayflow-homes .sfhm-listing-results .hv-market-card:hover .hv-market-photo:after{animation:none}
+}
+@media(prefers-reduced-motion:reduce){
+ #stayflow-homes .sfhm-listing-results .hv-market-card,
+ #stayflow-homes .sfhm-listing-results .hv-market-card *,
+ #stayflow-homes .sfhm-listing-results .hv-market-card .hv-market-photo:after{transition:none!important;animation:none!important}
+ #stayflow-homes .sfhm-listing-results .hv-market-card.sfhm-card-pending{opacity:1;transform:none;filter:none}
+}
