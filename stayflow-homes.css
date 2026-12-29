@@ -919,3 +919,73 @@ body.sf-homes-page .hv-icon-button{background:rgba(255,255,255,.42)!important;bo
  #stayflow-homes .sfhm-listing-results.hv-market-carousel .hv-market-body h3{font-size:12px!important}
  #stayflow-homes .sfhm-listing-results.hv-market-carousel .hv-market-price strong{font-size:13px!important}
 }
+
+
+/* Refined glass category pills — match Hostavation's cinematic backdrop */
+#stayflow-homes .sfhm-categories{
+ display:flex!important;justify-content:center!important;align-items:center!important;
+ flex-wrap:wrap!important;gap:10px!important;
+ padding:12px 14px!important;
+ border:1px solid rgba(255,255,255,.28)!important;border-radius:22px!important;
+ background:rgba(18,34,27,.18)!important;
+ box-shadow:0 14px 38px rgba(5,18,13,.12),inset 0 1px 0 rgba(255,255,255,.16)!important;
+ backdrop-filter:blur(18px) saturate(145%)!important;
+ -webkit-backdrop-filter:blur(18px) saturate(145%)!important;
+}
+#stayflow-homes .sfhm-categories button{
+ position:relative!important;isolation:isolate;overflow:hidden;
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ gap:8px!important;flex:0 0 auto!important;
+ min-height:43px;padding:9px 15px!important;
+ border:1px solid rgba(255,255,255,.48)!important;border-radius:999px!important;
+ color:#fff!important;
+ background:linear-gradient(135deg,rgba(255,255,255,.25),rgba(247,244,236,.10))!important;
+ box-shadow:0 5px 16px rgba(5,18,13,.12),inset 0 1px 0 rgba(255,255,255,.32)!important;
+ backdrop-filter:blur(13px) saturate(150%)!important;
+ -webkit-backdrop-filter:blur(13px) saturate(150%)!important;
+ font-size:17px!important;font-weight:600!important;
+ text-shadow:0 1px 8px rgba(0,0,0,.48)!important;
+ transition:transform .3s cubic-bezier(.2,.75,.25,1),background .3s ease,border-color .3s ease,box-shadow .3s ease!important;
+}
+#stayflow-homes .sfhm-categories button:before{
+ content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+ background:linear-gradient(115deg,rgba(255,255,255,.18),transparent 48%,rgba(255,255,255,.08));
+ opacity:.85;
+}
+#stayflow-homes .sfhm-categories button span{
+ color:inherit!important;font-size:12px!important;font-weight:750!important;
+ letter-spacing:.1px;
+}
+#stayflow-homes .sfhm-categories button.is-selected{
+ color:#fff!important;
+ border-color:rgba(238,239,218,.78)!important;
+ background:linear-gradient(135deg,rgba(89,102,58,.88),rgba(57,68,42,.78))!important;
+ box-shadow:0 8px 22px rgba(5,18,13,.25),inset 0 1px 0 rgba(255,255,255,.32),0 0 0 1px rgba(255,255,255,.10)!important;
+}
+#stayflow-homes .sfhm-categories button.is-selected span{color:#fff!important}
+#stayflow-homes .sfhm-categories button:hover{
+ transform:translateY(-3px)!important;
+ border-color:rgba(255,255,255,.82)!important;
+ background:linear-gradient(135deg,rgba(255,255,255,.36),rgba(247,244,236,.17))!important;
+ box-shadow:0 11px 25px rgba(5,18,13,.23),inset 0 1px 0 rgba(255,255,255,.45)!important;
+}
+#stayflow-homes .sfhm-categories button.is-selected:hover{
+ background:linear-gradient(135deg,rgba(105,120,70,.96),rgba(57,68,42,.88))!important;
+}
+#stayflow-homes .sfhm-categories button:focus-visible{
+ outline:2px solid rgba(255,255,255,.9)!important;outline-offset:3px;
+}
+@media(max-width:680px){
+ #stayflow-homes .sfhm-categories{
+  flex-wrap:nowrap!important;justify-content:flex-start!important;
+  overflow-x:auto!important;overflow-y:hidden!important;
+  padding:10px 4vw 13px!important;margin-left:-4vw!important;margin-right:-4vw!important;
+  width:calc(100% + 8vw)!important;border-radius:0!important;
+  scrollbar-width:none;
+ }
+ #stayflow-homes .sfhm-categories::-webkit-scrollbar{display:none}
+ #stayflow-homes .sfhm-categories button{min-height:40px;padding:8px 13px!important}
+}
+@media(prefers-reduced-motion:reduce){
+ #stayflow-homes .sfhm-categories button{transition:none!important}
+}
