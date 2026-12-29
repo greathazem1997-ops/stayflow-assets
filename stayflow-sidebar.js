@@ -1355,7 +1355,20 @@ async function initializeLayout(layout) {
     function startStayFlowSidebar() {
         loadInternationalization()
             .catch(error => console.error('StayFlow language engine error:', error))
-            .finally(initializeSidebar);
+            .then(function () {
+                return initializeSidebar();
+            })
+            .catch(function (error) {
+                console.error('Hostavation shared navigation initialization failed:', error);
+            })
+            .finally(function () {
+                /* Start the independent fallback only after the primary
+                   sidebar/navigation initializer has finished. This avoids
+                   the fallback being created and then removed mid-build. */
+                if (!hasValidHostavationMobileNavigation()) {
+                    scheduleHostavationMobileNavigationFallback();
+                }
+            });
     }
 
 
@@ -1450,22 +1463,31 @@ function ensureHostavationMobileNavigation() {
     document.body.appendChild(menu);
     document.body.appendChild(nav);
 }
+function hasValidHostavationMobileNavigation() {
+    const nav = document.querySelector('.sf-mobile-bottom-nav');
+    if (!nav) return false;
+    const labels = Array.from(nav.querySelectorAll('.sf-mobile-nav-item > span:last-child'))
+        .map(node => node.textContent.trim());
+    const approved = ['Home', 'Calendar', 'Bookings', 'Properties', 'More'];
+    return labels.length === approved.length &&
+        labels.every((label, index) => label === approved[index]);
+}
+
 function scheduleHostavationMobileNavigationFallback() {
     let attempts = 0;
     const timer = window.setInterval(function () {
         attempts += 1;
         ensureHostavationMobileNavigation();
-        if (document.querySelector('.sf-mobile-bottom-nav') || attempts >= 20) {
+        if (hasValidHostavationMobileNavigation() || attempts >= 20) {
             window.clearInterval(timer);
         }
     }, 250);
 }
 
     if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', function () { startStayFlowSidebar(); scheduleHostavationMobileNavigationFallback(); }, { once: true });
+        document.addEventListener('DOMContentLoaded', startStayFlowSidebar, { once: true });
     } else {
         startStayFlowSidebar();
-        scheduleHostavationMobileNavigationFallback();
     }
 
 })();
