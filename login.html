@@ -1,63 +1,14 @@
-<style>
-#ha-auth-page{--ha-olive:#59663A;--ha-cream:#F7F4EC;--ha-ink:#292B25;--ha-muted:#77796f;min-height:78vh;background:var(--ha-cream);padding:34px 20px;box-sizing:border-box;font-family:Inter,Arial,sans-serif;color:var(--ha-ink)}
-#ha-auth-page *{box-sizing:border-box}
-#ha-auth-shell{max-width:1080px;min-height:650px;margin:0 auto;background:#fff;border-radius:22px;overflow:hidden;display:grid;grid-template-columns:1.02fr .98fr;box-shadow:0 18px 55px rgba(41,43,37,.12)}
-#ha-auth-visual{position:relative;min-height:650px;background:linear-gradient(180deg,rgba(22,29,18,.12),rgba(22,29,18,.78)),url('https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1400&q=85') center/cover no-repeat;color:#fff;padding:42px;display:flex;flex-direction:column;justify-content:space-between}
-#ha-auth-brand{font-size:25px;letter-spacing:3px;font-weight:750}
-#ha-auth-brand span{display:block;font-size:10px;letter-spacing:3px;font-weight:500;margin-top:7px;color:#e6e8dc}
-#ha-auth-visual-copy{max-width:390px}
-#ha-auth-visual-copy h2{font-family:Georgia,serif;font-weight:400;font-size:42px;line-height:1.12;margin:0 0 16px}
-#ha-auth-visual-copy p{font-size:14px;line-height:1.8;color:#f0f0e9;margin:0}
-#ha-auth-visual-foot{font-size:11px;letter-spacing:1.5px;color:#e2e4d9}
-#ha-auth-panel{padding:48px clamp(25px,5vw,62px);display:flex;flex-direction:column;justify-content:center}
-#ha-auth-panel .ha-eyebrow{font-size:10px;letter-spacing:2px;color:var(--ha-olive);font-weight:700;text-transform:uppercase}
-#ha-auth-panel h1{font-size:30px;line-height:1.2;margin:12px 0 8px;color:var(--ha-ink)}
-#ha-auth-panel .ha-subtitle{font-size:13px;color:var(--ha-muted);margin:0 0 28px;line-height:1.6}
-#ha-auth-tabs{display:flex;gap:6px;background:#f2f1eb;border-radius:10px;padding:5px;margin-bottom:25px}
-#ha-auth-tabs button{flex:1;border:0;border-radius:7px;background:transparent;padding:11px 8px;color:#74766d;font-weight:650;font-size:13px;cursor:pointer}
-#ha-auth-tabs button[aria-selected="true"]{background:#fff;color:var(--ha-olive);box-shadow:0 2px 8px rgba(0,0,0,.07)}
-#ha-auth-login label{display:block;margin:16px 0 7px;font-size:12px;font-weight:700;color:#393b34}
-#ha-auth-login input{display:block;width:100%;height:47px;padding:0 13px;border:1px solid #dedfd7;border-radius:8px;background:#fff;font-size:14px;outline:none}
-#ha-auth-login input:focus{border-color:var(--ha-olive);box-shadow:0 0 0 3px rgba(89,102,58,.11)}
-#sf-login-button{width:100%;height:48px;margin-top:23px;background:var(--ha-olive);color:#fff;border:0;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer}
-#sf-login-button:hover{background:#48552e}
-#ha-forgot-password{display:block;width:max-content;margin:12px 0 0 auto;color:var(--ha-olive);font-size:12px;font-weight:650;text-decoration:none}#ha-forgot-password:hover{text-decoration:underline}
-#sf-login-message{font-size:13px}
-#ha-auth-signup{display:none}
-
-#ha-auth-signup .ha-signup-back{border:0;background:transparent;color:var(--ha-olive);padding:0;margin:0 0 17px;font-size:12px;font-weight:700;cursor:pointer}
-#ha-signup-form-heading{font-size:21px;font-weight:750;color:var(--ha-ink);margin-bottom:6px}
-#ha-signup-form-description{font-size:12px;line-height:1.6;color:var(--ha-muted);margin:0 0 17px}
-.ha-signup-fields{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
-.ha-signup-field label{display:block;margin:12px 0 6px;font-size:11px;font-weight:700;color:#393b34}
-.ha-signup-field label span{font-weight:400;color:var(--ha-muted)}
-.ha-signup-field input{display:block;width:100%;height:43px;padding:0 11px;border:1px solid #dedfd7;border-radius:8px;background:#fff;font-size:13px;outline:none}
-.ha-signup-field input:focus{border-color:var(--ha-olive);box-shadow:0 0 0 3px rgba(89,102,58,.11)}
-#ha-signup-continue{width:100%;height:46px;margin-top:19px;background:var(--ha-olive);color:#fff;border:0;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer}
-#ha-signup-continue:disabled{opacity:.65;cursor:not-allowed}
-#ha-signup-message{margin-top:13px;padding:11px;border-radius:7px;font-size:12px;line-height:1.5}
-.ha-signup-terms{font-size:10px;line-height:1.5;color:#898b82;margin:13px 0 0}
-@media(max-width:760px){.ha-signup-fields{grid-template-columns:1fr}}
-
-#ha-auth-signup .ha-path-intro{font-size:13px;line-height:1.6;color:var(--ha-muted);margin:0 0 17px}
-.ha-signup-path{display:flex;align-items:flex-start;gap:13px;width:100%;text-align:left;padding:16px 14px;margin:0 0 11px;border:1px solid #e1e2da;border-radius:10px;background:#fff;cursor:pointer;color:var(--ha-ink)}
-.ha-signup-path:hover,.ha-signup-path:focus{border-color:var(--ha-olive);background:#fafbf7;outline:none}
-.ha-path-icon{width:36px;height:36px;flex:0 0 36px;border-radius:9px;background:#eef0e7;color:var(--ha-olive);display:grid;place-items:center;font-size:17px}
-.ha-path-text strong{display:block;font-size:13px;margin:1px 0 5px}
-.ha-path-text small{display:block;color:var(--ha-muted);font-size:11px;line-height:1.5}
-#ha-auth-note{margin-top:13px;color:#898b82;font-size:11px;line-height:1.6}
-#ha-auth-footer{text-align:center;color:#9a9b94;font-size:10px;margin-top:28px;letter-spacing:.5px}
-@media(max-width:760px){#ha-auth-page{padding:14px 10px}#ha-auth-shell{grid-template-columns:1fr;min-height:0;border-radius:16px}#ha-auth-visual{min-height:205px;padding:24px;background-position:center 55%}#ha-auth-visual-copy h2{font-size:27px;margin-bottom:7px}#ha-auth-visual-copy p{font-size:12px;line-height:1.5}#ha-auth-visual-foot{display:none}#ha-auth-panel{padding:30px 23px 26px}#ha-auth-panel h1{font-size:26px}}
-</style>
+<link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/hostavation-login.css?v=1">
 <section id="ha-auth-page">
  <div id="ha-auth-shell">
-  <aside id="ha-auth-visual" aria-label="Hostavation hospitality">
-   <div id="ha-auth-brand">HOSTAVATION<span>HOSPITALITY, SIMPLIFIED</span></div>
+  <aside id="ha-auth-visual" aria-label="Hostavation hospitality" data-scene="stays">
+    <div class="ha-scene-image" aria-hidden="true"></div><div class="ha-scene-glow" aria-hidden="true"></div><div class="ha-scene-grain" aria-hidden="true"></div>
+   <div id="ha-auth-brand"><img src="https://hostavation.com/logo.png" alt="Hostavation"><span>BEYOND THE STAY</span></div>
    <div id="ha-auth-visual-copy">
-    <h2>Make every stay<br>feel effortless.</h2>
-    <p>One place to manage your properties, welcome your guests, and grow your hospitality business.</p>
+    <div class="ha-scene-kicker">A WORLD OF HOSPITALITY</div><h2 id="ha-scene-title">Arrive somewhere<br><em>extraordinary.</em></h2>
+    <p id="ha-scene-description">Discover remarkable stays, thoughtful experiences and journeys worth remembering.</p>
    </div>
-   <div id="ha-auth-visual-foot">YOUR SPACE. YOUR STAYS. YOUR BUSINESS.</div>
+   <div class="ha-scene-services" aria-label="Explore Hostavation"><button type="button" class="ha-scene-service is-active" data-scene="stays"><span>01</span><b>Stays</b><small>Hotels & Apartments</small></button><button type="button" class="ha-scene-service" data-scene="manage"><span>02</span><b>Manage</b><small>Your properties</small></button><button type="button" class="ha-scene-service" data-scene="experiences"><span>03</span><b>Experiences</b><small>Tours & Activities</small></button><button type="button" class="ha-scene-service" data-scene="trips"><span>04</span><b>Trips</b><small>Explore destinations</small></button></div><div id="ha-auth-visual-foot"><span class="ha-live-dot"></span> YOUR JOURNEY STARTS HERE <span class="ha-scene-location">MEDITERRANEAN COAST</span></div>
   </aside>
   <main id="ha-auth-panel">
    <div class="ha-eyebrow">Welcome to Hostavation</div>
@@ -251,3 +202,4 @@
  });
 })();
 </script>
+<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/hostavation-login.js?v=1" defer></script>
