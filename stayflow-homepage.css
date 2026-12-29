@@ -1264,3 +1264,12 @@ body.sf-home-page .sf-header {
  #stayflow-home .sfh-typewriter-caret{animation:none}
  #stayflow-home .sfh-hero-reveal{opacity:1;transform:none;transition:none}
 }
+
+/* Hero title contrast: cream-white overrides legacy heading color rules. */
+#stayflow-home .sfh-hero-cinematic .sfh-hero-title,
+#stayflow-home .sfh-hero-cinematic h1.sfh-hero-title{
+ color:#F7F4EC!important;
+ -webkit-text-fill-color:#F7F4EC;
+ text-shadow:0 3px 24px rgba(0,0,0,.42);
+}
+#stayflow-home .sfh-hero-cinematic .sfh-typewriter-caret{background:#F7F4EC}
