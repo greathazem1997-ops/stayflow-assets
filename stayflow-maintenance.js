@@ -25,9 +25,10 @@
     if(!companyId){
       var ba=await db.rpc('sf_pm_current_billing_account_id');
       if(ba.error)throw ba.error;if(!ba.data){location.replace('/login');return;}
-      window.HostavationMaintenanceScope={billingAccountId:ba.data,companyId:null,personal:true,role:'owner'};
-      isManager=true;canCreateRequest=false;isMaintenanceEmployee=false;
-      $('sf-mn-create').style.display='none';
+      billingAccountId=ba.data;isPersonal=true;
+      window.HostavationMaintenanceScope={billingAccountId:billingAccountId,companyId:null,personal:true,role:'owner'};
+      isManager=true;canCreateRequest=true;isMaintenanceEmployee=false;
+      $('sf-mn-create').style.display='';
       $('sf-mn-header')?.classList.add('sf-mn-personal-scope');
     }else{
       if(!['owner','admin','employee'].includes(profile.role)){location.replace('/login');return;}
