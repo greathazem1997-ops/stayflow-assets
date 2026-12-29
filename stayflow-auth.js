@@ -276,9 +276,9 @@
       });
     }
 
-    // Keep Marketplace Hosts inside their dedicated Hostavation workspace.
-    // Public routes remain public for everyone else, but an authenticated user
-    // whose saved mode is Hosting is redirected back to the Host Dashboard.
+    // Keep authenticated users inside the dedicated workspace selected in Hostavation.
+    // Company SaaS returns to /dashboard; Individual SaaS returns to /properties.
+    // Marketplace Hosts return to /host-dashboard. Other workspaces remain unaffected.
     if (!isProtectedPage) {
       if (!isLoginPage && !isForgotPasswordPage && !isResetPasswordPage) {
         var publicSessionResult = await client.auth.getSession();
@@ -286,18 +286,25 @@
         if (publicSession) {
           try {
             var publicProfile = await getValidProfile(client, publicSession.user.id, true);
-            if (publicProfile.is_host === true) {
-              var publicWorkspaceResult = await client.rpc('hv_get_workspace_context');
-              if (!publicWorkspaceResult.error &&
-                  publicWorkspaceResult.data &&
-                  publicWorkspaceResult.data.active_workspace === 'host' &&
-                  publicWorkspaceResult.data.is_host === true) {
-                window.location.replace('/host-dashboard' + (window.location.hash || ''));
-                return client;
+
+            if (publicProfile.active_workspace === 'saas' &&
+                (publicProfile.has_saas_access === true || publicProfile.is_individual_saas === true)) {
+              var saasLandingRoute = publicProfile.is_individual_saas === true
+                ? '/properties'
+                : '/dashboard';
+              if (publicProfile.active_route === '/dashboard' || publicProfile.active_route === '/properties') {
+                saasLandingRoute = publicProfile.active_route;
               }
+              window.location.replace(saasLandingRoute + (window.location.hash || ''));
+              return client;
+            }
+
+            if (publicProfile.is_host === true && publicProfile.active_workspace === 'host') {
+              window.location.replace('/host-dashboard' + (window.location.hash || ''));
+              return client;
             }
           } catch (publicWorkspaceError) {
-            console.warn('Host workspace route guard could not verify the active mode.', publicWorkspaceError);
+            console.warn('Active workspace route guard could not verify the selected mode.', publicWorkspaceError);
           }
         }
       }
