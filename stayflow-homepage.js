@@ -6,27 +6,45 @@
  var root = document.getElementById("stayflow-home");
  if (!root) return;
 
-/* Cinematic hero intro: typing effect and staged copy reveal. */
+/* Cinematic two-scene hero: typewriter copy + crossfade slideshow. */
 (function(){
  var hero=root.querySelector('.sfh-hero-cinematic');
  var title=hero&&hero.querySelector('[data-sfh-typewriter]');
- if(!hero||!title||title.dataset.typed==='1')return;
- title.dataset.typed='1';
- var target='A world of places to discover.';
- var output=title.querySelector('.sfh-typewriter-text');
- var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
- function reveal(){hero.classList.add('is-hero-ready');}
- if(reduce){output.textContent=target;reveal();return;}
- output.textContent='';
- var i=0;
- function beginTyping(){
-  window.setTimeout(function typeNext(){
-   if(i<target.length){output.textContent+=target.charAt(i++);window.setTimeout(typeNext,target.charAt(i-1)===' '?115:58);}
-   else{window.setTimeout(reveal,260);}
-  },650);
+ var output=title&&title.querySelector('.sfh-typewriter-text');
+ var images=hero?hero.querySelectorAll('.sfh-hero-image'):null;
+ var sub=hero&&hero.querySelector('.sfh-hero-sub');
+ var note=hero&&hero.querySelector('.sfh-hero-footnote');
+ if(!hero||!title||!output||!images||images.length<2)return;
+ var scenes=[
+  {title:'A world of places to discover.',sub:'Thoughtfully chosen stays, open horizons and room to slow down. Discover a more considered way to travel.',note:'A calmer way to experience every destination'},
+  {title:'Stay. Host. Manage. All in One Place.',sub:'Book unique stays, host your property, or manage multiple units with a professional hospitality platform built for today’s travel.',note:'One destination for stays and hospitality'}
+ ];
+ var index=0,timer=null,typingTimer=null,reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+ function typeScene(scene){
+  if(typingTimer)window.clearTimeout(typingTimer);
+  output.textContent='';
+  title.setAttribute('aria-label',scene.title);
+  if(sub)sub.textContent=scene.sub;
+  if(note){var dot=note.querySelector('.sfh-hero-footnote-dot');note.textContent='';if(dot)note.appendChild(dot);note.appendChild(document.createTextNode(' '+scene.note));}
+  if(reduce){output.textContent=scene.title;return;}
+  var i=0;
+  function tick(){if(i<scene.title.length){output.textContent+=scene.title.charAt(i++);typingTimer=window.setTimeout(tick,scene.title.charAt(i-1)===' '?95:48);}}
+  typingTimer=window.setTimeout(tick,180);
  }
- if(document.readyState==='complete'){window.setTimeout(beginTyping,350);}
- else{window.addEventListener('load',function(){window.setTimeout(beginTyping,350);},{once:true});}
+ function setScene(next){
+  index=next%scenes.length;
+  hero.classList.toggle('is-hero-scene-two',index===1);
+  hero.classList.remove('is-hero-ready');
+  typeScene(scenes[index]);
+  window.setTimeout(function(){hero.classList.add('is-hero-ready');},120);
+ }
+ function start(){if(reduce||document.hidden||timer)return;timer=window.setInterval(function(){setScene(index+1);},8500);}
+ function stop(){if(timer){window.clearInterval(timer);timer=null;}}
+ typeScene(scenes[0]);
+ function intro(){window.setTimeout(function(){hero.classList.add('is-hero-ready');start();},500);}
+ if(document.readyState==='complete')intro();else window.addEventListener('load',intro,{once:true});
+ document.addEventListener('visibilitychange',function(){if(document.hidden)stop();else start();});
+ if(reduce)hero.classList.add('is-hero-ready');
 })();
  
 document.body.classList.add("sf-home-page");
