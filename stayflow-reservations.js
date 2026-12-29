@@ -8,6 +8,11 @@
 
   var db = null;
   var profile = null;
+  var isIndividualSaas = false;
+  var billingAccountId = null;
+  function scopeField(){return isIndividualSaas?'billing_account_id':'company_id';}
+  function scopeValue(){return isIndividualSaas?billingAccountId:profile.company_id;}
+  function tenantPayload(){return isIndividualSaas?{company_id:null,billing_account_id:billingAccountId}:{company_id:profile.company_id};}
   var reservations = [];
   var properties = [];
   var guests = [];
@@ -900,7 +905,7 @@ function renderStats() {
       if(!result.data||result.data.success!==true)throw new Error('Reservation cancellation was not confirmed.');
       closeReservationDetails();
       await loadReservations();
-      await refreshPropertyOccupancy();
+      if (!isIndividualSaas) await refreshPropertyOccupancy();
       showNotice('Reservation cancelled. The reason was saved in the audit log.');
     }catch(error){
       showNotice('Could not cancel reservation: '+(error.message||'Unknown error'));
@@ -1121,7 +1126,7 @@ function renderStats() {
       .select(
         'id, property_name, status, occupancy_status, created_at'
       )
-      .eq('company_id', profile.company_id)
+      .eq(scopeField(), scopeValue())
       .order('created_at', { ascending: false });
 
     if (result.error) throw result.error;
@@ -1139,7 +1144,7 @@ function renderStats() {
     var result = await db
       .from('guests')
       .select('id, full_name, phone, email, nationality')
-      .eq('company_id', profile.company_id)
+      .eq(scopeField(), scopeValue())
       .order('created_at', { ascending: false });
 
     if (result.error) throw result.error;
@@ -1161,7 +1166,7 @@ function renderStats() {
     try {
       var mediaResult = await db.from('property_media')
         .select('id,property_id,storage_path,display_order,is_cover')
-        .eq('company_id', profile.company_id)
+        .eq(scopeField(), scopeValue())
         .in('property_id', propertyIds)
         .order('display_order', { ascending: true });
       if (mediaResult.error) throw mediaResult.error;
@@ -1217,7 +1222,7 @@ function renderStats() {
       'total_amount, paid_amount, currency, payment_status, ' +
       'special_requests, internal_notes, created_at, archived_at'
     )
-    .eq('company_id', profile.company_id);
+    .eq(scopeField(), scopeValue());
 
   query = showArchivedReservations
     ? query.not('archived_at', 'is', null)
@@ -1242,7 +1247,7 @@ function renderStats() {
       .select(
   'id, reservation_id, deposit_amount, currency, status, checkin_deposit_status, notes'
 )
-      .eq('company_id', profile.company_id)
+      .eq(scopeField(), scopeValue())
       .in('reservation_id', reservationIds);
 
     if (depositResult.error) throw depositResult.error;
@@ -1635,7 +1640,7 @@ function closeCheckinModal() {
       showNotice('Check-in reverted. Reservation is now Confirmed.');
 
       try {
-        await refreshPropertyOccupancy();
+        if (!isIndividualSaas) await refreshPropertyOccupancy();
         await loadReservations();
       } catch (refreshError) {
         console.error('Check-in was reverted, but reservation refresh failed:', refreshError);
@@ -1791,7 +1796,7 @@ if (!Number.isFinite(depositAmount) || depositAmount < 0) {
     var query = db
       .from('reservations')
       .select('id, check_in, check_out, reservation_status')
-      .eq('company_id', profile.company_id)
+      .eq(scopeField(), scopeValue())
       .eq('property_id', propertyId)
       .lt('check_in', checkOut)
       .gt('check_out', checkIn)
@@ -1844,12 +1849,12 @@ if (!Number.isFinite(depositAmount) || depositAmount < 0) {
       for(var i=0;i<files.length;i++){
         var file=files[i],ext=getGuestDocumentExtension(file);
         var unique=(window.crypto&&typeof window.crypto.randomUUID==='function')?window.crypto.randomUUID():(Date.now().toString(36)+'-'+Math.random().toString(36).slice(2));
-        var path=profile.company_id+'/'+guestId+'/'+unique+'.'+ext;
+        var path=scopeValue()+'/'+guestId+'/'+unique+'.'+ext;
         var result=await db.storage.from(GUEST_DOCUMENTS_BUCKET).upload(path,file,{cacheControl:'3600',upsert:false,contentType:file.type});
         if(result.error)throw new Error('Could not upload '+file.name+': '+result.error.message);
         uploaded.push({path:path,file:file});
       }
-      var rows=uploaded.map(function(item){return {company_id:profile.company_id,guest_id:guestId,file_name:item.file.name,storage_path:item.path,mime_type:item.file.type||null,file_size:item.file.size};});
+      var rows=uploaded.map(function(item){return Object.assign({},tenantPayload(),{guest_id:guestId,file_name:item.file.name,storage_path:item.path,mime_type:item.file.type||null,file_size:item.file.size});});
       var insertResult=await db.from('guest_documents').insert(rows);
       if(insertResult.error)throw insertResult.error;
     }catch(error){
@@ -1870,7 +1875,7 @@ if (!Number.isFinite(depositAmount) || depositAmount < 0) {
 
   async function createGuest() {
     var guestData = {
-      company_id: profile.company_id,
+      ...tenantPayload(),
       full_name: getValue('sf-res-guest-name'),
       phone: getValue('sf-res-guest-phone'),
       email: getValue('sf-res-guest-email') || null,
@@ -1896,7 +1901,7 @@ if (!Number.isFinite(depositAmount) || depositAmount < 0) {
     var total = Number(getValue('sf-res-total'));
 
     return {
-      company_id: profile.company_id,
+      ...tenantPayload(),
       property_id: getValue('sf-res-form-property'),
       guest_id: guestId,
 
@@ -1929,7 +1934,7 @@ async function saveSecurityDeposit(reservationId, reservationCurrency) {
     .from('reservation_security_deposits')
     .select('id')
     .eq('reservation_id', reservationId)
-    .eq('company_id', profile.company_id)
+    .eq(scopeField(), scopeValue())
     .maybeSingle();
 
   if (existingResult.error) throw existingResult.error;
@@ -1950,13 +1955,13 @@ async function saveSecurityDeposit(reservationId, reservationCurrency) {
       .from('reservation_security_deposits')
       .update(depositData)
       .eq('id', existingDeposit.id)
-      .eq('company_id', profile.company_id);
+      .eq(scopeField(), scopeValue());
   } else {
     result = await db
       .from('reservation_security_deposits')
       .insert({
         reservation_id: reservationId,
-        company_id: profile.company_id,
+        ...tenantPayload(),
         deposit_amount: amount,
         currency: reservationCurrency,
         notes: notes
@@ -2094,9 +2099,34 @@ async function saveSecurityDeposit(reservationId, reservationCurrency) {
           .from('reservations')
           .update(reservationData)
           .eq('id', editingReservationId)
-          .eq('company_id', profile.company_id)
+          .eq(scopeField(), scopeValue())
           .select('id')
           .single();
+      } else if (isIndividualSaas) {
+        var personalReservation = Object.assign({}, reservationData, {
+          paid_amount: initialPaymentAmount,
+          payment_status: calculatePaymentStatus(reservationData.total_amount, initialPaymentAmount),
+          created_by: profile.id,
+          created_via: 'individual_saas'
+        });
+        result = await db.from('reservations').insert(personalReservation).select('id').single();
+        if (!result.error && initialPaymentAmount > 0) {
+          var paymentInsert = await db.from('reservation_payment_transactions').insert(Object.assign({}, tenantPayload(), {
+            reservation_id: result.data.id,
+            transaction_type: 'Payment',
+            amount: initialPaymentAmount,
+            currency: reservationData.currency,
+            transaction_date: getValue('sf-res-initial-payment-date') || new Date().toISOString().slice(0,10),
+            payment_method: getValue('sf-res-initial-payment-method') || null,
+            receipt_number: getValue('sf-res-initial-receipt-number') || null,
+            notes: getValue('sf-res-initial-payment-notes') || null,
+            created_by: profile.id
+          }));
+          if (paymentInsert.error) {
+            await db.from('reservations').delete().eq('id', result.data.id).eq('billing_account_id', billingAccountId);
+            throw paymentInsert.error;
+          }
+        }
       } else {
         result = await db.rpc('sf_create_reservation_with_initial_payment', {
           p_property_id: reservationData.property_id, p_guest_id: reservationData.guest_id,
@@ -2155,7 +2185,7 @@ if (!priceOnlyEdit) {
 
         // The database trigger syncs occupancy after reservation changes.
         // Refresh also recalculates date-dependent occupancy statuses.
-        await refreshPropertyOccupancy();
+        if (!isIndividualSaas) await refreshPropertyOccupancy();
 
       } catch (refreshError) {
         console.error(
@@ -2284,7 +2314,7 @@ if (!priceOnlyEdit) {
           reservation_status: nextStatus
         })
         .eq('id', id)
-        .eq('company_id', profile.company_id)
+        .eq(scopeField(), scopeValue())
         .eq('reservation_status', expectedStatus)
         .select('id')
         .maybeSingle();
@@ -2297,7 +2327,7 @@ if (!priceOnlyEdit) {
         );
       }
 
-      await refreshPropertyOccupancy();
+      if (!isIndividualSaas) await refreshPropertyOccupancy();
       await loadReservations();
 
       showNotice(successMessage);
@@ -2455,7 +2485,7 @@ async function deleteReservation(id) {
     try {
       var result = await db.from('reservation_payment_verifications')
         .select('id,company_id,reservation_id,payment_method_id,submitted_amount,currency,receipt_storage_path,status,submitted_at,review_deadline,attempt_number')
-        .eq('company_id', profile.company_id)
+        .eq(scopeField(), scopeValue())
         .eq('status', 'pending')
         .order('submitted_at', { ascending: true });
       if (result.error) throw result.error;
@@ -2566,7 +2596,7 @@ async function deleteReservation(id) {
   }
 
   async function checkPaymentVerificationPermission(userId) {
-    if (!profile || !profile.company_id) return false;
+    if (!profile || isIndividualSaas || !profile.company_id) return false;
     var result = await db.rpc('sf_can_manage_payment_verification');
     if (result.error) {
       console.warn('Payment verification permission check failed:', result.error);
@@ -2907,7 +2937,7 @@ if (checkinConfirmButton) {
     async function loadPaymentHistory(reservation, viewToken) {
       var q = await db.from('reservation_payment_transactions')
         .select('id,transaction_type,amount,currency,transaction_date,payment_method,receipt_number,notes,original_payment_id,created_at')
-        .eq('company_id', profile.company_id)
+        .eq(scopeField(), scopeValue())
         .eq('reservation_id', reservation.id)
         .order('transaction_date', { ascending: false, nullsFirst: false })
         .order('created_at', { ascending: false });
@@ -3213,12 +3243,17 @@ if (checkinConfirmButton) {
 
       profile = profileResult.data;
 
-      if (
-        !profile ||
-        profile.is_active !== true ||
-        !profile.company_id ||
-        (['owner', 'admin', 'employee', 'super_admin'].indexOf(profile.role) === -1 && profile.is_super_admin !== true)
-      ) {
+      if (!profile || profile.is_active !== true) {
+        window.location.replace('/login');
+        return;
+      }
+      isIndividualSaas = !profile.company_id;
+      if (isIndividualSaas) {
+        var accountResult = await db.rpc('sf_pm_current_billing_account_id');
+        if (accountResult.error) throw accountResult.error;
+        if (!accountResult.data) throw new Error('An active Individual SaaS subscription is required.');
+        billingAccountId = accountResult.data;
+      } else if ((['owner', 'admin', 'employee', 'super_admin'].indexOf(profile.role) === -1 && profile.is_super_admin !== true)) {
         window.location.replace('/login');
         return;
       }
@@ -3230,7 +3265,7 @@ if (checkinConfirmButton) {
       bindEvents();
 
       // Recalculate date-dependent occupancy statuses.
-      await refreshPropertyOccupancy();
+      if (!isIndividualSaas) await refreshPropertyOccupancy();
 
       await loadProperties();
       await loadGuests();
