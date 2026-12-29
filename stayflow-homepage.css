@@ -1756,3 +1756,25 @@ body.sf-home-page #stayflow-home .sfh-search-close{top:5px!important;right:9px!i
  #stayflow-home #sfh-live-listings .hv-market-card{animation:none!important;transition:none!important}
  #stayflow-home #sfh-live-listings .hv-market-photo img{transition:none!important}
 }
+
+
+/* Restore visible guest review summary on image-first home cards */
+#stayflow-home #sfh-live-listings .hv-market-body{
+ overflow:visible!important;min-height:0!important;
+}
+#stayflow-home #sfh-live-listings .hv-review-rating{
+ display:flex!important;align-items:center!important;gap:5px!important;
+ position:relative!important;z-index:4!important;
+ visibility:visible!important;opacity:1!important;
+ height:auto!important;max-height:none!important;
+ margin:2px 0 6px!important;padding:0!important;
+ color:#fff!important;font-size:11px!important;line-height:1.35!important;
+ text-shadow:0 1px 6px rgba(0,0,0,.58)!important;
+}
+#stayflow-home #sfh-live-listings .hv-review-rating span{
+ display:inline!important;color:#f5d77e!important;font-size:13px!important;
+}
+#stayflow-home #sfh-live-listings .hv-review-rating small{
+ display:inline!important;color:rgba(255,255,255,.9)!important;font-size:9px!important;
+}
+#stayflow-home #sfh-live-listings .hv-review-empty{display:none!important}
