@@ -166,6 +166,7 @@
   async function loadLedgerEntries() {
     var res = await db.from('expense_ledger_entries')
       .select('id, expense_id, entry_type, amount, entry_date, reference_number, reverses_entry_id, paid_by')
+      .eq(scopeField(),scopeValue())
       .order('created_at', { ascending: true }).limit(5000);
     if (res.error) throw res.error;
     ledgerEntries = res.data || [];
@@ -213,7 +214,7 @@
       p_property_id: filterProperty && filterProperty.value !== 'all' && filterProperty.value || null,
       p_status: filterStatus && filterStatus.value !== 'all' && filterStatus.value || null
     };
-    var res = await db.rpc('sf_exp_get_expenses', args);
+    var res = await db.rpc(isIndividualSaas?'sf_exp_get_expenses_personal':'sf_exp_get_expenses', args);
     if (res.error) throw res.error;
     expenses = res.data || [];
     await loadLedgerEntries();
@@ -221,8 +222,8 @@
   }
   async function loadReferenceData() {
     var results = await Promise.all([
-      db.rpc('sf_exp_get_categories'),
-      db.from('properties').select('id, property_name').eq('company_id', companyId).order('property_name').limit(1000)
+      db.rpc(isIndividualSaas?'sf_exp_get_categories_personal':'sf_exp_get_categories'),
+      db.from('properties').select('id, property_name').eq(scopeField(),scopeValue()).order('property_name').limit(1000)
     ]);
     if (results[0].error) throw results[0].error;
     if (results[1].error) throw results[1].error;
@@ -244,6 +245,7 @@
     });
   }
   async function loadEmployees() {
+    if(isIndividualSaas){employees=[];employeeNameById=Object.create(null);var paidByWrap=expensePaidBy&&expensePaidBy.closest('label');if(paidByWrap)paidByWrap.style.display='none';return;}
     var res = await db.from('profiles')
       .select('id, full_name')
       .eq('company_id', companyId)
@@ -285,16 +287,23 @@
       if (!user) throw new Error('Not authenticated.');
 
       var profileResult = await db.from('profiles')
-        .select('company_id, role, is_active, is_platform_admin, is_super_admin')
+        .select('company_id, company_saas_access, role, is_active, is_platform_admin, is_super_admin')
         .eq('id', user.id).maybeSingle();
       if (profileResult.error) throw profileResult.error;
       var profile = profileResult.data;
-      if (!profile || !profile.company_id || profile.is_active !== true ||
-          profile.is_platform_admin === true ||
-          (profile.role !== 'owner' && profile.role !== 'admin')) {
+      if (!profile || profile.is_active !== true || profile.is_platform_admin === true) {
+        throw new Error('An active account is required to access Expenses.');
+      }
+      companyId = profile.company_id || null;
+      isIndividualSaas = !companyId && profile.company_saas_access !== true;
+      if (isIndividualSaas) {
+        var accountResult=await db.rpc('sf_pm_current_billing_account_id');
+        if(accountResult.error)throw accountResult.error;
+        if(!accountResult.data)throw new Error('An active Individual SaaS subscription is required.');
+        billingAccountId=accountResult.data;
+      } else if (!companyId || (profile.role !== 'owner' && profile.role !== 'admin')) {
         throw new Error('Expenses access requires an active company owner or admin.');
       }
-      companyId = profile.company_id;
 
       await loadEmployees();
       await loadReferenceData();
@@ -302,7 +311,7 @@
       var unavailable = $('sf-exp-unavailable');
       if (unavailable) unavailable.hidden = true;
       var subtitle = document.querySelector('.sf-exp-form-card .sf-fin-card-subtitle');
-      if (subtitle) subtitle.textContent = 'Company expenses · saved to StayFlow';
+      if (subtitle) subtitle.textContent = isIndividualSaas ? 'Personal account expenses · saved to Hostavation' : 'Company expenses · saved to StayFlow';
       var submit = $('sf-exp-submit');
       if (submit) submit.disabled = false;
     } catch (error) {
@@ -373,8 +382,8 @@
       };
       var isEditing = !!selectedEditExpenseId;
       var res = isEditing
-        ? await db.rpc('sf_exp_update_expense', Object.assign({ p_expense_id: selectedEditExpenseId }, payload))
-        : await db.rpc('sf_exp_create_expense', payload);
+        ? await db.rpc(isIndividualSaas?'sf_exp_update_expense_personal':'sf_exp_update_expense', Object.assign({ p_expense_id: selectedEditExpenseId }, payload))
+        : await db.rpc(isIndividualSaas?'sf_exp_create_expense_personal':'sf_exp_create_expense', payload);
       if (res.error) throw res.error;
       form.reset();
       currencyInput.disabled = false;
@@ -425,7 +434,7 @@
     }
     if (paySubmit) paySubmit.disabled = true;
     try {
-      var res = await db.rpc('sf_exp_record_ledger_entry', {
+      var res = await db.rpc(isIndividualSaas?'sf_exp_record_ledger_entry_personal':'sf_exp_record_ledger_entry', {
         p_expense_id: expense.id,
         p_entry_type: 'payment',
         p_amount: amount,
@@ -454,7 +463,7 @@
     var buttons = Array.prototype.slice.call(document.querySelectorAll('.sf-exp-reverse-btn'));
     buttons.forEach(function (button) { button.disabled = true; });
     try {
-      var res = await db.rpc('sf_exp_reverse_entry', {
+      var res = await db.rpc(isIndividualSaas?'sf_exp_reverse_entry_personal':'sf_exp_reverse_entry', {
         p_entry_id: entryId, p_entry_date: localToday(),
         p_reason: 'Payment reversal requested by the authorized user'
       });
