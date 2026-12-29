@@ -12,7 +12,12 @@
   var session = null;
   var profile = null;
   var companyId = null;
+  var billingAccountId = null;
+  var isIndividualSaas = false;
   var userId = null;
+  function scopeField(){return isIndividualSaas?'billing_account_id':'company_id';}
+  function scopeValue(){return isIndividualSaas?billingAccountId:companyId;}
+  function tenantPayload(){return isIndividualSaas?{company_id:null,billing_account_id:billingAccountId}:{company_id:companyId};}
 
   var properties = [];
   var tasks = [];
@@ -313,19 +318,25 @@
 
     profile = profileResult.data;
 
-    if (
-      !profile ||
-      !profile.is_active ||
-      !profile.company_id ||
-      !['owner', 'admin', 'employee'].includes(profile.role)
-    ) {
+    if (!profile || !profile.is_active) {
       window.location.href = '/login';
       return;
     }
 
-    companyId = profile.company_id;
+    companyId = profile.company_id || null;
+    isIndividualSaas = !companyId;
+    if (isIndividualSaas) {
+      var accountResult = await db.rpc('sf_pm_current_billing_account_id');
+      if (accountResult.error) throw accountResult.error;
+      if (!accountResult.data) throw new Error('An active Individual SaaS subscription is required.');
+      billingAccountId = accountResult.data;
+      isManager = true;
+    } else if (!['owner', 'admin', 'employee'].includes(profile.role)) {
+      window.location.href = '/login';
+      return;
+    }
 
-    if (profile.role === 'employee' && profile.department === 'House Keeping') {
+    if (!isIndividualSaas && profile.role === 'employee' && profile.department === 'House Keeping') {
       var financialClosePermission = await db.rpc('sf_has_company_permission', {
         p_company_id: companyId, p_user_id: userId,
         p_module: 'housekeeping', p_action: 'financial_close'
@@ -334,12 +345,13 @@
       hasFinancialClosePermission = financialClosePermission.data === true;
     }
 
-    isManager =
+    if (!isIndividualSaas) isManager =
       profile.role === 'owner' ||
       profile.role === 'admin' ||
       profile.is_super_admin === true ||
       profile.is_platform_admin === true;
 
+    if (isIndividualSaas) { var personalEmployeeFilter=$('sf-hk-employee-filter'); if(personalEmployeeFilter)personalEmployeeFilter.style.display='none'; }
     if (!isManager) {
       var newTaskButton = $('sf-hk-new-btn');
 
@@ -390,7 +402,7 @@
       .select(
         'id, company_id, property_name, property_type, building, apartment, status, occupancy_status, cleaning_status'
       )
-      .eq('company_id', companyId)
+      .eq(scopeField(), scopeValue())
       .order('property_name', { ascending: true });
 
     if (result.error) throw result.error;
@@ -438,6 +450,7 @@
 
     employees = [];
 
+    if (isIndividualSaas) { employees=[]; var personalAssign=$('sf-hk-form-assigned-to'); if(personalAssign)personalAssign.innerHTML='<option value="">Unassigned</option>'; return; }
     var result = await db
       .from('profiles')
       .select(
@@ -500,7 +513,7 @@
       .select(
         'id, company_id, property_id, assigned_to, created_by, title, description, priority, status, due_date, completed_at, created_at, updated_at, notes'
       )
-      .eq('company_id', companyId)
+      .eq(scopeField(), scopeValue())
       .order('created_at', { ascending: false });
 
     if (result.error) throw result.error;
@@ -757,7 +770,7 @@ function renderTasks() {
       var taskResult = await db
         .from('tasks')
         .select('id, assigned_to, status')
-        .eq('company_id', companyId)
+        .eq(scopeField(), scopeValue())
         .in('assigned_to', specialistIds)
         .in('id', hkIds)
         .in('status', ['Pending', 'In Progress']);
@@ -924,7 +937,7 @@ function renderTasks() {
       var insertResult = await db
         .from('tasks')
         .insert({
-          company_id: companyId,
+          ...tenantPayload(),
           property_id: propertyId,
           assigned_to: assignedTo,
           created_by: userId,
@@ -957,7 +970,7 @@ function renderTasks() {
           .from('tasks')
           .delete()
           .eq('id', taskId)
-          .eq('company_id', companyId);
+          .eq(scopeField(), scopeValue());
 
         throw hkInsert.error;
       }
@@ -968,7 +981,7 @@ function renderTasks() {
           cleaning_status: 'Dirty'
         })
         .eq('id', propertyId)
-        .eq('company_id', companyId);
+        .eq(scopeField(), scopeValue());
 
       if (propertyUpdate.error) {
         console.error(
@@ -977,7 +990,7 @@ function renderTasks() {
         );
       }
 
-      if (!assignedTo) {
+      if (!assignedTo && !isIndividualSaas) {
         await notifyManagersNoSpecialist({
           id: taskId,
           property_id: propertyId
@@ -1093,7 +1106,7 @@ function renderTasks() {
           completed_at: newStatus === 'Completed' ? new Date().toISOString() : null
         })
         .eq('id', taskId)
-        .eq('company_id', companyId)
+        .eq(scopeField(), scopeValue())
         .select('id, status')
         .maybeSingle();
 
@@ -1112,7 +1125,7 @@ function renderTasks() {
           cleaning_status: newStatus === 'Completed' ? 'Clean' : 'Cleaning'
         })
         .eq('id', task.property_id)
-        .eq('company_id', companyId)
+        .eq(scopeField(), scopeValue())
         .select('id')
         .maybeSingle();
 
@@ -1374,7 +1387,7 @@ function renderTasks() {
           .replace(/[^a-zA-Z0-9._-]/g, '_');
 
         var filePath =
-          companyId + '/' +
+          scopeValue() + '/' +
           taskId + '/' +
           stage + '/' +
           Date.now() + '_' + safeName;
@@ -1393,7 +1406,7 @@ function renderTasks() {
           .from('housekeeping_task_photos')
           .insert({
             task_id: taskId,
-            company_id: companyId,
+            ...tenantPayload(),
             photo_stage: stage,
             storage_path: filePath,
             uploaded_by: userId
