@@ -9,6 +9,11 @@
 
   var db = null;
   var profile = null;
+  var isIndividualSaas = false;
+  var billingAccountId = null;
+  function tenantField(){ return isIndividualSaas ? 'billing_account_id' : 'company_id'; }
+  function tenantValue(){ return isIndividualSaas ? billingAccountId : profile.company_id; }
+  function tenantPayload(){ return isIndividualSaas ? {company_id:null,billing_account_id:billingAccountId} : {company_id:profile.company_id}; }
   var guests = [];
   var returningGuestsCount = 0;
   var guestReservationCounts = {};
@@ -186,7 +191,7 @@ var currentGuestDocuments = [];
       .from('guests')
       .delete()
       .eq('id', guestId)
-      .eq('company_id', profile.company_id);
+      .eq(tenantField(), tenantValue());
 
     if (result.error) {
       console.error('StayFlow guest cleanup error:', result.error);
@@ -684,7 +689,7 @@ function openModal(guest) {
 
   async function loadGuestDocuments(guestId) {
     var r = await db.from('guest_documents').select('id,guest_id,file_name,storage_path,mime_type,file_size,created_at')
-      .eq('company_id',profile.company_id).eq('guest_id',guestId).order('created_at',{ascending:true});
+      .eq(tenantField(), tenantValue()).eq('guest_id',guestId).order('created_at',{ascending:true});
     if (r.error) throw r.error;
     if (String(editingGuestId) !== String(guestId)) return;
     currentGuestDocuments = r.data || [];
@@ -824,7 +829,7 @@ async function saveGuest(event) {
     var duplicateQuery = db
       .from('guests')
       .select('id')
-      .eq('company_id', profile.company_id)
+      .eq(tenantField(), tenantValue())
       .eq('phone', phone);
 
     if (isEditing) {
@@ -862,7 +867,7 @@ async function saveGuest(event) {
       var insertResult = await db
         .from('guests')
         .insert({
-          company_id: profile.company_id,
+          ...tenantPayload(),
           ...guestData
         })
         .select('id')
@@ -877,7 +882,7 @@ async function saveGuest(event) {
     // Update guest details without replacing existing document references.
     if (isEditing) {
       var updateResult = await db.from('guests').update(guestData)
-        .eq('id',guestId).eq('company_id',profile.company_id).select('id').maybeSingle();
+        .eq('id',guestId).eq(tenantField(), tenantValue()).select('id').maybeSingle();
       if(updateResult.error) throw updateResult.error;
       if(!updateResult.data) throw new Error('Guest update was not completed. Please refresh and try again.');
     }
@@ -885,7 +890,7 @@ async function saveGuest(event) {
     // Upload and register each selected file independently.
     for (var ui=0; ui<selectedFiles.length; ui++) {
       var file=selectedFiles[ui];
-      var path=profile.company_id+'/'+guestId+'/'+createUniqueFileName(fileExtensions[ui]);
+      var path=tenantValue()+'/'+guestId+'/'+createUniqueFileName(fileExtensions[ui]);
       var upload=await db.storage.from(STORAGE_BUCKET).upload(path,file,{
         cacheControl:'3600',upsert:false,contentType:file.type
       });
@@ -894,7 +899,7 @@ async function saveGuest(event) {
     }
     if(uploadedFiles.length) {
       var rows=uploadedFiles.map(function(x){return {
-        company_id:profile.company_id,guest_id:guestId,file_name:x.file.name,
+        ...tenantPayload(),guest_id:guestId,file_name:x.file.name,
         storage_path:x.path,mime_type:x.file.type||null,file_size:x.file.size
       };});
       var ins=await db.from('guest_documents').insert(rows);
@@ -918,7 +923,7 @@ async function saveGuest(event) {
     if (uploadedFiles.length && !createdGuestId) {
       var failedPaths = uploadedFiles.map(function (item) { return item.path; });
       var cleanupRows = await db.from('guest_documents').delete()
-        .eq('company_id', profile.company_id).in('storage_path', failedPaths);
+        .eq(tenantField(), tenantValue()).in('storage_path', failedPaths);
       if (cleanupRows.error) console.error('StayFlow document row cleanup error:', cleanupRows.error);
     }
     for (var ci=0; ci<uploadedFiles.length; ci++) {
@@ -1009,7 +1014,7 @@ async function loadReturningGuests() {
           apartment
         )
       `)
-      .eq('company_id', profile.company_id)
+      .eq(tenantField(), tenantValue())
       .not('guest_id', 'is', null)
       .range(offset, offset + pageSize - 1);
 
@@ -1043,6 +1048,7 @@ async function loadReturningGuests() {
     guestReservations[guestId].push(reservation);
   });
 
+  if (!isIndividualSaas) {
   var contractsResult = await db
     .from('long_term_contracts')
     .select(`
@@ -1057,7 +1063,7 @@ async function loadReturningGuests() {
         apartment
       )
     `)
-    .eq('company_id', profile.company_id)
+    .eq(tenantField(), tenantValue())
     .not('guest_id', 'is', null);
 
   if (contractsResult.error) throw contractsResult.error;
@@ -1077,6 +1083,8 @@ async function loadReturningGuests() {
         (contract.contract_status || 'Unknown')
     });
   });
+
+  }
 
   returningGuestsCount = guests.filter(function (guest) {
     return (guestReservationCounts[String(guest.id)] || 0) >= 2;
@@ -1133,7 +1141,7 @@ async function downloadGuestDocument(guestId) {
      TABLE
   ============================== */
 async function deleteGuest(guestId) {
-  if (!guestId || !profile || !profile.company_id) return;
+  if (!guestId || !profile || (!profile.company_id && !isIndividualSaas)) return;
 
   var guest = guests.find(function (item) {
     return String(item.id) === String(guestId);
@@ -1159,7 +1167,7 @@ async function deleteGuest(guestId) {
     var reservationCheck = await db
       .from('reservations')
       .select('id')
-      .eq('company_id', profile.company_id)
+      .eq(tenantField(), tenantValue())
       .eq('guest_id', guestId)
       .limit(1);
 
@@ -1178,7 +1186,7 @@ async function deleteGuest(guestId) {
     var contractCheck = await db
       .from('long_term_contracts')
       .select('id')
-      .eq('company_id', profile.company_id)
+      .eq(tenantField(), tenantValue())
       .eq('guest_id', guestId)
       .limit(1);
 
@@ -1196,7 +1204,7 @@ async function deleteGuest(guestId) {
     // Collect every document path before the guest row cascades its document records.
     var guestDocsResult = await db.from('guest_documents')
       .select('storage_path')
-      .eq('company_id', profile.company_id)
+      .eq(tenantField(), tenantValue())
       .eq('guest_id', guestId);
     if (guestDocsResult.error) throw guestDocsResult.error;
 
@@ -1212,7 +1220,7 @@ async function deleteGuest(guestId) {
       .from('guests')
       .delete()
       .eq('id', guestId)
-      .eq('company_id', profile.company_id)
+      .eq(tenantField(), tenantValue())
       .select('id')
       .maybeSingle();
 
@@ -1296,7 +1304,7 @@ function openGuestProfile(guest) {
     try{
       var result=await db.from('guest_documents')
         .select('id,file_name,storage_path,mime_type,file_size,created_at')
-        .eq('company_id',profile.company_id).eq('guest_id',guest.id)
+        .eq(tenantField(), tenantValue()).eq('guest_id',guest.id)
         .order('created_at',{ascending:false});
       if(result.error)throw result.error;
       var documents=result.data||[];
@@ -1338,7 +1346,7 @@ async function exportGuestsBundle(button){
   var selected=getFilteredGuestsForExport();if(!selected.length){alert('No guests match the selected filters.');return;}
   var JSZip=await loadZipLibrary(),zip=new JSZip(),idMap={};selected.forEach(function(g){idMap[String(g.id)]=true;});
   var docs=[],offset=0,limit=500;
-  while(true){var dr=await db.from('guest_documents').select('id,guest_id,file_name,storage_path,mime_type,file_size,created_at').eq('company_id',profile.company_id).range(offset,offset+limit-1);if(dr.error)throw dr.error;var batch=dr.data||[];docs=docs.concat(batch.filter(function(d){return idMap[String(d.guest_id)];}));if(batch.length<limit)break;offset+=limit;}
+  while(true){var dr=await db.from('guest_documents').select('id,guest_id,file_name,storage_path,mime_type,file_size,created_at').eq(tenantField(), tenantValue()).range(offset,offset+limit-1);if(dr.error)throw dr.error;var batch=dr.data||[];docs=docs.concat(batch.filter(function(d){return idMap[String(d.guest_id)];}));if(batch.length<limit)break;offset+=limit;}
   var guestRows=selected.map(function(g){var c=getGuestCategory(g);return {guest_id:g.id,full_name:g.full_name,phone:g.phone,email:g.email,nationality:g.nationality,document_type:g.document_type,document_number:g.document_number,id_document_path:g.id_document_path,notes:g.notes,created_at:g.created_at,guest_type:c.returning?'Returning Guest':'New Guest',guest_status:c.current?'Currently Staying':c.upcoming?'Upcoming':c.past?'Past Guest':'No Stay',reservation_count:c.count,documents_count:guestDocumentCounts[String(g.id)]||0};});
   var history=[];selected.forEach(function(g){(guestReservations[String(g.id)]||[]).forEach(function(s){var p=Array.isArray(s.properties)?(s.properties[0]||{}):(s.properties||{});history.push({guest_id:g.id,guest_name:g.full_name,property_name:p.property_name||'',building:p.building||'',apartment:p.apartment||'',check_in:s.check_in||'',check_out:s.check_out||'',status:s.reservation_status||''});});});
   var gh=Object.keys(guestRows[0]),hh=['guest_id','guest_name','property_name','building','apartment','check_in','check_out','status'],nl=String.fromCharCode(10),bom=String.fromCharCode(65279);
@@ -1446,7 +1454,7 @@ function renderTable() {
    var result = await db
   .from('guests')
   .select('id, full_name, phone, email, nationality, document_type, document_number, id_document_path, notes, created_at')
-  .eq('company_id', profile.company_id)
+  .eq(tenantField(), tenantValue())
   .order('created_at', { ascending: false });
 
     if (result.error) throw result.error;
@@ -1454,7 +1462,7 @@ function renderTable() {
     guests = result.data || [];
 
     await loadReturningGuests();
-    var docsResult=await db.from('guest_documents').select('guest_id').eq('company_id',profile.company_id);
+    var docsResult=await db.from('guest_documents').select('guest_id').eq(tenantField(), tenantValue());
     if(docsResult.error)throw docsResult.error;
     guestDocumentCounts={};
     (docsResult.data||[]).forEach(function(row){var key=String(row.guest_id);guestDocumentCounts[key]=(guestDocumentCounts[key]||0)+1;});
@@ -1571,7 +1579,7 @@ if (deleteButton) {
 
       var profileResult = await db
         .from('profiles')
-        .select('company_id, role, is_active')
+        .select('company_id, role, is_active, company_saas_access')
         .eq('id', session.user.id)
         .maybeSingle();
 
@@ -1579,12 +1587,17 @@ if (deleteButton) {
 
       profile = profileResult.data;
 
-      if (
-        !profile ||
-        profile.is_active !== true ||
-        !profile.company_id ||
-        ['owner', 'admin', 'employee'].indexOf(profile.role) === -1
-      ) {
+      if (!profile || profile.is_active !== true) {
+        window.location.replace('/login');
+        return;
+      }
+      isIndividualSaas = !profile.company_id && profile.company_saas_access !== true;
+      if (isIndividualSaas) {
+        var accountResult = await db.rpc('sf_pm_current_billing_account_id');
+        if (accountResult.error) throw accountResult.error;
+        if (!accountResult.data) throw new Error('An active Individual SaaS subscription is required.');
+        billingAccountId = accountResult.data;
+      } else if (!profile.company_id || ['owner', 'admin', 'employee'].indexOf(profile.role) === -1) {
         window.location.replace('/login');
         return;
       }
