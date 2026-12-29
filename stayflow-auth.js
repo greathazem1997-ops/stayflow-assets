@@ -36,7 +36,7 @@
     path === '/plugins' ||
     isHostDashboardPage;
 
-  if (!isLoginPage && !isProtectedPage && !isForgotPasswordPage && !isResetPasswordPage) return;
+  // Initialize on public pages too, so the active Host workspace guard can run.
 
   function loadSupabase() {
     return new Promise(function (resolve, reject) {
