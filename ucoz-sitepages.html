@@ -36,7 +36,7 @@ document.documentElement.classList.add('hostavation-recovery-page');
 
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0,1,-50..200">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/hostavation-marketplace-header.css?v=4-homes-active-fallback">
+<link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/hostavation-marketplace-header.css?v=5-guest-profile-glass">
 
 <?if($PAGE_ID$ = 'sitePage1' || $PAGE_ID$ = 'sitePage2' || ($MODULE_ID$ = 'shop' && ($PAGE_ID$ = 'category' || $PAGE_ID$ = 'home' || $PAGE_ID$ = 'wishlist' || $PAGE_ID$ = 'usergoods' || $PAGE_ID$ = 'entry')))?>
 <link type="text/css" rel="stylesheet" href="/.s/t/2301/swiper/swiper-bundle.min.css">
@@ -137,10 +137,24 @@ document.documentElement.classList.add('hostavation-recovery-page');
   <div class="hv-menu-role-links" data-menu-role-links hidden><a href="/index/0-24" data-role-guest><span class="hv-menu-symbol">♙</span><span>Guest Dashboard</span></a><a href="/host-dashboard" data-role-host hidden><span class="hv-menu-symbol">⌂</span><span>Host Dashboard</span></a><a href="/dashboard" data-role-saas hidden><span class="hv-menu-symbol">▦</span><span>Property Management Dashboard</span></a></div><div class="hv-menu-divider" data-menu-auth-divider></div><a href="/login" data-menu-login><span class="hv-menu-symbol">↪</span><span>Log in or sign up</span></a>
  </div>
  <div class="hv-profile-panel" hidden>
+  <section class="hv-profile-guest" data-profile-guest hidden>
+   <div class="hv-profile-guest-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-3.5 3.1-5.3 7-5.3s6.2 1.8 7 5.3"/></svg></div>
+   <h3>Welcome to Hostavation</h3>
+   <p>Log in or create an account to book stays, save favorites and manage your trips.</p>
+   <a class="hv-guest-login" href="/login?mode=login">Log In <span aria-hidden="true">↗</span></a>
+   <a class="hv-guest-signup" href="/login?mode=signup">Sign Up</a>
+   <div class="hv-guest-benefits">
+    <div><span aria-hidden="true">⌑</span>Book stays</div>
+    <div><span aria-hidden="true">♡</span>Save your favorite homes</div>
+    <div><span aria-hidden="true">♧</span>Get booking updates</div>
+   </div>
+  </section>
+  <div data-profile-authenticated hidden>
   <div class="hv-profile-summary"><div class="hv-profile-avatar"><img class="hv-profile-avatar-image" alt="Profile photo" hidden><span class="hv-profile-avatar-letter">H</span></div><div class="hv-profile-identity"><strong class="hv-profile-name">Your account</strong><span class="hv-profile-email"></span></div></div>
   <a href="/dashboard" class="hv-profile-dashboard" data-profile-saas hidden>My Dashboard</a><a href="/host-dashboard" class="hv-profile-dashboard" data-profile-host hidden>Host Dashboard</a><a href="/index/0-24" class="hv-profile-dashboard" data-profile-guest hidden>Guest Dashboard</a><a href="/index/0-24" class="hv-profile-dashboard hv-profile-mode-switch" data-profile-switch-guest hidden>Switch to Guest Mode</a><a href="/host-dashboard" class="hv-profile-dashboard hv-profile-mode-switch" data-profile-switch-host hidden>Switch to Host Mode</a>
   <a href="/account-settings" class="hv-profile-settings">Account settings</a>
   <button type="button" class="hv-profile-logout">Log out</button>
+  </div>
  </div>
  <div class="hv-auth-backdrop" hidden>
   <section class="hv-auth-dialog" role="dialog" aria-modal="true" aria-labelledby="hv-auth-title">
@@ -319,7 +333,7 @@ $GLOBAL_SHSLIDER$
 
 <!-- STAYFLOW AUTHENTICATION -->
 <script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-auth.js?v=21-email-validation-fix"></script>
-<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/hostavation-marketplace-header.js?v=4-path-normalize"></script>
+<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/hostavation-marketplace-header.js?v=5-guest-profile-glass"></script>
 
 <!-- HOSTAVATION SHARED SAAS NAVIGATION — GLOBAL TEMPLATE -->
 <?if($URI_ID$!='page27')?>
