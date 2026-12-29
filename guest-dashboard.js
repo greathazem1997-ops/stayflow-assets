@@ -4,7 +4,7 @@ var root=document.getElementById('hv-guest-dashboard');
 if(!root||root.dataset.ready==='1')return;
 root.dataset.ready='1';
 
-var client=null,user=null,bookings=[],savedHomes=[];
+var client=null,user=null,bookings=[],savedHomes=[],guestAccount=null;
 var IMAGE_BUCKETS=['property-media','marketplace-listing-media'];
 
 function el(id){return root.querySelector('#'+id)}
@@ -80,8 +80,8 @@ async function loadSavedHomes(){var result=await client.from('guest_saved_homes'
 function renderSavedHomes(){var target=el('hvg-saved-homes');if(!target)return;el('hvg-saved-count').textContent=savedHomes.length;target.innerHTML=savedHomes.length?'<div class="hvg-saved-home-grid">'+savedHomes.map(savedHomeCard).join('')+'</div>':'<div class="hvg-empty"><span>♡</span><b>No saved homes yet</b><p>Explore Homes and tap the heart icon to save places you like.</p><a class="hvg-link-btn" href="/">Explore Homes →</a></div>';}
 function renderProfile(){
  var metadata=user&&user.user_metadata||{};
- var fullName=metadata.full_name||metadata.name||metadata.display_name||'';
- var phone=metadata.phone||metadata.phone_number||'';
+ var fullName=(guestAccount&&guestAccount.full_name)||metadata.full_name||metadata.name||metadata.display_name||'';
+ var phone=(guestAccount&&guestAccount.phone)||metadata.phone||metadata.phone_number||'';
  var created=user&&user.created_at?date(user.created_at.slice(0,10)):'—';
  var rows=[['Full name',fullName||'Not provided'],['Email address',user.email||'—'],['Phone number',phone||'Not provided'],['Account type','Guest'],['Member since',created]];
  el('hvg-profile-details').innerHTML='<div class="hvg-profile-grid">'+rows.map(function(item){return '<div class="hvg-profile-field"><span>'+safe(item[0])+'</span><strong>'+safe(item[1])+'</strong></div>'}).join('')+'</div><p class="hvg-profile-note">To change account details, use Account Settings when that section is enabled.</p>';
@@ -151,8 +151,13 @@ async function start(){
    if(guestSidebarBottom)guestSidebarBottom.insertBefore(guestSaasSwitch,guestSidebarBottom.querySelector('#hvg-logout'));
   }
   var metadata=user.user_metadata||{};
-  var name=isAdmin?'Platform Admin':(metadata.full_name||metadata.name||metadata.display_name||email.split('@')[0]);
-  el('hvg-email').textContent=isAdmin?'ADMIN PREVIEW':email;
+  if(!isAdmin){
+   var guestAccountResult=await client.from('marketplace_guest_accounts').select('user_id,full_name,email,phone,status').eq('user_id',user.id).maybeSingle();
+   if(guestAccountResult.error)throw guestAccountResult.error;
+   guestAccount=guestAccountResult.data||null;
+  }
+  var name=isAdmin?'Platform Admin':((guestAccount&&guestAccount.full_name)||metadata.full_name||metadata.name||metadata.display_name||email.split('@')[0]);
+  el('hvg-email').textContent=isAdmin?'ADMIN PREVIEW':((guestAccount&&guestAccount.email)||email);
   el('hvg-name').textContent=name;
   el('hvg-welcome-name').textContent=name;
   el('hvg-avatar').textContent=(name.charAt(0)||'G').toUpperCase();
