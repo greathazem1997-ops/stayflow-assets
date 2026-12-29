@@ -44,7 +44,15 @@
   if(menuBtn)menuBtn.addEventListener('click',function(){
    var open=menuPanel.hidden;closeTopbarPanels();menuPanel.hidden=!open;menuBtn.setAttribute('aria-expanded',open?'true':'false');
   });
-  function showAuth(){closeTopbarPanels();authBackdrop.hidden=false;document.body.style.overflow='hidden';}
+  function showAuth(){
+   closeTopbarPanels();
+   var guestPanel=topbar.querySelector('[data-profile-guest]');
+   var authenticatedPanel=topbar.querySelector('[data-profile-authenticated]');
+   if(guestPanel)guestPanel.hidden=false;
+   if(authenticatedPanel)authenticatedPanel.hidden=true;
+   profilePanel.hidden=false;
+   profileBtn.setAttribute('aria-expanded','true');
+  }
   function hideAuth(){authBackdrop.hidden=true;document.body.style.overflow='';}
   var closeAuth=topbar.querySelector('.hv-auth-close');if(closeAuth)closeAuth.addEventListener('click',hideAuth);
   if(authBackdrop)authBackdrop.addEventListener('click',function(e){if(e.target===authBackdrop)hideAuth();});
@@ -102,6 +110,10 @@
   });
   function renderProfile(){
    if(!authSession){showAuth();return;}
+   var guestPanel=topbar.querySelector('[data-profile-guest]');
+   var authenticatedPanel=topbar.querySelector('[data-profile-authenticated]');
+   if(guestPanel)guestPanel.hidden=true;
+   if(authenticatedPanel)authenticatedPanel.hidden=false;
    var user=authSession.user||{},meta=user.user_metadata||{};applyAccountMenu(accountFlags,authSession);
    var name=meta.full_name||meta.name||meta.first_name||'Your account';
    var nameEl=topbar.querySelector('.hv-profile-name'),emailEl=topbar.querySelector('.hv-profile-email');
