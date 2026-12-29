@@ -122,17 +122,21 @@
  var title=hero&&hero.querySelector('[data-sfh-typewriter]');
  if(!hero||!title||title.dataset.typed==='1')return;
  title.dataset.typed='1';
- var target='Find your place by the sea.';
+ var target='A world of places to discover.';
  var output=title.querySelector('.sfh-typewriter-text');
  var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
  function reveal(){hero.classList.add('is-hero-ready');}
  if(reduce){output.textContent=target;reveal();return;}
  output.textContent='';
  var i=0;
- window.setTimeout(function typeNext(){
-  if(i<target.length){output.textContent+=target.charAt(i++);window.setTimeout(typeNext,target.charAt(i-1)===' '?105:48);}
-  else{window.setTimeout(reveal,220);}
- },420);
+ function beginTyping(){
+  window.setTimeout(function typeNext(){
+   if(i<target.length){output.textContent+=target.charAt(i++);window.setTimeout(typeNext,target.charAt(i-1)===' '?115:58);}
+   else{window.setTimeout(reveal,260);}
+  },650);
+ }
+ if(document.readyState==='complete'){window.setTimeout(beginTyping,350);}
+ else{window.addEventListener('load',function(){window.setTimeout(beginTyping,350);},{once:true});}
 })();
  
 document.body.classList.add("sf-home-page");
