@@ -215,3 +215,38 @@ body.sf-homes-page .hv-primary-nav a.hv-nav-link[href="/"] svg{stroke:#59663A!im
  .hv-profile-guest{padding:22px 20px 18px}
 }
 @media(prefers-reduced-motion:reduce){.hv-profile-panel,.hv-profile-guest *{animation:none!important;transition:none!important}}
+
+
+/* Hamburger menu — translucent white glass matching the guest profile panel */
+.hv-menu-panel{
+ background:linear-gradient(145deg,rgba(255,255,255,.62),rgba(247,244,236,.43))!important;
+ border:1px solid rgba(255,255,255,.58)!important;
+ border-radius:22px!important;
+ box-shadow:0 22px 58px rgba(14,25,17,.22),inset 0 1px 0 rgba(255,255,255,.68)!important;
+ backdrop-filter:blur(30px) saturate(160%)!important;
+ -webkit-backdrop-filter:blur(30px) saturate(160%)!important;
+ overflow:hidden!important;
+ animation:hv-profile-glass-in .24s cubic-bezier(.2,.75,.25,1) both;
+}
+.hv-menu-panel>a,
+.hv-menu-role-links>a{
+ color:#303526!important;
+ border-radius:12px!important;
+ transition:background .22s ease,transform .22s ease!important;
+}
+.hv-menu-panel>a:hover,
+.hv-menu-role-links>a:hover{
+ background:rgba(255,255,255,.38)!important;
+ transform:translateX(2px);
+}
+.hv-menu-feature{
+ background:rgba(255,255,255,.30)!important;
+ border:1px solid rgba(255,255,255,.38)!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.38)!important;
+ backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+}
+.hv-menu-feature>a strong{color:#303923!important}
+.hv-menu-feature>a span{color:rgba(48,53,38,.72)!important}
+.hv-menu-symbol,.hv-menu-feature-icon{color:#59663A!important}
+.hv-menu-divider{background:rgba(255,255,255,.62)!important}
+@media(prefers-reduced-motion:reduce){.hv-menu-panel,.hv-menu-panel *{animation:none!important;transition:none!important}}
