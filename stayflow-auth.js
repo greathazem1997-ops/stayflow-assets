@@ -289,12 +289,7 @@
 
             if (publicProfile.active_workspace === 'saas' &&
                 (publicProfile.has_saas_access === true || publicProfile.is_individual_saas === true)) {
-              var saasLandingRoute = publicProfile.is_individual_saas === true
-                ? '/properties'
-                : '/dashboard';
-              if (publicProfile.active_route === '/dashboard' || publicProfile.active_route === '/properties') {
-                saasLandingRoute = publicProfile.active_route;
-              }
+              var saasLandingRoute = '/dashboard';
               window.location.replace(saasLandingRoute + (window.location.hash || ''));
               return client;
             }
@@ -341,10 +336,8 @@
               hostSidebar.appendChild(link);
             }
             if (profile.is_guest === true) addSwitch('guest', '/guest-dashboard', 'Switch to Guest Mode');
-            if (profile.is_individual_saas === true) {
-              addSwitch('saas', '/properties', 'Property Management');
-            } else if (profile.has_saas_access === true) {
-              addSwitch('saas', '/dashboard', 'Company Workspace');
+            if (profile.has_saas_access === true) {
+              addSwitch('saas', '/dashboard', 'SaaS Workspace');
             }
           };
           addOtherWorkspaces(0);
@@ -365,11 +358,6 @@
           '/reservations','/guests','/longtermrentals','/tasks','/housekeeping',
           '/maintenance','/financial','/plugins','/chat'
         ].includes(path);
-        if (profile.is_individual_saas === true && isCompanySaaSRoute && path !== '/properties') {
-          window.location.replace(profile.is_host ? '/host-dashboard' : '/properties');
-          return;
-        }
-
         if (isCompanySaaSRoute && !profile.has_saas_access && profile.is_platform_admin !== true) {
           window.location.replace(profile.is_guest ? '/guest-dashboard' : (profile.is_host ? '/host-dashboard' : '/login'));
           return;
