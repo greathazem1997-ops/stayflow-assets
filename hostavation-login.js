@@ -51,7 +51,7 @@ typeTitle(scene.title,token);
 if(description){description.textContent=scene.description;description.classList.remove('is-visible');}
 window.setTimeout(function(){visual.classList.remove('scene-changing');},1500);
 },reduceMotion?0:420);
-if(manual)startCycle(18000);
+if(manual)startCycle(8000);
 }
 function startCycle(delay){
 if(cycleTimer)window.clearInterval(cycleTimer);
@@ -72,6 +72,7 @@ visual.addEventListener('pointerleave',function(){visual.style.setProperty('--mx
 var first=scenes.stays;
 if(title){title.textContent='';}
 if(description){description.textContent=first.description;description.classList.remove('is-visible');}
-typeTitle(first.title,++sceneToken);
-startCycle(12500);
+root.classList.add('is-cinematic-ready');
+window.setTimeout(function(){typeTitle(first.title,++sceneToken);},750);
+startCycle(8000);
 })();
