@@ -76,3 +76,43 @@ root.classList.add('is-cinematic-ready');
 window.setTimeout(function(){typeTitle(first.title,++sceneToken);},750);
 startCycle(8000);
 })();
+
+/* Button and panel interaction layer — visual only, does not intercept auth actions */
+(function(){
+'use strict';
+var root=document.getElementById('ha-auth-page');
+if(!root||root.dataset.buttonMotionReady==='1')return;
+root.dataset.buttonMotionReady='1';
+var panel=root.querySelector('#ha-auth-panel');
+if(!panel)return;
+var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function animateClass(el,name,duration){
+if(!el||reduce)return;
+el.classList.remove(name);void el.offsetWidth;el.classList.add(name);
+window.setTimeout(function(){el.classList.remove(name);},duration||520);
+}
+panel.addEventListener('pointerdown',function(event){
+if(reduce||event.button!==0)return;
+var button=event.target.closest('button,a');
+if(!button||!panel.contains(button)||button.disabled)return;
+var rect=button.getBoundingClientRect();
+var ripple=document.createElement('span');
+ripple.className='ha-button-ripple';
+ripple.style.left=(event.clientX-rect.left)+'px';
+ripple.style.top=(event.clientY-rect.top)+'px';
+button.appendChild(ripple);
+window.setTimeout(function(){if(ripple.parentNode)ripple.parentNode.removeChild(ripple);},700);
+});
+panel.addEventListener('click',function(event){
+var button=event.target.closest('button');
+if(!button||!panel.contains(button)||button.disabled)return;
+if(button.id==='ha-tab-login'||button.id==='ha-tab-signup'){
+var target=button.id==='ha-tab-login'?panel.querySelector('#ha-auth-login'):panel.querySelector('#ha-auth-signup');
+window.setTimeout(function(){animateClass(target,'ha-panel-enter',550);},20);
+}else if(button.classList.contains('ha-signup-path')){
+animateClass(button,'ha-card-selected',520);
+}else{
+animateClass(button,'ha-interaction-pop',450);
+}
+});
+})();
