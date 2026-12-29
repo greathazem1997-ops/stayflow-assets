@@ -125,6 +125,7 @@ async function start(){
     roleSwitch.href='/host-dashboard';
     roleSwitch.textContent='⇄  Switch to Host Mode';
     roleSwitch.setAttribute('aria-label','Switch to Host Mode');
+    roleSwitch.setAttribute('data-hostavation-role-switch','host');
    }else{
     roleSwitch.href='#';
     roleSwitch.textContent='⌂  Become a Host';
