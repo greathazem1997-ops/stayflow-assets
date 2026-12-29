@@ -58,30 +58,17 @@
   if(authBackdrop)authBackdrop.addEventListener('click',function(e){if(e.target===authBackdrop)hideAuth();});
   document.addEventListener('keydown',function(e){if(e.key==='Escape'){closeTopbarPanels();if(authBackdrop&&!authBackdrop.hidden)hideAuth();}});
   async function resolveAccountTypes(session){
-   var flags={guest:false,host:false,saas:false};if(!session||!session.user)return flags;var uid=session.user.id;
-   try{var guest=await authClient.from('marketplace_guest_accounts').select('status').eq('user_id',uid).maybeSingle();if(!guest.error&&guest.data&&guest.data.status==='active')flags.guest=true;}catch(e){console.warn('Guest identity lookup failed',e);}
-   try{var host=await authClient.from('marketplace_host_accounts').select('status').eq('user_id',uid).maybeSingle();if(!host.error&&host.data&&host.data.status==='active')flags.host=true;}catch(e){console.warn('Marketplace host lookup failed',e);}
+   var flags={guest:false,host:false,saas:false};
+   if(!session||!session.user)return flags;
    try{
-    var profile=await authClient.from('profiles').select('company_id,role,is_active').eq('id',uid).maybeSingle();
-    if(!profile.error&&profile.data&&profile.data.is_active===true&&['owner','admin','employee'].includes(profile.data.role)){
-     var companyId=profile.data.company_id,accountIds=[];
-     var owned=await authClient.from('billing_accounts').select('id').eq('status','active').or('owner_user_id.eq.'+uid+(companyId?',company_id.eq.'+companyId:''));
-     if(!owned.error&&Array.isArray(owned.data))accountIds=accountIds.concat(owned.data.map(function(x){return x.id;}));
-     var memberships=await authClient.from('billing_account_members').select('billing_account_id').eq('user_id',uid);
-     if(!memberships.error&&Array.isArray(memberships.data))accountIds=accountIds.concat(memberships.data.map(function(x){return x.billing_account_id;}));
-     accountIds=Array.from(new Set(accountIds.filter(Boolean)));
-     if(accountIds.length){
-      var activeAccounts=await authClient.from('billing_accounts').select('id').eq('status','active').in('id',accountIds);
-      accountIds=!activeAccounts.error&&Array.isArray(activeAccounts.data)?activeAccounts.data.map(function(x){return x.id;}):[];
-     }
-     if(accountIds.length){
-      var now=new Date().toISOString();
-      var subs=await authClient.from('subscriptions').select('id,status,current_period_end').in('billing_account_id',accountIds).in('status',['active','complimentary']).or('current_period_end.is.null,current_period_end.gt.'+now).limit(1);
-      flags.saas=!subs.error&&Array.isArray(subs.data)&&subs.data.length>0;
-     }
-    }
-   }catch(e){console.warn('Active SaaS subscription lookup failed',e);}
-   if(flags.saas)flags.host=false;
+    var access=await authClient.rpc('hv_current_user_role_access');
+    if(access.error)throw access.error;
+    var data=access.data||{};
+    flags.guest=data.is_guest===true;
+    flags.host=data.is_host===true;
+    flags.saas=data.has_saas_access===true;
+    if(flags.saas)flags.host=false;
+   }catch(e){console.warn('Authoritative workspace access lookup failed',e);}
    return flags;
   }
   function applyAccountMenu(flags,session){var signed=!!(session&&session.user);var saasNav=topbar.querySelector('.hv-saas-link');if(saasNav)saasNav.hidden=!(signed&&flags.saas);var become=topbar.querySelector('[data-menu-become-host]'),login=topbar.querySelector('[data-menu-login]'),divider=topbar.querySelector('[data-menu-auth-divider]'),roleLinks=topbar.querySelector('[data-menu-role-links]');if(become)become.hidden=signed&&(flags.host||flags.saas);if(login)login.hidden=signed;if(divider)divider.hidden=signed;if(roleLinks)roleLinks.hidden=!signed;[['guest',flags.guest],['host',flags.host],['saas',flags.saas]].forEach(function(pair){var a=topbar.querySelector('[data-role-'+pair[0]+']');if(a)a.hidden=!pair[1];var p=topbar.querySelector('[data-profile-'+pair[0]+']');if(p)p.hidden=!pair[1];});var switchGuest=topbar.querySelector('[data-profile-switch-guest]'),switchHost=topbar.querySelector('[data-profile-switch-host]');var canUseGuest=flags.host||flags.saas;if(switchGuest){switchGuest.hidden=!(signed&&canUseGuest);switchGuest.href='/index/0-24';}if(switchHost){switchHost.hidden=!(signed&&flags.guest&&flags.host&&!flags.saas);switchHost.href='/host-dashboard';}}
