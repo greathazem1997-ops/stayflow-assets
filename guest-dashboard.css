@@ -160,3 +160,6 @@
  #hv-guest-dashboard .hvg-top-account .hvg-top-avatar{width:34px!important;height:34px!important}
  #hv-guest-dashboard .hvg-bell{margin-right:0!important}
 }
+
+/* Use the global marketplace header above Guest Dashboard; keep the dashboard shell focused on its workspace content. */
+#hv-guest-dashboard .hvg-topbar{display:none!important}
