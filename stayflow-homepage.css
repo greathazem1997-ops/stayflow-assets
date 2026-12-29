@@ -1273,3 +1273,28 @@ body.sf-home-page .sf-header {
  text-shadow:0 3px 24px rgba(0,0,0,.42);
 }
 #stayflow-home .sfh-hero-cinematic .sfh-typewriter-caret{background:#F7F4EC}
+
+/* Cinematic glass search panel — homepage only */
+#stayflow-home .sfh-search-wrap{
+ position:relative;z-index:8;margin:0;padding:18px 0 20px;
+ background:linear-gradient(180deg,rgba(247,244,236,.82),rgba(247,244,236,.68));
+ border-bottom:1px solid rgba(255,255,255,.48);
+ backdrop-filter:blur(18px) saturate(130%);-webkit-backdrop-filter:blur(18px) saturate(130%);
+ box-shadow:0 12px 32px rgba(24,35,26,.08);
+}
+#stayflow-home .sfh-search-expanded{
+ background:rgba(255,255,255,.58);border:1px solid rgba(255,255,255,.7);
+ border-radius:20px;box-shadow:0 12px 34px rgba(25,35,25,.12);
+ backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+}
+#stayflow-home .sfh-search-collapsed{
+ background:rgba(255,255,255,.66);border:1px solid rgba(255,255,255,.8);
+ box-shadow:0 8px 25px rgba(25,35,25,.1);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)
+}
+#stayflow-home .sfh-field input,#stayflow-home .sfh-field select,#stayflow-home .sfh-date-display{
+ background:rgba(255,255,255,.78);border-color:rgba(89,102,58,.16)
+}
+@media(max-width:760px){
+ #stayflow-home .sfh-search-wrap{padding:12px 0 14px}
+ #stayflow-home .sfh-search-expanded{border-radius:17px}
+}
