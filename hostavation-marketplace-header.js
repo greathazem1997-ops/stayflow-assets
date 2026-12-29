@@ -6,9 +6,25 @@
  var topbar=document.querySelector('[data-hv-topbar]');
  if(topbar){
   var currentPath=window.location.pathname.replace(/\\/+$/,'')||'/';
+  /* Ucoz public routes can expose a friendly URL while the shared nav keeps
+     the canonical /index/0-XX destination. Treat both as the same page. */
+  var routeAliases={
+   '/homes':['/homes','/index/0-21'],
+   '/':['/','/index/0-1']
+  };
+  var activeRoute=currentPath;
+  Object.keys(routeAliases).some(function(route){
+   if(routeAliases[route].indexOf(currentPath)!==-1){activeRoute=route;return true;}
+   return false;
+  });
   topbar.querySelectorAll('.hv-primary-nav .hv-nav-link[href]').forEach(function(link){
    var linkPath=new URL(link.href,window.location.origin).pathname.replace(/\\/+$/,'')||'/';
-   var active=linkPath===currentPath;
+   var linkRoute=linkPath;
+   Object.keys(routeAliases).some(function(route){
+    if(routeAliases[route].indexOf(linkPath)!==-1){linkRoute=route;return true;}
+    return false;
+   });
+   var active=linkRoute===activeRoute;
    link.classList.toggle('is-active',active);
    if(active)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');
   });
