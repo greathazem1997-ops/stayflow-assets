@@ -104,6 +104,13 @@
     var roleAccessResult = await client.rpc('hv_current_user_role_access');
     if (roleAccessResult.error) throw roleAccessResult.error;
     var roleAccess = roleAccessResult.data || {};
+    var workspaceContext = {};
+    try {
+      var workspaceResult = await client.rpc('hv_get_workspace_context');
+      if (!workspaceResult.error && workspaceResult.data) workspaceContext = workspaceResult.data;
+    } catch (workspaceError) {
+      console.warn('Workspace preference could not be loaded; using the account default.', workspaceError);
+    }
     var hasSaasAccess = roleAccess.has_saas_access === true;
     var isIndividualSaas = roleAccess.is_individual_saas === true;
     var isGuest = allowMarketplaceRoles && roleAccess.is_guest === true;
@@ -119,11 +126,15 @@
       is_individual_saas: isIndividualSaas,
       is_guest: isGuest,
       is_host: isHost,
+      active_workspace: workspaceContext.active_workspace || null,
+      active_route: workspaceContext.active_route || null,
+      available_workspaces: workspaceContext.available_workspaces || [],
       account_type: isIndividualSaas ? 'individual_saas' : (hasSaasAccess ? 'saas' : (isGuest ? 'guest' : 'individual_host'))
     });
   }
 
   function defaultLanding(profile) {
+    if (profile && profile.active_route) return profile.active_route;
     if (profile && profile.is_individual_saas) return '/properties';
     if (profile && profile.has_saas_access) return '/dashboard';
     if (profile && profile.is_guest) return '/guest-dashboard';
