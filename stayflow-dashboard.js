@@ -1555,7 +1555,6 @@ function updateOccupancyChart(propertyReservations, selectedProperties, range) {
   }
 
   async function loadDashboardTasks() {
-    if (isIndividualSaas) { dashboardTasks=[]; updateDashboard(); return; }
     var result = await db
       .from('tasks')
       .select('id, company_id, property_id, status, completed_at')
