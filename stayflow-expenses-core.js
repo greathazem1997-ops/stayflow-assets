@@ -462,8 +462,25 @@
       if (paySubmit) paySubmit.disabled = false;
     }
   }
+  function confirmExpenseAction(messageText) {
+    return new Promise(function(resolve) {
+      var overlay=document.createElement('div');
+      overlay.style.cssText='position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(20,24,16,.48);backdrop-filter:blur(8px);';
+      var dialog=document.createElement('div');
+      dialog.style.cssText='width:min(420px,100%);background:#F7F4EC;color:#27301D;border:1px solid rgba(89,102,58,.25);border-radius:18px;padding:22px;box-shadow:0 18px 60px rgba(0,0,0,.22);';
+      var messageNode=document.createElement('p');messageNode.textContent=messageText;messageNode.style.cssText='margin:0;line-height:1.55';
+      var actions=document.createElement('div');actions.style.cssText='display:flex;justify-content:flex-end;gap:10px;margin-top:20px';
+      var cancel=document.createElement('button');cancel.type='button';cancel.textContent='Cancel';cancel.style.cssText='padding:10px 16px;border:1px solid #C8CDBB;border-radius:10px;background:transparent;color:#27301D';
+      var confirm=document.createElement('button');confirm.type='button';confirm.textContent='Continue';confirm.style.cssText='padding:10px 16px;border:0;border-radius:10px;background:#59663A;color:#F7F4EC;font-weight:600';
+      actions.appendChild(cancel);actions.appendChild(confirm);dialog.appendChild(messageNode);dialog.appendChild(actions);overlay.appendChild(dialog);document.body.appendChild(overlay);
+      function finish(value){if(overlay.parentNode)overlay.parentNode.removeChild(overlay);resolve(value);}
+      cancel.addEventListener('click',function(){finish(false);});
+      confirm.addEventListener('click',function(){finish(true);});
+      overlay.addEventListener('click',function(event){if(event.target===overlay)finish(false);});
+    });
+  }
   async function handleReversePayment(entryId, amount) {
-    if (!window.confirm('Reverse this payment of ' + money(amount, 'EGP') + '? The original ledger entry remains in the ledger.')) return;
+    if (!(await confirmExpenseAction('Reverse this payment of ' + money(amount, 'EGP') + '? The original ledger entry remains in the ledger.'))) return;
     var buttons = Array.prototype.slice.call(document.querySelectorAll('.sf-exp-reverse-btn'));
     buttons.forEach(function (button) { button.disabled = true; });
     try {
