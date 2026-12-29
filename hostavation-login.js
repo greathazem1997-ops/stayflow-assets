@@ -71,10 +71,19 @@ visual.addEventListener('pointerleave',function(){visual.style.setProperty('--mx
 }
 }
 var first=scenes.stays;
+if(mobileView&&title){
+  title.textContent='';
+  title.style.opacity='1';
+  title.style.visibility='visible';
+  title.style.display='block';
+}
 if(title){title.textContent='';}
 if(description){description.textContent=first.description;description.classList.remove('is-visible');}
 root.classList.add('is-cinematic-ready');
-window.setTimeout(function(){if(title){title.style.opacity='1';title.style.transform='translateY(0)';}typeTitle(first.title,++sceneToken);},mobileView?450:750);
+window.setTimeout(function(){
+ if(title){title.style.opacity='1';title.style.visibility='visible';title.style.display='block';title.style.transform='translateY(0)';}
+ typeTitle(first.title,++sceneToken);
+},mobileView?250:750);
 startCycle(8000);
 })();
 
