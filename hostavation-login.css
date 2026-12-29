@@ -83,3 +83,21 @@
 #ha-auth-signup[aria-hidden="false"] #ha-signup-chooser{animation:haChooserIn .45s ease both}
 @keyframes haChooserIn{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
 @media(max-width:680px){#ha-signup-chooser .ha-path-intro{font-size:11px;margin-bottom:11px}#ha-signup-chooser .ha-signup-path{min-height:66px;padding:10px 11px;gap:10px;margin-bottom:8px}#ha-signup-chooser .ha-path-icon{flex-basis:38px;width:38px;height:38px;font-size:19px}#ha-signup-chooser .ha-path-text strong{font-size:11px}#ha-signup-chooser .ha-path-text small{font-size:9px}}
+
+
+/* Login pavilion micro-interactions */
+#ha-auth-panel button,#ha-auth-panel a{position:relative;overflow:hidden;-webkit-tap-highlight-color:transparent}
+#ha-auth-panel button{transform:translateZ(0)}
+#ha-auth-panel button:active{transform:translateY(1px) scale(.985)}
+#ha-auth-panel button:focus-visible,#ha-auth-panel a:focus-visible{outline:2px solid rgba(89,102,58,.65);outline-offset:3px}
+.ha-button-ripple{position:absolute;z-index:4;width:12px;height:12px;border-radius:50%;pointer-events:none;background:rgba(255,255,255,.52);transform:translate(-50%,-50%) scale(0);animation:haButtonRipple .62s ease-out forwards}
+#ha-auth-panel .ha-interaction-pop{animation:haInteractionPop .42s cubic-bezier(.2,.8,.25,1)}
+#ha-auth-login,#ha-auth-signup{transform-origin:50% 45%}
+#ha-auth-login.ha-panel-enter,#ha-auth-signup.ha-panel-enter{animation:haAuthPanelEnter .48s cubic-bezier(.2,.75,.25,1) both}
+#ha-auth-panel .ha-signup-path.ha-card-selected{animation:haCardSelect .48s cubic-bezier(.2,.8,.25,1)}
+#ha-auth-panel button:disabled{cursor:wait}
+@keyframes haButtonRipple{to{transform:translate(-50%,-50%) scale(23);opacity:0}}
+@keyframes haInteractionPop{0%{filter:brightness(1)}45%{filter:brightness(1.09)}100%{filter:brightness(1)}}
+@keyframes haAuthPanelEnter{from{opacity:.25;transform:translateY(12px) scale(.985);filter:blur(3px)}to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}
+@keyframes haCardSelect{0%{transform:scale(1)}45%{transform:scale(1.025);box-shadow:0 0 0 3px rgba(89,102,58,.17)}100%{transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.ha-button-ripple{display:none!important}#ha-auth-panel .ha-interaction-pop,#ha-auth-panel .ha-panel-enter,#ha-auth-panel .ha-card-selected{animation:none!important}}
