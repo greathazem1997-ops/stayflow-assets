@@ -83,7 +83,7 @@ root.classList.add('is-cinematic-ready');
 window.setTimeout(function(){
  if(title){title.style.opacity='1';title.style.visibility='visible';title.style.display='block';title.style.transform='translateY(0)';}
  typeTitle(first.title,++sceneToken);
-},mobileView?250:750);
+},mobileView?500:750);
 startCycle(8000);
 })();
 
