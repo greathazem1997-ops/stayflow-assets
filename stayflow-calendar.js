@@ -7,6 +7,10 @@
 
   var db = null;
   var companyId = null;
+  var billingAccountId = null;
+  var isIndividualSaas = false;
+  function scopeField(){return isIndividualSaas?'billing_account_id':'company_id';}
+  function scopeValue(){return isIndividualSaas?billingAccountId:companyId;}
   var properties = [];
   var reservations = [];
   var contracts = [];
@@ -599,7 +603,7 @@
     try {
       var result = await db.from('calendar_connections')
         .select('id,property_id,provider,last_sync_at,last_sync_status,last_sync_error,import_enabled,inbound_ical_url')
-        .eq('company_id', companyId)
+        .eq(scopeField(), scopeValue())
         .eq('import_enabled', true)
         .not('inbound_ical_url', 'is', null)
         .order('provider');
@@ -621,7 +625,7 @@
       var ids = propertyList.map(function(property) { return property.id; });
       var mediaResult = await db.from('property_media')
         .select('id,property_id,storage_path,display_order,is_cover')
-        .eq('company_id', companyId)
+        .eq(scopeField(), scopeValue())
         .in('property_id', ids)
         .order('display_order', {ascending:true});
       if (mediaResult.error) throw mediaResult.error;
@@ -662,18 +666,25 @@
     var userResult = await db.auth.getUser();
     if (userResult.error) throw userResult.error;
     if (!userResult.data || !userResult.data.user) throw new Error('No authenticated user was found.');
-    var profileResult = await db.from('profiles').select('company_id,role,is_active').eq('id', userResult.data.user.id).maybeSingle();
+    var profileResult = await db.from('profiles').select('company_id,company_saas_access,role,is_active').eq('id', userResult.data.user.id).maybeSingle();
     if (profileResult.error) throw profileResult.error;
     var profile = profileResult.data;
-    if (!profile || !profile.is_active || !profile.company_id || !['owner','admin','employee'].includes(profile.role)) {
+    if (!profile || !profile.is_active) throw new Error('Your active profile could not be verified.');
+    companyId = profile.company_id || null;
+    isIndividualSaas = !companyId && profile.company_saas_access !== true;
+    if (isIndividualSaas) {
+      var accountResult = await db.rpc('sf_pm_current_billing_account_id');
+      if (accountResult.error) throw accountResult.error;
+      if (!accountResult.data) throw new Error('An active Individual SaaS subscription is required.');
+      billingAccountId = accountResult.data;
+    } else if (!companyId || !['owner','admin','employee'].includes(profile.role)) {
       throw new Error('Your active company profile could not be verified.');
     }
-    companyId = profile.company_id;
     var results = await Promise.all([
-      db.from('properties').select('id,company_id,property_name,property_type,location,property_group,building,apartment,status').eq('company_id', companyId).order('property_name'),
-      db.from('reservations').select('id,company_id,property_id,guest_id,check_in,check_out,reservation_status,booking_source,total_amount,paid_amount,currency').eq('company_id', companyId).order('check_in'),
-      db.from('long_term_contracts').select('id,company_id,property_id,guest_id,contract_number,contract_start_date,contract_end_date,contract_status,rent_amount,currency').eq('company_id', companyId).order('contract_start_date'),
-      db.from('guests').select('id,full_name').eq('company_id', companyId)
+      db.from('properties').select('id,company_id,billing_account_id,property_name,property_type,location,property_group,building,apartment,status').eq(scopeField(), scopeValue()).order('property_name'),
+      db.from('reservations').select('id,company_id,billing_account_id,property_id,guest_id,check_in,check_out,reservation_status,booking_source,total_amount,paid_amount,currency').eq(scopeField(), scopeValue()).order('check_in'),
+      isIndividualSaas ? Promise.resolve({data:[],error:null}) : db.from('long_term_contracts').select('id,company_id,property_id,guest_id,contract_number,contract_start_date,contract_end_date,contract_status,rent_amount,currency').eq('company_id', companyId).order('contract_start_date'),
+      db.from('guests').select('id,full_name').eq(scopeField(), scopeValue())
     ]);
     results.forEach(function (result) { if (result.error) throw result.error; });
     properties = results[0].data || [];
