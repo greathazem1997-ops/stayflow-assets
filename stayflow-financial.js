@@ -105,7 +105,7 @@ var ppSeq=0;
 function ppFmt(v){return (Number(v)||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}
 function ppCell(row,value){row.appendChild(node('td','',value===null||value===undefined||value===''?'—':value))}
 async function loadPropertyPerformance(){
- if(!db||!companyId)return;
+ if(!db||(!companyId&&!billingAccountId))return;
  var n=++ppSeq,fromEl=document.getElementById('sf-pp-from'),toEl=document.getElementById('sf-pp-to'),basisEl=document.getElementById('sf-pp-basis'),propertyEl=document.getElementById('sf-pp-property'),body=document.getElementById('sf-pp-rows'),status=document.getElementById('sf-pp-state'),refreshEl=document.getElementById('sf-pp-refresh');
  var start=fromEl.value||null,end=toEl.value||null;
  if(start&&end&&start>end){status.textContent='Start date cannot be after end date.';body.textContent='';return}
