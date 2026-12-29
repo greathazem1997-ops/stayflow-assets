@@ -1778,3 +1778,15 @@ body.sf-home-page #stayflow-home .sfh-search-close{top:5px!important;right:9px!i
  display:inline!important;color:rgba(255,255,255,.9)!important;font-size:9px!important;
 }
 #stayflow-home #sfh-live-listings .hv-review-empty{display:none!important}
+
+/* Show a subtle NEW badge when a home has no guest reviews yet */
+#stayflow-home #sfh-live-listings .hv-review-empty{
+ display:inline-flex!important;align-items:center!important;
+ width:max-content!important;margin:2px 0 6px!important;padding:3px 8px!important;
+ border:1px solid rgba(255,255,255,.48)!important;border-radius:20px!important;
+ background:rgba(247,244,236,.22)!important;
+ color:#fff!important;font-size:9px!important;font-weight:750!important;
+ line-height:1.2!important;letter-spacing:.08em!important;text-transform:uppercase!important;
+ text-shadow:0 1px 5px rgba(0,0,0,.4)!important;
+ backdrop-filter:blur(9px)!important;-webkit-backdrop-filter:blur(9px)!important;
+}
