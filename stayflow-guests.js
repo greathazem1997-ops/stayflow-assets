@@ -131,6 +131,23 @@ var currentGuestDocuments = [];
     notice.style.display = 'block';
   }
 
+  function confirmGuestAction(message) {
+    return new Promise(function(resolve) {
+      var overlay=document.createElement('div');
+      overlay.style.cssText='position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(20,24,16,.48);backdrop-filter:blur(8px);';
+      var dialog=document.createElement('div');
+      dialog.style.cssText='width:min(440px,100%);background:#F7F4EC;color:#27301D;border:1px solid rgba(89,102,58,.25);border-radius:18px;padding:22px;box-shadow:0 18px 60px rgba(0,0,0,.22);';
+      var textNode=document.createElement('p');textNode.textContent=message;textNode.style.cssText='margin:0;line-height:1.55';
+      var actions=document.createElement('div');actions.style.cssText='display:flex;justify-content:flex-end;gap:10px;margin-top:18px';
+      var cancel=document.createElement('button');cancel.type='button';cancel.textContent='Cancel';cancel.style.cssText='padding:10px 16px;border:1px solid #C8CDBB;border-radius:10px;background:transparent;color:#27301D';
+      var confirm=document.createElement('button');confirm.type='button';confirm.textContent='Continue';confirm.style.cssText='padding:10px 16px;border:0;border-radius:10px;background:#59663A;color:#F7F4EC;font-weight:600';
+      actions.appendChild(cancel);actions.appendChild(confirm);dialog.appendChild(textNode);dialog.appendChild(actions);overlay.appendChild(dialog);document.body.appendChild(overlay);
+      function finish(value){if(overlay.parentNode)overlay.parentNode.removeChild(overlay);resolve(value);}
+      cancel.addEventListener('click',function(){finish(false);});confirm.addEventListener('click',function(){finish(true);});
+      overlay.addEventListener('click',function(event){if(event.target===overlay)finish(false);});
+    });
+  }
+
   function getAllowedFileExtension(file) {
     var mime = String(file.type || '').toLowerCase();
     var name = String(file.name || '').toLowerCase();
@@ -732,7 +749,7 @@ function openModal(guest) {
   async function deleteGuestDocument(id) {
     if (isSaving) return;
     var d=currentGuestDocuments.find(function(x){return String(x.id)===String(id);});
-    if (!d || !window.confirm('Remove "'+d.file_name+'" from this guest?')) return;
+    if (!d || !(await confirmGuestAction('Remove "'+d.file_name+'" from this guest?'))) return;
     await removeGuestDocumentSecurely(d, d.guest_id);
     currentGuestDocuments=currentGuestDocuments.filter(function(x){return String(x.id)!==String(id);});
     renderGuestDocuments();
@@ -1148,11 +1165,11 @@ async function deleteGuest(guestId) {
   });
 
   if (!guest) {
-    window.alert('Guest not found.');
+    showNotice('Guest not found.','error');
     return;
   }
 
-  var confirmed = window.confirm(
+  var confirmed = await confirmGuestAction(
     'Are you sure you want to permanently delete "' +
     guest.full_name +
     '"?\n\n' +
@@ -1176,9 +1193,7 @@ async function deleteGuest(guestId) {
     }
 
     if (reservationCheck.data && reservationCheck.data.length > 0) {
-      window.alert(
-        'This guest cannot be deleted because they are linked to a reservation.'
-      );
+      showNotice('This guest cannot be deleted because they are linked to a reservation.','error');
       return;
     }
 
@@ -1193,7 +1208,7 @@ async function deleteGuest(guestId) {
 
       if (contractCheck.error) throw contractCheck.error;
       if (contractCheck.data && contractCheck.data.length > 0) {
-        window.alert('This guest cannot be deleted because they are linked to a long-term rental contract.');
+        showNotice('This guest cannot be deleted because they are linked to a long-term rental contract.','error');
         return;
       }
     }
@@ -1223,9 +1238,7 @@ async function deleteGuest(guestId) {
 
     if (deleteResult.error) {
       if (deleteResult.error.code === '23503') {
-        window.alert(
-          'This guest is linked to another record and cannot be deleted.'
-        );
+        showNotice('This guest is linked to another record and cannot be deleted.','error');
         return;
       }
 
@@ -1233,9 +1246,7 @@ async function deleteGuest(guestId) {
     }
 
     if (!deleteResult.data) {
-      window.alert(
-        'Guest was not deleted. The record may no longer exist or you may not have permission.'
-      );
+      showNotice('Guest was not deleted. The record may no longer exist or you may not have permission.','error');
       return;
     }
 
@@ -1245,21 +1256,19 @@ async function deleteGuest(guestId) {
       if (storageResult.error) {
         console.error('StayFlow guest document deletion error:', storageResult.error);
         await loadGuests();
-        window.alert('Guest deleted successfully, but one or more documents could not be removed from storage.');
+        showNotice('Guest deleted successfully, but one or more documents could not be removed from storage.','error');
         return;
       }
     }
 
     await loadGuests();
 
-    window.alert('Guest deleted successfully.');
+    showNotice('Guest deleted successfully.','success');
 
   } catch (error) {
     console.error('StayFlow delete guest error:', error);
 
-    window.alert(
-      'Unable to delete guest. Please check the console for details.'
-    );
+    showNotice('Unable to delete guest. Please check the console for details.','error');
   }
 }
   
@@ -1320,7 +1329,7 @@ function openGuestProfile(guest) {
             var signedUrl=await getGuestDocumentUrl(d,guest.id,false);
             if(previewWindow){previewWindow.opener=null;previewWindow.location.href=signedUrl;}
             else window.location.href=signedUrl;
-          }catch(error){console.error('Guest document view error:',error);window.alert('Unable to open this document. Check the document access permissions.');}
+          }catch(error){console.error('Guest document view error:',error);showNotice('Unable to open this document. Check the document access permissions.','error');}
         });
       });
     }catch(error){
