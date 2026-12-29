@@ -25,28 +25,34 @@ root.querySelectorAll('[data-host-register]').forEach(function(link){link.addEve
  var typed=document.createElement('span');typed.className='sfhm-typed-word';heading.appendChild(typed);
  var caret=document.createElement('span');caret.className='sfhm-type-caret';caret.setAttribute('aria-hidden','true');heading.appendChild(caret);
  var index=0;
- window.setTimeout(function typeNext(){
+ function startTyping(){window.setTimeout(function typeNext(){
   if(index>=original.length){window.setTimeout(function(){caret.remove();},1100);return;}
   typed.textContent+=original.charAt(index++);
   window.setTimeout(typeNext,58);
- },650);
+ },650);}
+ if(document.readyState==='complete')startTyping();else window.addEventListener('load',startTyping,{once:true});
 })();
 
-/* Cinematic destination reveal: stagger cards into view without blocking the carousel. */
-
+/* Wait for full page load before starting any entrance choreography. */
 (function(){
- var cards=root.querySelectorAll('.sfhm-destination-card');
- if(!cards.length)return;
- if(!('IntersectionObserver' in window)){cards.forEach(function(card){card.classList.add('is-visible');});return;}
- var observer=new IntersectionObserver(function(entries){
-  entries.forEach(function(entry){
-   if(!entry.isIntersecting)return;
-   var card=entry.target,index=Array.prototype.indexOf.call(cards,card);
-   window.setTimeout(function(){card.classList.add('is-visible');},Math.min(index%6,5)*85);
-   observer.unobserve(card);
-  });
- },{root:null,threshold:.12});
- cards.forEach(function(card){observer.observe(card);});
+ function activate(){
+  window.setTimeout(function(){
+   root.classList.add('sfhm-page-ready');
+   var cards=root.querySelectorAll('.sfhm-destination-card');
+   if(!cards.length)return;
+   if(!('IntersectionObserver' in window)){cards.forEach(function(card,i){window.setTimeout(function(){card.classList.add('is-visible');},Math.min(i%6,5)*110);});return;}
+   var observer=new IntersectionObserver(function(entries){
+    entries.forEach(function(entry){
+     if(!entry.isIntersecting)return;
+     var card=entry.target,index=Array.prototype.indexOf.call(cards,card);
+     window.setTimeout(function(){card.classList.add('is-visible');},Math.min(index%6,5)*110);
+     observer.unobserve(card);
+    });
+   },{root:null,threshold:.12});
+   cards.forEach(function(card){observer.observe(card);});
+  },280);
+ }
+ if(document.readyState==='complete')activate();else window.addEventListener('load',activate,{once:true});
 })();
 
 })();
