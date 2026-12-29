@@ -1,4 +1,4 @@
-<link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-homepage.css?v=18">
+<link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-homepage.css?v=19">
 <link rel="stylesheet" href="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-marketplace-mobile-nav.css?v=2">
 <div id="stayflow-home">
 
@@ -208,23 +208,34 @@
  </script>
 </section>
 
-<!-- ================= CLOSING CTA ================= -->
-<div class="sfh-section sfh-closing">
+<!-- ================= CINEMATIC CLOSING CTA ================= -->
+<section class="sfh-section sfh-closing sfh-closing-cinematic" id="sfh-closing">
+ <div class="sfh-closing-backdrop" aria-hidden="true">
+  <img src="https://framerusercontent.com/images/mFpPGcQfneO11R9EmhSvVOZLCAU.jpg" alt="" loading="lazy" decoding="async">
+  <span></span>
+ </div>
  <div class="sfh-container">
- <div class="sfh-closing-inner">
- <span class="sfh-kicker">Get Started</span>
- <h2 class="sfh-h2">Your next stay — or your next property — starts here</h2>
- <p class="sfh-lead">
- Explore the marketplace preview, or bring your properties into Hostavation’s
- professional management platform.
- </p>
- <div class="sfh-closing-ctas">
- <a class="sfh-btn sfh-btn-primary" href="#sfh-search" data-sfh-scroll="">Find a Stay</a>
- <a class="sfh-btn sfh-btn-ghost" href="/index/0-3">Talk to Us</a>
+  <div class="sfh-closing-inner" data-closing-reveal>
+   <span class="sfh-kicker">THE NEXT CHAPTER STARTS HERE</span>
+   <h2 class="sfh-h2 sfh-closing-title" data-closing-type="Find your place. Make it memorable.">Find your place. Make it memorable.</h2>
+   <p class="sfh-lead">Whether you are planning your next stay or growing a hospitality business, there is a place for you at Hostavation.</p>
+   <div class="sfh-closing-ctas">
+    <a class="sfh-btn sfh-btn-primary" href="#sfh-search" data-sfh-scroll="">Explore stays <span aria-hidden="true">↗</span></a>
+    <a class="sfh-btn sfh-btn-ghost" href="/index/0-3">Become a Host <span aria-hidden="true">↗</span></a>
+   </div>
+   <div class="sfh-closing-footnote"><i></i> STAYS · HOSPITALITY · POSSIBILITIES</div>
+  </div>
  </div>
- </div>
- </div>
-</div>
+ <script>
+ (function(){
+  var root=document.getElementById('sfh-closing');if(!root||root.dataset.ready)return;root.dataset.ready='1';
+  var inner=root.querySelector('[data-closing-reveal]'),title=root.querySelector('[data-closing-type]');
+  function reveal(){if(inner)inner.classList.add('is-visible');if(!title||title.dataset.typed)return;title.dataset.typed='1';var full=title.getAttribute('data-closing-type');title.textContent='';title.classList.add('is-typing');var i=0;function step(){if(i<full.length){title.textContent+=full.charAt(i++);window.setTimeout(step,42)}else title.classList.remove('is-typing')}step()}
+  if(!('IntersectionObserver'in window)){reveal();return}
+  var observer=new IntersectionObserver(function(entries){entries.forEach(function(entry){if(entry.isIntersecting){reveal();observer.disconnect()}})},{threshold:.25});observer.observe(root);
+ })();
+ </script>
+</section>
 
 
 <!-- ================= SMALL FOOTER LINKS ================= -->
