@@ -319,7 +319,7 @@
         var profile = await getValidProfile(client, session.user.id, true);
         window.StayFlowAuthProfile = profile;
 
-        if (isHostDashboardPage && (profile.is_guest === true || profile.has_saas_access === true)) {
+        if (isHostDashboardPage && (profile.is_guest === true || profile.is_host === true || profile.has_saas_access === true)) {
           var addOtherWorkspaces = function (attempt) {
             var hostSidebar = document.getElementById('sfh-sidebar');
             if (!hostSidebar) {
@@ -335,7 +335,7 @@
               link.style.cssText = 'display:flex;align-items:center;justify-content:center;margin:8px 14px;padding:11px 14px;border:1px solid #D8D8CC;border-radius:10px;background:#F7F4EC;color:#59663A;font-size:13px;font-weight:700;text-decoration:none;';
               hostSidebar.appendChild(link);
             }
-            if (profile.is_guest === true) addSwitch('guest', '/guest-dashboard', 'Switch to Guest Mode');
+            if (profile.is_guest === true || profile.is_host === true) addSwitch('guest', '/guest-dashboard', 'Switch to Guest Mode');
             if (profile.has_saas_access === true) {
               addSwitch('saas', '/dashboard', 'SaaS Workspace');
             }
