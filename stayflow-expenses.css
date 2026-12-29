@@ -838,3 +838,149 @@
 /* Expense row actions */
 #sf-financial .sf-exp-actions-cell{white-space:nowrap;min-width:110px}
 #sf-financial .sf-exp-actions-cell .sf-fin-btn{margin:2px 3px 2px 0;min-height:30px;padding:5px 9px;font-size:11px}
+
+
+/* ============================================================
+   MOBILE EXPENSES — readable stacked records (desktop table unchanged)
+   ============================================================ */
+@media (max-width: 700px) {
+  #sf-financial .sf-exp-list-card .sf-fin-table-wrap {
+    overflow: visible;
+    padding: 0 12px 14px;
+  }
+
+  #sf-financial .sf-exp-list-card .sf-exp-table {
+    display: block;
+    width: 100%;
+    min-width: 0 !important;
+    table-layout: auto;
+    border-collapse: separate;
+    background: transparent;
+  }
+
+  #sf-financial .sf-exp-list-card .sf-exp-table thead {
+    display: none;
+  }
+
+  #sf-financial .sf-exp-list-card .sf-exp-table tbody {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    width: 100%;
+  }
+
+  #sf-financial .sf-exp-list-card .sf-exp-table tbody tr {
+    display: block;
+    min-width: 0;
+    padding: 8px 12px;
+    border: 1px solid #E4E9DC;
+    border-radius: 12px;
+    background: #FFFEFA;
+    box-shadow: 0 3px 10px rgba(49, 61, 36, 0.045);
+  }
+
+  #sf-financial .sf-exp-list-card .sf-exp-table tbody tr:nth-child(even) {
+    background: #F8F9F4;
+  }
+
+  #sf-financial .sf-exp-list-card .sf-exp-table tbody td,
+  #sf-financial .sf-exp-list-card .sf-exp-table tbody td:nth-child(n) {
+    display: grid;
+    grid-template-columns: minmax(92px, 34%) minmax(0, 1fr);
+    align-items: start;
+    gap: 10px;
+    width: 100%;
+    min-width: 0;
+    padding: 9px 2px;
+    border: 0;
+    border-bottom: 1px solid #EDF0E8;
+    background: transparent !important;
+    color: #3C4437;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    font-size: 12px;
+    line-height: 1.45;
+  }
+
+  #sf-financial .sf-exp-list-card .sf-exp-table tbody td:last-child {
+    border-bottom: 0;
+  }
+
+  #sf-financial .sf-exp-list-card .sf-exp-table tbody td::before {
+    content: attr(data-label);
+    color: #75806B;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: .35px;
+    line-height: 1.4;
+    text-transform: uppercase;
+  }
+
+  #sf-financial .sf-exp-list-card .sf-exp-table tbody td .sf-exp-amount,
+  #sf-financial .sf-exp-list-card .sf-exp-table tbody td .sf-exp-ledger-line {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    font-size: 12px;
+  }
+
+  #sf-financial .sf-exp-list-card .sf-exp-table tbody td .sf-exp-cat,
+  #sf-financial .sf-exp-list-card .sf-exp-table tbody td .sf-exp-status {
+    justify-self: start;
+    max-width: 100%;
+  }
+
+  #sf-financial .sf-exp-list-card .sf-exp-table tbody td.sf-exp-actions-cell {
+    grid-template-columns: 1fr;
+    gap: 8px;
+    padding-top: 12px;
+  }
+
+  #sf-financial .sf-exp-list-card .sf-exp-table tbody td.sf-exp-actions-cell::before {
+    content: "Actions";
+  }
+
+  #sf-financial .sf-exp-list-card .sf-exp-actions-cell .sf-fin-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: auto;
+    min-width: 88px;
+    min-height: 36px;
+    margin: 2px 6px 2px 0;
+    padding: 8px 12px;
+    font-size: 11px;
+  }
+
+  #sf-financial .sf-exp-list-card .sf-exp-table tbody td[data-label="Payment ledger"] > div {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  #sf-financial .sf-exp-list-card .sf-exp-table tbody td[colspan] {
+    display: block;
+    text-align: center;
+  }
+
+  #sf-financial .sf-exp-list-card .sf-exp-table tbody td[colspan]::before {
+    content: none;
+  }
+
+  #sf-financial .sf-exp-filter-bar {
+    box-sizing: border-box;
+    width: auto;
+    max-width: calc(100% - 20px);
+    margin: 0 10px 12px;
+    padding: 12px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #sf-financial .sf-exp-filter-bar .sf-exp-field,
+  #sf-financial .sf-exp-filter-bar .sf-fin-input,
+  #sf-financial .sf-exp-filter-bar .sf-fin-select {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+}
