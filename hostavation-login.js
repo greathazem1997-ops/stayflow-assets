@@ -10,6 +10,7 @@ var description=root.querySelector('#ha-scene-description');
 var locationLabel=root.querySelector('.ha-scene-location');
 var cards=Array.prototype.slice.call(root.querySelectorAll('.ha-scene-service'));
 var reduceMotion=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+var mobileView=window.matchMedia&&window.matchMedia('(max-width: 680px)').matches;
 var scenes={
  stays:{title:'Arrive somewhere extraordinary.',description:'Discover remarkable stays, thoughtful spaces and moments worth remembering.',location:'MEDITERRANEAN COAST',image:'https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=2400&q=92'},
  manage:{title:'Every detail, beautifully managed.',description:'Bring your properties, teams and hospitality operations together in one calm workspace.',location:'THE PRIVATE RESIDENCE',image:'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=2400&q=92'},
@@ -40,7 +41,7 @@ visual.dataset.scene=key;
 visual.classList.remove('scene-changing');void visual.offsetWidth;visual.classList.add('scene-changing');
 cards.forEach(function(card){var active=card.dataset.scene===key;card.classList.toggle('is-active',active);card.setAttribute('aria-pressed',String(active));});
 description.classList.remove('is-visible');
-if(title){title.style.opacity='0';title.style.transform='translateY(14px)';}
+if(title&&!mobileView){title.style.opacity='0';title.style.transform='translateY(14px)';}
 window.setTimeout(function(){
 if(token!==sceneToken)return;
 var image=visual.querySelector('.ha-scene-image');
@@ -73,7 +74,7 @@ var first=scenes.stays;
 if(title){title.textContent='';}
 if(description){description.textContent=first.description;description.classList.remove('is-visible');}
 root.classList.add('is-cinematic-ready');
-window.setTimeout(function(){typeTitle(first.title,++sceneToken);},750);
+window.setTimeout(function(){if(title){title.style.opacity='1';title.style.transform='translateY(0)';}typeTitle(first.title,++sceneToken);},mobileView?450:750);
 startCycle(8000);
 })();
 
