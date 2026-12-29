@@ -2485,7 +2485,7 @@ async function deleteReservation(id) {
     try {
       var result = await db.from('reservation_payment_verifications')
         .select('id,company_id,reservation_id,payment_method_id,submitted_amount,currency,receipt_storage_path,status,submitted_at,review_deadline,attempt_number')
-        .eq(scopeField(), scopeValue())
+        .eq('company_id', profile.company_id)
         .eq('status', 'pending')
         .order('submitted_at', { ascending: true });
       if (result.error) throw result.error;
