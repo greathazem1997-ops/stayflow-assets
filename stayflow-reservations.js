@@ -3287,13 +3287,20 @@ if (checkinConfirmButton) {
         window.location.replace('/login');
         return;
       }
-      isIndividualSaas = !profile.company_id;
+
+      // Match the shared auth and Calendar account classification.
+      // Individual SaaS must be identified by role access, not by a null company_id alone.
+      var roleAccessResult = await db.rpc('hv_current_user_role_access');
+      if (roleAccessResult.error) throw roleAccessResult.error;
+      var roleAccess = roleAccessResult.data || {};
+      isIndividualSaas = roleAccess.is_individual_saas === true;
+
       if (isIndividualSaas) {
         var accountResult = await db.rpc('sf_pm_current_billing_account_id');
         if (accountResult.error) throw accountResult.error;
         if (!accountResult.data) throw new Error('An active Individual SaaS subscription is required.');
         billingAccountId = accountResult.data;
-      } else if ((['owner', 'admin', 'employee', 'super_admin'].indexOf(profile.role) === -1 && profile.is_super_admin !== true)) {
+      } else if (!profile.company_id || (['owner', 'admin', 'employee', 'super_admin'].indexOf(profile.role) === -1 && profile.is_super_admin !== true)) {
         window.location.replace('/login');
         return;
       }
