@@ -2101,14 +2101,14 @@ async function saveSecurityDeposit(reservationId, reservationCurrency) {
       var result;
 
       if (wasEditing && currencyChanged) {
-          result = await db.rpc('sf_change_reservation_currency', {
+          result = await db.rpc(isIndividualSaas?'sf_change_reservation_currency_personal':'sf_change_reservation_currency', {
             p_reservation_id: editingReservationId,
             p_new_currency: reservationData.currency
           });
           if (!result.error) result.data = { id: editingReservationId, currency_change: result.data };
       } else if (wasEditing && priceOnlyEdit) {
         if (amountChanged) {
-          result = await db.rpc('sf_adjust_reservation_amount', {
+          result = await db.rpc(isIndividualSaas?'sf_adjust_reservation_amount_personal':'sf_adjust_reservation_amount', {
             p_reservation_id: editingReservationId,
             p_new_amount: reservationData.total_amount,
             p_reason: priceAdjustmentReason
@@ -2117,6 +2117,23 @@ async function saveSecurityDeposit(reservationId, reservationCurrency) {
         } else {
           result = { data: { id: editingReservationId }, error: null };
         }
+      } else if (wasEditing && isIndividualSaas) {
+        result = await db.rpc('sf_update_reservation_personal', {
+          p_reservation_id: editingReservationId,
+          p_property_id: reservationData.property_id,
+          p_guest_id: reservationData.guest_id,
+          p_check_in: reservationData.check_in,
+          p_check_out: reservationData.check_out,
+          p_adults: reservationData.adults,
+          p_children: reservationData.children,
+          p_reservation_status: reservationData.reservation_status,
+          p_booking_source: reservationData.booking_source,
+          p_total_amount: reservationData.total_amount,
+          p_currency: reservationData.currency,
+          p_special_requests: reservationData.special_requests,
+          p_internal_notes: reservationData.internal_notes
+        });
+        if (!result.error && result.data && result.data.reservation_id) result.data = { id: result.data.reservation_id };
       } else if (wasEditing) {
         result = await db
           .from('reservations')
