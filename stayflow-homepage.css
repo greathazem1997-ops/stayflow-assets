@@ -2146,3 +2146,107 @@ body.sf-home-page #stayflow-home .sfh-search-close{top:5px!important;right:9px!i
 /* Keep the cinematic overlays above both crossfading hero photographs. */
 #stayflow-home .sfh-hero-shade{z-index:2}
 #stayflow-home .sfh-hero-light{z-index:3}
+
+
+/* MOBILE HOMEPAGE REPAIR — keep the search collapsed until explicitly opened.
+   This overrides the earlier desktop-integrated display:block!important rule. */
+@media(max-width:760px){
+ html,body{max-width:100%;overflow-x:hidden}
+ body.sf-home-page{overflow-x:clip}
+ body.sf-home-page #stayflow-home{
+  width:100%;max-width:100%;overflow-x:clip;
+ }
+ body.sf-home-page #stayflow-home .sfh-search-wrap{
+  position:absolute!important;top:104px!important;left:0!important;right:0!important;
+  width:100%!important;margin:0!important;padding:0!important;
+  z-index:1150!important;background:transparent!important;
+ }
+ body.sf-home-page #stayflow-home .sfh-search-wrap .sfh-container{
+  width:calc(100% - 28px)!important;max-width:520px!important;margin:0 auto!important;
+ }
+ body.sf-home-page #stayflow-home .sfh-search-collapsed{
+  display:flex!important;visibility:visible!important;opacity:1!important;
+  width:100%!important;min-height:58px!important;height:58px!important;
+  align-items:center!important;justify-content:center!important;gap:12px!important;
+  border:1px solid rgba(255,255,255,.78)!important;border-radius:999px!important;
+  background:rgba(247,244,236,.48)!important;color:#263126!important;
+  box-shadow:0 10px 28px rgba(12,25,19,.16),inset 0 1px 0 rgba(255,255,255,.55)!important;
+  backdrop-filter:blur(20px) saturate(145%)!important;-webkit-backdrop-filter:blur(20px) saturate(145%)!important;
+  font-size:16px!important;
+ }
+ body.sf-home-page #stayflow-home .sfh-search-expanded{
+  display:none!important;visibility:hidden!important;
+  position:relative!important;margin:10px 0 0!important;padding:54px 14px 15px!important;
+  width:100%!important;box-sizing:border-box!important;
+  border:1px solid rgba(255,255,255,.68)!important;border-radius:19px!important;
+  background:rgba(247,244,236,.72)!important;
+  box-shadow:0 16px 38px rgba(12,25,19,.2)!important;
+  backdrop-filter:blur(24px) saturate(150%)!important;-webkit-backdrop-filter:blur(24px) saturate(150%)!important;
+ }
+ body.sf-home-page #stayflow-home .sfh-search-wrap.is-expanded .sfh-search-collapsed{
+  display:none!important;visibility:hidden!important;
+ }
+ body.sf-home-page #stayflow-home .sfh-search-wrap.is-expanded .sfh-search-expanded{
+  display:block!important;visibility:visible!important;
+ }
+ body.sf-home-page #stayflow-home .sfh-search-close{
+  display:flex!important;position:absolute!important;top:10px!important;right:11px!important;
+  width:34px!important;height:34px!important;z-index:3!important;
+  border:1px solid rgba(89,102,58,.22)!important;border-radius:50%!important;
+  background:rgba(255,255,255,.78)!important;color:#39442a!important;
+  box-shadow:0 4px 12px rgba(25,35,24,.10)!important;
+ }
+ body.sf-home-page #stayflow-home .sfh-search-form{padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important}
+ body.sf-home-page #stayflow-home .sfh-search-grid{
+  display:grid!important;grid-template-columns:1fr 1fr!important;gap:11px!important;
+ }
+ body.sf-home-page #stayflow-home .sfh-field{min-width:0!important}
+ body.sf-home-page #stayflow-home .sfh-field label{
+  color:#59663A!important;text-shadow:none!important;font-size:10px!important;
+ }
+ body.sf-home-page #stayflow-home .sfh-field input,
+ body.sf-home-page #stayflow-home .sfh-field select,
+ body.sf-home-page #stayflow-home .sfh-date-display{
+  width:100%!important;min-width:0!important;height:44px!important;min-height:44px!important;
+  box-sizing:border-box!important;font-size:13px!important;
+ }
+ body.sf-home-page #stayflow-home .sfh-search-btn{
+  grid-column:1/-1!important;width:100%!important;height:46px!important;min-height:46px!important;
+ }
+ body.sf-home-page #stayflow-home .sfh-hero-cinematic{
+  margin-top:-91px!important;padding:170px 0 72px!important;
+  min-height:740px!important;height:auto!important;box-sizing:border-box!important;
+ }
+ body.sf-home-page #stayflow-home .sfh-hero-content{
+  padding:0 20px!important;margin:0 auto!important;width:100%!important;
+  box-sizing:border-box!important;
+ }
+ body.sf-home-page #stayflow-home .sfh-hero-copy{
+  max-width:620px!important;margin:0 auto!important;
+ }
+ body.sf-home-page #stayflow-home .sfh-hero-title{
+  font-size:clamp(39px,10.2vw,54px)!important;line-height:1.08!important;
+  letter-spacing:-.035em!important;overflow-wrap:break-word;
+ }
+ body.sf-home-page #stayflow-home .sfh-hero-sub{
+  max-width:100%!important;margin-top:18px!important;
+  font-size:clamp(15px,4vw,18px)!important;line-height:1.55!important;
+ }
+ body.sf-home-page #stayflow-home .sfh-hero-ctas{
+  display:grid!important;grid-template-columns:1fr!important;gap:12px!important;
+  margin-top:24px!important;
+ }
+ body.sf-home-page #stayflow-home .sfh-hero-ctas .sfh-btn{
+  width:100%!important;min-height:54px!important;box-sizing:border-box!important;
+ }
+ body.sf-home-page #stayflow-home .sfh-hero-footnote{margin-top:18px!important;font-size:11px!important}
+ body.sf-home-page #stayflow-home .sfh-hero-bottomline{display:none!important}
+ body.sf-home-page #stayflow-home .sfh-hero-image,
+ body.sf-home-page #stayflow-home .sfh-hero-image-alt{object-position:center!important}
+}
+@media(max-width:390px){
+ body.sf-home-page #stayflow-home .sfh-hero-cinematic{padding-top:160px!important;min-height:710px!important}
+ body.sf-home-page #stayflow-home .sfh-hero-title{font-size:clamp(35px,9.6vw,43px)!important}
+ body.sf-home-page #stayflow-home .sfh-search-wrap{top:98px!important}
+ body.sf-home-page #stayflow-home .sfh-search-grid{grid-template-columns:1fr!important}
+}
