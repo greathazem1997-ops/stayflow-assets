@@ -67,3 +67,19 @@
 @keyframes haMobilePanel{from{opacity:0;transform:translateY(25px);filter:blur(6px)}to{opacity:1;transform:translateY(0);filter:blur(0)}}
 @media(max-width:390px){#ha-auth-panel{margin-top:110px;padding:21px 18px}.ha-scene-service small{white-space:normal}#ha-auth-visual-copy{margin-top:48px}}
 @media(prefers-reduced-motion:reduce){#ha-auth-page *,#ha-auth-page *:before,#ha-auth-page *:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}#ha-auth-visual-copy p{opacity:1;transform:none}}
+
+
+/* Signup account-type chooser — restore deliberate card layout */
+#ha-signup-chooser{width:100%;color:#292b25}
+#ha-signup-chooser .ha-path-intro{margin:0 0 14px;color:#51564a;font-size:12px;line-height:1.6;font-weight:500}
+#ha-signup-chooser .ha-signup-path{appearance:none;-webkit-appearance:none;display:flex;align-items:center;gap:13px;width:100%;min-height:72px;margin:0 0 9px;padding:12px 14px;text-align:left;white-space:normal;color:#292b25;background:rgba(255,255,255,.58);border:1px solid rgba(89,102,58,.22);border-radius:13px;box-shadow:0 4px 14px rgba(35,42,27,.06);cursor:pointer;transition:background .25s,border-color .25s,transform .25s,box-shadow .25s}
+#ha-signup-chooser .ha-signup-path:hover{background:rgba(255,255,255,.86);border-color:#87936b;transform:translateY(-2px);box-shadow:0 9px 22px rgba(35,42,27,.12)}
+#ha-signup-chooser .ha-signup-path:focus-visible{outline:3px solid rgba(89,102,58,.35);outline-offset:2px}
+#ha-signup-chooser .ha-signup-path[aria-pressed="true"]{background:rgba(241,244,233,.9);border-color:#59663A;box-shadow:0 0 0 2px rgba(89,102,58,.12)}
+#ha-signup-chooser .ha-path-icon{flex:0 0 42px;width:42px;height:42px;display:grid;place-items:center;border-radius:11px;background:rgba(89,102,58,.12);color:#59663A;font-family:Arial,sans-serif;font-size:21px;line-height:1}
+#ha-signup-chooser .ha-path-text{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}
+#ha-signup-chooser .ha-path-text strong{display:block;color:#303429;font-size:12px;line-height:1.35;font-weight:750}
+#ha-signup-chooser .ha-path-text small{display:block;color:#62665b;font-size:10px;line-height:1.45;font-weight:400;white-space:normal}
+#ha-auth-signup[aria-hidden="false"] #ha-signup-chooser{animation:haChooserIn .45s ease both}
+@keyframes haChooserIn{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:680px){#ha-signup-chooser .ha-path-intro{font-size:11px;margin-bottom:11px}#ha-signup-chooser .ha-signup-path{min-height:66px;padding:10px 11px;gap:10px;margin-bottom:8px}#ha-signup-chooser .ha-path-icon{flex-basis:38px;width:38px;height:38px;font-size:19px}#ha-signup-chooser .ha-path-text strong{font-size:11px}#ha-signup-chooser .ha-path-text small{font-size:9px}}
