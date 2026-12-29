@@ -1383,7 +1383,8 @@ body.sf-home-page #stayflow-home .sfh-search-collapsed{
 
 /* HOMEPAGE HEADER + SEARCH REFINEMENT — integrated over hero */
 body.sf-home-page .hv-topbar{
- position:absolute!important;top:0;left:0;width:100%;z-index:1200;
+ position:sticky!important;top:0;left:0;width:100%;z-index:1200;
+ margin-bottom:-58px!important;
  background:rgba(247,244,236,.12)!important;
  border-bottom:1px solid rgba(255,255,255,.20)!important;
  box-shadow:0 5px 18px rgba(10,22,16,.06)!important;
