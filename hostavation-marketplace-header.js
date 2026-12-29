@@ -4,6 +4,15 @@
  window.__hostavationGlobalHeaderInit=true;
  /* Profile, hamburger and authentication state for the shared marketplace header. */
  var topbar=document.querySelector('[data-hv-topbar]');
+ if(topbar){
+  var currentPath=window.location.pathname.replace(/\\/+$/,'')||'/';
+  topbar.querySelectorAll('.hv-primary-nav .hv-nav-link[href]').forEach(function(link){
+   var linkPath=new URL(link.href,window.location.origin).pathname.replace(/\\/+$/,'')||'/';
+   var active=linkPath===currentPath;
+   link.classList.toggle('is-active',active);
+   if(active)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');
+  });
+ }
  if(topbar&&!topbar.dataset.bound){
   topbar.dataset.bound='1';
   var menuBtn=topbar.querySelector('.hv-menu-trigger'),profileBtn=topbar.querySelector('.hv-profile-trigger');
