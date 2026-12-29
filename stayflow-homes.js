@@ -15,4 +15,21 @@ var track=root.querySelector('#sfhm-destination-track'),prev=root.querySelector(
 function arrows(){if(!track)return;if(prev)prev.disabled=track.scrollLeft<=4;if(next)next.disabled=track.scrollLeft+track.clientWidth>=track.scrollWidth-4;}
 if(track){if(prev)prev.addEventListener('click',function(){track.scrollBy({left:-track.clientWidth*.8,behavior:'smooth'});});if(next)next.addEventListener('click',function(){track.scrollBy({left:track.clientWidth*.8,behavior:'smooth'});});track.addEventListener('scroll',arrows,{passive:true});window.addEventListener('resize',arrows);arrows();root.querySelectorAll('[data-destination]').forEach(function(card){card.addEventListener('click',function(){destination.value=card.getAttribute('data-destination');destination.focus();var area=root.querySelector('.sfhm-search-area');if(area)area.scrollIntoView({behavior:'smooth',block:'start'});});});}
 root.querySelectorAll('[data-host-register]').forEach(function(link){link.addEventListener('click',function(e){e.preventDefault();root.querySelector('#sfhm-host-note').textContent='Individual Host registration will be available in the Host onboarding phase.';});});
+
+/* Cinematic destination reveal: stagger cards into view without blocking the carousel. */
+(function(){
+ var cards=root.querySelectorAll('.sfhm-destination-card');
+ if(!cards.length)return;
+ if(!('IntersectionObserver' in window)){cards.forEach(function(card){card.classList.add('is-visible');});return;}
+ var observer=new IntersectionObserver(function(entries){
+  entries.forEach(function(entry){
+   if(!entry.isIntersecting)return;
+   var card=entry.target,index=Array.prototype.indexOf.call(cards,card);
+   window.setTimeout(function(){card.classList.add('is-visible');},Math.min(index%6,5)*85);
+   observer.unobserve(card);
+  });
+ },{root:null,threshold:.12});
+ cards.forEach(function(card){observer.observe(card);});
+})();
+
 })();
