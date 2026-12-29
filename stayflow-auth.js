@@ -246,6 +246,17 @@
         button.dataset.connected = '1';
         button.addEventListener('click', submitLogin);
       }
+
+      [emailInput, passwordInput].forEach(function (input) {
+        if (input.dataset.enterConnected === '1') return;
+        input.dataset.enterConnected = '1';
+        input.addEventListener('keydown', function (event) {
+          if (event.key === 'Enter') {
+            event.preventDefault();
+            submitLogin(event);
+          }
+        });
+      });
     }
 
     if (isProtectedPage) {
