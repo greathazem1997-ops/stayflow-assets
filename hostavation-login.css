@@ -138,3 +138,18 @@
  #ha-auth-visual-copy h2{font-size:clamp(36px,9.8vw,43px)}
  #ha-auth-panel{width:calc(100% - 24px);margin:255px 12px 24px;padding:22px 17px}
 }
+
+
+/* iOS Safari mobile stacking fix: keep the photographic layers above the visual backdrop */
+@media(max-width:680px){
+ #ha-auth-visual{background:transparent!important;isolation:isolate;overflow:visible}
+ #ha-auth-visual .ha-scene-image{z-index:0!important;inset:0!important;transform:scale(1.08)!important;animation:haMobilePhotoDrift 22s ease-in-out infinite alternate!important}
+ #ha-auth-visual .ha-scene-glow{z-index:1!important}
+ #ha-auth-visual .ha-scene-grain{z-index:2!important}
+ #ha-auth-brand,#ha-auth-visual-copy{z-index:3!important;position:relative}
+ #ha-auth-visual-copy{animation:none!important;opacity:1!important;visibility:visible!important}
+ #ha-auth-visual-copy h2{opacity:1!important;visibility:visible!important;display:block!important;color:#fff!important;position:relative;z-index:4;min-height:2.05em}
+ #ha-auth-visual-copy p{color:#fff!important}
+ #ha-auth-panel{z-index:5}
+}
+@keyframes haMobilePhotoDrift{0%{background-position:48% 50%;transform:scale(1.08)}100%{background-position:54% 54%;transform:scale(1.15)}}
