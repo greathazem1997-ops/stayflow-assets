@@ -614,3 +614,72 @@ body.sf-homes-page .sf-header{display:none!important}
 @media(max-width:680px){#stayflow-homes .sfhm-search-area{padding:20px 0 22px!important}#stayflow-homes .sfhm-search-area .sfhm-container{width:92%}#stayflow-homes .sfhm-search-expanded{padding:12px;border-radius:18px}#stayflow-homes .sfhm-search-panel{grid-template-columns:1fr 1fr;gap:9px}#stayflow-homes .sfhm-field:first-child,#stayflow-homes .sfhm-search-btn{grid-column:1/-1}#stayflow-homes .sfhm-destinations{padding:30px 4% 38px!important}#stayflow-homes .sfhm-destinations-heading{margin-bottom:16px}#stayflow-homes .sfhm-destinations-heading h2{font-size:30px}#stayflow-homes .sfhm-destinations-heading:before{font-size:9px;letter-spacing:1.7px}#stayflow-homes .sfhm-destination-track{gap:13px;margin-right:-4vw;padding:5px 4vw 20px 2px}#stayflow-homes .sfhm-destination-card{flex-basis:74vw;max-width:300px;height:320px}#stayflow-homes .sfhm-destination-name{font-size:25px;left:18px;bottom:45px}#stayflow-homes .sfhm-destination-desc{left:18px;bottom:21px}}
 @media(prefers-reduced-motion:reduce){#stayflow-homes .sfhm-destination-card,#stayflow-homes .sfhm-destination-card img,#stayflow-homes .sfhm-destination-arrows button{transition:none!important}#stayflow-homes .sfhm-destination-card{opacity:1;transform:none}}
 
+
+/* Cinematic discovery backdrop and entrance choreography — Dec 2026 */
+#stayflow-homes .sfhm-search-area{
+ position:relative;isolation:isolate;overflow:hidden;
+ padding:34px 0 38px!important;
+ border:0!important;
+ background:
+  linear-gradient(105deg,rgba(17,31,25,.70),rgba(29,47,39,.34) 48%,rgba(17,31,25,.52)),
+  url("https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=2200&q=88") center 52%/cover no-repeat!important;
+}
+#stayflow-homes .sfhm-search-area:before{
+ content:"";position:absolute;inset:-8%;z-index:-1;pointer-events:none;
+ background:radial-gradient(ellipse at 18% 15%,rgba(247,244,236,.20),transparent 38%),linear-gradient(180deg,rgba(12,25,20,.12),rgba(12,25,20,.34));
+ animation:sfhm-scene-drift 18s ease-in-out infinite alternate;
+}
+#stayflow-homes .sfhm-search-area .sfhm-container{position:relative;z-index:1}
+#stayflow-homes .sfhm-search-expanded{
+ background:rgba(247,244,236,.30)!important;border:1px solid rgba(255,255,255,.56)!important;
+ box-shadow:0 24px 70px rgba(8,20,16,.28),inset 0 1px 0 rgba(255,255,255,.56)!important;
+ backdrop-filter:blur(22px) saturate(145%)!important;-webkit-backdrop-filter:blur(22px) saturate(145%)!important;
+ animation:sfhm-panel-arrive .9s cubic-bezier(.2,.75,.25,1) both;
+}
+#stayflow-homes .sfhm-search-panel{background:transparent!important}
+#stayflow-homes .sfhm-field{animation:sfhm-field-arrive .7s cubic-bezier(.2,.7,.2,1) both}
+#stayflow-homes .sfhm-field:nth-child(1){animation-delay:.12s}
+#stayflow-homes .sfhm-field:nth-child(2){animation-delay:.22s}
+#stayflow-homes .sfhm-field:nth-child(3){animation-delay:.32s}
+#stayflow-homes .sfhm-field:nth-child(4){animation-delay:.42s}
+#stayflow-homes .sfhm-search-btn{animation:sfhm-field-arrive .7s .52s both;box-shadow:0 8px 22px rgba(31,45,24,.28);transition:transform .25s,box-shadow .25s}
+#stayflow-homes .sfhm-search-btn:hover{transform:translateY(-3px);box-shadow:0 14px 30px rgba(31,45,24,.35)}
+#stayflow-homes .sfhm-destinations{
+ background:
+  linear-gradient(180deg,rgba(20,34,27,.42),rgba(23,38,30,.56)),
+  url("https://images.unsplash.com/photo-1533105079780-92b9be482077?auto=format&fit=crop&w=2200&q=88") center 48%/cover fixed no-repeat!important;
+}
+#stayflow-homes .sfhm-destinations:before{
+ opacity:1!important;
+ background:linear-gradient(180deg,rgba(16,30,24,.28),rgba(16,30,24,.10) 36%,rgba(16,30,24,.34)),radial-gradient(ellipse at 50% 10%,rgba(247,244,236,.22),transparent 58%)!important;
+}
+#stayflow-homes .sfhm-destinations-heading:before{color:#f7f4ec!important;text-shadow:0 2px 16px rgba(0,0,0,.55)}
+#stayflow-homes .sfhm-destinations-heading h2{color:#fff!important;text-shadow:0 3px 22px rgba(0,0,0,.45)}
+#stayflow-homes .sfhm-destinations-heading h2:after{background:linear-gradient(90deg,transparent,#e5d8ad,transparent)!important}
+#stayflow-homes .sfhm-destination-card{
+ border-color:rgba(255,255,255,.72)!important;
+ box-shadow:0 18px 45px rgba(4,17,13,.30),inset 0 1px 0 rgba(255,255,255,.4)!important;
+}
+#stayflow-homes .sfhm-destination-card.is-visible{animation:sfhm-card-arrive .85s cubic-bezier(.18,.72,.22,1) both}
+#stayflow-homes .sfhm-destination-card:hover{box-shadow:0 28px 58px rgba(4,17,13,.42)!important}
+#stayflow-homes .sfhm-destinations-heading h2 .sfhm-typed-word{display:inline-block;white-space:pre-wrap}
+#stayflow-homes .sfhm-destinations-heading h2 .sfhm-type-caret{
+ display:inline-block;width:2px;height:.9em;margin-left:5px;vertical-align:-.06em;
+ background:#e8dfc4;box-shadow:0 0 12px rgba(255,255,255,.7);animation:sfhm-caret-blink .8s steps(2,start) infinite;
+}
+@keyframes sfhm-scene-drift{from{transform:scale(1.02) translate3d(-.4%,0,0)}to{transform:scale(1.09) translate3d(.7%,-.6%,0)}}
+@keyframes sfhm-panel-arrive{from{opacity:0;transform:translateY(24px) scale(.985);filter:blur(8px)}to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}
+@keyframes sfhm-field-arrive{from{opacity:0;transform:translateY(13px)}to{opacity:1;transform:translateY(0)}}
+@keyframes sfhm-card-arrive{from{opacity:0;transform:translateY(34px) rotateX(5deg) scale(.96);filter:blur(5px)}to{opacity:1;transform:translateY(0) rotateX(0) scale(1);filter:blur(0)}}
+@keyframes sfhm-caret-blink{to{visibility:hidden}}
+@media(max-width:680px){
+ #stayflow-homes .sfhm-search-area{padding:22px 0 25px!important;background-position:center!important;background-attachment:scroll!important}
+ #stayflow-homes .sfhm-search-expanded{background:rgba(247,244,236,.38)!important}
+ #stayflow-homes .sfhm-destinations{background-attachment:scroll!important;background-position:center!important}
+ #stayflow-homes .sfhm-destination-card{height:300px}
+}
+@media(prefers-reduced-motion:reduce){
+ #stayflow-homes .sfhm-search-area:before,#stayflow-homes .sfhm-search-expanded,#stayflow-homes .sfhm-field,#stayflow-homes .sfhm-search-btn,#stayflow-homes .sfhm-destination-card.is-visible{animation:none!important}
+ #stayflow-homes .sfhm-destination-card{opacity:1!important;transform:none!important}
+ #stayflow-homes .sfhm-destinations-heading h2 .sfhm-type-caret{display:none}
+}
