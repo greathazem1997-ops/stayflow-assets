@@ -16,7 +16,24 @@ function arrows(){if(!track)return;if(prev)prev.disabled=track.scrollLeft<=4;if(
 if(track){if(prev)prev.addEventListener('click',function(){track.scrollBy({left:-track.clientWidth*.8,behavior:'smooth'});});if(next)next.addEventListener('click',function(){track.scrollBy({left:track.clientWidth*.8,behavior:'smooth'});});track.addEventListener('scroll',arrows,{passive:true});window.addEventListener('resize',arrows);arrows();root.querySelectorAll('[data-destination]').forEach(function(card){card.addEventListener('click',function(){destination.value=card.getAttribute('data-destination');destination.focus();var area=root.querySelector('.sfhm-search-area');if(area)area.scrollIntoView({behavior:'smooth',block:'start'});});});}
 root.querySelectorAll('[data-host-register]').forEach(function(link){link.addEventListener('click',function(e){e.preventDefault();root.querySelector('#sfhm-host-note').textContent='Individual Host registration will be available in the Host onboarding phase.';});});
 
+/* Cinematic title typing: starts only after the page has rendered. */
+(function(){
+ var heading=root.querySelector('#sfhm-destinations-title');
+ if(!heading||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ var original=heading.textContent.trim();
+ heading.textContent='';
+ var typed=document.createElement('span');typed.className='sfhm-typed-word';heading.appendChild(typed);
+ var caret=document.createElement('span');caret.className='sfhm-type-caret';caret.setAttribute('aria-hidden','true');heading.appendChild(caret);
+ var index=0;
+ window.setTimeout(function typeNext(){
+  if(index>=original.length){window.setTimeout(function(){caret.remove();},1100);return;}
+  typed.textContent+=original.charAt(index++);
+  window.setTimeout(typeNext,58);
+ },650);
+})();
+
 /* Cinematic destination reveal: stagger cards into view without blocking the carousel. */
+
 (function(){
  var cards=root.querySelectorAll('.sfhm-destination-card');
  if(!cards.length)return;
