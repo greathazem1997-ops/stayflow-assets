@@ -9,32 +9,69 @@ var title=root.querySelector('#ha-scene-title');
 var description=root.querySelector('#ha-scene-description');
 var locationLabel=root.querySelector('.ha-scene-location');
 var cards=Array.prototype.slice.call(root.querySelectorAll('.ha-scene-service'));
+var reduceMotion=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 var scenes={
- stays:{title:'Arrive somewhere<br><em>extraordinary.</em>',description:'Discover remarkable stays, thoughtful spaces and moments worth remembering.',location:'MEDITERRANEAN COAST',image:'https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=2200&q=90'},
- manage:{title:'Every detail,<br><em>beautifully managed.</em>',description:'Bring your properties, teams and hospitality operations together in one calm workspace.',location:'THE PRIVATE RESIDENCE',image:'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=2200&q=90'},
- experiences:{title:'Make room for<br><em>the remarkable.</em>',description:'Give every guest access to local discoveries, curated activities and memorable experiences.',location:'A WORLD TO DISCOVER',image:'https://images.unsplash.com/photo-1510414842594-a61c69b5ae57?auto=format&fit=crop&w=2200&q=90'},
- trips:{title:'The journey is<br><em>part of the stay.</em>',description:'Explore destinations and create seamless journeys from arrival to the last goodbye.',location:'BEYOND THE HORIZON',image:'https://images.unsplash.com/photo-1500375592092-40eb2168fd21?auto=format&fit=crop&w=2200&q=90'}
+ stays:{title:'Arrive somewhere extraordinary.',description:'Discover remarkable stays, thoughtful spaces and moments worth remembering.',location:'MEDITERRANEAN COAST',image:'https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=2400&q=92'},
+ manage:{title:'Every detail, beautifully managed.',description:'Bring your properties, teams and hospitality operations together in one calm workspace.',location:'THE PRIVATE RESIDENCE',image:'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=2400&q=92'},
+ experiences:{title:'Make room for the remarkable.',description:'Give every guest access to local discoveries, curated activities and memorable experiences.',location:'A WORLD TO DISCOVER',image:'https://images.unsplash.com/photo-1510414842594-a61c69b5ae57?auto=format&fit=crop&w=2400&q=92'},
+ trips:{title:'The journey is part of the stay.',description:'Explore destinations and create seamless journeys from arrival to the last goodbye.',location:'BEYOND THE HORIZON',image:'https://images.unsplash.com/photo-1500375592092-40eb2168fd21?auto=format&fit=crop&w=2400&q=92'}
 };
-function activate(key){
-var scene=scenes[key];if(!scene)return;
-visual.dataset.scene=key;
-cards.forEach(function(card){var active=card.dataset.scene===key;card.classList.toggle('is-active',active);card.setAttribute('aria-pressed',String(active));});
-if(title){title.style.opacity='0';title.style.transform='translateY(9px)';}
-if(description){description.style.opacity='0';description.style.transform='translateY(9px)';}
-window.setTimeout(function(){
-if(title){title.innerHTML=scene.title;title.style.opacity='1';title.style.transform='translateY(0)';}
-if(description){description.textContent=scene.description;description.style.opacity='1';description.style.transform='translateY(0)';}
-if(locationLabel)locationLabel.textContent=scene.location;
-var image=visual.querySelector('.ha-scene-image');if(image)image.style.backgroundImage='linear-gradient(180deg,rgba(15,25,18,.22),rgba(15,25,18,.08) 40%,rgba(15,25,18,.64)),url("'+scene.image+'")';
-},220);
+var order=['stays','manage','experiences','trips'];
+var activeIndex=0,cycleTimer=null,typingTimer=null,sceneToken=0;
+function typeTitle(text,token){
+if(!title)return;
+if(typingTimer)window.clearTimeout(typingTimer);
+title.innerHTML='';
+var cursor=document.createElement('span');cursor.className='ha-type-cursor';cursor.setAttribute('aria-hidden','true');
+var i=0;
+function tick(){
+if(token!==sceneToken)return;
+if(i<text.length){title.insertBefore(document.createTextNode(text.charAt(i)),cursor);i++;typingTimer=window.setTimeout(tick, text.charAt(i-1)==='.'?230:(text.charAt(i-1)===','?170:42));}
+else{description.classList.add('is-visible');window.setTimeout(function(){if(cursor.parentNode)cursor.remove();},1800);}
 }
-cards.forEach(function(card){card.addEventListener('click',function(){activate(card.dataset.scene);});});
-if(window.matchMedia&&window.matchMedia('(pointer:fine)').matches&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+title.appendChild(cursor);
+if(reduceMotion){title.textContent=text;description.classList.add('is-visible');return;}
+tick();
+}
+function activate(key,manual){
+var scene=scenes[key];if(!scene)return;
+sceneToken++;var token=sceneToken;activeIndex=order.indexOf(key);
+visual.dataset.scene=key;
+visual.classList.remove('scene-changing');void visual.offsetWidth;visual.classList.add('scene-changing');
+cards.forEach(function(card){var active=card.dataset.scene===key;card.classList.toggle('is-active',active);card.setAttribute('aria-pressed',String(active));});
+description.classList.remove('is-visible');
+if(title){title.style.opacity='0';title.style.transform='translateY(14px)';}
+window.setTimeout(function(){
+if(token!==sceneToken)return;
+var image=visual.querySelector('.ha-scene-image');
+if(image){image.style.backgroundImage='linear-gradient(90deg,rgba(8,18,13,.62),rgba(8,18,13,.16) 52%,rgba(8,18,13,.23)),linear-gradient(0deg,rgba(8,18,13,.46),transparent 40%),url("'+scene.image+'")';}
+if(locationLabel)locationLabel.textContent=scene.location;
+if(title){title.style.opacity='1';title.style.transform='translateY(0)';}
+typeTitle(scene.title,token);
+if(description){description.textContent=scene.description;description.classList.remove('is-visible');}
+window.setTimeout(function(){visual.classList.remove('scene-changing');},1500);
+},reduceMotion?0:420);
+if(manual)startCycle(18000);
+}
+function startCycle(delay){
+if(cycleTimer)window.clearInterval(cycleTimer);
+if(reduceMotion)return;
+cycleTimer=window.setInterval(function(){activeIndex=(activeIndex+1)%order.length;activate(order[activeIndex],false);},delay||12000);
+}
+cards.forEach(function(card){card.addEventListener('click',function(){activate(card.dataset.scene,true);});});
+if(!reduceMotion){
 var frame=0,lastX=0,lastY=0;
+if(window.matchMedia&&window.matchMedia('(pointer:fine)').matches){
 visual.addEventListener('pointermove',function(event){
 var rect=visual.getBoundingClientRect();lastX=((event.clientX-rect.left)/rect.width-.5)*2;lastY=((event.clientY-rect.top)/rect.height-.5)*2;
 if(frame)return;frame=window.requestAnimationFrame(function(){visual.style.setProperty('--mx',lastX.toFixed(3));visual.style.setProperty('--my',lastY.toFixed(3));frame=0;});
 });
 visual.addEventListener('pointerleave',function(){visual.style.setProperty('--mx',0);visual.style.setProperty('--my',0);});
 }
+}
+var first=scenes.stays;
+if(title){title.textContent='';}
+if(description){description.textContent=first.description;description.classList.remove('is-visible');}
+typeTitle(first.title,++sceneToken);
+startCycle(12500);
 })();
