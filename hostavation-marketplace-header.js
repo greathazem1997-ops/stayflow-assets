@@ -92,7 +92,7 @@
    });
    var switchGuest=topbar.querySelector('[data-profile-switch-guest]');
    var switchHost=topbar.querySelector('[data-profile-switch-host]');
-   if(switchGuest){switchGuest.hidden=!(signed&&isHost&&flags.guest);switchGuest.href='/index/0-24';}
+   if(switchGuest){switchGuest.hidden=!(signed&&(isHost||isSaas)&&!isGuest);switchGuest.href='/index/0-24';}
    if(switchHost){switchHost.hidden=!(signed&&isGuest&&flags.host);switchHost.href='/host-dashboard';}
   }
   function showAccountActionMessage(message){
