@@ -1903,3 +1903,21 @@ body.sf-home-page #stayflow-home .sfh-search-close{top:5px!important;right:9px!i
 @media(prefers-reduced-motion:reduce){
  #stayflow-home .sfh-why-card{animation:none!important;transition:none!important}
 }
+
+/* Compact NEW label shares the rate line without consuming a full row */
+#stayflow-home #sfh-live-listings .hv-market-body .hv-review-empty{
+ display:inline-flex!important;vertical-align:middle!important;align-items:center!important;
+ margin:0 0 0 7px!important;padding:2px 6px!important;
+ width:auto!important;min-height:0!important;
+ border:1px solid rgba(247,244,236,.55)!important;border-radius:12px!important;
+ background:rgba(89,102,58,.72)!important;color:#F7F4EC!important;
+ font-size:8px!important;font-weight:800!important;letter-spacing:.07em!important;
+ line-height:1.25!important;text-transform:uppercase!important;
+ box-shadow:0 2px 7px rgba(0,0,0,.12)!important;
+ backdrop-filter:blur(7px)!important;-webkit-backdrop-filter:blur(7px)!important;
+}
+#stayflow-home #sfh-live-listings .hv-market-body .hv-market-price{
+ display:flex!important;align-items:center!important;flex-wrap:wrap!important;
+ gap:0!important;margin-top:8px!important;
+}
+#stayflow-home #sfh-live-listings .hv-market-body .hv-market-price .hv-review-empty{flex:0 0 auto!important}
