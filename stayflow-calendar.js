@@ -666,12 +666,20 @@
     var userResult = await db.auth.getUser();
     if (userResult.error) throw userResult.error;
     if (!userResult.data || !userResult.data.user) throw new Error('No authenticated user was found.');
-    var profileResult = await db.from('profiles').select('company_id,company_saas_access,role,is_active').eq('id', userResult.data.user.id).maybeSingle();
+    var profileResult = await db.from('profiles').select('company_id,role,is_active,is_platform_admin').eq('id', userResult.data.user.id).maybeSingle();
     if (profileResult.error) throw profileResult.error;
     var profile = profileResult.data;
-    if (!profile || !profile.is_active) throw new Error('Your active profile could not be verified.');
+    if (!profile || profile.is_active !== true) throw new Error('Your active profile could not be verified.');
+
+    // Use the same authoritative account classification as the shared auth layer.
+    // Do not infer Individual SaaS from company_saas_access: legacy profiles may
+    // retain that flag while their actual role access is Individual SaaS.
+    var roleAccessResult = await db.rpc('hv_current_user_role_access');
+    if (roleAccessResult.error) throw roleAccessResult.error;
+    var roleAccess = roleAccessResult.data || {};
+    isIndividualSaas = roleAccess.is_individual_saas === true;
+
     companyId = profile.company_id || null;
-    isIndividualSaas = !companyId && profile.company_saas_access !== true;
     if (isIndividualSaas) {
       var accountResult = await db.rpc('sf_pm_current_billing_account_id');
       if (accountResult.error) throw accountResult.error;
