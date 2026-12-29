@@ -226,3 +226,12 @@
  #ha-auth-visual-copy h2{font-size:clamp(36px,10vw,42px)!important}
  #ha-auth-panel{width:calc(100% - 24px)!important;margin:15px 12px 0!important;padding:21px 17px 20px!important}
 }
+
+
+/* Mobile slideshow crossfade layers */
+@media(max-width:680px){
+ #ha-auth-page{position:relative!important;isolation:isolate!important;overflow:visible!important;background-image:none!important}
+ #ha-mobile-scene-background{position:absolute;z-index:0;inset:0;overflow:hidden;pointer-events:none;background:#20372f}
+ #ha-mobile-scene-background .ha-mobile-scene-layer{position:absolute;inset:0;background-size:cover;background-position:center center;background-repeat:no-repeat;transition:opacity 1.25s cubic-bezier(.22,.61,.36,1);will-change:opacity}
+ #ha-auth-shell{position:relative!important;z-index:1!important}
+}
