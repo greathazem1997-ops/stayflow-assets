@@ -652,7 +652,7 @@ function buildTaskActions(task,hk) {
   var actions=[];
   if(task.status==='Pending') actions.push('<button type="button" class="sf-hk-action-btn" data-action="start" data-id="'+escapeHTML(task.id)+'">Start</button>');
   if(task.status==='In Progress') actions.push('<button type="button" class="sf-hk-action-btn" data-action="complete" data-id="'+escapeHTML(task.id)+'">Complete</button>');
-  if(task.status==='Completed'&&((isManager&&!isIndividualSaas)||(hasFinancialClosePermission&&task.assigned_to===userId))) actions.push('<button type="button" class="sf-hk-action-btn" data-action="financial-close" data-id="'+escapeHTML(task.id)+'">'+(hk.financially_closed_at?'Financially Closed':'Close Financially')+'</button>');
+  if(task.status==='Completed'&&(isManager||(hasFinancialClosePermission&&task.assigned_to===userId))) actions.push('<button type="button" class="sf-hk-action-btn" data-action="financial-close" data-id="'+escapeHTML(task.id)+'">'+(hk.financially_closed_at?'Financially Closed':'Close Financially')+'</button>');
   actions.push('<button type="button" class="sf-hk-action-btn" data-action="photos" data-id="'+escapeHTML(task.id)+'">Upload Photo</button>');
   return actions;
 }
@@ -1259,7 +1259,7 @@ function renderTasks() {
     showNotice('Saving financial close and creating the expense…', 'info');
 
     try {
-      var result = await db.rpc(isManager ? 'sf_housekeeping_close_task' : 'sf_housekeeping_close_task_employee', {
+      var result = await db.rpc(isIndividualSaas ? 'sf_housekeeping_close_task_personal' : (isManager ? 'sf_housekeeping_close_task' : 'sf_housekeeping_close_task_employee'), {
         p_task_id: taskId,
         p_actual_cost: values.cost,
         p_closure_notes: values.notes
