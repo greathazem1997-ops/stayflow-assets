@@ -2,6 +2,7 @@
  'use strict';
  if(window.__hostavationGlobalHeaderInit)return;
  window.__hostavationGlobalHeaderInit=true;
+ function initializeSharedHeader(){
  /* Profile, hamburger and authentication state for the shared marketplace header. */
  var topbar=document.querySelector('[data-hv-topbar]');
  if(topbar){
@@ -136,6 +137,8 @@
   loadTopbarAuth();
   document.addEventListener('click',function(e){if(!topbar.contains(e.target))closeTopbarPanels();});
  }
-
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initializeSharedHeader,{once:true});
+ else initializeSharedHeader();
 
 })();
