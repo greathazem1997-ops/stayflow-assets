@@ -108,6 +108,29 @@ function syncDepositCurrency() {
     box.style.display = 'block';
   }
 
+  function reservationDialog(message, mode, defaultValue, confirmLabel) {
+    return new Promise(function(resolve) {
+      var overlay=document.createElement('div');
+      overlay.style.cssText='position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(20,24,16,.48);backdrop-filter:blur(8px);';
+      var dialog=document.createElement('div');
+      dialog.style.cssText='width:min(460px,100%);background:#F7F4EC;color:#27301D;border:1px solid rgba(89,102,58,.25);border-radius:18px;padding:22px;box-shadow:0 18px 60px rgba(0,0,0,.22);';
+      var textNode=document.createElement('p');textNode.textContent=message;textNode.style.cssText='margin:0;line-height:1.55';dialog.appendChild(textNode);
+      var field=null;
+      if(mode==='prompt'){field=document.createElement('textarea');field.value=defaultValue||'';field.rows=4;field.maxLength=1000;field.style.cssText='width:100%;box-sizing:border-box;margin-top:14px;padding:12px;border:1px solid #C8CDBB;border-radius:10px;background:#fff;color:#27301D;resize:vertical';dialog.appendChild(field);}
+      var actions=document.createElement('div');actions.style.cssText='display:flex;justify-content:flex-end;gap:10px;margin-top:18px';
+      var cancel=document.createElement('button');cancel.type='button';cancel.textContent='Cancel';cancel.style.cssText='padding:10px 16px;border:1px solid #C8CDBB;border-radius:10px;background:transparent;color:#27301D';
+      var confirm=document.createElement('button');confirm.type='button';confirm.textContent=confirmLabel||'Continue';confirm.style.cssText='padding:10px 16px;border:0;border-radius:10px;background:#59663A;color:#F7F4EC;font-weight:600';
+      actions.appendChild(cancel);actions.appendChild(confirm);dialog.appendChild(actions);overlay.appendChild(dialog);document.body.appendChild(overlay);
+      function finish(value){if(overlay.parentNode)overlay.parentNode.removeChild(overlay);resolve(value);}
+      cancel.addEventListener('click',function(){finish(mode==='prompt'?null:false);});
+      confirm.addEventListener('click',function(){finish(mode==='prompt'?field.value:true);});
+      overlay.addEventListener('click',function(event){if(event.target===overlay)finish(mode==='prompt'?null:false);});
+      if(field)field.focus();
+    });
+  }
+  function confirmReservationAction(message){return reservationDialog(message,'confirm',null,'Continue');}
+  function promptReservationReason(message){return reservationDialog(message,'prompt',null,'Save reason');}
+
   function hideNotice() {
     var box = document.getElementById('sf-res-notice');
     if (box) box.style.display = 'none';
@@ -900,7 +923,7 @@ function renderStats() {
     var submit=editor.querySelector('[data-action="cancel-confirm"]');
     if(submit){submit.disabled=true;submit.textContent='Cancelling…';}
     try{
-      var result=await db.rpc('sf_cancel_reservation',{p_reservation_id:id,p_reason:reason});
+      var result=await db.rpc(isIndividualSaas?'sf_cancel_reservation_personal':'sf_cancel_reservation',{p_reservation_id:id,p_reason:reason});
       if(result.error)throw result.error;
       if(!result.data||result.data.success!==true)throw new Error('Reservation cancellation was not confirmed.');
       closeReservationDetails();
@@ -1538,7 +1561,7 @@ function closeCheckinModal() {
   try {
     showNotice('Processing guest Check-in...');
 
-    var result = await db.rpc('checkin_reservation', {
+    var result = await db.rpc(isIndividualSaas?'checkin_reservation_personal':'checkin_reservation', {
       p_reservation_id: checkinReservationId,
       p_deposit_decision: decision,
       p_collected_amount: collectedAmount,
@@ -1605,7 +1628,7 @@ function closeCheckinModal() {
       return;
     }
 
-    var reason = window.prompt('Enter the reason for reverting this check-in (at least 8 characters):');
+    var reason = await promptReservationReason('Enter the reason for reverting this check-in (at least 8 characters):');
     if (reason === null) return;
     reason = String(reason).trim();
     if (reason.length < 8 || reason.length > 1000) {
@@ -1613,7 +1636,7 @@ function closeCheckinModal() {
       return;
     }
 
-    if (!window.confirm('Revert this reservation from Checked In to Confirmed?')) return;
+    if (!(await confirmReservationAction('Revert this reservation from Checked In to Confirmed?'))) return;
 
     var reservationId = editingReservationId;
     isSaving = true;
@@ -1623,7 +1646,7 @@ function closeCheckinModal() {
     }
 
     try {
-      var result = await db.rpc('sf_revert_reservation_checkin', {
+      var result = await db.rpc(isIndividualSaas?'sf_revert_reservation_checkin_personal':'sf_revert_reservation_checkin', {
         p_reservation_id: reservationId,
         p_reason: reason
       });
@@ -2301,7 +2324,7 @@ if (!priceOnlyEdit) {
       return;
     }
 
-    if (!window.confirm(confirmationMessage)) return;
+    if (!(await confirmReservationAction(confirmationMessage))) return;
 
     isSaving = true;
 
@@ -2368,7 +2391,7 @@ async function deleteReservation(id) {
 
   var guest = getGuest(reservation.guest_id);
   var guestName = guest ? guest.full_name : 'this guest';
-  var confirmed = window.confirm(
+  var confirmed = await confirmReservationAction(
     'Archive the reservation for ' + guestName +
     '? It will be removed from the active Reservations list, while its records and audit history are retained.'
   );
@@ -2377,7 +2400,7 @@ async function deleteReservation(id) {
   isSaving = true;
   try {
     showNotice('Archiving reservation...');
-    var result = await db.rpc('delete_reservation_safely', {
+    var result = await db.rpc(isIndividualSaas?'sf_archive_reservation_personal':'delete_reservation_safely', {
       p_reservation_id: id
     });
     if (result.error) throw result.error;
@@ -2389,7 +2412,7 @@ async function deleteReservation(id) {
 
     closeReservationDetails();
     await loadReservations();
-    await refreshPropertyOccupancy();
+    if (!isIndividualSaas) await refreshPropertyOccupancy();
     showNotice('Reservation archived. Its financial and audit records were retained.');
   } catch (error) {
     console.error('StayFlow Archive Reservation Error:', error);
@@ -2421,7 +2444,7 @@ async function deleteReservation(id) {
   }
   async function loadExtendHistory(r){
     var b=document.getElementById('sf-res-extend-history');if(!b)return;
-    var q=await db.from('reservation_extensions').select('old_check_out,new_check_out,additional_nights,nightly_rate,extension_amount').eq('company_id',profile.company_id).eq('reservation_id',r.id).order('created_at',{ascending:false});
+    var q=await db.from('reservation_extensions').select('old_check_out,new_check_out,additional_nights,nightly_rate,extension_amount').eq(scopeField(),scopeValue()).eq('reservation_id',r.id).order('created_at',{ascending:false});
     if(q.error)throw q.error;
     b.innerHTML=q.data&&q.data.length?q.data.map(function(x){return '<tr><td>'+formatDate(x.old_check_out)+'</td><td>'+formatDate(x.new_check_out)+'</td><td>'+x.additional_nights+'</td><td>'+formatMoney(x.nightly_rate,r.currency)+'</td><td>'+formatMoney(x.extension_amount,r.currency)+'</td></tr>';}).join(''):'<tr><td colspan="5">No extensions recorded.</td></tr>';
   }
@@ -2450,7 +2473,7 @@ async function deleteReservation(id) {
       var prop=getProperty(r.property_id);if(!prop||prop.status!=='Active')throw new Error('This property is not Active and cannot accept an extension.');
       if(await checkDateConflict(r.property_id,r.check_out,d,r.id))throw new Error('This property already has a reservation during the extension dates.');
       if(b)b.textContent='Saving extension...';
-      var q=await db.rpc('sf_extend_reservation',{p_reservation_id:r.id,p_new_check_out:d,p_nightly_rate:rate});if(q.error)throw q.error;
+      var q=await db.rpc(isIndividualSaas?'sf_extend_reservation_personal':'sf_extend_reservation',{p_reservation_id:r.id,p_new_check_out:d,p_nightly_rate:rate});if(q.error)throw q.error;
       await loadReservations();extendMessage('Reservation extended successfully. No payment was recorded.',false);
       if(b)b.textContent='Done';setTimeout(function(){if(extendModal)extendModal.style.display='none';extendReservationId=null;},900);
     }catch(e){extendMessage(e.message||'Could not extend reservation.',true);}
