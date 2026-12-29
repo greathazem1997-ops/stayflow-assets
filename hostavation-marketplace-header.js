@@ -95,8 +95,20 @@
     if(!authClient||!authSession||!authSession.user)return;
     event.preventDefault();
     var target=link.href||'/index/0-24';link.setAttribute('aria-busy','true');link.style.pointerEvents='none';
-    try{var provision=await authClient.rpc('hv_ensure_guest_identity');if(provision.error)throw provision.error;window.location.href=target;}
+    try{
+     var provision=await authClient.rpc('hv_ensure_guest_identity');if(provision.error)throw provision.error;
+     var workspace=await authClient.rpc('hv_set_active_workspace',{p_workspace:'guest'});if(workspace.error)throw workspace.error;
+     window.location.href=(workspace.data&&workspace.data.active_route)||target;
+    }
     catch(error){console.error('Guest identity provisioning failed:',error);link.removeAttribute('aria-busy');link.style.pointerEvents='';showAccountActionMessage(error.message||'Unable to activate Guest Mode. Please try again.');}
+   });
+  });
+  topbar.querySelectorAll('[data-profile-switch-host]').forEach(function(link){
+   link.addEventListener('click',async function(event){
+    if(!authClient||!authSession||!authSession.user||!accountFlags.host)return;
+    event.preventDefault();link.setAttribute('aria-busy','true');
+    try{var workspace=await authClient.rpc('hv_set_active_workspace',{p_workspace:'host'});if(workspace.error)throw workspace.error;window.location.href=(workspace.data&&workspace.data.active_route)||'/host-dashboard';}
+    catch(error){console.error('Host workspace switch failed:',error);link.removeAttribute('aria-busy');showAccountActionMessage(error.message||'Unable to activate Hosting.');}
    });
   });
   topbar.querySelectorAll('.hv-become-host,[data-menu-become-host] a').forEach(function(link){
