@@ -276,6 +276,34 @@
       });
     }
 
+    // Keep Marketplace Hosts inside their dedicated Hostavation workspace.
+    // Public routes remain public for everyone else, but an authenticated user
+    // whose saved mode is Hosting is redirected back to the Host Dashboard.
+    if (!isProtectedPage) {
+      if (!isLoginPage && !isForgotPasswordPage && !isResetPasswordPage) {
+        var publicSessionResult = await client.auth.getSession();
+        var publicSession = publicSessionResult.data && publicSessionResult.data.session;
+        if (publicSession) {
+          try {
+            var publicProfile = await getValidProfile(client, publicSession.user.id, true);
+            if (publicProfile.is_host === true) {
+              var publicWorkspaceResult = await client.rpc('hv_get_workspace_context');
+              if (!publicWorkspaceResult.error &&
+                  publicWorkspaceResult.data &&
+                  publicWorkspaceResult.data.active_workspace === 'host' &&
+                  publicWorkspaceResult.data.is_host === true) {
+                window.location.replace('/host-dashboard' + (window.location.hash || ''));
+                return client;
+              }
+            }
+          } catch (publicWorkspaceError) {
+            console.warn('Host workspace route guard could not verify the active mode.', publicWorkspaceError);
+          }
+        }
+      }
+      return client;
+    }
+
     if (isProtectedPage) {
       var sessionResult = await client.auth.getSession();
       var session = sessionResult.data.session;
