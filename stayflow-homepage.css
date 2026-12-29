@@ -1618,3 +1618,141 @@ body.sf-home-page #stayflow-home .sfh-search-close{top:5px!important;right:9px!i
  #stayflow-home #sfh-live-listings .hv-market-photo img,
  #stayflow-home #sfh-stays .hv-market-carousel-controls button{transition:none}
 }
+
+
+/* ============================================================
+   HOMES CARDS — IMAGE-FIRST FLOATING CINEMATIC GLASS TREATMENT
+   Listing data, markup, save actions and carousel remain intact.
+   ============================================================ */
+#stayflow-home #sfh-stays{
+ overflow:hidden!important;
+ background:
+  radial-gradient(ellipse at 14% 22%,rgba(199,204,174,.32),transparent 38%),
+  radial-gradient(ellipse at 88% 72%,rgba(89,102,58,.24),transparent 42%),
+  linear-gradient(135deg,#e9e9dc 0%,#f7f4ec 43%,#e4e7d9 100%)!important;
+}
+#stayflow-home #sfh-stays:before{
+ content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
+ opacity:.65;
+ background:
+  radial-gradient(circle at 1px 1px,rgba(89,102,58,.10) 1px,transparent 1.5px);
+ background-size:26px 26px;
+ mask-image:linear-gradient(90deg,transparent,#000 18%,#000 82%,transparent);
+}
+#stayflow-home #sfh-stays:after{
+ content:"";position:absolute;z-index:0;pointer-events:none;
+ width:440px;height:440px;right:-170px;top:8%;
+ border:1px solid rgba(89,102,58,.12);border-radius:50%;
+ box-shadow:0 0 0 35px rgba(255,255,255,.08),0 0 0 75px rgba(89,102,58,.035);
+}
+#stayflow-home #sfh-stays .sfh-container{z-index:1}
+#stayflow-home #sfh-live-listings.hv-market-grid{
+ gap:16px!important;padding:16px 5px 28px!important;
+ margin:22px 0 8px!important;overflow-x:auto!important;
+}
+#stayflow-home #sfh-live-listings .hv-market-card{
+ flex:0 0 clamp(185px,16.5vw,226px)!important;
+ height:286px!important;min-height:286px!important;
+ display:block!important;position:relative!important;
+ border:1px solid rgba(255,255,255,.78)!important;
+ border-radius:19px!important;overflow:hidden!important;
+ background:rgba(255,255,255,.18)!important;
+ box-shadow:0 13px 30px rgba(43,52,34,.17),0 3px 8px rgba(43,52,34,.07),inset 0 1px 0 rgba(255,255,255,.68)!important;
+ backdrop-filter:blur(10px)!important;-webkit-backdrop-filter:blur(10px)!important;
+ isolation:isolate;
+ animation:sfh-home-card-arrive .72s cubic-bezier(.2,.72,.22,1) both;
+}
+#stayflow-home #sfh-live-listings .hv-market-card:nth-child(2){animation-delay:.07s}
+#stayflow-home #sfh-live-listings .hv-market-card:nth-child(3){animation-delay:.14s}
+#stayflow-home #sfh-live-listings .hv-market-card:nth-child(4){animation-delay:.21s}
+#stayflow-home #sfh-live-listings .hv-market-card:nth-child(5){animation-delay:.28s}
+#stayflow-home #sfh-live-listings .hv-market-card:nth-child(6){animation-delay:.35s}
+#stayflow-home #sfh-live-listings .hv-market-card:hover{
+ transform:translateY(-9px) scale(1.018)!important;
+ box-shadow:0 25px 48px rgba(35,46,29,.25),0 5px 12px rgba(35,46,29,.10)!important;
+}
+#stayflow-home #sfh-live-listings .hv-market-photo{
+ position:absolute!important;inset:0!important;width:100%!important;height:100%!important;
+ overflow:hidden!important;background:#d8ddcf!important;
+}
+#stayflow-home #sfh-live-listings .hv-market-photo:before{
+ content:"";position:absolute;z-index:1;inset:30% 0 0;pointer-events:none;
+ background:linear-gradient(180deg,transparent 0%,rgba(15,22,16,.12) 35%,rgba(12,20,14,.67) 100%);
+}
+#stayflow-home #sfh-live-listings .hv-market-photo:after{
+ content:"";position:absolute;z-index:1;inset:0;pointer-events:none;
+ border-radius:inherit;background:linear-gradient(145deg,rgba(255,255,255,.12),transparent 36%);
+}
+#stayflow-home #sfh-live-listings .hv-market-photo img{
+ width:100%!important;height:100%!important;object-fit:cover!important;display:block!important;
+ transform:scale(1.015);
+ transition:transform 1.05s cubic-bezier(.2,.65,.2,1),filter .7s ease!important;
+}
+#stayflow-home #sfh-live-listings .hv-market-card:hover .hv-market-photo img{
+ transform:scale(1.105)!important;filter:saturate(1.1) contrast(1.025)!important;
+}
+#stayflow-home #sfh-live-listings .hv-market-body{
+ position:absolute!important;z-index:2!important;left:9px!important;right:9px!important;bottom:9px!important;
+ width:auto!important;margin:0!important;padding:12px 12px 11px!important;
+ border:1px solid rgba(255,255,255,.34)!important;border-radius:13px!important;
+ background:rgba(247,244,236,.20)!important;
+ box-shadow:0 5px 20px rgba(0,0,0,.12),inset 0 1px 0 rgba(255,255,255,.28)!important;
+ backdrop-filter:blur(15px) saturate(125%)!important;
+ -webkit-backdrop-filter:blur(15px) saturate(125%)!important;
+}
+#stayflow-home #sfh-live-listings .hv-market-body h3{
+ display:block!important;margin:0 0 5px!important;
+ color:#fff!important;font-size:13px!important;line-height:1.25!important;
+ font-weight:750!important;letter-spacing:0!important;
+ white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;
+ text-shadow:0 1px 7px rgba(0,0,0,.48)!important;
+}
+#stayflow-home #sfh-live-listings .hv-review-rating{
+ margin:0 0 5px!important;color:#fff!important;font-size:10px!important;
+ text-shadow:0 1px 5px rgba(0,0,0,.4)!important;
+}
+#stayflow-home #sfh-live-listings .hv-review-rating span{color:#f2d88a!important}
+#stayflow-home #sfh-live-listings .hv-review-rating small{color:rgba(255,255,255,.85)!important;font-size:9px!important}
+#stayflow-home #sfh-live-listings .hv-review-empty{display:none!important}
+#stayflow-home #sfh-live-listings .hv-market-price{
+ display:flex!important;align-items:baseline!important;gap:4px!important;
+ margin:0!important;padding:0!important;border:0!important;
+ color:rgba(255,255,255,.88)!important;font-size:10px!important;
+ text-shadow:0 1px 5px rgba(0,0,0,.42)!important;
+}
+#stayflow-home #sfh-live-listings .hv-market-price strong{
+ color:#fff!important;font-size:15px!important;font-weight:800!important;
+}
+#stayflow-home #sfh-live-listings .hv-save-home-btn{
+ top:10px!important;right:10px!important;width:35px!important;height:35px!important;
+ border:1px solid rgba(255,255,255,.68)!important;
+ background:rgba(247,244,236,.48)!important;color:#3e4930!important;
+ box-shadow:0 4px 14px rgba(0,0,0,.13)!important;
+ backdrop-filter:blur(13px)!important;-webkit-backdrop-filter:blur(13px)!important;
+}
+#stayflow-home #sfh-live-listings .hv-save-home-btn.is-saved{color:#a44343!important}
+#stayflow-home #sfh-stays .hv-market-carousel-controls button{
+ border-color:rgba(255,255,255,.78)!important;
+ background:rgba(247,244,236,.42)!important;
+ box-shadow:0 8px 22px rgba(43,52,34,.12)!important;
+}
+@keyframes sfh-home-card-arrive{
+ from{opacity:0;transform:translate3d(0,22px,0) scale(.975);filter:blur(5px)}
+ to{opacity:1;transform:translate3d(0,0,0) scale(1);filter:blur(0)}
+}
+@media(max-width:760px){
+ #stayflow-home #sfh-stays{
+  background:radial-gradient(ellipse at 50% 10%,rgba(199,204,174,.34),transparent 48%),linear-gradient(150deg,#e9e9dc,#f7f4ec 52%,#e4e7d9)!important;
+ }
+ #stayflow-home #sfh-live-listings.hv-market-grid{gap:13px!important;padding:12px 4px 24px!important}
+ #stayflow-home #sfh-live-listings .hv-market-card{
+  flex-basis:68vw!important;max-width:250px!important;height:278px!important;min-height:278px!important;
+  border-radius:18px!important;
+ }
+ #stayflow-home #sfh-live-listings .hv-market-body{left:8px!important;right:8px!important;bottom:8px!important;padding:11px!important}
+ #stayflow-home #sfh-live-listings .hv-market-body h3{font-size:12px!important}
+}
+@media(prefers-reduced-motion:reduce){
+ #stayflow-home #sfh-live-listings .hv-market-card{animation:none!important;transition:none!important}
+ #stayflow-home #sfh-live-listings .hv-market-photo img{transition:none!important}
+}
