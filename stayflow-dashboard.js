@@ -8,6 +8,10 @@
 
   var db = null;
   var profile = null;
+  var billingAccountId = null;
+  var isIndividualSaas = false;
+  function scopeField(){return isIndividualSaas?'billing_account_id':'company_id';}
+  function scopeValue(){return isIndividualSaas?billingAccountId:profile.company_id;}
   var properties = [];
   var reservations = [];
   var guests = [];
@@ -1506,7 +1510,7 @@ function updateOccupancyChart(propertyReservations, selectedProperties, range) {
     var result = await db
       .from('properties')
       .select('id, company_id, property_name, property_type, location, property_group, building, apartment, status, created_at')
-      .eq('company_id', profile.company_id)
+      .eq(scopeField(), scopeValue())
       .order('created_at', { ascending: false });
 
     if (result.error) throw result.error;
@@ -1521,7 +1525,7 @@ function updateOccupancyChart(propertyReservations, selectedProperties, range) {
     var result = await db
       .from('reservations')
       .select('id, company_id, property_id, guest_id, check_in, check_out, adults, children, reservation_status, booking_source, total_amount, paid_amount, currency, payment_status, created_at')
-      .eq('company_id', profile.company_id)
+      .eq(scopeField(), scopeValue())
       .order('created_at', { ascending: false });
 
     if (result.error) throw result.error;
@@ -1543,7 +1547,7 @@ function updateOccupancyChart(propertyReservations, selectedProperties, range) {
     var result = await db
       .from('guests')
       .select('id, company_id, full_name, created_at')
-      .eq('company_id', profile.company_id);
+      .eq(scopeField(), scopeValue());
 
     if (result.error) throw result.error;
 
@@ -1551,10 +1555,11 @@ function updateOccupancyChart(propertyReservations, selectedProperties, range) {
   }
 
   async function loadDashboardTasks() {
+    if (isIndividualSaas) { dashboardTasks=[]; updateDashboard(); return; }
     var result = await db
       .from('tasks')
       .select('id, company_id, property_id, status, completed_at')
-      .eq('company_id', profile.company_id);
+      .eq(scopeField(), scopeValue());
 
     if (result.error) throw result.error;
 
@@ -1566,7 +1571,7 @@ function updateOccupancyChart(propertyReservations, selectedProperties, range) {
     var result = await db
       .from('reservation_payment_transactions')
       .select('id, company_id, reservation_id, transaction_type, amount, currency, transaction_date')
-      .eq('company_id', profile.company_id);
+      .eq(scopeField(), scopeValue());
 
     if (result.error) throw result.error;
 
@@ -1575,10 +1580,11 @@ function updateOccupancyChart(propertyReservations, selectedProperties, range) {
   }
 
   async function loadRentPaymentTransactions() {
+    if (isIndividualSaas) { rentPaymentTransactions=[]; updateDashboard(); return; }
     var result = await db
       .from('rent_payment_transactions')
       .select('id, company_id, rent_payment_id, amount, payment_date, rent_payment:rent_payments!inner(currency, contract:long_term_contracts!inner(property_id))')
-      .eq('company_id', profile.company_id);
+      .eq(scopeField(), scopeValue());
 
     if (result.error) throw result.error;
 
@@ -1668,7 +1674,7 @@ function updateOccupancyChart(propertyReservations, selectedProperties, range) {
 
       var profileResult = await db
         .from('profiles')
-        .select('company_id, role, is_active, full_name')
+        .select('company_id, company_saas_access, role, is_active, full_name')
         .eq('id', session.user.id)
         .maybeSingle();
 
@@ -1691,12 +1697,17 @@ var welcomeTitle = root.querySelector('.sf-welcome-text h1');
   welcomeTitle.textContent = 'Welcome, ' + userName;
 }
 
-      if (
-        !profile ||
-        profile.is_active !== true ||
-        !profile.company_id ||
-        ['owner', 'admin', 'employee'].indexOf(profile.role) === -1
-      ) {
+      if (!profile || profile.is_active !== true) {
+        window.location.replace('/login');
+        return;
+      }
+      isIndividualSaas = !profile.company_id && profile.company_saas_access !== true;
+      if (isIndividualSaas) {
+        var accountResult = await db.rpc('sf_pm_current_billing_account_id');
+        if (accountResult.error) throw accountResult.error;
+        if (!accountResult.data) throw new Error('An active Individual SaaS subscription is required.');
+        billingAccountId = accountResult.data;
+      } else if (!profile.company_id || ['owner', 'admin', 'employee'].indexOf(profile.role) === -1) {
         window.location.replace('/login');
         return;
       }
