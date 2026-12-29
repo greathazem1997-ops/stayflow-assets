@@ -1044,7 +1044,8 @@ async function initializeLayout(layout) {
             const logout = document.createElement('button');
             logout.type = 'button';
             logout.className = 'sf-mobile-more-link sf-mobile-logout-link';
-            logout.innerHTML = '<span class="sf-mobile-more-link-icon">↪</span><span>Log out</span>';
+            logout.setAttribute('aria-label', 'Sign out of Hostavation');
+            logout.innerHTML = '<span class="sf-mobile-more-link-icon" aria-hidden="true">↪</span><span>Sign Out</span>';
             logout.addEventListener('click', function () {
                 closeMoreMenu();
                 handleLogout(
