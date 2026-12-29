@@ -1122,3 +1122,85 @@ body.sf-homes-page .hv-icon-button{background:rgba(255,255,255,.42)!important;bo
  #stayflow-homes .sfhm-host-section *,
  #stayflow-homes .sfhm-host-section:before{animation:none!important;transition:none!important}
 }
+
+
+/* HOMES MOBILE SEARCH — match the homepage compact glass search bar.
+   Keep the form closed by default; reveal it only after the user taps the bar. */
+@media(max-width:680px){
+ body.sf-homes-page #stayflow-homes .sfhm-search-area{
+  padding:18px 0 22px!important;background:transparent!important;
+ }
+ body.sf-homes-page #stayflow-homes .sfhm-search-area .sfhm-container{
+  width:calc(100% - 28px)!important;max-width:520px!important;margin:0 auto!important;
+ }
+ body.sf-homes-page #stayflow-homes .sfhm-search-collapsed{
+  display:flex!important;visibility:visible!important;opacity:1!important;
+  width:100%!important;min-height:58px!important;height:58px!important;
+  align-items:center!important;justify-content:center!important;gap:12px!important;
+  padding:10px 20px!important;box-sizing:border-box!important;
+  border:1px solid rgba(255,255,255,.78)!important;border-radius:999px!important;
+  background:rgba(247,244,236,.48)!important;color:#263126!important;
+  box-shadow:0 10px 28px rgba(12,25,19,.16),inset 0 1px 0 rgba(255,255,255,.55)!important;
+  backdrop-filter:blur(20px) saturate(145%)!important;-webkit-backdrop-filter:blur(20px) saturate(145%)!important;
+  font:600 16px/1.2 inherit!important;cursor:pointer!important;
+ }
+ body.sf-homes-page #stayflow-homes .sfhm-search-icon{
+  font:30px/1 Arial,sans-serif!important;
+ }
+ body.sf-homes-page #stayflow-homes .sfhm-search-expanded{
+  display:none!important;visibility:hidden!important;opacity:0!important;
+  position:relative!important;width:100%!important;box-sizing:border-box!important;
+  margin:10px 0 0!important;padding:54px 14px 15px!important;
+  border:1px solid rgba(255,255,255,.68)!important;border-radius:19px!important;
+  background:rgba(247,244,236,.72)!important;
+  box-shadow:0 16px 38px rgba(12,25,19,.20),inset 0 1px 0 rgba(255,255,255,.48)!important;
+  backdrop-filter:blur(24px) saturate(150%)!important;-webkit-backdrop-filter:blur(24px) saturate(150%)!important;
+  animation:none!important;
+ }
+ body.sf-homes-page #stayflow-homes .sfhm-search-area.is-expanded .sfhm-search-collapsed{
+  display:none!important;visibility:hidden!important;
+ }
+ body.sf-homes-page #stayflow-homes .sfhm-search-area.is-expanded .sfhm-search-expanded{
+  display:block!important;visibility:visible!important;opacity:1!important;
+  animation:sfhm-panel-arrive .55s cubic-bezier(.2,.75,.25,1) both!important;
+ }
+ body.sf-homes-page #stayflow-homes .sfhm-search-close{
+  display:flex!important;position:absolute!important;top:10px!important;right:11px!important;
+  z-index:3!important;width:34px!important;height:34px!important;
+  align-items:center!important;justify-content:center!important;
+  border:1px solid rgba(89,102,58,.22)!important;border-radius:50%!important;
+  background:rgba(255,255,255,.78)!important;color:#39442a!important;
+  font-size:25px!important;line-height:1!important;cursor:pointer!important;
+ }
+ body.sf-homes-page #stayflow-homes .sfhm-search-panel{
+  display:grid!important;grid-template-columns:1fr 1fr!important;gap:11px!important;
+  padding:0!important;background:transparent!important;
+ }
+ body.sf-homes-page #stayflow-homes .sfhm-field{min-width:0!important;animation:none!important}
+ body.sf-homes-page #stayflow-homes .sfhm-field:first-child,
+ body.sf-homes-page #stayflow-homes .sfhm-search-btn{grid-column:1/-1!important}
+ body.sf-homes-page #stayflow-homes .sfhm-field label{
+  display:block!important;margin:0 0 7px 2px!important;
+  color:#465239!important;font-size:10px!important;font-weight:750!important;
+  letter-spacing:1px!important;text-shadow:none!important;
+ }
+ body.sf-homes-page #stayflow-homes .sfhm-field input,
+ body.sf-homes-page #stayflow-homes .sfhm-field select{
+  display:block!important;width:100%!important;min-width:0!important;
+  height:48px!important;min-height:48px!important;padding:0 13px!important;
+  box-sizing:border-box!important;border:1px solid rgba(255,255,255,.86)!important;
+  border-radius:13px!important;background:rgba(255,255,255,.88)!important;
+  color:#30352a!important;font-size:14px!important;
+ }
+ body.sf-homes-page #stayflow-homes .sfhm-search-btn{
+  display:block!important;width:100%!important;height:50px!important;min-height:50px!important;
+  margin-top:1px!important;border-radius:13px!important;
+ }
+ body.sf-homes-page #stayflow-homes .sfhm-search-message{margin:8px 4px 0!important}
+}
+@media(max-width:390px){
+ body.sf-homes-page #stayflow-homes .sfhm-search-panel{grid-template-columns:1fr!important}
+ body.sf-homes-page #stayflow-homes .sfhm-field,
+ body.sf-homes-page #stayflow-homes .sfhm-field:first-child,
+ body.sf-homes-page #stayflow-homes .sfhm-search-btn{grid-column:1!important}
+}
