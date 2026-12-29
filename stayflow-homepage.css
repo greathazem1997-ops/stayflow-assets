@@ -1921,3 +1921,116 @@ body.sf-home-page #stayflow-home .sfh-search-close{top:5px!important;right:9px!i
  gap:0!important;margin-top:8px!important;
 }
 #stayflow-home #sfh-live-listings .hv-market-body .hv-market-price .hv-review-empty{flex:0 0 auto!important}
+
+
+/* WHY HOSTAVATION — cinematic editorial image story */
+#stayflow-home .sfh-why-cinematic{
+ position:relative;isolation:isolate;overflow:hidden;
+ padding:108px 0 112px!important;
+ background:
+  radial-gradient(ellipse at 12% 15%,rgba(164,177,128,.24),transparent 36%),
+  radial-gradient(ellipse at 90% 86%,rgba(247,244,236,.10),transparent 38%),
+  linear-gradient(135deg,#293526 0%,#465337 52%,#263323 100%)!important;
+}
+#stayflow-home .sfh-why-atmosphere{
+ position:absolute;inset:-12%;z-index:-1;pointer-events:none;opacity:.65;
+ background:
+  radial-gradient(ellipse at 70% 40%,rgba(214,221,190,.13),transparent 35%),
+  radial-gradient(circle at 1px 1px,rgba(247,244,236,.10) 1px,transparent 1.5px);
+ background-size:auto,30px 30px;
+ animation:sfh-why-atmosphere-drift 24s ease-in-out infinite alternate;
+}
+#stayflow-home .sfh-why-cinematic .sfh-container{position:relative;z-index:1}
+#stayflow-home .sfh-why-heading{max-width:790px;margin:0 auto 46px!important}
+#stayflow-home .sfh-why-cinematic .sfh-kicker{
+ color:#e9e9d5!important;background:rgba(247,244,236,.10)!important;
+ border:1px solid rgba(247,244,236,.26)!important;
+ backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+}
+#stayflow-home .sfh-why-cinematic .sfh-h2{color:#F7F4EC!important;letter-spacing:-.04em}
+#stayflow-home .sfh-why-title{min-height:1.2em}
+#stayflow-home .sfh-why-title.is-typing:after{
+ content:"";display:inline-block;width:2px;height:.9em;margin-left:5px;
+ vertical-align:-.05em;background:#e4dfc5;animation:sfh-why-caret .75s steps(1) infinite;
+}
+#stayflow-home .sfh-why-cinematic .sfh-lead{color:rgba(247,244,236,.76)!important}
+#stayflow-home .sfh-why-story-grid{
+ display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
+ gap:22px!important;perspective:1200px;
+}
+#stayflow-home .sfh-why-story-card{
+ display:flex!important;flex-direction:column!important;overflow:hidden!important;
+ min-height:0!important;padding:0!important;border-radius:23px!important;
+ border:1px solid rgba(255,255,255,.26)!important;
+ background:linear-gradient(145deg,rgba(247,244,236,.17),rgba(247,244,236,.07))!important;
+ box-shadow:0 20px 48px rgba(5,12,6,.22),inset 0 1px 0 rgba(255,255,255,.2)!important;
+ backdrop-filter:blur(15px) saturate(125%)!important;-webkit-backdrop-filter:blur(15px) saturate(125%)!important;
+ opacity:0;transform:translateY(42px) scale(.97);filter:blur(7px);
+ transition:transform .65s cubic-bezier(.2,.75,.2,1),opacity .7s ease,filter .7s ease,box-shadow .55s ease,border-color .55s ease!important;
+ transition-delay:var(--why-delay,0ms)!important;
+}
+#stayflow-home .sfh-why-story-card.is-visible{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}
+#stayflow-home .sfh-why-story-card:hover{
+ transform:translateY(-12px) scale(1.012)!important;
+ border-color:rgba(247,244,236,.5)!important;
+ box-shadow:0 32px 65px rgba(5,12,6,.32),inset 0 1px 0 rgba(255,255,255,.28)!important;
+}
+#stayflow-home .sfh-why-image-wrap{
+ position:relative;height:218px;overflow:hidden;background:#65715a;
+}
+#stayflow-home .sfh-why-image-wrap:after{
+ content:"";position:absolute;inset:0;pointer-events:none;
+ background:linear-gradient(180deg,rgba(10,18,11,.04),transparent 45%,rgba(10,18,11,.28));
+}
+#stayflow-home .sfh-why-image{
+ display:block;width:100%;height:100%;object-fit:cover;
+ transform:scale(1.035);filter:saturate(.88);
+ transition:transform 1.2s cubic-bezier(.2,.65,.2,1),filter .8s ease;
+}
+#stayflow-home .sfh-why-story-card:hover .sfh-why-image{transform:scale(1.13);filter:saturate(1.08)}
+#stayflow-home .sfh-why-image-tag{
+ position:absolute;z-index:2;left:15px;top:15px;padding:7px 10px;
+ border:1px solid rgba(255,255,255,.4);border-radius:30px;
+ background:rgba(247,244,236,.2);color:#fff;font-size:9px;font-weight:800;letter-spacing:1.2px;
+ backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+}
+#stayflow-home .sfh-why-story-copy{
+ position:relative;flex:1;padding:23px 24px 21px;
+ background:linear-gradient(145deg,rgba(247,244,236,.13),rgba(247,244,236,.045));
+}
+#stayflow-home .sfh-why-story-copy .sfh-why-icon{
+ display:grid;place-items:center;width:45px!important;height:45px!important;margin:-45px 0 17px!important;
+ position:relative;z-index:3;border:1px solid rgba(255,255,255,.5)!important;
+ border-radius:14px!important;background:rgba(247,244,236,.25)!important;
+ box-shadow:0 7px 20px rgba(0,0,0,.18)!important;
+ backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+}
+#stayflow-home .sfh-why-story-copy .sfh-why-icon svg{width:22px!important;height:22px!important;stroke:#F7F4EC!important;fill:none;stroke-width:1.7}
+#stayflow-home .sfh-why-story-copy h3{color:#F7F4EC!important;font-size:18px!important;line-height:1.35!important;margin:0 0 10px!important}
+#stayflow-home .sfh-why-story-copy p{color:rgba(247,244,236,.76)!important;font-size:13px!important;line-height:1.8!important;margin:0 0 19px!important}
+#stayflow-home .sfh-why-card-index{
+ display:flex;align-items:center;gap:9px;color:#e1e2c9;font-size:9px;font-weight:800;letter-spacing:1.6px;
+}
+#stayflow-home .sfh-why-card-index i{display:block;width:34px;height:1px;background:rgba(247,244,236,.55)}
+#stayflow-home .sfh-why-heading{opacity:0;transform:translateY(20px);transition:opacity .65s ease,transform .65s ease}
+#stayflow-home .sfh-why-heading.is-visible{opacity:1;transform:translateY(0)}
+@keyframes sfh-why-caret{50%{opacity:0}}
+@keyframes sfh-why-atmosphere-drift{from{transform:translate3d(-1%,0,0) scale(1)}to{transform:translate3d(1%,1.5%,0) scale(1.04)}}
+@media(max-width:900px){
+ #stayflow-home .sfh-why-story-grid{grid-template-columns:1fr 1fr!important;gap:16px!important}
+ #stayflow-home .sfh-why-image-wrap{height:190px}
+}
+@media(max-width:600px){
+ #stayflow-home .sfh-why-cinematic{padding:66px 0 72px!important}
+ #stayflow-home .sfh-why-heading{margin-bottom:30px!important}
+ #stayflow-home .sfh-why-story-grid{grid-template-columns:1fr!important;gap:17px!important}
+ #stayflow-home .sfh-why-image-wrap{height:210px}
+ #stayflow-home .sfh-why-story-copy{padding:22px 20px 19px}
+ #stayflow-home .sfh-why-story-copy h3{font-size:17px!important}
+}
+@media(prefers-reduced-motion:reduce){
+ #stayflow-home .sfh-why-atmosphere{animation:none!important}
+ #stayflow-home .sfh-why-story-card,#stayflow-home .sfh-why-heading{opacity:1!important;transform:none!important;filter:none!important;transition:none!important}
+ #stayflow-home .sfh-why-image{transition:none!important}
+ #stayflow-home .sfh-why-title.is-typing:after{animation:none!important}
+}
