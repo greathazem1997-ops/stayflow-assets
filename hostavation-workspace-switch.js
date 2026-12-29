@@ -17,7 +17,7 @@
   function workspaceLabel(workspace) {
     if (workspace === 'guest') return 'Traveling';
     if (workspace === 'host') return 'Hosting';
-    if (workspace === 'saas') return context && context.is_individual_saas ? 'Property Management' : 'Company Workspace';
+    if (workspace === 'saas') return 'SaaS Workspace';
     return 'Workspace';
   }
 
