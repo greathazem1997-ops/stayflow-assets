@@ -2034,3 +2034,114 @@ body.sf-home-page #stayflow-home .sfh-search-close{top:5px!important;right:9px!i
  #stayflow-home .sfh-why-image{transition:none!important}
  #stayflow-home .sfh-why-title.is-typing:after{animation:none!important}
 }
+
+
+/* HOSTAVATION SaaS — cinematic product showcase */
+#stayflow-home .sfh-saas-cinematic{
+ position:relative;isolation:isolate;overflow:hidden;
+ padding:112px 0 118px!important;
+ background:
+  radial-gradient(ellipse at 78% 48%,rgba(171,184,139,.20),transparent 38%),
+  radial-gradient(ellipse at 8% 90%,rgba(247,244,236,.07),transparent 32%),
+  linear-gradient(130deg,#202b21 0%,#394731 52%,#253126 100%)!important;
+}
+#stayflow-home .sfh-saas-glow{
+ position:absolute;z-index:-1;inset:-10%;pointer-events:none;
+ background:radial-gradient(ellipse at 74% 50%,rgba(215,224,185,.16),transparent 33%);
+ animation:sfh-saas-glow-drift 16s ease-in-out infinite alternate;
+}
+#stayflow-home .sfh-saas-cinematic .sfh-saas-grid{display:grid;grid-template-columns:minmax(0,.88fr) minmax(0,1.12fr);gap:58px;align-items:center}
+#stayflow-home .sfh-saas-copy{opacity:0;transform:translateY(28px);filter:blur(5px);transition:opacity .8s ease,transform .8s ease,filter .8s ease}
+#stayflow-home .sfh-saas-copy.is-visible{opacity:1;transform:none;filter:none}
+#stayflow-home .sfh-saas-cinematic .sfh-kicker{color:#e8e8d3!important;background:rgba(247,244,236,.1)!important;border:1px solid rgba(247,244,236,.25)!important;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+#stayflow-home .sfh-saas-cinematic h2{color:#F7F4EC!important;font-size:clamp(34px,4vw,54px)!important;line-height:1.1!important;letter-spacing:-.04em}
+#stayflow-home .sfh-saas-cinematic .sfh-lead{color:rgba(247,244,236,.78)!important;line-height:1.8}
+#stayflow-home .sfh-saas-title.is-typing:after{content:"";display:inline-block;width:2px;height:.9em;margin-left:4px;vertical-align:-.04em;background:#e8e8d3;animation:sfh-saas-caret .7s steps(1) infinite}
+#stayflow-home .sfh-saas-cinematic .sfh-saas-modules{gap:13px 18px;margin:26px 0 30px}
+#stayflow-home .sfh-saas-cinematic .sfh-saas-modules li{color:rgba(247,244,236,.91);font-size:13px}
+#stayflow-home .sfh-saas-cinematic .sfh-saas-modules li:before{background:rgba(217,225,190,.9);box-shadow:0 0 14px rgba(217,225,190,.24)}
+#stayflow-home .sfh-saas-cinematic .sfh-saas-modules li:after{border-color:#34422e}
+#stayflow-home .sfh-saas-cinematic .sfh-saas-note{color:rgba(247,244,236,.57);line-height:1.7}
+#stayflow-home .sfh-saas-cinematic .sfh-btn-light{box-shadow:0 12px 30px rgba(0,0,0,.18)}
+#stayflow-home .sfh-saas-cinematic .sfh-saas-ghost{border-color:rgba(247,244,236,.4)!important;color:#F7F4EC!important}
+#stayflow-home .sfh-saas-visual{position:relative;min-width:0;opacity:0;transform:translate3d(38px,12px,0) scale(.97);filter:blur(6px);transition:opacity .95s ease,transform 1s cubic-bezier(.2,.75,.2,1),filter .9s ease}
+#stayflow-home .sfh-saas-visual.is-visible{opacity:1;transform:none;filter:none}
+#stayflow-home .sfh-saas-dashboard{
+ position:relative;z-index:2;overflow:hidden;padding:22px;border-radius:24px;
+ border:1px solid rgba(255,255,255,.31);
+ background:linear-gradient(145deg,rgba(247,244,236,.20),rgba(247,244,236,.075));
+ box-shadow:0 34px 85px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.3);
+ backdrop-filter:blur(22px) saturate(130%);-webkit-backdrop-filter:blur(22px) saturate(130%);
+ animation:sfh-saas-float 7s ease-in-out infinite;
+}
+#stayflow-home .sfh-saas-windowbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:17px;border-bottom:1px solid rgba(247,244,236,.17);color:rgba(247,244,236,.65);font-size:9px;font-weight:800;letter-spacing:1.5px}
+#stayflow-home .sfh-saas-window-dots{display:flex;gap:5px}
+#stayflow-home .sfh-saas-window-dots i{width:7px;height:7px;border-radius:50%;background:rgba(247,244,236,.42)}
+#stayflow-home .sfh-saas-live{display:flex;align-items:center;gap:6px;color:#e7e9d3;font-size:8px}
+#stayflow-home .sfh-saas-live i,#stayflow-home .sfh-saas-bottomline i{width:6px;height:6px;border-radius:50%;background:#c9d79d;box-shadow:0 0 10px #c9d79d}
+#stayflow-home .sfh-saas-dash-head{display:flex;justify-content:space-between;align-items:center;padding:21px 0 18px}
+#stayflow-home .sfh-saas-dash-head small{font-size:8px;font-weight:800;letter-spacing:1.8px;color:rgba(247,244,236,.55)}
+#stayflow-home .sfh-saas-dash-head h3{margin:5px 0 0;color:#F7F4EC;font-size:21px;font-weight:600;letter-spacing:-.5px}
+#stayflow-home .sfh-saas-avatar{display:grid;place-items:center;width:35px;height:35px;border-radius:12px;background:rgba(247,244,236,.18);border:1px solid rgba(247,244,236,.3);color:#F7F4EC;font-family:Georgia,serif;font-size:20px}
+#stayflow-home .sfh-saas-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#stayflow-home .sfh-saas-metric{padding:14px 13px;border:1px solid rgba(247,244,236,.17);border-radius:14px;background:rgba(247,244,236,.075)}
+#stayflow-home .sfh-saas-metric>span{display:block;color:rgba(247,244,236,.57);font-size:8px;font-weight:800;letter-spacing:1px}
+#stayflow-home .sfh-saas-metric strong{display:block;margin:8px 0 2px;color:#F7F4EC;font-size:28px;font-weight:600;letter-spacing:-1px}
+#stayflow-home .sfh-saas-metric strong em{font-size:15px;font-style:normal;color:#dce3bf}
+#stayflow-home .sfh-saas-metric small{color:rgba(247,244,236,.55);font-size:9px}
+#stayflow-home .sfh-saas-dash-lower{display:grid;grid-template-columns:1fr 1fr;gap:13px;margin-top:13px}
+#stayflow-home .sfh-saas-chart,#stayflow-home .sfh-saas-activity{padding:15px;border:1px solid rgba(247,244,236,.16);border-radius:14px;background:rgba(247,244,236,.06)}
+#stayflow-home .sfh-saas-chart-head{display:flex;justify-content:space-between;gap:8px;color:#F7F4EC;font-size:10px}
+#stayflow-home .sfh-saas-chart-head span{color:rgba(247,244,236,.48);font-size:7px;letter-spacing:.8px}
+#stayflow-home .sfh-saas-chart-bars{height:105px;display:flex;align-items:flex-end;gap:8px;padding:10px 2px 0;border-bottom:1px solid rgba(247,244,236,.2);background:repeating-linear-gradient(to bottom,transparent 0,transparent 25px,rgba(247,244,236,.07) 26px)}
+#stayflow-home .sfh-saas-chart-bars i{flex:1;height:var(--bar);border-radius:5px 5px 1px 1px;background:linear-gradient(180deg,#dce5b9,rgba(175,190,139,.3));transform-origin:bottom;transform:scaleY(.08);transition:transform 1.2s cubic-bezier(.2,.7,.2,1)}
+#stayflow-home .sfh-saas-visual.is-visible .sfh-saas-chart-bars i{transform:scaleY(1)}
+#stayflow-home .sfh-saas-chart-bars i:nth-child(2){transition-delay:.08s}#stayflow-home .sfh-saas-chart-bars i:nth-child(3){transition-delay:.16s}#stayflow-home .sfh-saas-chart-bars i:nth-child(4){transition-delay:.24s}#stayflow-home .sfh-saas-chart-bars i:nth-child(5){transition-delay:.32s}#stayflow-home .sfh-saas-chart-bars i:nth-child(6){transition-delay:.4s}#stayflow-home .sfh-saas-chart-bars i:nth-child(7){transition-delay:.48s}#stayflow-home .sfh-saas-chart-bars i:nth-child(8){transition-delay:.56s}
+#stayflow-home .sfh-saas-chart-labels{display:flex;justify-content:space-between;margin-top:7px;color:rgba(247,244,236,.43);font-size:8px}
+#stayflow-home .sfh-saas-activity>strong{display:block;margin-bottom:10px;color:#F7F4EC;font-size:10px}
+#stayflow-home .sfh-saas-activity>div{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid rgba(247,244,236,.1)}
+#stayflow-home .sfh-saas-activity-icon{display:grid;place-items:center;flex:0 0 25px;height:25px;border-radius:8px;background:rgba(247,244,236,.12);color:#e4e8d0;font-size:12px;font-style:normal}
+#stayflow-home .sfh-saas-activity span{min-width:0;color:#F7F4EC;font-size:9px}
+#stayflow-home .sfh-saas-activity span small{display:block;margin-top:3px;color:rgba(247,244,236,.5);font-size:8px}
+#stayflow-home .sfh-saas-activity b{margin-left:auto;color:#dce5b9;font-size:8px;font-weight:600}
+#stayflow-home .sfh-saas-bottomline{display:flex;justify-content:space-between;gap:12px;margin-top:16px;color:rgba(247,244,236,.48);font-size:7px;font-weight:800;letter-spacing:1.1px}
+#stayflow-home .sfh-saas-bottomline span:first-child{display:flex;align-items:center;gap:7px}
+#stayflow-home .sfh-saas-orbit{position:absolute;z-index:0;border:1px solid rgba(247,244,236,.16);border-radius:50%;pointer-events:none}
+#stayflow-home .sfh-saas-orbit-one{width:490px;height:490px;right:-55px;top:-90px;animation:sfh-saas-orbit 28s linear infinite}
+#stayflow-home .sfh-saas-orbit-two{width:570px;height:570px;right:-95px;top:-130px;opacity:.55;animation:sfh-saas-orbit 38s linear infinite reverse}
+#stayflow-home .sfh-saas-float{position:absolute;z-index:3;padding:11px 15px;border:1px solid rgba(255,255,255,.32);border-radius:14px;background:rgba(247,244,236,.2);color:#fff;font-size:10px;font-weight:700;box-shadow:0 12px 28px rgba(0,0,0,.2);backdrop-filter:blur(15px);-webkit-backdrop-filter:blur(15px);animation:sfh-saas-float 5s ease-in-out infinite}
+#stayflow-home .sfh-saas-float span{margin-right:6px;color:#e4e8c9}
+#stayflow-home .sfh-saas-float-a{top:16%;right:-22px}
+#stayflow-home .sfh-saas-float-b{bottom:12%;left:-26px;animation-delay:-2.2s}
+@keyframes sfh-saas-float{50%{transform:translateY(-9px)}}
+@keyframes sfh-saas-orbit{to{transform:rotate(360deg)}}
+@keyframes sfh-saas-glow-drift{to{transform:translate3d(-2%,2%,0) scale(1.08)}}
+@keyframes sfh-saas-caret{50%{opacity:0}}
+@media(max-width:900px){
+ #stayflow-home .sfh-saas-cinematic{padding:78px 0 86px!important}
+ #stayflow-home .sfh-saas-cinematic .sfh-saas-grid{grid-template-columns:1fr;gap:44px}
+ #stayflow-home .sfh-saas-visual{max-width:650px;width:100%;margin:0 auto}
+}
+@media(max-width:600px){
+ #stayflow-home .sfh-saas-cinematic{padding:62px 0 70px!important}
+ #stayflow-home .sfh-saas-cinematic .sfh-saas-grid{gap:32px}
+ #stayflow-home .sfh-saas-dashboard{padding:14px;border-radius:19px}
+ #stayflow-home .sfh-saas-metrics{gap:6px}
+ #stayflow-home .sfh-saas-metric{padding:10px 8px}
+ #stayflow-home .sfh-saas-metric strong{font-size:22px}
+ #stayflow-home .sfh-saas-metric>span{font-size:7px;letter-spacing:.5px}
+ #stayflow-home .sfh-saas-metric small{font-size:8px}
+ #stayflow-home .sfh-saas-dash-lower{grid-template-columns:1fr;gap:9px}
+ #stayflow-home .sfh-saas-chart-bars{height:76px}
+ #stayflow-home .sfh-saas-float-a{right:-5px;top:-12px}
+ #stayflow-home .sfh-saas-float-b{left:-5px;bottom:-15px}
+ #stayflow-home .sfh-saas-orbit-one{width:340px;height:340px;right:-35px;top:0}
+ #stayflow-home .sfh-saas-orbit-two{width:400px;height:400px;right:-55px;top:-30px}
+ #stayflow-home .sfh-saas-bottomline{font-size:6px;letter-spacing:.6px}
+}
+@media(prefers-reduced-motion:reduce){
+ #stayflow-home .sfh-saas-glow,#stayflow-home .sfh-saas-dashboard,#stayflow-home .sfh-saas-orbit,#stayflow-home .sfh-saas-float{animation:none!important}
+ #stayflow-home .sfh-saas-copy,#stayflow-home .sfh-saas-visual{opacity:1!important;transform:none!important;filter:none!important;transition:none!important}
+ #stayflow-home .sfh-saas-chart-bars i{transform:scaleY(1)!important;transition:none!important}
+ #stayflow-home .sfh-saas-title.is-typing:after{animation:none!important}
+}
