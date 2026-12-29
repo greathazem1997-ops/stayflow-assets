@@ -144,9 +144,15 @@
    if(avatarImg&&avatarLetter){if(meta.avatar_url){avatarImg.src=meta.avatar_url;avatarImg.hidden=false;avatarLetter.hidden=true;}else{avatarImg.removeAttribute('src');avatarImg.hidden=true;avatarLetter.hidden=false;avatarLetter.textContent=name.charAt(0).toUpperCase();}}
    closeTopbarPanels();profilePanel.hidden=false;profileBtn.setAttribute('aria-expanded','true');
   }
-  if(profileBtn)profileBtn.addEventListener('click',async function(){
-   /* Refresh the persisted Supabase session every time the profile is opened.
-      The header can load before the page auth bootstrap has finished. */
+  if(profileBtn)profileBtn.addEventListener('click',async function(event){
+   event.preventDefault();
+   event.stopPropagation();
+   /* Clicking the profile trigger a second time closes the open panel. */
+   if(profilePanel&&!profilePanel.hidden){
+    closeTopbarPanels();
+    return;
+   }
+   /* Refresh the persisted Supabase session before opening the profile. */
    try{
     if(authClient){
      var latest=await authClient.auth.getSession();
