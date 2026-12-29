@@ -33,11 +33,58 @@ root.querySelectorAll('[data-host-register]').forEach(function(link){link.addEve
  if(document.readyState==='complete')startTyping();else window.addEventListener('load',startTyping,{once:true});
 })();
 
+
+/* Observe live Homes listing cards, including cards injected later by the marketplace feed. */
+(function(){
+ var list=root.querySelector('#sfhm-listing-results');
+ if(!list)return;
+ var sequence=0,observer=null,started=false;
+ function revealCard(card){
+  if(card.dataset.sfhmMotionBound==='1')return;
+  card.dataset.sfhmMotionBound='1';
+  card.classList.add('sfhm-card-pending');
+  if(!observer){card.classList.add('sfhm-card-entered');card.classList.remove('sfhm-card-pending');return;}
+  observer.observe(card);
+ }
+ function start(){
+  if(started)return;started=true;
+  if('IntersectionObserver' in window){
+   observer=new IntersectionObserver(function(entries){
+    entries.forEach(function(entry){
+     if(!entry.isIntersecting)return;
+     var card=entry.target,delay=(sequence++%6)*95;
+     window.setTimeout(function(){
+      card.classList.add('sfhm-card-entered');
+      card.classList.remove('sfhm-card-pending');
+     },delay);
+     observer.unobserve(card);
+    });
+   },{root:null,threshold:.12});
+  }
+  list.querySelectorAll('.hv-market-card').forEach(revealCard);
+  if('MutationObserver' in window){
+   var mutations=new MutationObserver(function(records){
+    records.forEach(function(record){
+     record.addedNodes.forEach(function(node){
+      if(node.nodeType!==1)return;
+      if(node.matches&&node.matches('.hv-market-card'))revealCard(node);
+      if(node.querySelectorAll)node.querySelectorAll('.hv-market-card').forEach(revealCard);
+     });
+    });
+   });
+   mutations.observe(list,{childList:true,subtree:true});
+  }
+ }
+ if(root.classList.contains('sfhm-page-ready'))start();
+ else root.addEventListener('sfhm:page-ready',start,{once:true});
+})();
+
 /* Wait for full page load before starting any entrance choreography. */
 (function(){
  function activate(){
   window.setTimeout(function(){
    root.classList.add('sfhm-page-ready');
+   root.dispatchEvent(new Event('sfhm:page-ready'));
    var cards=root.querySelectorAll('.sfhm-destination-card');
    if(!cards.length)return;
    if(!('IntersectionObserver' in window)){cards.forEach(function(card,i){window.setTimeout(function(){card.classList.add('is-visible');},Math.min(i%6,5)*110);});return;}
