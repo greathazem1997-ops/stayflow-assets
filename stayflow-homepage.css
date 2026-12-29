@@ -1090,37 +1090,6 @@ body.sf-home-page .sf-header {
  .hv-market-grid.hv-market-carousel .hv-market-photo{height:clamp(105px,31vw,155px)}
 }
 
-/* Hostavation shared marketplace top bar */
-#stayflow-home .hv-topbar,#stayflow-homes .hv-topbar{position:relative;z-index:1000;width:100%;background:#F7F4EC;color:#25291f;border-bottom:1px solid rgba(89,102,58,.10);font-family:inherit}
-#stayflow-home .hv-topbar-inner,#stayflow-homes .hv-topbar-inner{width:96%;max-width:1600px;min-height:112px;margin:auto;display:flex;align-items:center;gap:26px}
-#stayflow-home .hv-brand,#stayflow-homes .hv-brand{flex:0 0 190px;display:flex;align-items:center;text-decoration:none}
-#stayflow-home .hv-brand img,#stayflow-homes .hv-brand img{display:block;width:180px;height:auto;max-height:92px;object-fit:contain}
-#stayflow-home .hv-primary-nav,#stayflow-homes .hv-primary-nav{display:flex;align-items:center;justify-content:center;gap:8px;flex:1;min-width:0;white-space:nowrap}
-#stayflow-home .hv-nav-link,#stayflow-homes .hv-nav-link{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:54px;padding:9px 13px;border-radius:32px;color:#25291f;text-decoration:none;font-size:15px;font-weight:600;line-height:1.2;transition:background .18s ease,color .18s ease;flex:0 0 auto}
-#stayflow-home .hv-nav-link svg,#stayflow-homes .hv-nav-link svg{width:27px;height:27px;stroke:#59663A;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
-#stayflow-home .hv-nav-link.is-active,#stayflow-homes .hv-nav-link.is-active{background:#59663A;color:#fff}
-#stayflow-home .hv-nav-link.is-active svg,#stayflow-homes .hv-nav-link.is-active svg{stroke:#fff}
-#stayflow-home .hv-nav-link.is-coming,#stayflow-homes .hv-nav-link.is-coming{cursor:default;color:#77796e;gap:7px}
-#stayflow-home .hv-nav-link.is-coming small,#stayflow-homes .hv-nav-link.is-coming small{display:block;margin-top:3px;font-size:10px;font-weight:700;color:#59663A;background:#e9e8dc;border-radius:12px;padding:3px 8px;text-align:center}
-#stayflow-home .hv-saas-link,#stayflow-homes .hv-saas-link{max-width:225px;white-space:normal}
-#stayflow-home .hv-saas-link span,#stayflow-homes .hv-saas-link span{max-width:175px}
-#stayflow-home .hv-topbar-actions,#stayflow-homes .hv-topbar-actions{display:flex;align-items:center;gap:12px;flex:0 0 auto}
-#stayflow-home .hv-become-host,#stayflow-homes .hv-become-host{color:#25291f;text-decoration:none;font-size:15px;font-weight:650;white-space:nowrap;padding:10px 8px}
-#stayflow-home .hv-icon-button,#stayflow-homes .hv-icon-button{width:54px;height:54px;border:0;border-radius:50%;background:#eeece3;color:#25291f;display:flex;align-items:center;justify-content:center;cursor:pointer}
-#stayflow-home .hv-profile-trigger,#stayflow-homes .hv-profile-trigger{background:#fff}
-#stayflow-home .hv-icon-button svg,#stayflow-homes .hv-icon-button svg{width:27px;height:27px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-#stayflow-home .hv-menu-panel,#stayflow-homes .hv-menu-panel,#stayflow-home .hv-profile-panel,#stayflow-homes .hv-profile-panel{position:absolute;right:2%;top:calc(100% - 4px);width:340px;max-width:calc(100vw - 24px);padding:14px;background:#fffefa;border:1px solid #e7e2d6;border-radius:18px;box-shadow:0 14px 36px rgba(40,42,31,.18);z-index:1002}
-#stayflow-home .hv-menu-panel[hidden],#stayflow-homes .hv-menu-panel[hidden],#stayflow-home .hv-profile-panel[hidden],#stayflow-homes .hv-profile-panel[hidden],#stayflow-home .hv-auth-backdrop[hidden],#stayflow-homes .hv-auth-backdrop[hidden]{display:none!important}
-#stayflow-home .hv-menu-panel>a,#stayflow-homes .hv-menu-panel>a{display:flex;align-items:center;gap:14px;padding:12px 10px;border-radius:10px;color:#262a20;text-decoration:none;font-size:15px}
-#stayflow-home .hv-menu-panel>a:hover,#stayflow-homes .hv-menu-panel>a:hover{background:#f2f0e7}
-#stayflow-home .hv-menu-symbol,#stayflow-homes .hv-menu-symbol{width:24px;text-align:center;font-size:22px;color:#39442a}
-#stayflow-home .hv-menu-feature,#stayflow-homes .hv-menu-feature{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:7px 2px;padding:15px 8px;border-top:1px solid #e6e2d8;border-bottom:1px solid #e6e2d8}
-#stayflow-home .hv-menu-feature>a,#stayflow-homes .hv-menu-feature>a{display:flex;flex-direction:column;gap:3px;color:#25291f;text-decoration:none;min-width:0}
-#stayflow-home .hv-menu-feature strong,#stayflow-homes .hv-menu-feature strong{font-size:15px}
-#stayflow-home .hv-menu-feature span,#stayflow-homes .hv-menu-feature span{font-size:12px;color:#74766c;line-height:1.4}
-#stayflow-home .hv-menu-feature-icon,#stayflow-homes .hv-menu-feature-icon{font-size:34px;color:#59663A}
-#stayflow-home .hv-menu-divider,#stayflow-homes .hv-menu-divider{height:1px;background:#e6e2d8;margin:8px 4px}
-#stayflow-home .hv-profile-panel,#stayflow-homes .hv-profile-panel{width:300px}
 #stayflow-home .hv-profile-summary,#stayflow-homes .hv-profile-summary{display:flex;flex-direction:column;gap:3px;padding:10px 9px 14px;border-bottom:1px solid #e6e2d8}
 #stayflow-home .hv-profile-summary strong,#stayflow-homes .hv-profile-summary strong{font-size:15px;color:#25291f}
 #stayflow-home .hv-profile-summary span,#stayflow-homes .hv-profile-summary span{font-size:12px;color:#74766c;overflow-wrap:anywhere}
@@ -1313,13 +1282,6 @@ body.sf-home-page .hv-topbar{
  backdrop-filter:blur(13px) saturate(135%);
  -webkit-backdrop-filter:blur(13px) saturate(135%);
 }
-body.sf-home-page .hv-topbar-inner{
- width:min(96%,1600px);min-height:76px;gap:18px;
-}
-body.sf-home-page .hv-brand{flex-basis:140px}
-body.sf-home-page .hv-brand img{width:132px;max-height:62px}
-body.sf-home-page .hv-nav-link{min-height:42px;padding:7px 10px}
-body.sf-home-page .hv-topbar-actions{gap:7px}
 body.sf-home-page .hv-icon-button{width:40px;height:40px;background:rgba(255,255,255,.48);border-color:rgba(255,255,255,.45);backdrop-filter:blur(10px)}
 body.sf-home-page .hv-become-host{color:#20271e;text-shadow:0 1px 8px rgba(255,255,255,.45)}
 body.sf-home-page #stayflow-home{position:relative}
@@ -1360,13 +1322,10 @@ body.sf-home-page #stayflow-home .sfh-search-collapsed{
  backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)
 }
 @media(max-width:1100px) and (min-width:761px){
- body.sf-home-page .hv-topbar-inner{min-height:72px}
  body.sf-home-page #stayflow-home .sfh-search-wrap{top:82px}
 }
 @media(max-width:760px){
  body.sf-home-page .hv-topbar-inner{min-height:0;padding:7px 13px 0}
- body.sf-home-page .hv-brand img{width:112px;max-height:44px}
- body.sf-home-page .hv-primary-nav{padding-bottom:7px}
  body.sf-home-page #stayflow-home .sfh-search-wrap{top:105px;padding:8px 0 10px}
  body.sf-home-page #stayflow-home .sfh-search-wrap .sfh-container{width:calc(100% - 24px)}
  body.sf-home-page #stayflow-home .sfh-search-form{padding:12px;border-radius:16px}
@@ -1391,17 +1350,6 @@ body.sf-home-page .hv-topbar{
  backdrop-filter:blur(9px) saturate(125%)!important;
  -webkit-backdrop-filter:blur(9px) saturate(125%)!important;
 }
-body.sf-home-page .hv-topbar-inner{
- min-height:58px!important;width:min(96%,1600px)!important;
- gap:13px!important;
-}
-body.sf-home-page .hv-brand{flex-basis:118px!important}
-body.sf-home-page .hv-brand img{width:112px!important;max-height:48px!important}
-body.sf-home-page .hv-primary-nav{gap:2px!important}
-body.sf-home-page .hv-nav-link{min-height:36px!important;padding:5px 9px!important;font-size:12px!important}
-body.sf-home-page .hv-nav-link svg{width:18px!important;height:18px!important}
-body.sf-home-page .hv-become-host{font-size:12px!important;padding:7px 5px!important}
-body.sf-home-page .hv-icon-button{width:36px!important;height:36px!important}
 body.sf-home-page #stayflow-home{position:relative!important}
 body.sf-home-page #stayflow-home .sfh-hero-cinematic{
  margin-top:-58px!important;
@@ -1453,17 +1401,11 @@ body.sf-home-page #stayflow-home .sfh-search-btn{
 }
 body.sf-home-page #stayflow-home .sfh-search-close{top:5px!important;right:9px!important}
 @media(max-width:900px) and (min-width:761px){
- body.sf-home-page .hv-topbar-inner{min-height:56px!important}
  body.sf-home-page #stayflow-home .sfh-hero-cinematic{margin-top:-56px!important;padding-top:125px!important}
  body.sf-home-page #stayflow-home .sfh-search-grid{grid-template-columns:1.2fr 1fr 1fr .8fr 95px!important;gap:7px!important}
  body.sf-home-page #stayflow-home .sfh-search-wrap .sfh-container{width:94%!important}
 }
 @media(max-width:760px){
- body.sf-home-page .hv-topbar-inner{padding:5px 12px 0!important;min-height:0!important}
- body.sf-home-page .hv-brand img{width:105px!important;max-height:40px!important}
- body.sf-home-page .hv-primary-nav{padding:3px 0 6px!important}
- body.sf-home-page .hv-nav-link{min-height:32px!important;padding:4px 8px!important}
- body.sf-home-page .hv-icon-button{width:33px!important;height:33px!important}
  body.sf-home-page #stayflow-home .sfh-hero-cinematic{
   margin-top:-91px!important;padding-top:175px!important;
   min-height:780px!important;height:auto!important;
