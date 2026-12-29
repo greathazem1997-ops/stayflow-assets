@@ -35,7 +35,7 @@
   var menuBtn=topbar.querySelector('.hv-menu-trigger'),profileBtn=topbar.querySelector('.hv-profile-trigger');
   var menuPanel=topbar.querySelector('.hv-menu-panel'),profilePanel=topbar.querySelector('.hv-profile-panel');
   var authBackdrop=topbar.querySelector('.hv-auth-backdrop');
-  var authClient=null,authSession=null,accountFlags={guest:false,host:false,saas:false};
+  var authClient=null,authSession=null,accountFlags={guest:false,host:false,saas:false,activeWorkspace:null};
   function closeTopbarPanels(){
    if(menuPanel)menuPanel.hidden=true;if(profilePanel)profilePanel.hidden=true;
    if(menuBtn)menuBtn.setAttribute('aria-expanded','false');
@@ -58,20 +58,43 @@
   if(authBackdrop)authBackdrop.addEventListener('click',function(e){if(e.target===authBackdrop)hideAuth();});
   document.addEventListener('keydown',function(e){if(e.key==='Escape'){closeTopbarPanels();if(authBackdrop&&!authBackdrop.hidden)hideAuth();}});
   async function resolveAccountTypes(session){
-   var flags={guest:false,host:false,saas:false};
+   var flags={guest:false,host:false,saas:false,activeWorkspace:null};
    if(!session||!session.user)return flags;
    try{
-    var access=await authClient.rpc('hv_current_user_role_access');
-    if(access.error)throw access.error;
-    var data=access.data||{};
+    var context=await authClient.rpc('hv_get_workspace_context');
+    if(context.error)throw context.error;
+    var data=context.data||{};
     flags.guest=data.is_guest===true;
     flags.host=data.is_host===true;
     flags.saas=data.has_saas_access===true;
+    flags.activeWorkspace=data.active_workspace||null;
     if(flags.saas)flags.host=false;
-   }catch(e){console.warn('Authoritative workspace access lookup failed',e);}
+   }catch(e){console.warn('Authoritative workspace context lookup failed',e);}
    return flags;
   }
-  function applyAccountMenu(flags,session){var signed=!!(session&&session.user);var saasNav=topbar.querySelector('.hv-saas-link');if(saasNav)saasNav.hidden=!(signed&&flags.saas);var become=topbar.querySelector('[data-menu-become-host]'),login=topbar.querySelector('[data-menu-login]'),divider=topbar.querySelector('[data-menu-auth-divider]'),roleLinks=topbar.querySelector('[data-menu-role-links]');if(become)become.hidden=signed&&(flags.host||flags.saas);if(login)login.hidden=signed;if(divider)divider.hidden=signed;if(roleLinks)roleLinks.hidden=!signed;[['guest',flags.guest],['host',flags.host],['saas',flags.saas]].forEach(function(pair){var a=topbar.querySelector('[data-role-'+pair[0]+']');if(a)a.hidden=!pair[1];var profileRoleLink=topbar.querySelector(pair[0]==='guest'?'[data-profile-guest-dashboard]':'[data-profile-'+pair[0]+']');if(profileRoleLink)profileRoleLink.hidden=!pair[1];});var switchGuest=topbar.querySelector('[data-profile-switch-guest]'),switchHost=topbar.querySelector('[data-profile-switch-host]');var canUseGuest=flags.host||flags.saas;if(switchGuest){switchGuest.hidden=!(signed&&canUseGuest);switchGuest.href='/index/0-24';}if(switchHost){switchHost.hidden=!(signed&&flags.guest&&flags.host&&!flags.saas);switchHost.href='/host-dashboard';}}
+  function applyAccountMenu(flags,session){
+   var signed=!!(session&&session.user),active=flags.activeWorkspace||null;
+   var isGuest=active==='guest',isHost=active==='host',isSaas=active==='saas';
+   var saasNav=topbar.querySelector('.hv-saas-link');
+   if(saasNav)saasNav.hidden=!(signed&&isSaas);
+   var become=topbar.querySelector('[data-menu-become-host]'),login=topbar.querySelector('[data-menu-login]'),divider=topbar.querySelector('[data-menu-auth-divider]'),roleLinks=topbar.querySelector('[data-menu-role-links]');
+   if(become)become.hidden=signed&&(flags.host||flags.saas);
+   if(login)login.hidden=signed;
+   if(divider)divider.hidden=signed;
+   if(roleLinks)roleLinks.hidden=!signed;
+   var roleVisibility={guest:isGuest,host:isHost,saas:isSaas};
+   Object.keys(roleVisibility).forEach(function(role){
+    var visible=!!(signed&&roleVisibility[role]);
+    var menuLink=topbar.querySelector('[data-role-'+role+']');
+    if(menuLink)menuLink.hidden=!visible;
+    var profileLink=topbar.querySelector(role==='guest'?'[data-profile-guest-dashboard]':'[data-profile-'+role+']');
+    if(profileLink)profileLink.hidden=!visible;
+   });
+   var switchGuest=topbar.querySelector('[data-profile-switch-guest]');
+   var switchHost=topbar.querySelector('[data-profile-switch-host]');
+   if(switchGuest){switchGuest.hidden=!(signed&&isHost&&flags.guest);switchGuest.href='/index/0-24';}
+   if(switchHost){switchHost.hidden=!(signed&&isGuest&&flags.host);switchHost.href='/host-dashboard';}
+  }
   function showAccountActionMessage(message){
    var node=profilePanel.querySelector('[data-account-action-message]');
    if(!node){node=document.createElement('div');node.setAttribute('data-account-action-message','');node.setAttribute('role','status');node.style.cssText='margin:10px 0;padding:11px 13px;border:1px solid #D8D8CC;border-radius:10px;background:#F7F4EC;color:#59663A;font-size:13px;line-height:1.5;';profilePanel.insertBefore(node,profilePanel.firstChild);}
