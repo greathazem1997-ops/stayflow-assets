@@ -70,9 +70,9 @@
    <div id="ha-auth-login">
     <div id="sf-login-form">
      <label for="sf-email">Email Address</label>
-     <input id="sf-email" type="email" autocomplete="username" placeholder="Enter your email" required aria-required="true">
+     <input id="sf-email" type="email" autocomplete="username" placeholder="Enter your email" aria-required="true">
      <label for="sf-password">Password</label>
-     <input id="sf-password" type="password" autocomplete="current-password" placeholder="Enter your password" required aria-required="true">
+     <input id="sf-password" type="password" autocomplete="current-password" placeholder="Enter your password" aria-required="true">
      <button id="sf-login-button" type="button">Sign In</button>
      <a id="ha-forgot-password" href="/forgot-password">Forgot password?</a>
      <div id="sf-login-message" role="status" aria-live="polite" aria-atomic="true" style="display:none;margin-top:15px;padding:12px;border-radius:7px"></div>
@@ -99,12 +99,12 @@
      <div id="ha-signup-form-heading" class="ha-signup-form-heading">Create your account</div>
      <p id="ha-signup-form-description" class="ha-signup-form-description"></p>
      <div class="ha-signup-fields">
-      <div class="ha-signup-field" id="ha-signup-name-wrap"><label for="ha-signup-name">Full Name</label><input id="ha-signup-name" type="text" autocomplete="name" placeholder="Enter your full name" required aria-required="true"></div>
+      <div class="ha-signup-field" id="ha-signup-name-wrap"><label for="ha-signup-name">Full Name</label><input id="ha-signup-name" type="text" autocomplete="name" placeholder="Enter your full name" aria-required="true"></div>
       <div class="ha-signup-field" id="ha-signup-company-wrap" style="display:none"><label for="ha-signup-company">Company Name</label><input id="ha-signup-company" type="text" autocomplete="organization" placeholder="Enter your registered company name" aria-required="false"></div>
-      <div class="ha-signup-field"><label for="ha-signup-email">Email Address</label><input id="ha-signup-email" type="email" autocomplete="email" placeholder="Enter your email" required aria-required="true"></div>
+      <div class="ha-signup-field"><label for="ha-signup-email">Email Address</label><input id="ha-signup-email" type="email" autocomplete="email" placeholder="Enter your email" aria-required="true"></div>
       <div class="ha-signup-field"><label for="ha-signup-phone">Phone Number <span>(optional)</span></label><input id="ha-signup-phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="Include country code (e.g. +20)" aria-describedby="ha-signup-phone-hint"><small id="ha-signup-phone-hint">Use 7–15 digits, including your country code when available.</small></div>
-      <div class="ha-signup-field"><label for="ha-signup-password">Password</label><input id="ha-signup-password" type="password" autocomplete="new-password" placeholder="At least 8 characters" minlength="8" required aria-required="true"></div>
-      <div class="ha-signup-field"><label for="ha-signup-confirm">Confirm Password</label><input id="ha-signup-confirm" type="password" autocomplete="new-password" placeholder="Re-enter your password" minlength="8" required aria-required="true"></div>
+      <div class="ha-signup-field"><label for="ha-signup-password">Password</label><input id="ha-signup-password" type="password" autocomplete="new-password" placeholder="At least 8 characters" minlength="8" aria-required="true"></div>
+      <div class="ha-signup-field"><label for="ha-signup-confirm">Confirm Password</label><input id="ha-signup-confirm" type="password" autocomplete="new-password" placeholder="Re-enter your password" minlength="8" aria-required="true"></div>
      </div>
      <div id="ha-signup-message" role="status" aria-live="polite" aria-atomic="true" style="display:none"></div>
      <button type="button" id="ha-signup-continue">Continue</button>
@@ -147,6 +147,8 @@
   loginPanel.style.display=login?'block':'none';
   signupPanel.style.display=login?'none':'block';
   signupPanel.setAttribute('aria-hidden',String(login));
+  setControlsDisabled(loginPanel,!login);
+  setControlsDisabled(signupPanel,true);
   heading.textContent=login?'Welcome back':'Create your account';
   subtitle.textContent=login?'Sign in to continue to your Hostavation workspace.':'Select the account type that fits the way you plan to use Hostavation.';
  }
@@ -155,6 +157,7 @@
   chooser.style.display='block';formPanel.style.display='none';
   message.style.display='none';
   companyWrap.style.display='none';
+  setControlsDisabled(formPanel,true);
   document.getElementById('ha-signup-company').required=false;
   document.getElementById('ha-signup-company').setAttribute('aria-required','false');
   Array.prototype.forEach.call(root.querySelectorAll('.ha-signup-path'),function(item){item.style.borderColor='#e1e2da';item.style.background='#fff'});
@@ -166,6 +169,7 @@
    selectedPath=button.getAttribute('data-path');
    var info=pathInfo[selectedPath];if(!info)return;
    chooser.style.display='none';formPanel.style.display='block';
+   setControlsDisabled(formPanel,false);
    formHeading.textContent=info.title;formDescription.textContent=info.description;
    companyWrap.style.display=info.company?'block':'none';
    var companyInput=document.getElementById('ha-signup-company');
