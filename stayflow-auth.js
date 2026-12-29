@@ -340,6 +340,24 @@
           return;
         }
 
+        // The opened protected workspace becomes the user's saved active mode.
+        var requestedWorkspace = isGuestDashboardPage && profile.is_guest === true ? 'guest' :
+          (isHostDashboardPage && profile.is_host === true ? 'host' :
+          (isCompanySaaSRoute && profile.has_saas_access === true ? 'saas' : null));
+        if (requestedWorkspace && profile.active_workspace !== requestedWorkspace) {
+          try {
+            var savedWorkspace = await client.rpc('hv_set_active_workspace', { p_workspace: requestedWorkspace });
+            if (savedWorkspace.error) throw savedWorkspace.error;
+            if (savedWorkspace.data) {
+              profile.active_workspace = savedWorkspace.data.active_workspace;
+              profile.active_route = savedWorkspace.data.active_route;
+              window.StayFlowAuthProfile = profile;
+            }
+          } catch (workspaceSaveError) {
+            console.warn('Could not save the current workspace preference.', workspaceSaveError);
+          }
+        }
+
         if (isPlatformManagementPage && profile.is_platform_admin !== true) {
           window.location.replace('/dashboard');
           return;
