@@ -6,7 +6,7 @@
  /* Profile, hamburger and authentication state for the shared marketplace header. */
  var topbar=document.querySelector('[data-hv-topbar]');
  if(topbar){
-  var currentPath=window.location.pathname.replace(/\\/+$/,'')||'/';
+  var currentPath=window.location.pathname.replace(/\/+$/,'')||'/';
   /* Ucoz public routes can expose a friendly URL while the shared nav keeps
      the canonical /index/0-XX destination. Treat both as the same page. */
   var routeAliases={
@@ -19,7 +19,7 @@
    return false;
   });
   topbar.querySelectorAll('.hv-primary-nav .hv-nav-link[href]').forEach(function(link){
-   var linkPath=new URL(link.href,window.location.origin).pathname.replace(/\\/+$/,'')||'/';
+   var linkPath=new URL(link.href,window.location.origin).pathname.replace(/\/+$/,'')||'/';
    var linkRoute=linkPath;
    Object.keys(routeAliases).some(function(route){
     if(routeAliases[route].indexOf(linkPath)!==-1){linkRoute=route;return true;}
