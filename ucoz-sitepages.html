@@ -391,6 +391,23 @@ $GLOBAL_SHSLIDER$
 <script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-financial.js?v=20261229-individual-saas-v1"></script>
 <?endif?>
 
+<!-- INDIVIDUAL SAAS CALENDAR + MAINTENANCE MODULES -->
+<script>
+(function(){
+  var path=window.location.pathname.replace(/\\/+$/,'')||'/';
+  var modules={
+    '/calendar':'https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-calendar.js?v=20261229-individual-saas-v1',
+    '/maintenance':'https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-maintenance.js?v=20261229-individual-saas-v1'
+  };
+  var src=modules[path];
+  if(!src)return;
+  var script=document.createElement('script');
+  script.src=src;
+  script.async=false;
+  document.body.appendChild(script);
+})();
+</script>
+
 $POWERED_BY$
 
 </body>
