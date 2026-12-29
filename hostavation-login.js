@@ -18,6 +18,22 @@ var scenes={
  trips:{title:'The journey is part of the stay.',description:'Explore destinations and create seamless journeys from arrival to the last goodbye.',location:'BEYOND THE HORIZON',image:'https://images.unsplash.com/photo-1500375592092-40eb2168fd21?auto=format&fit=crop&w=2400&q=92'}
 };
 var order=['stays','manage','experiences','trips'];
+var mobileSceneLayers=[];
+var mobileFrontLayer=0;
+if(mobileView){
+ var layerHost=document.createElement('div');
+ layerHost.id='ha-mobile-scene-background';
+ layerHost.setAttribute('aria-hidden','true');
+ for(var layerIndex=0;layerIndex<2;layerIndex++){
+  var layer=document.createElement('div');
+  layer.className='ha-mobile-scene-layer';
+  layer.style.opacity=layerIndex===0?'1':'0';
+  layerHost.appendChild(layer);
+  mobileSceneLayers.push(layer);
+ }
+ root.insertBefore(layerHost,root.firstChild);
+ mobileSceneLayers[0].style.backgroundImage='linear-gradient(180deg,rgba(8,20,15,.22),rgba(8,20,15,.38)),url("'+scenes.stays.image+'")';
+}
 var activeIndex=0,cycleTimer=null,typingTimer=null,sceneToken=0;
 function typeTitle(text,token){
 if(!title)return;
@@ -46,6 +62,14 @@ window.setTimeout(function(){
 if(token!==sceneToken)return;
 var image=visual.querySelector('.ha-scene-image');
 if(image){image.style.backgroundImage='linear-gradient(90deg,rgba(8,18,13,.62),rgba(8,18,13,.16) 52%,rgba(8,18,13,.23)),linear-gradient(0deg,rgba(8,18,13,.46),transparent 40%),url("'+scene.image+'")';}
+if(mobileView&&mobileSceneLayers.length){
+ var nextLayer=1-mobileFrontLayer;
+ var next=mobileSceneLayers[nextLayer];
+ next.style.backgroundImage='linear-gradient(180deg,rgba(8,20,15,.22),rgba(8,20,15,.38)),url("'+scene.image+'")';
+ next.style.opacity='1';
+ mobileSceneLayers[mobileFrontLayer].style.opacity='0';
+ mobileFrontLayer=nextLayer;
+}
 if(locationLabel)locationLabel.textContent=scene.location;
 if(title){title.style.opacity='1';title.style.transform='translateY(0)';}
 typeTitle(scene.title,token);
