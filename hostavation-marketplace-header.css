@@ -381,3 +381,12 @@ body.sf-homes-page .hv-primary-nav a.hv-nav-link[href="/"] svg{stroke:#59663A!im
   width:min(340px,calc(100vw - 20px))!important;
  }
 }
+
+
+/* Critical: the authenticated glass panel has display:block!important above.
+   Re-assert the native hidden state with matching specificity. */
+.hv-topbar .hv-profile-panel[hidden],
+.hv-topbar .hv-menu-panel[hidden],
+.hv-topbar .hv-auth-backdrop[hidden]{
+ display:none!important;
+}
