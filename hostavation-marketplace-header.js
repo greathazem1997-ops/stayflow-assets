@@ -121,7 +121,18 @@
    if(avatarImg&&avatarLetter){if(meta.avatar_url){avatarImg.src=meta.avatar_url;avatarImg.hidden=false;avatarLetter.hidden=true;}else{avatarImg.removeAttribute('src');avatarImg.hidden=true;avatarLetter.hidden=false;avatarLetter.textContent=name.charAt(0).toUpperCase();}}
    closeTopbarPanels();profilePanel.hidden=false;profileBtn.setAttribute('aria-expanded','true');
   }
-  if(profileBtn)profileBtn.addEventListener('click',renderProfile);
+  if(profileBtn)profileBtn.addEventListener('click',async function(){
+   /* Refresh the persisted Supabase session every time the profile is opened.
+      The header can load before the page auth bootstrap has finished. */
+   try{
+    if(authClient){
+     var latest=await authClient.auth.getSession();
+     authSession=latest.data&&latest.data.session||null;
+     accountFlags=await resolveAccountTypes(authSession);
+    }
+   }catch(refreshError){console.warn('Profile session refresh failed',refreshError);}
+   renderProfile();
+  });
   var logout=topbar.querySelector('.hv-profile-logout');
   if(logout)logout.addEventListener('click',async function(){
    if(authClient){logout.disabled=true;try{await authClient.auth.signOut();authSession=null;closeTopbarPanels();}catch(err){console.error('Hostavation sign out failed',err);}finally{logout.disabled=false;}}
@@ -136,12 +147,26 @@
     script.onload=resolve;script.onerror=reject;document.head.appendChild(script);
    });}
    ready().then(function(){
-    authClient=window.StayFlowSupabase&&window.StayFlowSupabase.auth?window.StayFlowSupabase:window.supabase.createClient(project,key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+    if(window.StayFlowSupabase&&window.StayFlowSupabase.auth){
+     authClient=window.StayFlowSupabase;
+    }else if(window.StayFlowClientPromise){
+     return window.StayFlowClientPromise.then(function(client){authClient=client;window.StayFlowSupabase=client;return authClient.auth.getSession();});
+    }else{
+     authClient=window.supabase.createClient(project,key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+     window.StayFlowSupabase=authClient;
+     window.StayFlowClientPromise=Promise.resolve(authClient);
+    }
     return authClient.auth.getSession();
    }).then(function(result){
     authSession=result.data.session;
     return resolveAccountTypes(authSession).then(function(flags){accountFlags=flags;applyAccountMenu(flags,authSession);}).then(function(){
-     authClient.auth.onAuthStateChange(function(_event,session){authSession=session;resolveAccountTypes(session).then(function(flags){accountFlags=flags;applyAccountMenu(flags,session);});});
+     authClient.auth.onAuthStateChange(function(_event,session){
+      authSession=session;
+      resolveAccountTypes(session).then(function(flags){
+       accountFlags=flags;applyAccountMenu(flags,session);
+       if(profilePanel&&!profilePanel.hidden)renderProfile();
+      });
+     });
     });
    }).catch(function(err){console.warn('Profile status could not be loaded',err);});
   }
