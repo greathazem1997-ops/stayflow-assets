@@ -817,3 +817,71 @@ body.sf-homes-page .hv-icon-button{background:rgba(255,255,255,.42)!important;bo
  #stayflow-homes .sfhm-listing-results .hv-market-card .hv-market-photo:after{transition:none!important;animation:none!important}
  #stayflow-homes .sfhm-listing-results .hv-market-card.sfhm-card-pending{opacity:1;transform:none;filter:none}
 }
+
+
+/* Discovery heading and category controls: stronger contrast over the shared photo backdrop */
+#stayflow-homes .sfhm-discovery{position:relative}
+#stayflow-homes .sfhm-heading-row.sfhm-discovery-heading{
+ display:flex!important;justify-content:center!important;text-align:center!important;
+ margin:0 auto 28px!important;width:100%;
+}
+#stayflow-homes .sfhm-discovery-copy{
+ width:min(100%,900px);margin:0 auto;padding:25px 30px 23px;
+ border:1px solid rgba(255,255,255,.58);border-radius:24px;
+ background:linear-gradient(135deg,rgba(247,244,236,.88),rgba(247,244,236,.72));
+ box-shadow:0 18px 48px rgba(9,24,18,.22),inset 0 1px 0 rgba(255,255,255,.82);
+ backdrop-filter:blur(16px) saturate(135%);-webkit-backdrop-filter:blur(16px) saturate(135%);
+}
+#stayflow-homes .sfhm-discovery-copy .sfhm-eyebrow{
+ color:#fff!important;background:linear-gradient(135deg,#59663A,#39442A)!important;
+ border:1px solid rgba(255,255,255,.42)!important;
+ box-shadow:0 5px 16px rgba(25,39,24,.22);
+ text-shadow:0 1px 5px rgba(0,0,0,.18);
+}
+#stayflow-homes .sfhm-discovery-copy h1{
+ color:#303b29!important;text-shadow:0 1px 0 rgba(255,255,255,.65);
+ margin:13px 0 8px!important;
+}
+#stayflow-homes .sfhm-discovery-copy p{
+ color:#4c5740!important;font-weight:650;
+ text-shadow:0 1px 0 rgba(255,255,255,.7);margin:0!important;
+}
+#stayflow-homes .sfhm-categories{
+ justify-content:center!important;gap:10px!important;
+ padding:14px!important;margin:0 auto 34px!important;
+ border:1px solid rgba(255,255,255,.55);border-radius:20px;
+ background:rgba(20,34,27,.48)!important;
+ box-shadow:0 14px 36px rgba(6,20,14,.20),inset 0 1px 0 rgba(255,255,255,.18);
+ backdrop-filter:blur(14px) saturate(135%);-webkit-backdrop-filter:blur(14px) saturate(135%);
+}
+#stayflow-homes .sfhm-categories button{
+ color:#303b29!important;background:rgba(247,244,236,.94)!important;
+ border:1px solid rgba(255,255,255,.82)!important;
+ box-shadow:0 4px 12px rgba(8,20,14,.13);
+ font-weight:750!important;text-shadow:none!important;
+ transition:transform .25s ease,background .25s ease,box-shadow .25s ease!important;
+}
+#stayflow-homes .sfhm-categories button span{color:inherit!important}
+#stayflow-homes .sfhm-categories button.is-selected{
+ color:#fff!important;background:#59663A!important;border-color:rgba(255,255,255,.55)!important;
+ box-shadow:0 7px 18px rgba(8,20,14,.24);
+}
+#stayflow-homes .sfhm-categories button.is-selected span{color:#fff!important}
+#stayflow-homes .sfhm-categories button:hover{
+ transform:translateY(-3px);box-shadow:0 9px 20px rgba(8,20,14,.22);
+}
+#stayflow-homes .sfhm-results-head h2,
+#stayflow-homes .sfhm-results-head p{
+ color:#fff!important;text-shadow:0 2px 12px rgba(0,0,0,.78),0 1px 3px rgba(0,0,0,.65);
+}
+#stayflow-homes .sfhm-results-head .sfhm-sort{
+ background:rgba(247,244,236,.92)!important;color:#303b29!important;
+ border:1px solid rgba(255,255,255,.8)!important;box-shadow:0 8px 20px rgba(5,18,12,.2);
+}
+@media(max-width:680px){
+ #stayflow-homes .sfhm-heading-row.sfhm-discovery-heading{margin-bottom:18px!important}
+ #stayflow-homes .sfhm-discovery-copy{padding:19px 15px 18px;border-radius:19px}
+ #stayflow-homes .sfhm-discovery-copy h1{font-size:clamp(27px,7.5vw,36px)!important}
+ #stayflow-homes .sfhm-discovery-copy p{font-size:13px;line-height:1.5}
+ #stayflow-homes .sfhm-categories{justify-content:flex-start!important;padding:11px!important;gap:8px!important;border-radius:16px}
+}
