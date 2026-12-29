@@ -12,8 +12,8 @@
 #ha-auth-brand span{display:block;font-size:9px;letter-spacing:3.2px;font-weight:600;color:#f4ead8}
 #ha-auth-visual-copy{position:relative;max-width:min(650px,52vw);margin:auto auto 34px 0;text-shadow:0 2px 25px rgba(0,0,0,.5);animation:haRiseIn 1.2s .35s both}
 .ha-scene-kicker{font-size:10px;letter-spacing:3.5px;font-weight:700;color:#ead8aa;margin-bottom:20px}
-#ha-auth-visual-copy h2{font-family:Georgia,serif;font-weight:400;font-size:clamp(48px,6.3vw,100px);line-height:.98;letter-spacing:-2.7px;margin:0 0 22px;max-width:780px;min-height:2em}
-#ha-auth-visual-copy h2 .ha-type-cursor{display:inline-block;width:2px;height:.82em;background:#ead8aa;margin-left:5px;vertical-align:-.05em;animation:haCaret .8s steps(2) infinite}
+#ha-auth-visual-copy h2{opacity:0;transition:opacity .35s,transform .35s;font-family:Georgia,serif;font-weight:400;font-size:clamp(48px,6.3vw,100px);line-height:.98;letter-spacing:-2.7px;margin:0 0 22px;max-width:780px;min-height:2em}
+#ha-auth-page.is-cinematic-ready #ha-auth-visual-copy h2{opacity:1}#ha-auth-visual-copy h2 .ha-type-cursor{display:inline-block;width:2px;height:.82em;background:#ead8aa;margin-left:5px;vertical-align:-.05em;animation:haCaret .8s steps(2) infinite}
 #ha-auth-visual-copy p{max-width:440px;font-size:clamp(13px,1.2vw,16px);line-height:1.85;color:#f4f1e9;margin:0;opacity:0;transform:translateY(14px);transition:opacity .8s,transform .8s}
 #ha-auth-visual-copy p.is-visible{opacity:1;transform:translateY(0)}
 .ha-scene-services{position:absolute;left:clamp(25px,4vw,66px);right:auto;bottom:clamp(28px,5vh,58px);display:flex;flex-direction:row;gap:10px;width:min(760px,56vw);z-index:2}
@@ -25,7 +25,7 @@
 #ha-auth-visual-foot{display:flex;align-items:center;gap:9px;margin-top:20px;font-size:9px;letter-spacing:2px;color:#f1e9d7;animation:haRiseIn 1.2s .7s both}
 .ha-live-dot{width:7px;height:7px;border-radius:50%;background:#d7d99b;box-shadow:0 0 12px #e5e8a6;animation:haPulse 2s infinite}
 .ha-scene-location{margin-left:auto;color:#e4d2a6}
-#ha-auth-panel{position:absolute;z-index:5;top:50%;right:clamp(24px,6vw,100px);transform:translateY(-50%);width:min(430px,calc(100vw - 40px));max-height:calc(100svh - 42px);overflow:auto;padding:clamp(28px,3.2vw,43px);display:flex;flex-direction:column;justify-content:center;color:#fff;border:1px solid rgba(255,255,255,.48);border-radius:25px;background:linear-gradient(145deg,rgba(248,246,237,.84),rgba(238,235,222,.68));backdrop-filter:blur(24px) saturate(135%);-webkit-backdrop-filter:blur(24px) saturate(135%);box-shadow:0 28px 90px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.75);animation:haPanelArrive 1.15s .25s cubic-bezier(.18,.8,.25,1) both}
+#ha-auth-panel{position:absolute;z-index:5;top:50%;right:clamp(24px,6vw,100px);transform:translateY(-50%);width:min(430px,calc(100vw - 40px));max-height:calc(100svh - 42px);overflow:auto;padding:clamp(28px,3.2vw,43px);display:flex;flex-direction:column;justify-content:center;color:#fff;border:1px solid rgba(255,255,255,.48);border-radius:25px;background:linear-gradient(145deg,rgba(248,246,237,.59),rgba(238,235,222,.43));backdrop-filter:blur(16px) saturate(125%);-webkit-backdrop-filter:blur(16px) saturate(125%);box-shadow:0 28px 90px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.75);animation:haPanelArrive 1.15s .25s cubic-bezier(.18,.8,.25,1) both}
 #ha-auth-panel:before{content:"";position:absolute;inset:9px;border:1px solid rgba(89,102,58,.16);border-radius:18px;pointer-events:none}
 #ha-auth-panel>*{position:relative}
 #ha-auth-panel .ha-eyebrow{font-size:9px;letter-spacing:2.5px;color:#59663A;font-weight:800;text-transform:uppercase}
