@@ -101,3 +101,40 @@
 @keyframes haAuthPanelEnter{from{opacity:.25;transform:translateY(12px) scale(.985);filter:blur(3px)}to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}
 @keyframes haCardSelect{0%{transform:scale(1)}45%{transform:scale(1.025);box-shadow:0 0 0 3px rgba(89,102,58,.17)}100%{transform:scale(1)}}
 @media(prefers-reduced-motion:reduce){.ha-button-ripple{display:none!important}#ha-auth-panel .ha-interaction-pop,#ha-auth-panel .ha-panel-enter,#ha-auth-panel .ha-card-selected{animation:none!important}}
+
+
+/* Mobile-first cinematic composition: headline above the glass panel */
+@media(max-width:680px){
+ #ha-auth-page{width:100%;margin-left:0;min-height:100svh;overflow:hidden}
+ #ha-auth-shell{position:relative;display:block;width:100%;min-height:100svh;overflow:visible}
+ #ha-auth-visual{position:absolute;inset:0 0 auto 0;min-height:100%;height:100%;padding:24px 20px 30px;justify-content:flex-start;pointer-events:none}
+ #ha-auth-brand{position:relative;z-index:2;gap:10px}
+ #ha-auth-brand img{width:43px;height:43px}
+ #ha-auth-visual-copy{position:relative;z-index:2;max-width:100%;width:100%;margin:48px 0 0;text-shadow:0 2px 18px rgba(0,0,0,.65);pointer-events:none}
+ .ha-scene-kicker{font-size:9px;letter-spacing:2.5px;margin-bottom:12px}
+ #ha-auth-visual-copy h2{display:block!important;visibility:visible!important;opacity:1!important;min-height:2.05em;font-size:clamp(39px,10.2vw,52px);line-height:1.02;letter-spacing:-1.3px;margin:0 0 12px;max-width:100%;overflow-wrap:normal}
+ #ha-auth-visual-copy h2 .ha-type-cursor{height:.78em}
+ #ha-auth-visual-copy p{display:block;max-width:95%;font-size:12px;line-height:1.55;text-shadow:0 1px 10px rgba(0,0,0,.5)}
+ #ha-auth-visual-copy p.is-visible{opacity:1;transform:none}
+ .ha-scene-services,#ha-auth-visual-foot{display:none!important}
+ #ha-auth-panel{position:relative;top:auto;right:auto;transform:none;width:calc(100% - 32px);max-height:none;overflow:visible;margin:275px 16px 28px;padding:25px 21px 24px;border-radius:21px;background:linear-gradient(145deg,rgba(248,246,237,.53),rgba(238,235,222,.36));backdrop-filter:blur(13px) saturate(120%);-webkit-backdrop-filter:blur(13px) saturate(120%);box-shadow:0 20px 55px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.72)}
+ #ha-auth-panel:before{inset:7px;border-radius:15px}
+ #ha-auth-panel .ha-eyebrow{font-size:9px;letter-spacing:2px}
+ #ha-auth-panel h1{font-size:29px;margin:9px 0 6px}
+ #ha-auth-panel .ha-subtitle{font-size:11px;line-height:1.5;margin:0 0 16px}
+ #ha-auth-tabs{margin-bottom:17px}
+ #ha-auth-tabs button{padding:11px 6px;font-size:12px}
+ #ha-auth-login label{font-size:11px;margin:12px 0 6px}
+ #ha-auth-login input{height:45px;font-size:13px}
+ #sf-login-button{height:47px;margin-top:17px}
+ #ha-auth-footer{font-size:12px;margin-top:20px}
+ #ha-signup-chooser .ha-path-intro{font-size:11px;line-height:1.5}
+ #ha-signup-chooser .ha-signup-path{min-height:65px;padding:10px 11px}
+ #ha-signup-chooser .ha-path-text strong{font-size:11px}
+ #ha-signup-chooser .ha-path-text small{font-size:9px;line-height:1.4}
+}
+@media(max-width:390px){
+ #ha-auth-visual-copy{margin-top:38px}
+ #ha-auth-visual-copy h2{font-size:clamp(36px,9.8vw,43px)}
+ #ha-auth-panel{width:calc(100% - 24px);margin:255px 12px 24px;padding:22px 17px}
+}
