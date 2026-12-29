@@ -12,6 +12,10 @@
 
   var db = null;
   var companyId = null;
+  var billingAccountId = null;
+  var isIndividualSaas = false;
+  function scopeField(){return isIndividualSaas?'billing_account_id':'company_id';}
+  function scopeValue(){return isIndividualSaas?billingAccountId:companyId;}
   var categories = [];
   var properties = [];
   var expenses = [];
