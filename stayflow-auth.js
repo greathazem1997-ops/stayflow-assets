@@ -135,7 +135,7 @@
 
   function defaultLanding(profile) {
     if (profile && profile.active_route) return profile.active_route;
-    if (profile && profile.is_individual_saas) return '/properties';
+    if (profile && profile.is_individual_saas) return '/dashboard';
     if (profile && profile.has_saas_access) return '/dashboard';
     if (profile && profile.is_guest) return '/guest-dashboard';
     if (profile && profile.is_host) return '/host-dashboard';
@@ -277,7 +277,7 @@
     }
 
     // Keep authenticated users inside the dedicated workspace selected in Hostavation.
-    // Company SaaS returns to /dashboard; Individual SaaS returns to /properties.
+    // Company SaaS and Individual SaaS both return to /dashboard.
     // Marketplace Hosts return to /host-dashboard. Other workspaces remain unaffected.
     if (!isProtectedPage) {
       if (!isLoginPage && !isForgotPasswordPage && !isResetPasswordPage) {
