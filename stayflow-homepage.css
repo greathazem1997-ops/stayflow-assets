@@ -1790,3 +1790,116 @@ body.sf-home-page #stayflow-home .sfh-search-close{top:5px!important;right:9px!i
  text-shadow:0 1px 5px rgba(0,0,0,.4)!important;
  backdrop-filter:blur(9px)!important;-webkit-backdrop-filter:blur(9px)!important;
 }
+
+
+/* ============================================================
+   WHY HOSTAVATION — CINEMATIC GLASS VALUE STORY
+   Content and section order intentionally unchanged.
+   ============================================================ */
+#stayflow-home .sfh-why{
+ position:relative;isolation:isolate;overflow:hidden;
+ padding:100px 0 108px!important;
+ border:0!important;
+ background:
+  radial-gradient(ellipse at 14% 12%,rgba(155,166,119,.24),transparent 38%),
+  radial-gradient(ellipse at 88% 82%,rgba(247,244,236,.11),transparent 40%),
+  linear-gradient(135deg,#303c29 0%,#465337 48%,#283425 100%)!important;
+}
+#stayflow-home .sfh-why:before{
+ content:"";position:absolute;z-index:-1;inset:0;pointer-events:none;
+ background:
+  linear-gradient(115deg,rgba(247,244,236,.055),transparent 36%,rgba(247,244,236,.035)),
+  radial-gradient(circle at 1px 1px,rgba(247,244,236,.10) 1px,transparent 1.5px);
+ background-size:auto,28px 28px;
+ opacity:.55;
+ mask-image:linear-gradient(90deg,transparent,#000 15%,#000 85%,transparent);
+}
+#stayflow-home .sfh-why:after{
+ content:"";position:absolute;z-index:-1;pointer-events:none;
+ width:580px;height:580px;right:-245px;top:-190px;border-radius:50%;
+ border:1px solid rgba(247,244,236,.14);
+ box-shadow:0 0 0 42px rgba(247,244,236,.035),0 0 0 90px rgba(247,244,236,.025);
+}
+#stayflow-home .sfh-why .sfh-container{position:relative;z-index:1}
+#stayflow-home .sfh-why .sfh-center{max-width:780px;margin:0 auto}
+#stayflow-home .sfh-why .sfh-kicker{
+ color:#e5e5ca!important;background:rgba(247,244,236,.10)!important;
+ border:1px solid rgba(247,244,236,.25)!important;
+ box-shadow:0 8px 24px rgba(0,0,0,.08);
+ backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+}
+#stayflow-home .sfh-why .sfh-h2{
+ color:#F7F4EC!important;letter-spacing:-.035em;
+ text-shadow:0 5px 28px rgba(0,0,0,.16);
+}
+#stayflow-home .sfh-why .sfh-lead{
+ color:rgba(247,244,236,.76)!important;max-width:680px;margin-left:auto;margin-right:auto;
+}
+#stayflow-home .sfh-why-grid{
+ grid-template-columns:repeat(3,minmax(0,1fr))!important;
+ gap:18px!important;margin-top:48px!important;perspective:1000px;
+}
+#stayflow-home .sfh-why-card{
+ position:relative;isolation:isolate;overflow:hidden;
+ min-height:258px;padding:30px 27px!important;
+ border:1px solid rgba(255,255,255,.25)!important;border-radius:22px!important;
+ background:linear-gradient(145deg,rgba(247,244,236,.19),rgba(247,244,236,.075))!important;
+ box-shadow:0 18px 42px rgba(8,15,8,.18),inset 0 1px 0 rgba(255,255,255,.22)!important;
+ backdrop-filter:blur(18px) saturate(130%)!important;
+ -webkit-backdrop-filter:blur(18px) saturate(130%)!important;
+ transform:translateY(0);transition:transform .55s cubic-bezier(.2,.7,.2,1),background .45s ease,border-color .45s ease,box-shadow .45s ease!important;
+ animation:sfh-why-rise .8s cubic-bezier(.2,.7,.2,1) both;
+}
+#stayflow-home .sfh-why-card:nth-child(2){animation-delay:.12s}
+#stayflow-home .sfh-why-card:nth-child(3){animation-delay:.24s}
+#stayflow-home .sfh-why-card:before{
+ content:"";position:absolute;z-index:-1;inset:0;pointer-events:none;
+ background:linear-gradient(130deg,rgba(255,255,255,.13),transparent 42%);
+ opacity:.8;
+}
+#stayflow-home .sfh-why-card:after{
+ content:"";position:absolute;z-index:-1;width:170px;height:170px;right:-92px;bottom:-105px;
+ border:1px solid rgba(247,244,236,.17);border-radius:50%;
+ box-shadow:0 0 0 22px rgba(247,244,236,.035),0 0 0 46px rgba(247,244,236,.025);
+}
+#stayflow-home .sfh-why-card:hover{
+ transform:translateY(-10px) rotateX(1.2deg)!important;
+ border-color:rgba(247,244,236,.48)!important;
+ background:linear-gradient(145deg,rgba(247,244,236,.25),rgba(247,244,236,.11))!important;
+ box-shadow:0 28px 58px rgba(8,15,8,.26),inset 0 1px 0 rgba(255,255,255,.3)!important;
+}
+#stayflow-home .sfh-why-icon{
+ width:54px!important;height:54px!important;margin-bottom:23px!important;
+ border:1px solid rgba(247,244,236,.3)!important;border-radius:17px!important;
+ background:rgba(247,244,236,.16)!important;
+ box-shadow:0 8px 20px rgba(0,0,0,.1),inset 0 1px 0 rgba(255,255,255,.22);
+ backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+}
+#stayflow-home .sfh-why-icon svg{stroke:#e8e8d3!important;width:25px!important;height:25px!important}
+#stayflow-home .sfh-why-card h3{
+ color:#F7F4EC!important;font-size:18px!important;line-height:1.35!important;
+ margin:0 0 12px!important;letter-spacing:-.015em;
+}
+#stayflow-home .sfh-why-card p{
+ color:rgba(247,244,236,.76)!important;font-size:14px!important;line-height:1.8!important;
+}
+@keyframes sfh-why-rise{
+ from{opacity:0;transform:translate3d(0,26px,0) scale(.98);filter:blur(5px)}
+ to{opacity:1;transform:translate3d(0,0,0) scale(1);filter:blur(0)}
+}
+@media(max-width:900px){
+ #stayflow-home .sfh-why{padding:78px 0 84px!important}
+ #stayflow-home .sfh-why-grid{grid-template-columns:1fr 1fr!important;gap:14px!important}
+ #stayflow-home .sfh-why-card{min-height:230px;padding:25px 22px!important}
+}
+@media(max-width:600px){
+ #stayflow-home .sfh-why{padding:60px 0 66px!important}
+ #stayflow-home .sfh-why-grid{grid-template-columns:1fr!important;gap:13px!important;margin-top:30px!important}
+ #stayflow-home .sfh-why-card{min-height:0;padding:22px!important;border-radius:18px!important}
+ #stayflow-home .sfh-why-icon{width:47px!important;height:47px!important;margin-bottom:16px!important}
+ #stayflow-home .sfh-why-card h3{font-size:16px!important}
+ #stayflow-home .sfh-why-card p{font-size:13px!important}
+}
+@media(prefers-reduced-motion:reduce){
+ #stayflow-home .sfh-why-card{animation:none!important;transition:none!important}
+}
