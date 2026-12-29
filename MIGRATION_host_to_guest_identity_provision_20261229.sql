@@ -13,81 +13,66 @@ declare
   v_guest_name text;
   v_guest_phone text;
 begin
-  if v_uid is null then
-    raise exception 'Authentication required' using errcode = '28000';
-  end if;
-
-  if p_workspace not in ('guest','host','saas') then
-    raise exception 'Invalid workspace' using errcode = '22023';
-  end if;
-
+  if v_uid is null then raise exception 'Authentication required' using errcode='28000'; end if;
+  if p_workspace not in ('guest','host','saas') then raise exception 'Invalid workspace' using errcode='22023'; end if;
   v_access := public.hv_current_user_role_access();
 
-  -- Provision a linked Guest identity for an active Marketplace Host on first switch.
-  if p_workspace = 'guest'
-     and coalesce((v_access->>'is_guest')::boolean, false) is not true then
-    select p.full_name, p.phone, p.is_active
-      into v_profile
-    from public.profiles p
-    where p.id = v_uid;
+  if p_workspace='guest' and coalesce((v_access->>'is_guest')::boolean,false) is not true then
+    select p.full_name,p.phone,p.is_active into v_profile
+    from public.profiles p where p.id=v_uid;
 
     if not found or v_profile.is_active is not true
-       or not exists (
-         select 1 from public.marketplace_host_accounts h
-         where h.user_id = v_uid and h.status = 'active'
-       ) then
-      raise exception 'An active Marketplace Host identity is required to activate Guest Mode'
-        using errcode = '42501';
+       or not exists(select 1 from public.marketplace_host_accounts h where h.user_id=v_uid and h.status='active') then
+      raise exception 'An active Marketplace Host identity is required to activate Guest Mode' using errcode='42501';
     end if;
 
-    select u.email, u.raw_user_meta_data
-      into v_auth
-    from auth.users u
-    where u.id = v_uid;
+    select u.email,u.raw_user_meta_data into v_auth from auth.users u where u.id=v_uid;
 
     v_guest_name := coalesce(
-      nullif(btrim(v_profile.full_name), ''),
-      nullif(btrim(v_auth.raw_user_meta_data->>'full_name'), ''),
-      nullif(btrim(v_auth.raw_user_meta_data->>'name'), ''),
-      nullif(split_part(coalesce(v_auth.email, ''), '@', 1), ''),
+      nullif(btrim(v_profile.full_name),''),
+      nullif(btrim(v_auth.raw_user_meta_data->>'full_name'),''),
+      nullif(btrim(v_auth.raw_user_meta_data->>'name'),''),
+      nullif(split_part(coalesce(v_auth.email,''),'@',1),''),
       'Guest'
     );
     v_guest_phone := coalesce(
-      nullif(btrim(v_profile.phone), ''),
-      nullif(btrim(v_auth.raw_user_meta_data->>'phone'), ''),
-      nullif(btrim(v_auth.raw_user_meta_data->>'phone_number'), '')
+      nullif(btrim(v_profile.phone),''),
+      nullif(btrim(v_auth.raw_user_meta_data->>'phone'),''),
+      nullif(btrim(v_auth.raw_user_meta_data->>'phone_number'),'')
     );
 
-    insert into public.marketplace_guest_accounts
-      (user_id, full_name, email, phone, status, updated_at)
-    values
-      (v_uid, v_guest_name, v_auth.email, v_guest_phone, 'active', now())
-    on conflict (user_id) do update
-      set full_name = excluded.full_name,
-          email = coalesce(excluded.email, public.marketplace_guest_accounts.email),
-          phone = coalesce(excluded.phone, public.marketplace_guest_accounts.phone),
-          status = 'active',
-          updated_at = now();
+    insert into public.marketplace_guest_accounts(user_id,full_name,email,phone,status,updated_at)
+    values(v_uid,v_guest_name,v_auth.email,v_guest_phone,'active',now())
+    on conflict(user_id) do update
+      set full_name=excluded.full_name,
+          email=coalesce(excluded.email,public.marketplace_guest_accounts.email),
+          phone=coalesce(excluded.phone,public.marketplace_guest_accounts.phone),
+          status='active',
+          updated_at=now();
+
+    -- Homes checkout and saved-home access use this registration marker.
+    insert into public.account_signup_requests(user_id,account_type,company_name,status)
+    values(v_uid,'guest',null,'registered')
+    on conflict(user_id) do update
+      set account_type='guest',
+          company_name=null,
+          status='registered';
 
     v_access := public.hv_current_user_role_access();
   end if;
 
   v_allowed := case p_workspace
-    when 'guest' then coalesce((v_access->>'is_guest')::boolean, false)
-    when 'host' then coalesce((v_access->>'is_host')::boolean, false)
-    when 'saas' then coalesce((v_access->>'has_saas_access')::boolean, false)
-    else false
-  end;
+    when 'guest' then coalesce((v_access->>'is_guest')::boolean,false)
+    when 'host' then coalesce((v_access->>'is_host')::boolean,false)
+    when 'saas' then coalesce((v_access->>'has_saas_access')::boolean,false)
+    else false end;
 
-  if not v_allowed then
-    raise exception 'You do not have access to this workspace' using errcode = '42501';
-  end if;
+  if not v_allowed then raise exception 'You do not have access to this workspace' using errcode='42501'; end if;
 
-  insert into public.user_workspace_preferences(user_id, active_workspace, updated_at)
-  values (v_uid, p_workspace, now())
-  on conflict (user_id) do update
-    set active_workspace = excluded.active_workspace,
-        updated_at = now();
+  insert into public.user_workspace_preferences(user_id,active_workspace,updated_at)
+  values(v_uid,p_workspace,now())
+  on conflict(user_id) do update
+    set active_workspace=excluded.active_workspace,updated_at=now();
 
   return public.hv_get_workspace_context();
 end;
