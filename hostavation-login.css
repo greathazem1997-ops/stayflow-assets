@@ -153,3 +153,76 @@
  #ha-auth-panel{z-index:5}
 }
 @keyframes haMobilePhotoDrift{0%{background-position:48% 50%;transform:scale(1.08)}100%{background-position:54% 54%;transform:scale(1.15)}}
+
+
+/* FINAL MOBILE REBUILD — normal document flow, one reliable photo layer */
+@media(max-width:680px){
+ #ha-auth-page{
+  width:100%!important;min-height:100svh!important;margin:0!important;padding:0!important;
+  overflow:visible!important;display:block!important;
+  background-color:#20372f!important;
+  background-image:linear-gradient(180deg,rgba(8,20,15,.22),rgba(8,20,15,.38)),url("https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=1600&q=88")!important;
+  background-position:center top!important;background-size:cover!important;background-repeat:no-repeat!important;background-attachment:scroll!important;
+ }
+ #ha-auth-shell{
+  display:flex!important;flex-direction:column!important;align-items:stretch!important;
+  width:100%!important;min-height:100svh!important;height:auto!important;
+  margin:0!important;padding:0 0 28px!important;overflow:visible!important;background:transparent!important;
+ }
+ #ha-auth-visual{
+  position:relative!important;inset:auto!important;display:flex!important;flex:0 0 auto!important;
+  width:100%!important;height:auto!important;min-height:0!important;overflow:visible!important;
+  padding:26px 22px 18px!important;margin:0!important;background:transparent!important;
+  isolation:auto!important;justify-content:flex-start!important;pointer-events:auto!important;
+ }
+ #ha-auth-visual .ha-scene-image,#ha-auth-visual .ha-scene-glow,#ha-auth-visual .ha-scene-grain{display:none!important}
+ #ha-auth-brand{position:relative!important;z-index:2!important;display:flex!important;opacity:1!important;visibility:visible!important}
+ #ha-auth-brand img{width:43px!important;height:43px!important}
+ #ha-auth-visual-copy{
+  display:block!important;position:relative!important;z-index:2!important;
+  width:100%!important;max-width:100%!important;margin:38px 0 0!important;
+  opacity:1!important;visibility:visible!important;transform:none!important;animation:none!important;
+  text-shadow:0 2px 18px rgba(0,0,0,.72)!important;pointer-events:auto!important;
+ }
+ #ha-auth-visual-copy .ha-scene-kicker{display:block!important;color:#f1dfb5!important;font-size:9px!important;letter-spacing:2.4px!important;margin:0 0 11px!important}
+ #ha-auth-visual-copy h2{
+  display:block!important;position:relative!important;z-index:3!important;
+  width:100%!important;max-width:100%!important;min-height:2.05em!important;
+  margin:0 0 10px!important;padding:0!important;
+  color:#fff!important;font-family:Georgia,serif!important;
+  font-size:clamp(38px,10.4vw,49px)!important;line-height:1.02!important;
+  letter-spacing:-1.2px!important;opacity:1!important;visibility:visible!important;
+  overflow:visible!important;white-space:normal!important;
+ }
+ #ha-auth-visual-copy p{
+  display:block!important;max-width:96%!important;margin:0!important;
+  color:#fff!important;font-size:12px!important;line-height:1.55!important;
+  text-shadow:0 1px 10px rgba(0,0,0,.65)!important;
+ }
+ #ha-auth-visual-copy p.is-visible{opacity:1!important;transform:none!important}
+ .ha-scene-services,#ha-auth-visual-foot{display:none!important}
+ #ha-auth-panel{
+  position:relative!important;inset:auto!important;top:auto!important;right:auto!important;transform:none!important;
+  display:flex!important;flex:0 0 auto!important;width:calc(100% - 28px)!important;
+  max-height:none!important;overflow:visible!important;
+  margin:18px 14px 0!important;padding:24px 20px 22px!important;
+  border-radius:21px!important;z-index:4!important;
+  background:linear-gradient(145deg,rgba(248,246,237,.68),rgba(238,235,222,.52))!important;
+  backdrop-filter:blur(17px) saturate(125%)!important;-webkit-backdrop-filter:blur(17px) saturate(125%)!important;
+  box-shadow:0 18px 48px rgba(0,0,0,.26),inset 0 1px 0 rgba(255,255,255,.72)!important;
+  animation:none!important;
+ }
+ #ha-auth-panel:before{inset:7px!important;border-radius:15px!important}
+ #ha-auth-panel h1{font-size:29px!important}
+ #ha-auth-panel .ha-subtitle{font-size:11px!important;line-height:1.5!important}
+ #ha-auth-login input{height:45px!important}
+ #sf-login-button{height:48px!important}
+ #ha-auth-footer{margin-top:18px!important}
+ #ha-signup-chooser .ha-signup-path{min-height:65px!important}
+}
+@media(max-width:390px){
+ #ha-auth-visual{padding:22px 18px 15px!important}
+ #ha-auth-visual-copy{margin-top:30px!important}
+ #ha-auth-visual-copy h2{font-size:clamp(36px,10vw,42px)!important}
+ #ha-auth-panel{width:calc(100% - 24px)!important;margin:15px 12px 0!important;padding:21px 17px 20px!important}
+}
