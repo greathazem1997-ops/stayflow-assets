@@ -1144,9 +1144,18 @@ if (copyBookingExportButton) {
   async function saveCalendarSettings() {
     if (!calendarProperty || !profile || !db) return;
 
-    if (['owner', 'admin'].indexOf(profile.role) === -1) {
+    if (profile.role !== 'owner' && profile.role !== 'admin') {
       notice(
-        'Only company owners and admins can manage calendar settings.',
+        'Only the account owner or an authorized admin can manage calendar settings.',
+        'error',
+        'sf-calendar-notice'
+      );
+      return;
+    }
+
+    if (isIndividual && calendarProperty.company_id) {
+      notice(
+        'Calendar Sync for converted company properties needs the converted-account calendar permission update. No changes were saved.',
         'error',
         'sf-calendar-notice'
       );
@@ -1204,7 +1213,8 @@ if (copyBookingExportButton) {
       if (!url && !existing) continue;
 
       payload.push({
-        company_id: profile.company_id,
+        company_id: isIndividual ? null : profile.company_id,
+        billing_account_id: isIndividual ? billingAccountId : null,
         property_id: calendarProperty.id,
         provider: item.name,
         inbound_ical_url: url || null,
