@@ -1700,7 +1700,10 @@ var welcomeTitle = root.querySelector('.sf-welcome-text h1');
         window.location.replace('/login');
         return;
       }
-      isIndividualSaas = !profile.company_id && profile.company_saas_access !== true;
+      var roleAccessResult = await db.rpc('hv_current_user_role_access');
+      if (roleAccessResult.error) throw roleAccessResult.error;
+      var roleAccess = roleAccessResult.data || {};
+      isIndividualSaas = roleAccess.is_individual_saas === true;
       if (isIndividualSaas) {
         var accountResult = await db.rpc('sf_pm_current_billing_account_id');
         if (accountResult.error) throw accountResult.error;
