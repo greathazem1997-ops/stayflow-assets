@@ -729,6 +729,17 @@ html[dir="rtl"] .sf-ltr-logo-bar .sf-language-switch-fixed {
     .sf-mobile-more-link.disabled { opacity: .55; }
     .sf-mobile-notifications-link,
     .sf-mobile-logout-link { width: 100%; margin-top: 8px; }
+    .sf-mobile-more-footer {
+        position: sticky !important;
+        bottom: -14px !important;
+        z-index: 5 !important;
+        display: block !important;
+        flex: 0 0 auto !important;
+        margin: 12px -14px -14px !important;
+        padding: 10px 14px calc(10px + env(safe-area-inset-bottom)) !important;
+        background: #FDFCF8 !important;
+        border-top: 1px solid #E5E4D9 !important;
+    }
     .sf-mobile-logout-link {
         display: flex !important;
         visibility: visible !important;
