@@ -22,8 +22,10 @@
    var invert=false,node=under,depth=0;
    while(node&&node!==document.documentElement&&depth++<8){
     var style=window.getComputedStyle(node);
+    var tag=String(node.tagName||'').toUpperCase();
     var bgImage=style.backgroundImage;
-    if(bgImage&&bgImage!=='none'&&/url\(/i.test(bgImage)){invert=true;break;}
+    /* Mobile hero artwork is often an IMG/Picture rather than a CSS background. */
+    if(tag==='IMG'||tag==='VIDEO'||tag==='CANVAS'||(bgImage&&bgImage!=='none'&&/url\(/i.test(bgImage))){invert=true;break;}
     var match=style.backgroundColor&&style.backgroundColor.match(/rgba?\(([^)]+)\)/i);
     if(match){
      var parts=match[1].split(',').map(function(v){return parseFloat(v.trim());});
