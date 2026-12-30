@@ -2106,8 +2106,8 @@ updateAvailabilityCard();
         individualNote.className = 'sf-notice';
         individualNote.style.display = 'block';
         individualNote.textContent = context.is_unlimited === true
-          ? 'Individual SaaS · Unlimited active properties are temporarily enabled for this account. Your workspace is independent from Company SaaS.'
-          : 'Individual SaaS · ' + individualUnitCapacity + ' active property slots included. Homes publishing, booking links, calendar sync and company maintenance workflows are not available for individual accounts yet.';
+          ? 'Individual SaaS · Unlimited active properties are temporarily enabled for this account. Your workspace is independent from Company SaaS. Eligible active properties can be submitted to Homes for review.'
+          : 'Individual SaaS · ' + individualUnitCapacity + ' active property slots included. Eligible active properties can be submitted to Homes for review. Booking links and company-only calendar workflows remain separate.';
         var pageNotice = get('sf-page-notice');
         if (pageNotice && pageNotice.parentNode) pageNotice.parentNode.insertBefore(individualNote, pageNotice.nextSibling);
         var classificationAlert = get('sf-classification-alert');
