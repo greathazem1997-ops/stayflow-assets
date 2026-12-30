@@ -25,3 +25,22 @@ body.hv-modal-open .sf-mobile-bottom-nav,body.hv-modal-open .sf-mobile-more-menu
 
 /* Also cover page-specific accessible dialogs that do not use HostavationModal.js. */
 @media(max-width:900px){body:has([role="dialog"][aria-modal="true"]) .sf-mobile-bottom-nav,body:has([role="dialog"][aria-modal="true"]) .sf-mobile-more-menu{display:none!important}}
+
+
+/* GLOBAL MOBILE MODAL/NAV COLLISION FIX
+   Page-level SaaS modals (including legacy .sf-modal.open dialogs) must
+   take precedence over the fixed bottom navigation on every SaaS page. */
+@media (max-width: 900px) {
+  body:has(.sf-modal.open) .sf-mobile-bottom-nav,
+  body:has(.sf-modal.open) .sf-mobile-more-menu,
+  body:has([role="dialog"][aria-modal="true"]) .sf-mobile-bottom-nav,
+  body:has([role="dialog"][aria-modal="true"]) .sf-mobile-more-menu {
+    display: none !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
+
+  .sf-modal.open {
+    z-index: 2147483000 !important;
+  }
+}
