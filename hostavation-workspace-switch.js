@@ -24,13 +24,14 @@
   function targetWorkspace() {
     var available = context && context.available_workspaces || [];
     if (context.active_workspace === 'guest') {
-      /* SaaS accounts must return to SaaS, never to a Marketplace Host identity. */
-      if (context.has_saas_access === true && available.indexOf('saas') !== -1) return 'saas';
+      /* SaaS accounts return to SaaS even if the context list is stale. */
+      if (context.has_saas_access === true || available.indexOf('saas') !== -1) return 'saas';
       if (available.indexOf('host') !== -1) return 'host';
-      if (available.indexOf('saas') !== -1) return 'saas';
-    } else if (available.indexOf('guest') !== -1) {
-      return 'guest';
     }
+    /* SaaS users can provision their linked Guest identity on click.
+       Do not require 'guest' to exist in available_workspaces before showing it. */
+    if (context.has_saas_access === true && context.active_workspace === 'saas') return 'guest';
+    if (available.indexOf('guest') !== -1) return 'guest';
     return null;
   }
 
@@ -44,8 +45,7 @@
   }
 
   function render() {
-    var available = context && context.available_workspaces || [];
-    if (available.length < 2) return;
+    if (!context) return;
     var target = targetWorkspace();
     if (!target) return;
 
