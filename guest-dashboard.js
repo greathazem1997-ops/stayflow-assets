@@ -116,10 +116,11 @@ async function start(){
   user=s.data.session.user;
   var profile=window.StayFlowAuthProfile||{};
   var email=user.email||'Account',isAdmin=profile.is_platform_admin===true;
+  var hasSaasWorkspace=profile.has_saas_access===true||profile.is_individual_saas===true||((profile.available_workspaces||[]).indexOf('saas')!==-1);
   if(!isAdmin && profile.is_guest!==true){location.replace(profile.is_host?'/host-dashboard':'/login');return}
   var roleSwitch=document.querySelector('.hvg-sidebar-bottom a');
   if(roleSwitch){
-   if(profile.has_saas_access===true){
+   if(hasSaasWorkspace){
     roleSwitch.hidden=true;
    }else if(profile.is_host===true){
     roleSwitch.href='/host-dashboard';
@@ -141,11 +142,11 @@ async function start(){
     });
    }
   }
-  if(profile.has_saas_access===true){
+  if(hasSaasWorkspace){
    var guestSaasSwitch=document.createElement('a');
    guestSaasSwitch.href='/dashboard';
-   guestSaasSwitch.textContent='⇄  Switch to Host';
-   guestSaasSwitch.setAttribute('aria-label','Switch to Host');
+   guestSaasSwitch.textContent='⇄  Switch to SaaS Workspace';
+   guestSaasSwitch.setAttribute('aria-label','Switch to SaaS Workspace');
    guestSaasSwitch.setAttribute('data-hostavation-role-switch','saas');
    guestSaasSwitch.style.cssText='display:flex;align-items:center;justify-content:center;margin:8px 0;padding:11px 12px;border:1px solid #D8D8CC;border-radius:10px;background:#F7F4EC;color:#59663A;font-size:12px;font-weight:700;text-decoration:none;';
    var guestSidebarBottom=document.querySelector('.hvg-sidebar-bottom');
