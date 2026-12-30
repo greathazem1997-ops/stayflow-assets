@@ -93,7 +93,14 @@
    var switchGuest=topbar.querySelector('[data-profile-switch-guest]');
    var switchHost=topbar.querySelector('[data-profile-switch-host]');
    if(switchGuest){switchGuest.hidden=!(signed&&(isHost||isSaas)&&!isGuest);switchGuest.href='/index/0-24';}
-   if(switchHost){switchHost.hidden=!(signed&&isGuest&&flags.host);switchHost.href='/host-dashboard';}
+   if(switchHost){
+    var canReturnToSaas=!!(signed&&isGuest&&flags.saas);
+    var canSwitchToHosting=!!(signed&&isGuest&&flags.host&&!flags.saas);
+    switchHost.hidden=!(canReturnToSaas||canSwitchToHosting);
+    switchHost.href=canReturnToSaas?'/dashboard':'/host-dashboard';
+    switchHost.textContent=canReturnToSaas?'Switch to Host':'Switch to Host Mode';
+    switchHost.setAttribute('aria-label',canReturnToSaas?'Switch to Host':'Switch to Host Mode');
+   }
   }
   function showAccountActionMessage(message){
    var node=profilePanel.querySelector('[data-account-action-message]');
@@ -115,10 +122,16 @@
   });
   topbar.querySelectorAll('[data-profile-switch-host]').forEach(function(link){
    link.addEventListener('click',async function(event){
-    if(!authClient||!authSession||!authSession.user||!accountFlags.host)return;
+    if(!authClient||!authSession||!authSession.user||(!accountFlags.host&&!accountFlags.saas))return;
     event.preventDefault();link.setAttribute('aria-busy','true');
-    try{var workspace=await authClient.rpc('hv_set_active_workspace',{p_workspace:'host'});if(workspace.error)throw workspace.error;window.location.href=(workspace.data&&workspace.data.active_route)||'/host-dashboard';}
-    catch(error){console.error('Host workspace switch failed:',error);link.removeAttribute('aria-busy');showAccountActionMessage(error.message||'Unable to activate Hosting.');}
+    try{
+     var targetWorkspace=accountFlags.saas?'saas':'host';
+     var fallbackRoute=targetWorkspace==='saas'?'/dashboard':'/host-dashboard';
+     var workspace=await authClient.rpc('hv_set_active_workspace',{p_workspace:targetWorkspace});
+     if(workspace.error)throw workspace.error;
+     window.location.href=(workspace.data&&workspace.data.active_route)||fallbackRoute;
+    }
+    catch(error){console.error('Workspace return failed:',error);link.removeAttribute('aria-busy');showAccountActionMessage(error.message||'Unable to return to your workspace.');}
    });
   });
   topbar.querySelectorAll('.hv-become-host,[data-menu-become-host] a').forEach(function(link){
