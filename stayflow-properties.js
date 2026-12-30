@@ -1155,15 +1155,6 @@ if (copyBookingExportButton) {
       return;
     }
 
-    if (isIndividual && calendarProperty.company_id) {
-      notice(
-        'Calendar Sync for converted company properties needs the converted-account calendar permission update. No changes were saved.',
-        'error',
-        'sf-calendar-notice'
-      );
-      return;
-    }
-
     var saveButton = get('sf-calendar-save');
 
     var providers = [
