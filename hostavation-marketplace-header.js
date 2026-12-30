@@ -13,14 +13,17 @@
    var brand=topbar.querySelector('.hv-brand');
    if(!brand)return;
    var rect=brand.getBoundingClientRect();
+   /* Sample the page content immediately below the full header, not the logo itself:
+      mobile headers often have a translucent cream/pink surface over a dark hero. */
    var x=Math.max(1,Math.min(window.innerWidth-2,rect.left+rect.width/2));
-   var y=Math.max(1,Math.min(window.innerHeight-2,rect.top+rect.height/2));
+   var headerRect=topbar.getBoundingClientRect();
+   var y=Math.max(1,Math.min(window.innerHeight-2,headerRect.bottom+4));
    var oldPointerEvents=topbar.style.pointerEvents;
    topbar.style.pointerEvents='none';
    var under=document.elementFromPoint(x,y);
    topbar.style.pointerEvents=oldPointerEvents;
    var invert=false,node=under,depth=0;
-   while(node&&node!==document.documentElement&&depth++<8){
+   while(node&&node!==document.documentElement&&depth++<10){
     var style=window.getComputedStyle(node);
     var tag=String(node.tagName||'').toUpperCase();
     var bgImage=style.backgroundImage;
