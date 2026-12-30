@@ -52,11 +52,11 @@
     switcher = document.createElement('div');
     switcher.setAttribute('data-hv-workspace-switch', '');
     switcher.style.cssText = [
-      'position:fixed','right:18px','bottom:22px','z-index:10050',
+      'position:fixed','right:104px','bottom:22px','z-index:10050',
       'display:flex','align-items:center','gap:10px','padding:9px 11px',
-      'border:1px solid rgba(89,102,58,.22)','border-radius:15px',
-      'background:rgba(255,255,255,.88)','backdrop-filter:blur(18px)',
-      '-webkit-backdrop-filter:blur(18px)','box-shadow:0 8px 28px rgba(24,32,18,.14)',
+      'border:1px solid rgba(255,255,255,.72)','border-radius:17px',
+      'background:rgba(255,255,255,.58)','backdrop-filter:blur(26px) saturate(165%)',
+      '-webkit-backdrop-filter:blur(26px) saturate(165%)','box-shadow:0 10px 32px rgba(24,32,18,.12),inset 0 1px 0 rgba(255,255,255,.82)',
       'font:600 12px/1.3 Inter,Arial,sans-serif','color:#59663A'
     ].join(';');
     var label = document.createElement('span');
@@ -99,7 +99,7 @@
     document.body.appendChild(switcher);
 
     var style = document.createElement('style');
-    style.textContent = '@media(max-width:640px){[data-hv-workspace-switch]{right:10px!important;bottom:88px!important;max-width:calc(100vw - 20px);gap:7px!important;padding:7px!important}[data-hv-workspace-switch] span{font-size:10px}[data-hv-workspace-switch] button{font-size:11px!important;padding:9px 10px!important}}';
+    style.textContent = '@media(max-width:640px){[data-hv-workspace-switch]{right:88px!important;bottom:88px!important;max-width:calc(100vw - 98px);gap:7px!important;padding:7px!important}[data-hv-workspace-switch] span{font-size:10px}[data-hv-workspace-switch] button{font-size:11px!important;padding:9px 10px!important}}';
     document.head.appendChild(style);
   }
 
