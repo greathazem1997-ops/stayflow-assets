@@ -806,8 +806,16 @@ async function initializeLayout(layout) {
         Promise.resolve(window.StayFlowReady).then(function () {
             const roleProfile = window.StayFlowAuthProfile || {};
             const destinations = [];
-            if (roleProfile.is_guest === true) destinations.push({ href: '/guest-dashboard', label: 'Switch to Guest Mode', icon: '⇄' });
-            if (roleProfile.is_host === true) destinations.push({ href: '/host-dashboard', label: 'Switch to Host Mode', icon: '⇄' });
+            if (roleProfile.has_saas_access === true || roleProfile.is_individual_saas === true) {
+                if (roleProfile.active_workspace === 'guest') {
+                    destinations.push({ href: '/dashboard', label: 'Switch to Host', icon: '⇄' });
+                } else {
+                    destinations.push({ href: '/guest-dashboard', label: 'Switch to Traveling', icon: '⇄' });
+                }
+            } else {
+                if (roleProfile.is_guest === true) destinations.push({ href: '/guest-dashboard', label: 'Switch to Guest Mode', icon: '⇄' });
+                if (roleProfile.is_host === true) destinations.push({ href: '/host-dashboard', label: 'Switch to Host Mode', icon: '⇄' });
+            }
             if (!destinations.length || sidebar.querySelector('[data-role-switch-nav]')) return;
 
             const logoutArea = sidebar.querySelector('.sf-shared-logout-area');
