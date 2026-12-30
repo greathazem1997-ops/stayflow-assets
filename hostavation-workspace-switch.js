@@ -24,6 +24,8 @@
   function targetWorkspace() {
     var available = context && context.available_workspaces || [];
     if (context.active_workspace === 'guest') {
+      /* SaaS accounts must return to SaaS, never to a Marketplace Host identity. */
+      if (context.has_saas_access === true && available.indexOf('saas') !== -1) return 'saas';
       if (available.indexOf('host') !== -1) return 'host';
       if (available.indexOf('saas') !== -1) return 'saas';
     } else if (available.indexOf('guest') !== -1) {
@@ -62,7 +64,7 @@
     label.style.cssText = 'white-space:nowrap;letter-spacing:.04em;';
     var button = document.createElement('button');
     button.type = 'button';
-    button.textContent = 'Switch to ' + workspaceLabel(target);
+    button.textContent = target === 'guest' ? 'Switch to Traveling' : 'Switch to ' + workspaceLabel(target);
     button.style.cssText = 'border:0;border-radius:10px;padding:10px 12px;background:#59663A;color:#F7F4EC;font:700 12px Inter,Arial,sans-serif;cursor:pointer;white-space:nowrap;';
     button.addEventListener('click', async function () {
       if (button.disabled) return;
@@ -77,7 +79,7 @@
       } catch (error) {
         console.error('Hostavation workspace switch failed:', error);
         button.disabled = false;
-        button.textContent = 'Switch to ' + workspaceLabel(target);
+        button.textContent = target === 'guest' ? 'Switch to Traveling' : 'Switch to ' + workspaceLabel(target);
         showStatus(error.message || 'Unable to switch workspace.');
       }
     });
