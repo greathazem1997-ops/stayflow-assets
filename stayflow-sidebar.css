@@ -1006,10 +1006,11 @@ html[dir="rtl"] .sf-ltr-logo-bar .sf-language-switch-fixed {
    Page-level SaaS modals (including legacy .sf-modal.open dialogs) must
    take precedence over the fixed bottom navigation on every SaaS page. */
 @media (max-width: 900px) {
+  /* Hide navigation only for an actually opened shared modal.
+     Do not use generic aria-modal detection: Reservations contains
+     permanently mounted, initially hidden dialog elements. */
   body:has(.sf-modal.open) .sf-mobile-bottom-nav,
-  body:has(.sf-modal.open) .sf-mobile-more-menu,
-  body:has([role="dialog"][aria-modal="true"]) .sf-mobile-bottom-nav,
-  body:has([role="dialog"][aria-modal="true"]) .sf-mobile-more-menu {
+  body:has(.sf-modal.open) .sf-mobile-more-menu {
     display: none !important;
     visibility: hidden !important;
     pointer-events: none !important;
