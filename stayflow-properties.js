@@ -343,7 +343,9 @@ var occupancyCount = function (status) {
     }
     var selection=await showStatusDialog(property,eligible);if(!selection)return;
     try{
-      var result=await db.rpc('sf_change_property_status',{p_property_id:propertyId,p_status_type:selection.type,p_new_value:selection.value,p_maintenance_request_id:selection.requestId});
+      var result = isIndividual
+        ? await db.rpc('sf_change_personal_property_status', { p_property_id: propertyId, p_status_type: selection.type, p_new_value: selection.value })
+        : await db.rpc('sf_change_property_status', { p_property_id: propertyId, p_status_type: selection.type, p_new_value: selection.value, p_maintenance_request_id: selection.requestId });
       if(result.error)throw result.error;
       await loadProperties();notice(selection.label+' updated successfully.','success');
     }catch(error){notice(error.message||'Could not update property status.','error');}
