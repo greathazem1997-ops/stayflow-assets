@@ -1053,7 +1053,10 @@ async function initializeLayout(layout) {
                     sidebar.querySelector('#sf-shared-logout-message')
                 );
             });
-            moreMenu.appendChild(logout);
+            const logoutFooter = document.createElement('div');
+            logoutFooter.className = 'sf-mobile-more-footer';
+            logoutFooter.appendChild(logout);
+            moreMenu.appendChild(logoutFooter);
 
             moreMenu.querySelectorAll('a.disabled').forEach(link => {
                 link.addEventListener('click', event => event.preventDefault());
