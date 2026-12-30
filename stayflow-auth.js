@@ -191,22 +191,6 @@
         throw new Error('Login form elements could not be found.');
       }
 
-      var existingSession = await client.auth.getSession();
-
-      if (existingSession.data.session) {
-        try {
-          var existingProfile = await getValidProfile(
-            client,
-            existingSession.data.session.user.id,
-            true
-          );
-          window.location.replace(defaultLanding(existingProfile));
-          return;
-        } catch (error) {
-          await client.auth.signOut();
-        }
-      }
-
       var submitLogin = async function (event) {
         if (event) event.preventDefault();
 
@@ -262,6 +246,24 @@
       } else if (button.dataset.connected !== '1') {
         button.dataset.connected = '1';
         button.addEventListener('click', submitLogin);
+      }
+
+      // Attach the Sign In handler before checking for an existing session.
+      // The previous order left the button inert while getSession() was pending.
+      var existingSession = await client.auth.getSession();
+
+      if (existingSession.data && existingSession.data.session) {
+        try {
+          var existingProfile = await getValidProfile(
+            client,
+            existingSession.data.session.user.id,
+            true
+          );
+          window.location.replace(defaultLanding(existingProfile));
+          return;
+        } catch (error) {
+          await client.auth.signOut();
+        }
       }
 
       [emailInput, passwordInput].forEach(function (input) {
