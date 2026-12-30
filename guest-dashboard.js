@@ -143,8 +143,9 @@ async function start(){
   }
   if(profile.has_saas_access===true){
    var guestSaasSwitch=document.createElement('a');
-   guestSaasSwitch.href=profile.is_individual_saas===true?'/properties':'/dashboard';
-   guestSaasSwitch.textContent=profile.is_individual_saas===true?'⇄  Switch to Property Management':'⇄  Switch to Company Workspace';
+   guestSaasSwitch.href='/dashboard';
+   guestSaasSwitch.textContent='⇄  Switch to Host';
+   guestSaasSwitch.setAttribute('aria-label','Switch to Host');
    guestSaasSwitch.setAttribute('data-hostavation-role-switch','saas');
    guestSaasSwitch.style.cssText='display:flex;align-items:center;justify-content:center;margin:8px 0;padding:11px 12px;border:1px solid #D8D8CC;border-radius:10px;background:#F7F4EC;color:#59663A;font-size:12px;font-weight:700;text-decoration:none;';
    var guestSidebarBottom=document.querySelector('.hvg-sidebar-bottom');
