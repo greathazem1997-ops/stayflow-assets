@@ -1349,6 +1349,12 @@ async function initializeLayout(layout) {
     ======================================== */
 
     function startStayFlowSidebar() {
+        /* Build the mobile navigation independently and immediately.
+           The shared sidebar may wait on Supabase/permissions; mobile
+           navigation must remain available even if that initialization
+           is slow or fails on a page such as Reservations. */
+        scheduleHostavationMobileNavigationFallback();
+
         loadInternationalization()
             .catch(error => console.error('StayFlow language engine error:', error))
             .then(function () {
