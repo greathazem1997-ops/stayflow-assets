@@ -85,6 +85,15 @@
  var message=document.getElementById('ha-signup-message');
  var selectedPath=null;
  var initialMode=new URLSearchParams(window.location.search).get('mode');
+ // Enable or disable every interactive form control inside a panel.
+ // Ucoz does not provide this helper, so keep it local to this page.
+ function setControlsDisabled(panel,disabled){
+  if(!panel)return;
+  Array.prototype.forEach.call(
+   panel.querySelectorAll('input,select,textarea,button,fieldset'),
+   function(control){control.disabled=!!disabled;}
+  );
+ }
  var pathInfo={
   guest:{title:'Guest registration',description:'Create your account to discover stays, contact hosts, and manage your reservations.',company:false},
   host:{title:'Individual Host registration',description:'Create your host account. You can add your property after your account is set up.',company:false},
@@ -99,7 +108,7 @@
   signupPanel.style.display=login?'none':'block';
   signupPanel.setAttribute('aria-hidden',String(login));
   setControlsDisabled(loginPanel,!login);
-  setControlsDisabled(signupPanel,true);
+  setControlsDisabled(signupPanel,login);
   heading.textContent=login?'Welcome back':'Create your account';
   subtitle.textContent=login?'Sign in to continue to your Hostavation workspace.':'Select the account type that fits the way you plan to use Hostavation.';
  }
