@@ -7,6 +7,46 @@
  var topbar=document.querySelector('[data-hv-topbar]');
  if(topbar){
   var currentPath=window.location.pathname.replace(/\/+$/,'')||'/';
+  /* Detect dark or image-backed content under the logo and adapt contrast as the page scrolls. */
+  function updateLogoContrast(){
+   if(!topbar)return;
+   var brand=topbar.querySelector('.hv-brand');
+   if(!brand)return;
+   var rect=brand.getBoundingClientRect();
+   var x=Math.max(1,Math.min(window.innerWidth-2,rect.left+rect.width/2));
+   var y=Math.max(1,Math.min(window.innerHeight-2,rect.top+rect.height/2));
+   var oldPointerEvents=topbar.style.pointerEvents;
+   topbar.style.pointerEvents='none';
+   var under=document.elementFromPoint(x,y);
+   topbar.style.pointerEvents=oldPointerEvents;
+   var invert=false,node=under,depth=0;
+   while(node&&node!==document.documentElement&&depth++<8){
+    var style=window.getComputedStyle(node);
+    var bgImage=style.backgroundImage;
+    if(bgImage&&bgImage!=='none'&&/url\(/i.test(bgImage)){invert=true;break;}
+    var match=style.backgroundColor&&style.backgroundColor.match(/rgba?\(([^)]+)\)/i);
+    if(match){
+     var parts=match[1].split(',').map(function(v){return parseFloat(v.trim());});
+     if(parts.length>=3&&(parts.length<4||parts[3]>.08)){
+      var luminance=0.2126*parts[0]+0.7152*parts[1]+0.0722*parts[2];
+      if(luminance<142){invert=true;break;}
+      if(luminance>205)break;
+     }
+    }
+    node=node.parentElement;
+   }
+   topbar.classList.toggle('hv-logo-invert',invert);
+  }
+  var logoContrastQueued=false;
+  function queueLogoContrast(){
+   if(logoContrastQueued)return;
+   logoContrastQueued=true;
+   window.requestAnimationFrame(function(){logoContrastQueued=false;updateLogoContrast();});
+  }
+  window.addEventListener('scroll',queueLogoContrast,{passive:true});
+  window.addEventListener('resize',queueLogoContrast);
+  window.addEventListener('load',queueLogoContrast,{once:true});
+  queueLogoContrast();
   /* Ucoz public routes can expose a friendly URL while the shared nav keeps
      the canonical /index/0-XX destination. Treat both as the same page. */
   var routeAliases={
