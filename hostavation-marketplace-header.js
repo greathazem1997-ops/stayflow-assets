@@ -12,43 +12,49 @@
    if(!topbar)return;
    var brand=topbar.querySelector('.hv-brand');
    if(!brand)return;
-   var headerRect=topbar.getBoundingClientRect();
-   var sampleXs=[
-    Math.max(1,Math.min(window.innerWidth-2,brand.getBoundingClientRect().left+brand.getBoundingClientRect().width/2)),
-    Math.max(1,Math.min(window.innerWidth-2,headerRect.left+headerRect.width*.25)),
-    Math.max(1,Math.min(window.innerWidth-2,headerRect.left+headerRect.width*.75))
+   var rect=brand.getBoundingClientRect();
+   /* Inspect the exact pixels behind the logo itself. This follows the page
+      background as a sticky header moves over different sections. */
+   var samples=[
+    [rect.left+rect.width*.22,rect.top+rect.height*.5],
+    [rect.left+rect.width*.5,rect.top+rect.height*.5],
+    [rect.left+rect.width*.78,rect.top+rect.height*.5]
    ];
-   var y=Math.max(1,Math.min(window.innerHeight-2,headerRect.bottom+Math.max(3,Math.min(18,window.innerHeight*.015))));
    var oldPointerEvents=topbar.style.pointerEvents;
    topbar.style.pointerEvents='none';
-   var invert=false;
-   function inspectBackground(node,pseudo){
-    if(!node)return false;
+   var invert=false,lightBackground=false;
+   function inspect(node,pseudo){
+    if(!node)return 0;
     var style=window.getComputedStyle(node,pseudo||null);
     var bgImage=style.backgroundImage;
-    if(bgImage&&bgImage!=='none'&&/url\(|gradient\(/i.test(bgImage))return true;
+    if(bgImage&&bgImage!=='none'&&/url\(|gradient\(/i.test(bgImage))return 1;
     var match=style.backgroundColor&&style.backgroundColor.match(/rgba?\(([^)]+)\)/i);
     if(match){
      var parts=match[1].split(',').map(function(v){return parseFloat(v.trim());});
      if(parts.length>=3&&(parts.length<4||parts[3]>.08)){
-      var luminance=.2126*parts[0]+.7152*parts[1]+.0722*parts[2];
-      if(luminance<142)return true;
+      var lum=.2126*parts[0]+.7152*parts[1]+.0722*parts[2];
+      if(lum<142)return 1;
+      if(lum>205)return 2;
      }
     }
-    return false;
+    return 0;
    }
-   for(var sample=0;sample<sampleXs.length&&!invert;sample++){
-    var node=document.elementFromPoint(sampleXs[sample],y),depth=0;
-    while(node&&node!==document.documentElement&&depth++<12){
+   for(var i=0;i<samples.length;i++){
+    var x=Math.max(1,Math.min(window.innerWidth-2,samples[i][0]));
+    var y=Math.max(1,Math.min(window.innerHeight-2,samples[i][1]));
+    var node=document.elementFromPoint(x,y),depth=0;
+    while(node&&node!==document.documentElement&&depth++<14){
+     if(node===topbar)break;
      var tag=String(node.tagName||'').toUpperCase();
-     if(tag==='IMG'||tag==='VIDEO'||tag==='CANVAS'||inspectBackground(node)||inspectBackground(node,'::before')||inspectBackground(node,'::after')){
-      invert=true;break;
-     }
+     var state=(tag==='IMG'||tag==='VIDEO'||tag==='CANVAS')?1:inspect(node)||inspect(node,'::before')||inspect(node,'::after');
+     if(state===1){invert=true;break;}
+     if(state===2){lightBackground=true;break;}
      node=node.parentElement;
     }
+    if(invert)break;
    }
    topbar.style.pointerEvents=oldPointerEvents;
-   topbar.classList.toggle('hv-logo-invert',invert);
+   topbar.classList.toggle('hv-logo-invert',invert&&!lightBackground);
   }
   var logoContrastQueued=false;
   function queueLogoContrast(){
