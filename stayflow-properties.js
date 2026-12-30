@@ -266,6 +266,7 @@ var occupancyCount = function (status) {
       var id = escapeHTML(p.id);
       if (isIndividual) {
         return '<div class="sf-action-group">' +
+        '<button type="button" class="sf-publish-homes-btn" data-action="publish-homes" data-id="' + id + '"' + (p.status==='Active'?'':' disabled title="Only active properties can be published"') + '>Publish to Homes</button>' +
         '<button type="button" class="sf-action-btn sf-edit-btn" title="Edit Property" aria-label="Edit Property" data-action="edit" data-id="' + id + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L9 17l-4 1 1-4Z"/></svg></button>' +
         '<button type="button" class="sf-action-btn sf-delete-btn" title="Delete Property" aria-label="Delete Property" data-action="delete" data-id="' + id + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2"/><path d="m19 6-1 14H6L5 6"/><path d="M10 11v5M14 11v5"/></svg></button></div>';
       }
@@ -1654,20 +1655,22 @@ if (copyBookingExportButton) {
     if(!Number.isFinite(nightly)||nightly<=0){notice('Enter a valid nightly price.','error','sf-publish-notice');return;}
     if(weekend!==null&&(!Number.isFinite(weekend)||weekend<0)){notice('Enter a valid weekend price.','error','sf-publish-notice');return;}
     if(!Number.isFinite(cleaning)||cleaning<0||minNights<1||maxNights<minNights){notice('Check the cleaning fee and minimum/maximum nights.','error','sf-publish-notice');return;}
-    if(!window.confirm('Submit this property to Homes for marketplace review?'))return;
     button.disabled=true;button.textContent='Submitting…';
     try{
-      var result=await db.rpc('hv_publish_company_property_to_homes',{
-        p_property_id:modal.dataset.propertyId,
-        p_nightly_price:nightly,
-        p_currency:get('sf-publish-currency').value,
-        p_weekend_price:weekend,
-        p_cleaning_fee:cleaning,
-        p_minimum_nights:minNights,
-        p_maximum_nights:maxNights,
-        p_booking_mode:get('sf-publish-booking-mode').value,
-        p_listing_title:listingTitle
-      });
+      var result=await db.rpc(
+        isIndividual ? 'hv_publish_individual_property_to_homes' : 'hv_publish_company_property_to_homes',
+        {
+          p_property_id:modal.dataset.propertyId,
+          p_nightly_price:nightly,
+          p_currency:get('sf-publish-currency').value,
+          p_weekend_price:weekend,
+          p_cleaning_fee:cleaning,
+          p_minimum_nights:minNights,
+          p_maximum_nights:maxNights,
+          p_booking_mode:get('sf-publish-booking-mode').value,
+          p_listing_title:listingTitle
+        }
+      );
       if(result.error)throw result.error;
       var status=result.data&&result.data.publication_status;
       closePublishHomesModal();
