@@ -66,7 +66,7 @@
     var data=context.data||{};
     flags.guest=data.is_guest===true;
     flags.host=data.is_host===true;
-    flags.saas=data.has_saas_access===true;
+    flags.saas=data.has_saas_access===true||data.is_individual_saas===true||((data.available_workspaces||[]).indexOf('saas')!==-1);
     flags.activeWorkspace=data.active_workspace||null;
     if(flags.saas)flags.host=false;
    }catch(e){console.warn('Authoritative workspace context lookup failed',e);}
