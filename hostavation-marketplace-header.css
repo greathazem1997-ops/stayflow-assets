@@ -390,3 +390,8 @@ body.sf-homes-page .hv-primary-nav a.hv-nav-link[href="/"] svg{stroke:#59663A!im
 .hv-topbar .hv-auth-backdrop[hidden]{
  display:none!important;
 }
+
+
+/* Adaptive logo contrast: invert only when the page content behind the logo is dark or image-based. */
+.hv-topbar .hv-brand img{transition:filter .3s ease,transform .42s cubic-bezier(.2,.75,.25,1)!important}
+.hv-topbar.hv-logo-invert .hv-brand img{filter:brightness(0) invert(1)!important}
