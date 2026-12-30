@@ -1450,6 +1450,24 @@ function ensureHostavationMobileNavigation() {
                 item.icon + '</span><span>' + item.name + '</span></a>').join('') + '</div></section>';
     }
 
+    // The fallback navigation is used when the primary shared-layout
+    // initializer cannot build its menu. It must provide the same Sign Out action.
+    const fallbackLogout = document.createElement('button');
+    fallbackLogout.type = 'button';
+    fallbackLogout.className = 'sf-mobile-more-link sf-mobile-logout-link';
+    fallbackLogout.setAttribute('aria-label', 'Sign out of Hostavation');
+    fallbackLogout.innerHTML = '<span class="sf-mobile-more-link-icon" aria-hidden="true">↪</span><span>Sign Out</span>';
+    const fallbackLogoutFooter = document.createElement('div');
+    fallbackLogoutFooter.className = 'sf-mobile-more-footer';
+    fallbackLogoutFooter.appendChild(fallbackLogout);
+    menu.appendChild(fallbackLogoutFooter);
+    fallbackLogout.addEventListener('click', function () {
+        menu.hidden = true;
+        trigger?.setAttribute('aria-expanded', 'false');
+        trigger?.classList.remove('active');
+        handleLogout(fallbackLogout, null);
+    });
+
     const trigger = nav.querySelector('.sf-mobile-more-trigger');
     trigger.addEventListener('click', function () {
         const open = menu.hidden;
