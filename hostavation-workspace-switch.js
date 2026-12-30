@@ -71,6 +71,12 @@
       button.disabled = true;
       button.textContent = 'Switching…';
       try {
+        /* Provision the linked Guest identity first, matching the global
+           marketplace-header flow. This is idempotent and keeps the same auth user. */
+        if (target === 'guest') {
+          var provision = await client.rpc('hv_ensure_guest_identity');
+          if (provision.error) throw provision.error;
+        }
         var result = await client.rpc('hv_set_active_workspace', { p_workspace: target });
         if (result.error) throw result.error;
         var route = result.data && result.data.active_route;
