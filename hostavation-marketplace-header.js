@@ -12,34 +12,42 @@
    if(!topbar)return;
    var brand=topbar.querySelector('.hv-brand');
    if(!brand)return;
-   var rect=brand.getBoundingClientRect();
-   /* Sample the page content immediately below the full header, not the logo itself:
-      mobile headers often have a translucent cream/pink surface over a dark hero. */
-   var x=Math.max(1,Math.min(window.innerWidth-2,rect.left+rect.width/2));
    var headerRect=topbar.getBoundingClientRect();
-   var y=Math.max(1,Math.min(window.innerHeight-2,headerRect.bottom+4));
+   var sampleXs=[
+    Math.max(1,Math.min(window.innerWidth-2,brand.getBoundingClientRect().left+brand.getBoundingClientRect().width/2)),
+    Math.max(1,Math.min(window.innerWidth-2,headerRect.left+headerRect.width*.25)),
+    Math.max(1,Math.min(window.innerWidth-2,headerRect.left+headerRect.width*.75))
+   ];
+   var y=Math.max(1,Math.min(window.innerHeight-2,headerRect.bottom+Math.max(3,Math.min(18,window.innerHeight*.015))));
    var oldPointerEvents=topbar.style.pointerEvents;
    topbar.style.pointerEvents='none';
-   var under=document.elementFromPoint(x,y);
-   topbar.style.pointerEvents=oldPointerEvents;
-   var invert=false,node=under,depth=0;
-   while(node&&node!==document.documentElement&&depth++<10){
-    var style=window.getComputedStyle(node);
-    var tag=String(node.tagName||'').toUpperCase();
+   var invert=false;
+   function inspectBackground(node,pseudo){
+    if(!node)return false;
+    var style=window.getComputedStyle(node,pseudo||null);
     var bgImage=style.backgroundImage;
-    /* Mobile hero artwork is often an IMG/Picture rather than a CSS background. */
-    if(tag==='IMG'||tag==='VIDEO'||tag==='CANVAS'||(bgImage&&bgImage!=='none'&&/url\(/i.test(bgImage))){invert=true;break;}
+    if(bgImage&&bgImage!=='none'&&/url\(|gradient\(/i.test(bgImage))return true;
     var match=style.backgroundColor&&style.backgroundColor.match(/rgba?\(([^)]+)\)/i);
     if(match){
      var parts=match[1].split(',').map(function(v){return parseFloat(v.trim());});
      if(parts.length>=3&&(parts.length<4||parts[3]>.08)){
-      var luminance=0.2126*parts[0]+0.7152*parts[1]+0.0722*parts[2];
-      if(luminance<142){invert=true;break;}
-      if(luminance>205)break;
+      var luminance=.2126*parts[0]+.7152*parts[1]+.0722*parts[2];
+      if(luminance<142)return true;
      }
     }
-    node=node.parentElement;
+    return false;
    }
+   for(var sample=0;sample<sampleXs.length&&!invert;sample++){
+    var node=document.elementFromPoint(sampleXs[sample],y),depth=0;
+    while(node&&node!==document.documentElement&&depth++<12){
+     var tag=String(node.tagName||'').toUpperCase();
+     if(tag==='IMG'||tag==='VIDEO'||tag==='CANVAS'||inspectBackground(node)||inspectBackground(node,'::before')||inspectBackground(node,'::after')){
+      invert=true;break;
+     }
+     node=node.parentElement;
+    }
+   }
+   topbar.style.pointerEvents=oldPointerEvents;
    topbar.classList.toggle('hv-logo-invert',invert);
   }
   var logoContrastQueued=false;
