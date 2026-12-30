@@ -1072,7 +1072,30 @@ async function initializeLayout(layout) {
         const moreTrigger = mobileNav.querySelector('.sf-mobile-more-trigger');
         moreTrigger.addEventListener('click', function () {
             const open = moreMenu.hidden;
-            if (open) renderMobileMoreMenu();
+            if (open) {
+                renderMobileMoreMenu();
+
+                // Defensive finalization: ensure Sign Out is present after
+                // every menu render, even if another renderer changes markup.
+                if (!moreMenu.querySelector('.sf-mobile-logout-link')) {
+                    const logout = document.createElement('button');
+                    logout.type = 'button';
+                    logout.className = 'sf-mobile-more-link sf-mobile-logout-link';
+                    logout.setAttribute('aria-label', 'Sign out of Hostavation');
+                    logout.innerHTML = '<span class="sf-mobile-more-link-icon" aria-hidden="true">↪</span><span>Sign Out</span>';
+                    logout.addEventListener('click', function () {
+                        closeMoreMenu();
+                        handleLogout(
+                            sidebar.querySelector('#sf-shared-logout-button'),
+                            sidebar.querySelector('#sf-shared-logout-message')
+                        );
+                    });
+                    const footer = document.createElement('div');
+                    footer.className = 'sf-mobile-more-footer';
+                    footer.appendChild(logout);
+                    moreMenu.appendChild(footer);
+                }
+            }
             moreMenu.hidden = !open;
             moreTrigger.setAttribute('aria-expanded', String(open));
             moreTrigger.classList.toggle('active', open);
