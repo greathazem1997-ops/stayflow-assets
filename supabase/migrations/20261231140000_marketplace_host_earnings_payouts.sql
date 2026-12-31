@@ -530,3 +530,46 @@ $function$;
 COMMENT ON TABLE public.host_payout_items IS 'Immutable allocation of host earnings into manual bank payout requests.';
 COMMENT ON TABLE public.host_payout_audit_logs IS 'Append-only audit history for host payout requests, approvals, rejections and execution.';
 COMMENT ON TABLE public.hv_commission_rule_audit_logs IS 'Append-only audit history for marketplace commission rule changes.';
+
+
+CREATE OR REPLACE FUNCTION public.hv_platform_fail_host_payout(p_payout_id uuid,p_reason text)
+RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER SET search_path TO ''
+AS $function$
+DECLARE v_actor uuid := (SELECT auth.uid()); v_payout public.host_payouts%ROWTYPE;
+BEGIN
+  IF v_actor IS NULL OR NOT (
+    public.hv_has_platform_permission('execute_payouts')
+    OR public.hv_has_platform_permission('payouts_execute')
+  ) THEN RAISE EXCEPTION 'Payout execution permission required.' USING ERRCODE='42501'; END IF;
+  SELECT * INTO v_payout FROM public.host_payouts WHERE id=p_payout_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Payout request not found.' USING ERRCODE='P0002'; END IF;
+  IF v_payout.status<>'approved' THEN RAISE EXCEPTION 'Only approved payouts can be marked failed.' USING ERRCODE='55000'; END IF;
+  IF v_payout.host_user_id=v_actor OR v_payout.approved_by=v_actor THEN
+    RAISE EXCEPTION 'Payout failure must be recorded by a different staff member from the approver and host.' USING ERRCODE='42501';
+  END IF;
+  IF length(btrim(coalesce(p_reason,'')))<4 THEN RAISE EXCEPTION 'A failure reason is required.' USING ERRCODE='22023'; END IF;
+  UPDATE public.host_payouts SET status='failed',rejection_reason=left(btrim(p_reason),500),updated_at=now()
+  WHERE id=p_payout_id;
+  UPDATE public.host_earnings e SET status='available'
+  FROM public.host_payout_items i
+  WHERE i.payout_id=p_payout_id AND i.earning_id=e.id AND e.status='pending_payout';
+  INSERT INTO public.host_payout_audit_logs(payout_id,actor_user_id,event_type,details)
+  VALUES(p_payout_id,v_actor,'payout_failed',jsonb_build_object('reason',left(btrim(p_reason),500)));
+END;
+$function$;
+REVOKE ALL ON FUNCTION public.hv_platform_fail_host_payout(uuid,text) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.hv_platform_fail_host_payout(uuid,text) TO authenticated;
+
+CREATE OR REPLACE FUNCTION private.hv_reject_host_payout_item_mutation()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO ''
+AS $function$
+BEGIN
+  RAISE EXCEPTION 'Host payout item allocations are immutable.' USING ERRCODE='42501';
+END;
+$function$;
+DROP TRIGGER IF EXISTS host_payout_items_immutable ON public.host_payout_items;
+CREATE TRIGGER host_payout_items_immutable
+BEFORE UPDATE OR DELETE ON public.host_payout_items
+FOR EACH ROW EXECUTE FUNCTION private.hv_reject_host_payout_item_mutation();
+REVOKE ALL ON FUNCTION private.hv_reject_host_payout_item_mutation() FROM PUBLIC,anon,authenticated,service_role;
