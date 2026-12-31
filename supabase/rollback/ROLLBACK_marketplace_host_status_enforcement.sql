@@ -957,6 +957,7 @@ DROP FUNCTION IF EXISTS private.hv_guard_marketplace_listing_source_mutation();
 
 DROP POLICY IF EXISTS hv_listings_insert ON public.marketplace_listings;
 DROP POLICY IF EXISTS hv_listings_update ON public.marketplace_listings;
+DROP FUNCTION IF EXISTS public.hv_is_active_marketplace_host(uuid,uuid);
 DROP FUNCTION IF EXISTS public.hv_is_active_marketplace_host(uuid);
 DROP FUNCTION IF EXISTS private.hv_is_active_marketplace_host(uuid);
 CREATE POLICY hv_listings_insert ON public.marketplace_listings FOR INSERT TO authenticated
