@@ -1718,3 +1718,55 @@ CREATE TRIGGER marketplace_review_moderation_audit_immutable
 BEFORE UPDATE OR DELETE ON public.marketplace_review_moderation_audit
 FOR EACH ROW EXECUTE FUNCTION private.hv_reject_marketplace_review_audit_mutation();
 REVOKE ALL ON FUNCTION private.hv_reject_marketplace_review_audit_mutation() FROM PUBLIC,anon,authenticated,service_role;
+
+
+-- Remove permissive legacy policies. PostgreSQL ORs permissive policies, so
+-- leaving these in place would let legacy is_platform_admin flags bypass RBAC.
+DROP POLICY IF EXISTS "Platform admins read signup requests" ON public.account_signup_requests;
+DROP POLICY IF EXISTS account_signup_requests_platform_admin_select ON public.account_signup_requests;
+DROP POLICY IF EXISTS booking_core_platform_admin_dashboard_read ON public.booking_core;
+DROP POLICY IF EXISTS "Super admin inserts companies" ON public.companies;
+DROP POLICY IF EXISTS "Super admin reads all companies" ON public.companies;
+DROP POLICY IF EXISTS "Super admin updates companies" ON public.companies;
+DROP POLICY IF EXISTS company_account_conversion_events_platform_read ON public.company_account_conversion_events;
+DROP POLICY IF EXISTS company_account_conversions_platform_read ON public.company_account_conversions;
+DROP POLICY IF EXISTS employee_departments_select_company_scope ON public.employee_departments;
+DROP POLICY IF EXISTS housekeeping_photos_delete ON public.housekeeping_task_photos;
+DROP POLICY IF EXISTS housekeeping_photos_insert ON public.housekeeping_task_photos;
+DROP POLICY IF EXISTS housekeeping_photos_select ON public.housekeeping_task_photos;
+DROP POLICY IF EXISTS housekeeping_tasks_insert ON public.housekeeping_tasks;
+DROP POLICY IF EXISTS housekeeping_tasks_select ON public.housekeeping_tasks;
+DROP POLICY IF EXISTS maintenance_activity_select_company ON public.maintenance_request_activity;
+DROP POLICY IF EXISTS maintenance_photos_select_company ON public.maintenance_request_photos;
+DROP POLICY IF EXISTS maintenance_requests_select_company ON public.maintenance_requests;
+DROP POLICY IF EXISTS marketplace_host_admin_audit_read ON public.marketplace_host_admin_audit_logs;
+DROP POLICY IF EXISTS hv_cohosts_read ON public.marketplace_listing_cohosts;
+DROP POLICY IF EXISTS marketplace_review_moderation_audit_admin_read ON public.marketplace_review_moderation_audit;
+DROP POLICY IF EXISTS marketplace_review_reports_platform_admin_select ON public.marketplace_review_reports;
+DROP POLICY IF EXISTS marketplace_review_reports_platform_admin_update ON public.marketplace_review_reports;
+DROP POLICY IF EXISTS marketplace_reviews_platform_admin_select ON public.marketplace_reviews;
+DROP POLICY IF EXISTS marketplace_reviews_platform_admin_update ON public.marketplace_reviews;
+DROP POLICY IF EXISTS payments_platform_admin_dashboard_read ON public.payments;
+DROP POLICY IF EXISTS platform_company_audit_logs_admin_read ON public.platform_company_audit_logs;
+DROP POLICY IF EXISTS "Super admin reads all profiles" ON public.profiles;
+DROP POLICY IF EXISTS properties_platform_admin_dashboard_read ON public.properties;
+DROP POLICY IF EXISTS reservation_service_fee_transactions_platform_admin_dashboard_read ON public.reservation_service_fee_transactions;
+DROP POLICY IF EXISTS reservations_platform_admin_dashboard_read ON public.reservations;
+DROP POLICY IF EXISTS subscriptions_platform_admin_dashboard_read ON public.subscriptions;
+DROP POLICY IF EXISTS task_comments_delete ON public.task_comments;
+DROP POLICY IF EXISTS task_comments_insert ON public.task_comments;
+DROP POLICY IF EXISTS task_comments_select ON public.task_comments;
+DROP POLICY IF EXISTS tasks_delete ON public.tasks;
+DROP POLICY IF EXISTS tasks_insert ON public.tasks;
+DROP POLICY IF EXISTS tasks_select ON public.tasks;
+DROP POLICY IF EXISTS tasks_update ON public.tasks;
+
+-- Co-host visibility remains scoped to the co-host, listing host, or Marketplace viewers.
+DROP POLICY IF EXISTS platform_rbac_cohosts_select ON public.marketplace_listing_cohosts;
+CREATE POLICY platform_rbac_cohosts_select ON public.marketplace_listing_cohosts
+FOR SELECT TO authenticated
+USING (
+  cohost_user_id=(SELECT auth.uid())
+  OR public.hv_is_listing_host(listing_id)
+  OR public.hv_has_platform_permission('marketplace_view')
+);
