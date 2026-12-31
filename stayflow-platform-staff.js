@@ -13,25 +13,6 @@
     if (!window.StayFlowSupabase) throw new Error('Platform database client is not initialized. Reload and sign in again.');
     return window.StayFlowSupabase;
   }
-  function show(view) {
-    root.querySelectorAll('.sfpm-content > .sfpm-overview-view, .sfpm-content > section').forEach(function (section) {
-      section.hidden = true;
-    });
-    var target = el('sfpm-platform-staff-view');
-    if (target) target.hidden = view !== 'platform-staff';
-    root.querySelectorAll('.sfpm-nav-item').forEach(function (item) { item.classList.remove('active'); });
-    var group = root.querySelector('[data-group="staff"]');
-    if (group) group.classList.add('active');
-    root.querySelectorAll('.sfpm-subnav button').forEach(function (button) {
-      button.classList.toggle('active', button.dataset.page === view);
-    });
-    root.classList.remove('sfpm-mobile-open');
-    if (view === 'platform-staff') {
-      loadStaff();
-      loadAudit();
-    }
-  }
-
   async function loadStaff() {
     var body = el('sfpm-platform-staff-rows');
     if (!body) return;
@@ -148,12 +129,9 @@
     }
   }
 
-  root.querySelectorAll('[data-page="platform-staff"]').forEach(function (button) {
-    button.addEventListener('click', function () { show('platform-staff'); });
-  });
-  root.querySelectorAll('[data-page="platform-staff-audit"]').forEach(function (button) {
-    button.addEventListener('click', function () { show('platform-staff'); });
-  });
   var refresh = el('sfpm-platform-staff-refresh');
   if (refresh) refresh.addEventListener('click', function () { loadStaff(); loadAudit(); });
+  window.HostavationPlatformStaff = {
+    load: function () { loadStaff(); loadAudit(); }
+  };
 })();
