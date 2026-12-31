@@ -216,7 +216,7 @@ ON CONFLICT DO NOTHING;
 
 -- Preserve direct legacy permission holders as internal compatibility assignments.
 INSERT INTO private.platform_staff_role_assignments(user_id,role_id,granted_by,granted_at,reason)
-SELECT up.user_id,r.id,min(up.granted_by),min(up.granted_at),
+SELECT up.user_id,r.id,(array_agg(up.granted_by ORDER BY up.granted_at))[1],min(up.granted_at),
        'Compatibility bridge for existing direct platform permissions'
 FROM public.hv_user_admin_permissions up
 JOIN private.platform_roles r ON r.role_key='legacy_permission_bridge'
