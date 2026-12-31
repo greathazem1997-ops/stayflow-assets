@@ -95,7 +95,6 @@
         message:result.data && result.data.changed === false ? 'No changes were required.' : 'The account settings were updated and recorded in the audit log.'
       });
       await load();
-      await loadAudit();
     } catch (error) {
       await window.HostavationModal.alert({title:'Could not update company user',message:error.message || 'The request failed.'});
     }
@@ -159,5 +158,5 @@
     if (searchTimer) clearTimeout(searchTimer);
     searchTimer = setTimeout(load, 250);
   });
-  window.HostavationPlatformCompanyUsers = {load:function () { load(); loadAudit(); }};
+  window.HostavationPlatformCompanyUsers = {load:load};
 })();
