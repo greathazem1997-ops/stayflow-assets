@@ -24,6 +24,16 @@ CREATE TABLE IF NOT EXISTS public.host_payout_items (
 CREATE INDEX IF NOT EXISTS host_payout_items_earning_idx ON public.host_payout_items(earning_id);
 CREATE INDEX IF NOT EXISTS host_payout_items_payout_idx ON public.host_payout_items(payout_id);
 
+CREATE TABLE IF NOT EXISTS public.host_earning_audit_logs (
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  earning_id uuid NOT NULL REFERENCES public.host_earnings(id) ON DELETE RESTRICT,
+  actor_user_id uuid REFERENCES auth.users(id) ON DELETE RESTRICT,
+  event_type text NOT NULL,
+  details jsonb NOT NULL DEFAULT '{}'::jsonb,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS host_earning_audit_logs_earning_idx ON public.host_earning_audit_logs(earning_id,created_at DESC);
+
 CREATE TABLE IF NOT EXISTS public.host_payout_audit_logs (
   id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   payout_id uuid NOT NULL REFERENCES public.host_payouts(id) ON DELETE RESTRICT,
@@ -67,6 +77,7 @@ ON CONFLICT(id) DO UPDATE SET
 
 ALTER TABLE public.host_payout_items ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.host_payout_audit_logs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.host_earning_audit_logs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.hv_commission_rules ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.hv_commission_rule_audit_logs ENABLE ROW LEVEL SECURITY;
 
@@ -81,6 +92,12 @@ CREATE POLICY hv_host_payout_items_read ON public.host_payout_items FOR SELECT T
 USING (
   public.hv_has_platform_permission('payouts_view')
   OR EXISTS (SELECT 1 FROM public.host_payouts hp WHERE hp.id=host_payout_items.payout_id AND hp.host_user_id=(SELECT auth.uid()))
+);
+DROP POLICY IF EXISTS hv_host_earning_audit_read ON public.host_earning_audit_logs;
+CREATE POLICY hv_host_earning_audit_read ON public.host_earning_audit_logs FOR SELECT TO authenticated
+USING (
+  public.hv_has_platform_permission('payouts_view')
+  OR EXISTS (SELECT 1 FROM public.host_earnings he WHERE he.id=host_earning_audit_logs.earning_id AND he.host_user_id=(SELECT auth.uid()))
 );
 DROP POLICY IF EXISTS hv_host_payout_audit_read ON public.host_payout_audit_logs;
 CREATE POLICY hv_host_payout_audit_read ON public.host_payout_audit_logs FOR SELECT TO authenticated
@@ -129,6 +146,19 @@ CREATE TRIGGER host_payout_audit_immutable
 BEFORE UPDATE OR DELETE ON public.host_payout_audit_logs
 FOR EACH ROW EXECUTE FUNCTION private.hv_reject_host_payout_audit_mutation();
 REVOKE ALL ON FUNCTION private.hv_reject_host_payout_audit_mutation() FROM PUBLIC,anon,authenticated,service_role;
+
+CREATE OR REPLACE FUNCTION private.hv_reject_host_earning_audit_mutation()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO ''
+AS $function$
+BEGIN
+  RAISE EXCEPTION 'Host earning audit records are immutable.' USING ERRCODE='42501';
+END;
+$function$;
+DROP TRIGGER IF EXISTS host_earning_audit_immutable ON public.host_earning_audit_logs;
+CREATE TRIGGER host_earning_audit_immutable
+BEFORE UPDATE OR DELETE ON public.host_earning_audit_logs
+FOR EACH ROW EXECUTE FUNCTION private.hv_reject_host_earning_audit_mutation();
+REVOKE ALL ON FUNCTION private.hv_reject_host_earning_audit_mutation() FROM PUBLIC,anon,authenticated,service_role;
 
 CREATE OR REPLACE FUNCTION private.hv_reject_commission_audit_mutation()
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO ''
@@ -589,11 +619,8 @@ BEGIN
   IF NOT FOUND THEN RAISE EXCEPTION 'Host earning not found.' USING ERRCODE='P0002'; END IF;
   IF v_earning.status NOT IN ('pending','available') THEN RAISE EXCEPTION 'Only pending or available earnings can be held.' USING ERRCODE='55000'; END IF;
   UPDATE public.host_earnings SET status='held' WHERE id=p_earning_id;
-  INSERT INTO public.host_payout_audit_logs(payout_id,actor_user_id,event_type,details)
-  SELECT hp.id,v_actor,'earning_held',jsonb_build_object('earning_id',p_earning_id,'reason',left(btrim(p_reason),500))
-  FROM public.host_payout_items i JOIN public.host_payouts hp ON hp.id=i.payout_id
-  WHERE i.earning_id=p_earning_id
-  ORDER BY hp.requested_at DESC LIMIT 1;
+  INSERT INTO public.host_earning_audit_logs(earning_id,actor_user_id,event_type,details)
+  VALUES(p_earning_id,v_actor,'earning_held',jsonb_build_object('reason',left(btrim(p_reason),500)));
 END;
 $function$;
 REVOKE ALL ON FUNCTION public.hv_platform_hold_host_earning(uuid,text) FROM PUBLIC,anon;
@@ -619,12 +646,8 @@ BEGIN
     RAISE EXCEPTION 'Cancelled or refunded booking earnings cannot be released.' USING ERRCODE='55000';
   END IF;
   UPDATE public.host_earnings SET status='available' WHERE id=p_earning_id;
-  -- Audit this release without creating a payout record.
-  INSERT INTO public.host_payout_audit_logs(payout_id,actor_user_id,event_type,details)
-  SELECT hp.id,v_actor,'earning_released',jsonb_build_object('earning_id',p_earning_id,'reason',left(btrim(p_reason),500))
-  FROM public.host_payout_items i JOIN public.host_payouts hp ON hp.id=i.payout_id
-  WHERE i.earning_id=p_earning_id
-  ORDER BY hp.requested_at DESC LIMIT 1;
+  INSERT INTO public.host_earning_audit_logs(earning_id,actor_user_id,event_type,details)
+  VALUES(p_earning_id,v_actor,'earning_released',jsonb_build_object('reason',left(btrim(p_reason),500)));
 END;
 $function$;
 REVOKE ALL ON FUNCTION public.hv_platform_release_host_earning(uuid,text) FROM PUBLIC,anon;
