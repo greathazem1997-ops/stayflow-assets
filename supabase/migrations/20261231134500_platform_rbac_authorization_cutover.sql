@@ -886,7 +886,7 @@ CREATE POLICY platform_rbac_housekeeping_tasks_insert ON public.housekeeping_tas
 WITH CHECK (public.hv_has_platform_permission('operations_manage') AND EXISTS (SELECT 1 FROM public.tasks t WHERE t.id=housekeeping_tasks.task_id AND t.company_id=housekeeping_tasks.company_id));
 DROP POLICY IF EXISTS platform_rbac_housekeeping_tasks_update ON public.housekeeping_tasks;
 CREATE POLICY platform_rbac_housekeeping_tasks_update ON public.housekeeping_tasks FOR UPDATE TO authenticated
-USING (public.hv_has_platform_permission('operations_manage')) WITH CHECK (public.hv_has_platform_permission('operations_manage'));
+USING (public.hv_has_platform_permission('operations_manage')) WITH CHECK (public.hv_has_platform_permission('operations_manage') AND EXISTS (SELECT 1 FROM public.tasks t WHERE t.id=housekeeping_tasks.task_id AND t.company_id=housekeeping_tasks.company_id));
 DROP POLICY IF EXISTS platform_rbac_housekeeping_tasks_delete ON public.housekeeping_tasks;
 CREATE POLICY platform_rbac_housekeeping_tasks_delete ON public.housekeeping_tasks FOR DELETE TO authenticated
 USING (public.hv_has_platform_permission('operations_manage'));
@@ -1550,7 +1550,7 @@ $function$
 
 DROP POLICY IF EXISTS platform_rbac_maintenance_photos_insert ON public.maintenance_request_photos;
 CREATE POLICY platform_rbac_maintenance_photos_insert ON public.maintenance_request_photos FOR INSERT TO authenticated
-WITH CHECK (public.hv_has_platform_permission('operations_manage'));
+WITH CHECK (public.hv_has_platform_permission('operations_manage') AND uploaded_by=(SELECT auth.uid()) AND EXISTS (SELECT 1 FROM public.maintenance_requests mr WHERE mr.id=maintenance_request_photos.maintenance_request_id AND mr.company_id=maintenance_request_photos.company_id));
 DROP POLICY IF EXISTS platform_rbac_maintenance_photos_delete ON public.maintenance_request_photos;
 CREATE POLICY platform_rbac_maintenance_photos_delete ON public.maintenance_request_photos FOR DELETE TO authenticated
 USING (public.hv_has_platform_permission('operations_manage'));
