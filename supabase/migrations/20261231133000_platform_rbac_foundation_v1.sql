@@ -104,6 +104,8 @@ VALUES
  ('companies_create','companies','create','Create companies.',false),
  ('companies_edit','companies','edit','Edit company profiles.',false),
  ('companies_suspend','companies','suspend','Suspend or reactivate companies.',false),
+ ('company_conversions_manage','company_conversions','manage','Prepare and finalize company-to-individual account conversions.',false),
+ ('company_users_manage','company_users','manage','Change company employee roles through platform administration.',false),
  ('users_view','users','view','View platform users.',false),
  ('users_edit','users','edit','Edit platform user profiles.',false),
  ('users_activate','users','activate','Activate platform users.',false),
@@ -185,7 +187,7 @@ JOIN private.platform_permissions p ON
  OR (r.role_key='platform_super_admin' AND p.is_protected=false
      AND p.permission_code NOT IN ('payouts_execute','refunds_execute','refunds_approve','payouts_approve','commissions_manage','execute_payouts','approve_refunds','approve_payouts','manage_commissions','manage_tax_rules'))
  OR (r.role_key='platform_admin' AND p.permission_code IN (
-   'dashboard_view','companies_view','companies_create','companies_edit','users_view','users_edit',
+   'dashboard_view','companies_view','companies_create','companies_edit','company_conversions_manage','company_users_manage','users_view','users_edit',
    'saas_view','saas_manage_subscriptions','marketplace_view','marketplace_moderate','marketplace_approve','marketplace_reject','hosts_view','hosts_edit','hosts_approve','hosts_suspend',
    'guests_view','bookings_view','payments_view','payments_review','finance_reports_view',
    'support_view','support_assign','support_reply','support_resolve','operations_view',
