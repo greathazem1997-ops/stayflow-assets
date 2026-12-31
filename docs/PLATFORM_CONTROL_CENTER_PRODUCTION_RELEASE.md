@@ -22,7 +22,7 @@ Apply these migrations in timestamp order, after taking a schema/ACL/RLS and rol
 
 2. `20261231133000_platform_rbac_foundation_v1.sql`
    - Adds private roles, permissions, role-permission links, multiple staff assignments and append-only staff audit logs.
-   - Backfills existing legacy staff roles and preserves legacy direct permissions.
+   - Backfills existing legacy staff roles and migrates each user's direct legacy permissions into an isolated per-user compatibility role.
    - Adds owner-only role/permission/assignment RPCs, safe staff search, custom-role activation/deactivation, and immutable staff audit.
    - Keeps legacy tables and compatibility helpers.
 
@@ -56,7 +56,7 @@ Apply these migrations in timestamp order, after taking a schema/ACL/RLS and rol
 - Payout approvals and executions are deliberately excluded from default Platform Super Admin access. Before enabling payouts, the Owner must assign `payouts_approve` and `payouts_execute` to separate staff members; the database also rejects self-approval and execution by the approver.
 - Commission rule management remains Owner-controlled by default.
 
-Effective permissions are the union of active role grants. Revoking a role or deactivating a custom role removes its permissions immediately. Existing direct legacy permissions remain user-scoped during compatibility.
+Effective permissions are the union of active role grants. Revoking a role or deactivating a custom role removes its permissions immediately. Legacy permission rows remain as a rollback snapshot, while runtime authorization reads only assigned roles; revoking the compatibility role removes those migrated grants.
 
 ## Edge Function release
 
