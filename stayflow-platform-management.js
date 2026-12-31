@@ -423,21 +423,28 @@
         if(profileData.error) throw profileData.error;
         var canViewCompanyUsers=!!(profileData.data.permissions&&profileData.data.permissions.can_view_users); var users=canViewCompanyUsers?(profileData.data.users||[]):[], props=profileData.data.properties||[]; var totalUsersText=canViewCompanyUsers?String(users.length):'Restricted'; var activeUsersText=canViewCompanyUsers?String(users.filter(function(u){return u.is_active;}).length):'Restricted';
         var activeProps=props.filter(function(p){return p.status==='Active';}).length;
-        var hostResult=await db.from('marketplace_company_host_accounts').select('status,approved_at,approved_by,suspended_at,suspension_reason').eq('company_id',selectedCompany.id).maybeSingle();
-        if(hostResult.error) throw hostResult.error;
-        var companyHost=hostResult.data;
-        var hostStatus=companyHost ? companyHost.status : 'not_approved';
+        var canViewCompanyHost=platformCan('hosts_view')||platformCan('manage_listings_review');
+        var companyHost=null;
+        if(canViewCompanyHost){
+          var hostResult=await db.from('marketplace_company_host_accounts').select('status,approved_at,approved_by,suspended_at,suspension_reason').eq('company_id',selectedCompany.id).maybeSingle();
+          if(hostResult.error) throw hostResult.error;
+          companyHost=hostResult.data;
+        }
+        var hostStatus=canViewCompanyHost?(companyHost?companyHost.status:'not_approved'):'Restricted';
         var companyActionButtons=(platformCan('companies_edit')?'<button type="button" class="sfpm-sub-create-btn" id="sfpm-company-edit">Edit Company Details</button>':'')+
           (platformCan('companies_suspend')?'<button type="button" class="sfpm-sub-secondary-btn" id="sfpm-company-toggle">'+(selectedCompany.is_active?'Deactivate Company':'Reactivate Company')+'</button>':'');
         var hostActionButton=selectedCompany.is_active&&(platformCan('hosts_view')||platformCan('manage_listings_review'))?(hostStatus==='active'
           ?(platformCan('hosts_suspend')?'<button type="button" data-company-host-action="suspend">Suspend Marketplace Host</button>':'')
           :(platformCan('hosts_approve')?'<button type="button" data-company-host-action="approve">Approve as Marketplace Host</button>':'')):'';
         content.innerHTML='<div class="sfpm-profile-actions">'+companyActionButtons+'</div><div class="sfpm-profile-kpis"><div class="sfpm-profile-kpi"><span>Total Users</span><strong>'+totalUsersText+'</strong></div><div class="sfpm-profile-kpi"><span>Active Users</span><strong>'+activeUsersText+'</strong></div><div class="sfpm-profile-kpi"><span>Total Properties</span><strong>'+props.length+'</strong></div><div class="sfpm-profile-kpi"><span>Active Properties</span><strong>'+activeProps+'</strong></div></div><div class="sfpm-profile-grid"><article class="sfpm-profile-card"><h2>Company Information</h2><div class="sfpm-profile-details"><div><span>Company Name</span><strong>'+safeText(selectedCompany.name||'—')+'</strong></div><div><span>Email</span><strong>'+safeText(selectedCompany.email||'—')+'</strong></div><div><span>Phone</span><strong>'+safeText(selectedCompany.phone||'—')+'</strong></div><div><span>Address</span><strong>'+safeText(selectedCompany.address||'—')+'</strong></div><div><span>Registration Date</span><strong>'+formatDate(selectedCompany.created_at)+'</strong></div><div><span>Company ID</span><strong>'+safeText(selectedCompany.id)+'</strong></div></div></article><article class="sfpm-profile-card"><h2>Account Summary</h2><div class="sfpm-profile-details"><div><span>Account Status</span><strong>'+(selectedCompany.is_active?'Active':'Inactive')+'</strong></div><div><span>Active Users</span><strong>'+activeUsersText+' / '+totalUsersText+'</strong></div><div><span>Active Properties</span><strong>'+activeProps+' / '+props.length+'</strong></div><div><span>Marketplace Host Status</span><strong>'+safeText(hostStatus)+'</strong></div><div class="sfpm-host-actions">'+hostActionButton+'</div>'+(companyHost&&companyHost.approved_at?'<div><span>Approved At</span><strong>'+formatDate(companyHost.approved_at)+'</strong></div>':'')+'</div></article></div>';
-        var conversionResult = await db.from('company_account_conversions')
-          .select('id,conversion_type,status,recipient_user_id,target_billing_account_id,snapshot,created_at,completed_at')
-          .eq('company_id', selectedCompany.id).maybeSingle();
-        if (conversionResult.error) throw conversionResult.error;
-        var conversion = conversionResult.data;
+        var conversion = null;
+        if (platformCan('company_conversions_manage') && platformCan('users_view')) {
+          var conversionResult = await db.from('company_account_conversions')
+            .select('id,conversion_type,status,recipient_user_id,target_billing_account_id,snapshot,created_at,completed_at')
+            .eq('company_id', selectedCompany.id).maybeSingle();
+          if (conversionResult.error) throw conversionResult.error;
+          conversion = conversionResult.data;
+        }
         if (conversion && conversion.status !== 'cancelled') {
           var recipientName = (users.find(function (u) { return u.id === conversion.recipient_user_id; }) || {}).full_name || '';
           if (!recipientName) {
