@@ -1,3 +1,11 @@
+
+-- Paymob is retired. New marketplace payment ledger entries default to XPay
+-- and the database rejects legacy provider writes.
+ALTER TABLE public.booking_payments ALTER COLUMN provider SET DEFAULT 'xpay';
+ALTER TABLE public.booking_payments DROP CONSTRAINT IF EXISTS booking_payments_provider_xpay_only;
+ALTER TABLE public.booking_payments
+  ADD CONSTRAINT booking_payments_provider_xpay_only CHECK (provider='xpay');
+
 -- Marketplace host earnings and manual bank payout foundation.
 -- Default Homes commission: 8%. Host earnings become payable 3 days after checkout.
 
