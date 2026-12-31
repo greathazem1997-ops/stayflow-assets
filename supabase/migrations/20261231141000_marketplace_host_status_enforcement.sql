@@ -849,8 +849,8 @@ CREATE OR REPLACE FUNCTION public.platform_admin_list_marketplace_hosts()
 AS $function$
 declare v_actor uuid := auth.uid(); v_hosts jsonb;
 begin
-  if v_actor is null or not public.hv_has_platform_permission('hosts_view') then
-    raise exception 'Platform permission hosts_view required' using errcode='42501';
+  if v_actor is null or not (public.hv_has_platform_permission('hosts_view') OR public.hv_has_platform_permission('hosts_approve') OR public.hv_has_platform_permission('hosts_suspend')) then
+    raise exception 'Marketplace Host view or management permission required' using errcode='42501';
   end if;
 
   select coalesce(jsonb_agg(to_jsonb(x) order by x.created_at desc),'[]'::jsonb)
