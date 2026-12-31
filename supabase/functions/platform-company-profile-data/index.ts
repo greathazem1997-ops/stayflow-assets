@@ -23,7 +23,7 @@ Deno.serve(async (req: Request) => {
     if (authError || !authData.user) return Response.json({ error: "Invalid session." }, { status: 401, headers: cors });
     const admin = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
     const { data: actor, error: actorError } = await admin.from("profiles")
-      .select("id,company_id,is_active,is_platform_admin,is_super_admin").eq("id", authData.user.id).maybeSingle();
+      .select("id,company_id,is_active,is_super_admin").eq("id", authData.user.id).maybeSingle();
     if (actorError) throw actorError;
     const { data: canViewCompanies, error: companyPermissionError } = await authClient.rpc("hv_has_platform_permission", { p_permission: "companies_view" });
     const { data: canViewUsers, error: usersPermissionError } = await authClient.rpc("hv_has_platform_permission", { p_permission: "users_view" });
@@ -55,7 +55,7 @@ Deno.serve(async (req: Request) => {
     let users: any[] = [];
     if (canViewUsers === true) {
       const { data: userRows, error: usersError } = await admin.from("profiles")
-        .select("id,full_name,role,is_active,is_platform_admin,is_super_admin,phone,job_title,department,created_at")
+        .select("id,full_name,role,is_active,phone,job_title,department,created_at")
         .eq("company_id", companyId).order("created_at", { ascending: false });
       if (usersError) throw new Error("profiles: " + usersError.message);
       users = userRows || [];
