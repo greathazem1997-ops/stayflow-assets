@@ -92,11 +92,31 @@
     if (result.error) throw result.error;
 
     var profile = result.data || {};
+    if (profile.is_active !== true) throw new Error('Your account is pending approval or inactive. Contact your administrator.');
+
     var isPlatformAdmin = profile.is_platform_admin === true;
+    var platformRoles = [];
+    var platformPermissions = [];
+    try {
+      var platformAccessResults = await Promise.all([
+        client.rpc('hv_current_platform_roles'),
+        client.rpc('hv_current_platform_permissions')
+      ]);
+      if (!platformAccessResults[0].error && Array.isArray(platformAccessResults[0].data)) {
+        platformRoles = platformAccessResults[0].data;
+      }
+      if (!platformAccessResults[1].error && Array.isArray(platformAccessResults[1].data)) {
+        platformPermissions = platformAccessResults[1].data;
+      }
+    } catch (platformAccessError) {
+      console.warn('Platform role context is unavailable; continuing with standard account access.', platformAccessError);
+    }
+
     if (isPlatformAdmin) {
-      if (profile.is_active !== true) throw new Error('Your account is pending approval or inactive. Contact your administrator.');
       return Object.assign({}, profile, {
-        is_platform_admin: true, has_saas_access: true, is_individual_saas: false,
+        is_platform_admin: true, is_platform_staff: true,
+        platform_roles: platformRoles, platform_permissions: platformPermissions,
+        has_saas_access: true, is_individual_saas: false,
         is_guest: false, is_host: false, account_type: 'platform_admin'
       });
     }
@@ -116,12 +136,16 @@
     var isGuest = allowMarketplaceRoles && roleAccess.is_guest === true;
     var isHost = allowMarketplaceRoles && roleAccess.is_host === true;
 
-    if (!hasSaasAccess && !isGuest && !isHost) {
+    var isPlatformStaff = platformRoles.length > 0 && platformPermissions.length > 0;
+    if (!hasSaasAccess && !isGuest && !isHost && !isPlatformStaff) {
       throw new Error('Your account is pending approval or inactive. Contact your administrator.');
     }
 
     return Object.assign({}, profile, {
       is_platform_admin: false,
+      is_platform_staff: isPlatformStaff,
+      platform_roles: platformRoles,
+      platform_permissions: platformPermissions,
       has_saas_access: hasSaasAccess,
       is_individual_saas: isIndividualSaas,
       is_guest: isGuest,
@@ -129,7 +153,7 @@
       active_workspace: workspaceContext.active_workspace || null,
       active_route: workspaceContext.active_route || null,
       available_workspaces: workspaceContext.available_workspaces || [],
-      account_type: isIndividualSaas ? 'individual_saas' : (hasSaasAccess ? 'saas' : (isGuest ? 'guest' : 'individual_host'))
+      account_type: isIndividualSaas ? 'individual_saas' : (hasSaasAccess ? 'saas' : (isGuest ? 'guest' : (isHost ? 'individual_host' : 'platform_staff')))
     });
   }
 
@@ -383,12 +407,13 @@
           }
         }
 
-        if (isPlatformManagementPage && profile.is_platform_admin !== true) {
+        if (isPlatformManagementPage && profile.is_platform_admin !== true && profile.is_platform_staff !== true) {
           window.location.replace('/dashboard');
           return;
         }
 
-        if (isCompaniesPage && profile.is_super_admin !== true && profile.is_platform_admin !== true) {
+        if (isCompaniesPage && profile.is_super_admin !== true && profile.is_platform_admin !== true &&
+            !(Array.isArray(profile.platform_permissions) && profile.platform_permissions.indexOf('companies_view') !== -1)) {
           window.location.replace('/dashboard');
           return;
         }
