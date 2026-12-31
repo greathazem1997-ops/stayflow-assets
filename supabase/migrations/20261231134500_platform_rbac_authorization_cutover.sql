@@ -1639,3 +1639,80 @@ USING (
      AND public.hv_has_platform_permission('operations_manage')
  )
 );
+
+
+-- Review moderation writes are RPC-only so moderators cannot alter review
+-- content, authorship, ratings or report identity through direct table updates.
+DROP POLICY IF EXISTS platform_rbac_review_reports_update ON public.marketplace_review_reports;
+DROP POLICY IF EXISTS platform_rbac_reviews_update ON public.marketplace_reviews;
+
+CREATE OR REPLACE FUNCTION public.hv_platform_moderate_review(p_review_id uuid,p_moderation_status text)
+RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER SET search_path TO ''
+AS $function$
+DECLARE v_old_status text;
+BEGIN
+  IF NOT public.hv_has_platform_permission('marketplace_moderate') THEN
+    RAISE EXCEPTION 'Marketplace moderation permission required.' USING ERRCODE='42501';
+  END IF;
+  IF p_review_id IS NULL OR p_moderation_status NOT IN ('visible','hidden','removed') THEN
+    RAISE EXCEPTION 'Invalid review moderation request.' USING ERRCODE='22023';
+  END IF;
+  SELECT moderation_status INTO v_old_status
+  FROM public.marketplace_reviews WHERE id=p_review_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Review not found.' USING ERRCODE='P0002'; END IF;
+  IF v_old_status IS DISTINCT FROM p_moderation_status THEN
+    UPDATE public.marketplace_reviews
+    SET moderation_status=p_moderation_status,updated_at=now()
+    WHERE id=p_review_id;
+    INSERT INTO public.marketplace_review_moderation_audit(
+      review_id,action,old_value,new_value,performed_by
+    ) VALUES(p_review_id,'review_status_changed',v_old_status,p_moderation_status,(SELECT auth.uid()));
+  END IF;
+END;
+$function$;
+REVOKE ALL ON FUNCTION public.hv_platform_moderate_review(uuid,text) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.hv_platform_moderate_review(uuid,text) TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.hv_platform_resolve_review_report(p_report_id uuid,p_status text)
+RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER SET search_path TO ''
+AS $function$
+DECLARE v_old_status text;
+BEGIN
+  IF NOT public.hv_has_platform_permission('marketplace_moderate') THEN
+    RAISE EXCEPTION 'Marketplace moderation permission required.' USING ERRCODE='42501';
+  END IF;
+  IF p_report_id IS NULL OR p_status NOT IN ('reviewing','resolved','dismissed') THEN
+    RAISE EXCEPTION 'Invalid review report status.' USING ERRCODE='22023';
+  END IF;
+  SELECT status INTO v_old_status
+  FROM public.marketplace_review_reports WHERE id=p_report_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Review report not found.' USING ERRCODE='P0002'; END IF;
+  IF v_old_status IS DISTINCT FROM p_status THEN
+    UPDATE public.marketplace_review_reports
+    SET status=p_status,
+        resolved_at=CASE WHEN p_status IN ('resolved','dismissed') THEN now() ELSE NULL END,
+        resolved_by=CASE WHEN p_status IN ('resolved','dismissed') THEN (SELECT auth.uid()) ELSE NULL END
+    WHERE id=p_report_id;
+    INSERT INTO public.marketplace_review_moderation_audit(
+      report_id,action,old_value,new_value,performed_by
+    ) VALUES(p_report_id,'report_status_changed',v_old_status,p_status,(SELECT auth.uid()));
+  END IF;
+END;
+$function$;
+REVOKE ALL ON FUNCTION public.hv_platform_resolve_review_report(uuid,text) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.hv_platform_resolve_review_report(uuid,text) TO authenticated;
+
+CREATE OR REPLACE FUNCTION private.hv_reject_marketplace_review_audit_mutation()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO ''
+AS $function$
+BEGIN
+  RAISE EXCEPTION 'Marketplace review moderation audit records are immutable.' USING ERRCODE='42501';
+END;
+$function$;
+DROP TRIGGER IF EXISTS marketplace_review_moderation_audit_immutable ON public.marketplace_review_moderation_audit;
+CREATE TRIGGER marketplace_review_moderation_audit_immutable
+BEFORE UPDATE OR DELETE ON public.marketplace_review_moderation_audit
+FOR EACH ROW EXECUTE FUNCTION private.hv_reject_marketplace_review_audit_mutation();
+REVOKE ALL ON FUNCTION private.hv_reject_marketplace_review_audit_mutation() FROM PUBLIC,anon,authenticated,service_role;
