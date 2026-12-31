@@ -2,20 +2,17 @@
 CREATE OR REPLACE FUNCTION private.hv_user_has_platform_permission(p_user_id uuid,p_permission text)
 RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO ''
 AS $function$
-  SELECT EXISTS (
+  SELECT p_user_id IS NOT NULL AND EXISTS (
+    SELECT 1 FROM public.profiles profile
+    WHERE profile.id=p_user_id AND profile.is_active=true
+  ) AND EXISTS (
     SELECT 1 FROM private.platform_staff_role_assignments a
     JOIN private.platform_roles r ON r.id=a.role_id AND r.is_active=true
     JOIN private.platform_role_permissions rp ON rp.role_id=r.id
     JOIN private.platform_permissions p ON p.id=rp.permission_id AND p.is_active=true
-    JOIN public.profiles profile ON profile.id=a.user_id AND profile.is_active=true
     WHERE a.user_id=p_user_id AND a.revoked_at IS NULL
       AND p.permission_code=p_permission
       AND (NOT p.is_protected OR r.role_key='platform_owner')
-  ) OR EXISTS (
-    SELECT 1 FROM public.hv_user_admin_permissions up
-    JOIN public.profiles profile ON profile.id=up.user_id AND profile.is_active=true
-    WHERE up.user_id=p_user_id AND up.permission_code=p_permission
-      AND profile.is_platform_admin=true
   );
 $function$;
 CREATE OR REPLACE FUNCTION public.hv_has_platform_permission(p_permission text)
