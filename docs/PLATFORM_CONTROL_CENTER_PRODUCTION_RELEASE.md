@@ -32,6 +32,7 @@ Apply these migrations in timestamp order, after taking a schema/ACL/RLS and rol
    - Keeps support booking access behind a specific permission and audits it.
    - Routes review/report moderation through audited RPCs instead of unrestricted table updates.
    - Separates company editing from company suspension permissions.
+   - Routes legacy admin-permission RPC checks through the new assigned-role permission resolver; the legacy permission table remains only as a rollback snapshot.
 
 4. `20261231140000_marketplace_host_earnings_payouts.sql`
    - Adds the Homes commission ledger (8% initial default, effective-dated).
@@ -43,6 +44,7 @@ Apply these migrations in timestamp order, after taking a schema/ACL/RLS and rol
 
 5. `20261231141000_marketplace_host_status_enforcement.sql`
    - Prevents inactive or suspended individual/company hosts from appearing in the public Homes feed, being booked, or changing booking decisions.
+   - Evaluates host eligibility in the listing's company context, so an active individual-host account cannot keep a suspended company listing public.
    - Applies granular platform permissions to host and listing moderation RPCs.
    - Preserves pending-review media access for authorized moderators.
 
@@ -54,7 +56,7 @@ Apply these migrations in timestamp order, after taking a schema/ACL/RLS and rol
 - Marketplace Moderator: listings, hosts, guests, reviews and audited booking-detail access; no support inbox or finance permissions by default.
 - Support Agent: support tickets and audited booking-detail access; no finance, marketplace moderation or general dashboard permissions by default.
 - Custom roles: Owner-created, composable, and unable to receive protected owner-only permissions.
-- Payout approvals and executions are deliberately excluded from default Platform Super Admin access. Hosts can view released earnings before finance roles are configured, but payout requests remain blocked until the Owner assigns `payouts_approve` and `payouts_execute` to separate staff members; the database also rejects self-approval and execution by the approver.
+- Payout approvals and executions are deliberately excluded from default Platform Super Admin access. Hosts can view released earnings before finance roles are configured, but payout requests remain blocked until the Owner assigns `payouts_view` plus `payouts_approve` to one staff member and `payouts_view` plus `payouts_execute` to a different staff member; the database also rejects self-approval and execution by the approver.
 - Commission rule management remains Owner-controlled by default.
 
 Effective permissions are the union of active role grants. Revoking a role or deactivating a custom role removes its permissions immediately. Legacy permission rows remain as a rollback snapshot, while runtime authorization reads only assigned roles; revoking the compatibility role removes those migrated grants.
