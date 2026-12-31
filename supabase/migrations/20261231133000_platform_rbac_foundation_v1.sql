@@ -299,6 +299,30 @@ AS $function$
   );
 $function$;
 
+-- Keep legacy callers compatible with the new role assignment source while
+-- retaining the old table as a read-only compatibility source.
+CREATE OR REPLACE FUNCTION private.is_platform_staff(
+  p_roles text[] DEFAULT ARRAY['platform_owner'::text,'platform_super_admin'::text]
+)
+RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO ''
+AS $function$
+  SELECT EXISTS (
+    SELECT 1 FROM private.platform_staff_roles old
+    WHERE old.user_id=(SELECT auth.uid())
+      AND old.revoked_at IS NULL
+      AND old.staff_role=ANY(p_roles)
+  )
+  OR EXISTS (
+    SELECT 1 FROM private.platform_staff_role_assignments a
+    JOIN private.platform_roles r ON r.id=a.role_id AND r.is_active=true
+    JOIN public.profiles p ON p.id=a.user_id AND p.is_active=true
+    WHERE a.user_id=(SELECT auth.uid())
+      AND a.revoked_at IS NULL
+      AND r.role_key=ANY(p_roles)
+  );
+$function$;
+
 CREATE OR REPLACE FUNCTION public.hv_platform_create_custom_role(
   p_role_key text, p_role_name text, p_description text DEFAULT NULL
 )
@@ -375,8 +399,8 @@ BEGIN
   IF NOT private.hv_is_platform_owner((SELECT auth.uid())) THEN
     RAISE EXCEPTION 'Platform Owner permission required.' USING ERRCODE='42501';
   END IF;
-  IF p_user_id IS NULL OR p_user_id=(SELECT auth.uid()) AND p_role_key='platform_owner' THEN
-    RAISE EXCEPTION 'Invalid target user or protected role assignment.';
+  IF p_user_id IS NULL OR p_user_id=(SELECT auth.uid()) THEN
+    RAISE EXCEPTION 'Self-assignment is not allowed; Platform Owner already controls role grants.';
   END IF;
   SELECT * INTO v_role FROM private.platform_roles WHERE role_key=p_role_key AND is_active=true;
   IF v_role.id IS NULL THEN RAISE EXCEPTION 'Active role not found.'; END IF;
