@@ -661,7 +661,7 @@ begin
   select coalesce(jsonb_agg(to_jsonb(x) order by x.created_at desc),'[]'::jsonb)
   into v_hosts
   from (
-    select h.user_id as id,'individual'::text as host_kind,h.host_type,h.status,
+    select h.user_id as id,'individual'::text as host_kind,h.host_type,case when coalesce(pr.is_active,false) then h.status else 'profile_inactive' end as status,
       coalesce(nullif(pr.full_name,''),u.email,'Individual Host') as display_name,
       u.email,pr.phone,h.created_at,null::uuid as company_id,
       (select count(*) from public.marketplace_listings l where l.host_user_id=h.user_id) as listing_count
@@ -669,7 +669,7 @@ begin
     left join public.profiles pr on pr.id=h.user_id
     left join auth.users u on u.id=h.user_id
     union all
-    select h.company_id as id,'company'::text as host_kind,'company'::text as host_type,h.status,
+    select h.company_id as id,'company'::text as host_kind,'company'::text as host_type,case when c.is_active then h.status else 'company_inactive' end as status,
       c.name as display_name,c.email,c.phone,h.created_at,h.company_id,
       (select count(*) from public.marketplace_listings l where l.company_id=h.company_id) as listing_count
     from public.marketplace_company_host_accounts h
@@ -702,6 +702,10 @@ begin
   if p_status='suspended' and length(coalesce(v_reason,''))<3 then
     raise exception 'A suspension reason of at least 3 characters is required.' using errcode='22023';
   end if;
+
+  IF p_status='active' AND NOT EXISTS (SELECT 1 FROM public.profiles p WHERE p.id=p_user_id AND p.is_active=true) THEN
+    RAISE EXCEPTION 'An active user profile is required to activate a Marketplace Host.' USING ERRCODE='42501';
+  END IF;
 
   select * into v_old from public.marketplace_host_accounts
   where user_id=p_user_id for update;
@@ -747,6 +751,9 @@ begin
  if p_entity_id is null or p_host_kind not in ('individual','company') or p_status not in ('active','suspended') then raise exception 'Invalid Host or status.' using errcode='22023'; end if;
  if p_status='suspended' and length(btrim(coalesce(p_reason,'')))<3 then raise exception 'A suspension reason of at least 3 characters is required.' using errcode='22023'; end if;
  if p_host_kind='individual' then
+  if p_status='active' and not exists(select 1 from public.profiles p where p.id=p_entity_id and p.is_active=true) then
+    raise exception 'An active user profile is required to activate a Marketplace Host.' using errcode='42501';
+  end if;
   select jsonb_build_object('status',status,'suspended_at',suspended_at,'suspension_reason',suspension_reason) into v_old from public.marketplace_host_accounts where user_id=p_entity_id for update;
   if not found then raise exception 'Individual Host account not found.' using errcode='P0002'; end if;
   update public.marketplace_host_accounts set status=p_status,approved_at=case when p_status='active' then coalesce(approved_at,now()) else approved_at end,approved_by=case when p_status='active' then v_actor else approved_by end,suspended_at=case when p_status='suspended' then now() else null end,suspension_reason=case when p_status='suspended' then btrim(p_reason) else null end,updated_at=now() where user_id=p_entity_id;
