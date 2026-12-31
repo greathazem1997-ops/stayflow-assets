@@ -18,21 +18,26 @@ Deno.serve(async (req: Request) => {
     const authHeader = req.headers.get("Authorization") || "";
     const token = authHeader.replace(/^Bearer\s+/i, "");
     if (!token) return Response.json({ error: "Authentication required." }, { status: 401, headers: cors });
-    const authClient = createClient(url, anon, { auth: { persistSession: false, autoRefreshToken: false } });
+    const authClient = createClient(url, anon, { global: { headers: { Authorization: `Bearer ${token}` } }, auth: { persistSession: false, autoRefreshToken: false } });
     const { data: authData, error: authError } = await authClient.auth.getUser(token);
     if (authError || !authData.user) return Response.json({ error: "Invalid session." }, { status: 401, headers: cors });
     const admin = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
     const { data: actor, error: actorError } = await admin.from("profiles")
       .select("id,company_id,is_active,is_platform_admin,is_super_admin").eq("id", authData.user.id).maybeSingle();
     if (actorError) throw actorError;
-    if (!actor || actor.is_active !== true || (actor.is_platform_admin !== true && actor.is_super_admin !== true))
-      return Response.json({ error: "Platform administrator access required." }, { status: 403, headers: cors });
+    const { data: canViewCompanies, error: companyPermissionError } = await authClient.rpc("hv_has_platform_permission", { p_permission: "companies_view" });
+    const { data: canViewUsers, error: usersPermissionError } = await authClient.rpc("hv_has_platform_permission", { p_permission: "users_view" });
+    if (companyPermissionError) throw companyPermissionError;
+    if (usersPermissionError) throw usersPermissionError;
+    const hasCrossCompanyPermission = canViewCompanies === true && canViewUsers === true;
+    if (!actor || actor.is_active !== true || (actor.is_platform_admin !== true && actor.is_super_admin !== true && !hasCrossCompanyPermission))
+      return Response.json({ error: "Platform company profile permission required." }, { status: 403, headers: cors });
     const body = await req.json();
     const companyId = typeof body.company_id === "string" ? body.company_id.trim() : "";
     if (!companyId) return Response.json({ error: "Company ID is required." }, { status: 400, headers: cors });
     // Platform administrators may inspect any company. A company Super Admin is
     // strictly limited to their own company, even though service_role bypasses RLS.
-    if (!canAccessCompany(actor, companyId)) {
+    if (!canAccessCompany(actor, companyId, hasCrossCompanyPermission)) {
       console.warn("Blocked cross-company platform data access attempt", {
         actor_id: actor.id,
         actor_company_id: actor.company_id,
