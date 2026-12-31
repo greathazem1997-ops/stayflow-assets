@@ -1270,7 +1270,7 @@
       groupRules.forEach(function(rule){
         var node=root.querySelector('[data-group="'+rule[0]+'"]');
         if(node)node.hidden=!can(rule[1]) && !(rule[0]==='marketplace'&&can('marketplace_moderate')) &&
-          !(rule[0]==='operations'&&can('operations_view')) && !(rule[0]==='staff'&&can('staff_view_audit'));
+          !(rule[0]==='operations'&&(can('operations_view')||can('support_view_booking_details'))) && !(rule[0]==='staff'&&can('staff_view_audit'));
       });
       var overviewButton=root.querySelector('.sfpm-nav-item[data-page="overview"]');
       if(overviewButton)overviewButton.hidden=!can('dashboard_view');
@@ -1284,7 +1284,7 @@
         'reviews-moderation':function(){return can('marketplace_moderate');},
         'bank-transfer-reviews':function(){return platformIsOwner();},
         'support-inbox':function(){return can('support_view');},
-        'all-bookings':function(){return can('manage_bookings')||can('support_view_booking_details');},
+        'all-bookings':function(){return can('bookings_view')||can('manage_bookings')||can('support_view_booking_details');},
         'audit-logs':function(){return can('support_view_booking_details')||can('audit_logs_view');},
         'platform-staff':function(){return can('staff_view');},
         'role-management':function(){return can('staff_view');},
