@@ -155,7 +155,7 @@ AS $function$
           (l.publication_status = 'published' AND private.hv_is_active_marketplace_host(l.host_user_id))
           OR (
             l.publication_status = 'pending_review'
-            AND (public.is_platform_admin() OR public.hv_has_platform_permission('marketplace_moderate'))
+            AND public.hv_has_platform_permission('marketplace_moderate')
           )
         )
         AND EXISTS (
