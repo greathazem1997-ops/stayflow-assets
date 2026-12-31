@@ -503,3 +503,5 @@
 .sfpm-protected-pill{display:inline-flex;padding:4px 8px;border-radius:999px;background:#f7f4ec;color:#7b5b22;font-size:10px;font-weight:800}
 .sfpm-role-create{grid-template-columns:1fr 1fr 1.5fr auto}
 @media(max-width:800px){.sfpm-staff-form,.sfpm-role-create{grid-template-columns:1fr}.sfpm-staff-panel{padding:14px}.sfpm-staff-table{min-width:680px}}
+
+.sfpm-role-card-actions{display:flex;justify-content:flex-end;margin-top:12px}.sfpm-role-card-actions button{border:1px solid #d8ddce;background:#fff;color:#59663a;border-radius:8px;padding:7px 11px;font-size:12px;font-weight:700;cursor:pointer}
