@@ -1595,3 +1595,207 @@ end; $function$
 ;
 
 -- RBAC foundation tables and audit history intentionally remain in place.
+
+
+-- Restore legacy policies removed by the RBAC cutover (rollback only).
+DROP POLICY IF EXISTS "Platform admins read signup requests" ON "public"."account_signup_requests";
+CREATE POLICY "Platform admins read signup requests" ON "public"."account_signup_requests" AS PERMISSIVE FOR SELECT TO authenticated
+USING (( SELECT is_platform_admin() AS is_platform_admin));
+
+DROP POLICY IF EXISTS "account_signup_requests_platform_admin_select" ON "public"."account_signup_requests";
+CREATE POLICY "account_signup_requests_platform_admin_select" ON "public"."account_signup_requests" AS PERMISSIVE FOR SELECT TO authenticated
+USING ((EXISTS ( SELECT 1
+   FROM profiles p
+  WHERE ((p.id = ( SELECT auth.uid() AS uid)) AND (p.is_active = true) AND (p.is_platform_admin = true)))));
+
+DROP POLICY IF EXISTS "booking_core_platform_admin_dashboard_read" ON "public"."booking_core";
+CREATE POLICY "booking_core_platform_admin_dashboard_read" ON "public"."booking_core" AS PERMISSIVE FOR SELECT TO authenticated
+USING ((EXISTS ( SELECT 1
+   FROM profiles p
+  WHERE ((p.id = ( SELECT auth.uid() AS uid)) AND (p.is_active IS TRUE) AND (p.is_platform_admin IS TRUE)))));
+
+DROP POLICY IF EXISTS "Super admin inserts companies" ON "public"."companies";
+CREATE POLICY "Super admin inserts companies" ON "public"."companies" AS PERMISSIVE FOR INSERT TO authenticated
+WITH CHECK (is_platform_admin());
+
+DROP POLICY IF EXISTS "Super admin reads all companies" ON "public"."companies";
+CREATE POLICY "Super admin reads all companies" ON "public"."companies" AS PERMISSIVE FOR SELECT TO authenticated
+USING (is_platform_admin());
+
+DROP POLICY IF EXISTS "Super admin updates companies" ON "public"."companies";
+CREATE POLICY "Super admin updates companies" ON "public"."companies" AS PERMISSIVE FOR UPDATE TO authenticated
+USING (is_platform_admin())
+WITH CHECK (is_platform_admin());
+
+DROP POLICY IF EXISTS "company_account_conversion_events_platform_read" ON "public"."company_account_conversion_events";
+CREATE POLICY "company_account_conversion_events_platform_read" ON "public"."company_account_conversion_events" AS PERMISSIVE FOR SELECT TO authenticated
+USING (is_platform_admin());
+
+DROP POLICY IF EXISTS "company_account_conversions_platform_read" ON "public"."company_account_conversions";
+CREATE POLICY "company_account_conversions_platform_read" ON "public"."company_account_conversions" AS PERMISSIVE FOR SELECT TO authenticated
+USING (is_platform_admin());
+
+DROP POLICY IF EXISTS "employee_departments_select_company_scope" ON "public"."employee_departments";
+CREATE POLICY "employee_departments_select_company_scope" ON "public"."employee_departments" AS PERMISSIVE FOR SELECT TO authenticated
+USING (((company_id = current_user_company_id()) OR is_platform_admin()));
+
+DROP POLICY IF EXISTS "housekeeping_photos_delete" ON "public"."housekeeping_task_photos";
+CREATE POLICY "housekeeping_photos_delete" ON "public"."housekeeping_task_photos" AS PERMISSIVE FOR DELETE TO authenticated
+USING ((is_platform_admin() OR ((company_id = current_user_company_id()) AND (is_super_admin() OR can_manage_company_users()))));
+
+DROP POLICY IF EXISTS "housekeeping_photos_insert" ON "public"."housekeeping_task_photos";
+CREATE POLICY "housekeeping_photos_insert" ON "public"."housekeeping_task_photos" AS PERMISSIVE FOR INSERT TO authenticated
+WITH CHECK (((uploaded_by = ( SELECT auth.uid() AS uid)) AND (is_platform_admin() OR ((company_id = current_user_company_id()) AND (EXISTS ( SELECT 1
+   FROM (housekeeping_tasks ht
+     JOIN tasks t ON ((t.id = ht.task_id)))
+  WHERE ((ht.task_id = housekeeping_task_photos.task_id) AND (t.company_id = housekeeping_task_photos.company_id) AND (is_super_admin() OR can_manage_company_users() OR (t.assigned_to = ( SELECT auth.uid() AS uid))))))))));
+
+DROP POLICY IF EXISTS "housekeeping_photos_select" ON "public"."housekeeping_task_photos";
+CREATE POLICY "housekeeping_photos_select" ON "public"."housekeeping_task_photos" AS PERMISSIVE FOR SELECT TO authenticated
+USING ((is_platform_admin() OR ((company_id = current_user_company_id()) AND (EXISTS ( SELECT 1
+   FROM (housekeeping_tasks ht
+     JOIN tasks t ON ((t.id = ht.task_id)))
+  WHERE ((ht.task_id = housekeeping_task_photos.task_id) AND (t.company_id = housekeeping_task_photos.company_id) AND (is_super_admin() OR can_manage_company_users() OR (t.assigned_to = ( SELECT auth.uid() AS uid)))))))));
+
+DROP POLICY IF EXISTS "housekeeping_tasks_insert" ON "public"."housekeeping_tasks";
+CREATE POLICY "housekeeping_tasks_insert" ON "public"."housekeeping_tasks" AS PERMISSIVE FOR INSERT TO authenticated
+WITH CHECK ((EXISTS ( SELECT 1
+   FROM tasks t
+  WHERE ((t.id = housekeeping_tasks.task_id) AND (t.company_id = current_user_company_id()) AND (is_platform_admin() OR is_super_admin() OR can_manage_company_users()) AND (t.created_by = auth.uid())))));
+
+DROP POLICY IF EXISTS "housekeeping_tasks_select" ON "public"."housekeeping_tasks";
+CREATE POLICY "housekeeping_tasks_select" ON "public"."housekeeping_tasks" AS PERMISSIVE FOR SELECT TO authenticated
+USING ((EXISTS ( SELECT 1
+   FROM tasks t
+  WHERE ((t.id = housekeeping_tasks.task_id) AND (is_platform_admin() OR ((t.company_id = current_user_company_id()) AND (is_super_admin() OR can_manage_company_users() OR (t.assigned_to = ( SELECT auth.uid() AS uid)))))))));
+
+DROP POLICY IF EXISTS "maintenance_activity_select_company" ON "public"."maintenance_request_activity";
+CREATE POLICY "maintenance_activity_select_company" ON "public"."maintenance_request_activity" AS PERMISSIVE FOR SELECT TO authenticated
+USING ((is_platform_admin() OR ((company_id = ( SELECT current_user_company_id() AS current_user_company_id)) AND (EXISTS ( SELECT 1
+   FROM maintenance_requests mr
+  WHERE ((mr.id = maintenance_request_activity.maintenance_request_id) AND (mr.company_id = maintenance_request_activity.company_id) AND (is_super_admin() OR can_manage_company_users() OR (mr.assigned_to = ( SELECT auth.uid() AS uid)))))))));
+
+DROP POLICY IF EXISTS "maintenance_photos_select_company" ON "public"."maintenance_request_photos";
+CREATE POLICY "maintenance_photos_select_company" ON "public"."maintenance_request_photos" AS PERMISSIVE FOR SELECT TO authenticated
+USING ((is_platform_admin() OR ((company_id = ( SELECT current_user_company_id() AS current_user_company_id)) AND (EXISTS ( SELECT 1
+   FROM maintenance_requests mr
+  WHERE ((mr.id = maintenance_request_photos.maintenance_request_id) AND (mr.company_id = maintenance_request_photos.company_id) AND (is_super_admin() OR can_manage_company_users() OR (mr.assigned_to = ( SELECT auth.uid() AS uid)))))))));
+
+DROP POLICY IF EXISTS "maintenance_requests_select_company" ON "public"."maintenance_requests";
+CREATE POLICY "maintenance_requests_select_company" ON "public"."maintenance_requests" AS PERMISSIVE FOR SELECT TO authenticated
+USING ((is_platform_admin() OR ((company_id = ( SELECT current_user_company_id() AS current_user_company_id)) AND (is_super_admin() OR can_manage_company_users() OR (assigned_to = ( SELECT auth.uid() AS uid)) OR (EXISTS ( SELECT 1
+   FROM profiles p
+  WHERE ((p.id = ( SELECT auth.uid() AS uid)) AND (p.company_id = ( SELECT current_user_company_id() AS current_user_company_id)) AND (p.is_active = true) AND (p.role = 'employee'::text) AND (p.department = 'Maintenance'::text))))))));
+
+DROP POLICY IF EXISTS "marketplace_host_admin_audit_read" ON "public"."marketplace_host_admin_audit_logs";
+CREATE POLICY "marketplace_host_admin_audit_read" ON "public"."marketplace_host_admin_audit_logs" AS PERMISSIVE FOR SELECT TO authenticated
+USING (((EXISTS ( SELECT 1
+   FROM profiles p
+  WHERE ((p.id = ( SELECT auth.uid() AS uid)) AND (p.is_active = true) AND (p.is_platform_admin = true)))) AND hv_has_admin_permission('manage_listings_review'::text)));
+
+DROP POLICY IF EXISTS "hv_cohosts_read" ON "public"."marketplace_listing_cohosts";
+CREATE POLICY "hv_cohosts_read" ON "public"."marketplace_listing_cohosts" AS PERMISSIVE FOR SELECT TO authenticated
+USING (((cohost_user_id = ( SELECT auth.uid() AS uid)) OR hv_is_listing_host(listing_id) OR hv_has_admin_permission('manage_listings_review'::text)));
+
+DROP POLICY IF EXISTS "marketplace_review_moderation_audit_admin_read" ON "public"."marketplace_review_moderation_audit";
+CREATE POLICY "marketplace_review_moderation_audit_admin_read" ON "public"."marketplace_review_moderation_audit" AS PERMISSIVE FOR SELECT TO authenticated
+USING ((EXISTS ( SELECT 1
+   FROM profiles p
+  WHERE ((p.id = ( SELECT auth.uid() AS uid)) AND (p.is_active = true) AND (p.is_platform_admin = true)))));
+
+DROP POLICY IF EXISTS "marketplace_review_reports_platform_admin_select" ON "public"."marketplace_review_reports";
+CREATE POLICY "marketplace_review_reports_platform_admin_select" ON "public"."marketplace_review_reports" AS PERMISSIVE FOR SELECT TO authenticated
+USING ((EXISTS ( SELECT 1
+   FROM profiles p
+  WHERE ((p.id = ( SELECT auth.uid() AS uid)) AND (p.is_active = true) AND (p.is_platform_admin = true)))));
+
+DROP POLICY IF EXISTS "marketplace_review_reports_platform_admin_update" ON "public"."marketplace_review_reports";
+CREATE POLICY "marketplace_review_reports_platform_admin_update" ON "public"."marketplace_review_reports" AS PERMISSIVE FOR UPDATE TO authenticated
+USING ((EXISTS ( SELECT 1
+   FROM profiles p
+  WHERE ((p.id = ( SELECT auth.uid() AS uid)) AND (p.is_active = true) AND (p.is_platform_admin = true)))))
+WITH CHECK ((EXISTS ( SELECT 1
+   FROM profiles p
+  WHERE ((p.id = ( SELECT auth.uid() AS uid)) AND (p.is_active = true) AND (p.is_platform_admin = true)))));
+
+DROP POLICY IF EXISTS "marketplace_reviews_platform_admin_select" ON "public"."marketplace_reviews";
+CREATE POLICY "marketplace_reviews_platform_admin_select" ON "public"."marketplace_reviews" AS PERMISSIVE FOR SELECT TO authenticated
+USING ((EXISTS ( SELECT 1
+   FROM profiles p
+  WHERE ((p.id = ( SELECT auth.uid() AS uid)) AND (p.is_active = true) AND (p.is_platform_admin = true)))));
+
+DROP POLICY IF EXISTS "marketplace_reviews_platform_admin_update" ON "public"."marketplace_reviews";
+CREATE POLICY "marketplace_reviews_platform_admin_update" ON "public"."marketplace_reviews" AS PERMISSIVE FOR UPDATE TO authenticated
+USING ((EXISTS ( SELECT 1
+   FROM profiles p
+  WHERE ((p.id = ( SELECT auth.uid() AS uid)) AND (p.is_active = true) AND (p.is_platform_admin = true)))))
+WITH CHECK ((EXISTS ( SELECT 1
+   FROM profiles p
+  WHERE ((p.id = ( SELECT auth.uid() AS uid)) AND (p.is_active = true) AND (p.is_platform_admin = true)))));
+
+DROP POLICY IF EXISTS "payments_platform_admin_dashboard_read" ON "public"."payments";
+CREATE POLICY "payments_platform_admin_dashboard_read" ON "public"."payments" AS PERMISSIVE FOR SELECT TO authenticated
+USING ((EXISTS ( SELECT 1
+   FROM profiles p
+  WHERE ((p.id = ( SELECT auth.uid() AS uid)) AND (p.is_active IS TRUE) AND (p.is_platform_admin IS TRUE)))));
+
+DROP POLICY IF EXISTS "platform_company_audit_logs_admin_read" ON "public"."platform_company_audit_logs";
+CREATE POLICY "platform_company_audit_logs_admin_read" ON "public"."platform_company_audit_logs" AS PERMISSIVE FOR SELECT TO authenticated
+USING ((EXISTS ( SELECT 1
+   FROM profiles p
+  WHERE ((p.id = ( SELECT auth.uid() AS uid)) AND (p.is_active = true) AND (p.is_platform_admin = true)))));
+
+DROP POLICY IF EXISTS "Super admin reads all profiles" ON "public"."profiles";
+CREATE POLICY "Super admin reads all profiles" ON "public"."profiles" AS PERMISSIVE FOR SELECT TO authenticated
+USING (is_platform_admin());
+
+DROP POLICY IF EXISTS "properties_platform_admin_dashboard_read" ON "public"."properties";
+CREATE POLICY "properties_platform_admin_dashboard_read" ON "public"."properties" AS PERMISSIVE FOR SELECT TO authenticated
+USING ((EXISTS ( SELECT 1
+   FROM profiles p
+  WHERE ((p.id = ( SELECT auth.uid() AS uid)) AND (p.is_active IS TRUE) AND (p.is_platform_admin IS TRUE)))));
+
+DROP POLICY IF EXISTS "reservations_platform_admin_dashboard_read" ON "public"."reservations";
+CREATE POLICY "reservations_platform_admin_dashboard_read" ON "public"."reservations" AS PERMISSIVE FOR SELECT TO authenticated
+USING ((EXISTS ( SELECT 1
+   FROM profiles p
+  WHERE ((p.id = ( SELECT auth.uid() AS uid)) AND (p.is_active IS TRUE) AND (p.is_platform_admin IS TRUE)))));
+
+DROP POLICY IF EXISTS "subscriptions_platform_admin_dashboard_read" ON "public"."subscriptions";
+CREATE POLICY "subscriptions_platform_admin_dashboard_read" ON "public"."subscriptions" AS PERMISSIVE FOR SELECT TO authenticated
+USING ((EXISTS ( SELECT 1
+   FROM profiles p
+  WHERE ((p.id = ( SELECT auth.uid() AS uid)) AND (p.is_active IS TRUE) AND (p.is_platform_admin IS TRUE)))));
+
+DROP POLICY IF EXISTS "task_comments_delete" ON "public"."task_comments";
+CREATE POLICY "task_comments_delete" ON "public"."task_comments" AS PERMISSIVE FOR DELETE TO authenticated
+USING ((is_platform_admin() OR ((company_id = current_user_company_id()) AND (is_super_admin() OR can_manage_company_users() OR (author_id = ( SELECT auth.uid() AS uid))))));
+
+DROP POLICY IF EXISTS "task_comments_insert" ON "public"."task_comments";
+CREATE POLICY "task_comments_insert" ON "public"."task_comments" AS PERMISSIVE FOR INSERT TO authenticated
+WITH CHECK (((author_id = ( SELECT auth.uid() AS uid)) AND (is_platform_admin() OR ((company_id = current_user_company_id()) AND (is_super_admin() OR can_manage_company_users() OR (EXISTS ( SELECT 1
+   FROM tasks t
+  WHERE ((t.id = task_comments.task_id) AND (t.company_id = task_comments.company_id) AND (t.assigned_to = ( SELECT auth.uid() AS uid))))))))));
+
+DROP POLICY IF EXISTS "task_comments_select" ON "public"."task_comments";
+CREATE POLICY "task_comments_select" ON "public"."task_comments" AS PERMISSIVE FOR SELECT TO authenticated
+USING ((is_platform_admin() OR ((company_id = current_user_company_id()) AND (is_super_admin() OR can_manage_company_users() OR (EXISTS ( SELECT 1
+   FROM tasks t
+  WHERE ((t.id = task_comments.task_id) AND (t.company_id = task_comments.company_id) AND (t.assigned_to = ( SELECT auth.uid() AS uid)))))))));
+
+DROP POLICY IF EXISTS "tasks_delete" ON "public"."tasks";
+CREATE POLICY "tasks_delete" ON "public"."tasks" AS PERMISSIVE FOR DELETE TO authenticated
+USING ((is_platform_admin() OR ((company_id = current_user_company_id()) AND (is_super_admin() OR can_manage_company_users()))));
+
+DROP POLICY IF EXISTS "tasks_insert" ON "public"."tasks";
+CREATE POLICY "tasks_insert" ON "public"."tasks" AS PERMISSIVE FOR INSERT TO authenticated
+WITH CHECK ((is_platform_admin() OR ((company_id = current_user_company_id()) AND can_manage_company_users() AND (created_by = ( SELECT auth.uid() AS uid)))));
+
+DROP POLICY IF EXISTS "tasks_select" ON "public"."tasks";
+CREATE POLICY "tasks_select" ON "public"."tasks" AS PERMISSIVE FOR SELECT TO authenticated
+USING ((is_platform_admin() OR ((company_id = current_user_company_id()) AND (is_super_admin() OR can_manage_company_users() OR (assigned_to = ( SELECT auth.uid() AS uid))))));
+
+DROP POLICY IF EXISTS "tasks_update" ON "public"."tasks";
+CREATE POLICY "tasks_update" ON "public"."tasks" AS PERMISSIVE FOR UPDATE TO authenticated
+USING ((is_platform_admin() OR ((company_id = current_user_company_id()) AND (is_super_admin() OR can_manage_company_users() OR (assigned_to = ( SELECT auth.uid() AS uid))))))
+WITH CHECK ((is_platform_admin() OR ((company_id = current_user_company_id()) AND (is_super_admin() OR can_manage_company_users() OR (assigned_to = ( SELECT auth.uid() AS uid))))));
