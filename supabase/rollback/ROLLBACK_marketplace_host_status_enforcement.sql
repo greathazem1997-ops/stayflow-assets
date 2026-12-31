@@ -670,8 +670,6 @@ begin
   elsif p_status='suspended' and not public.hv_has_platform_permission('hosts_suspend') then
     raise exception 'Platform permission hosts_suspend required' using errcode='42501';
   end if;
-    raise exception 'Not authorized to manage Marketplace Hosts.' using errcode='42501';
-  end if;
   if p_user_id is null or p_status not in ('active','suspended') then
     raise exception 'Invalid Host or status.' using errcode='22023';
   end if;
@@ -745,7 +743,7 @@ AS $function$
 declare v_actor uuid:=auth.uid(); v_old jsonb; v_new jsonb;
 begin
  if v_actor is null or not (public.hv_has_platform_permission('hosts_view') OR public.hv_has_platform_permission('manage_listings_review')) then raise exception 'Platform permission hosts_view required' using errcode='42501'; end if;
- if p_status='active' and not public.hv_has_platform_permission('hosts_approve') then raise exception 'Platform permission hosts_approve required' using errcode='42501'; elsif p_status='suspended' and not public.hv_has_platform_permission('hosts_suspend') then raise exception 'Platform permission hosts_suspend required' using errcode='42501'; end if; raise exception 'Not authorized to manage Marketplace Hosts.' using errcode='42501'; end if;
+ if p_status='active' and not public.hv_has_platform_permission('hosts_approve') then raise exception 'Platform permission hosts_approve required' using errcode='42501'; elsif p_status='suspended' and not public.hv_has_platform_permission('hosts_suspend') then raise exception 'Platform permission hosts_suspend required' using errcode='42501'; end if;
  if p_entity_id is null or p_host_kind not in ('individual','company') or p_status not in ('active','suspended') then raise exception 'Invalid Host or status.' using errcode='22023'; end if;
  if p_status='suspended' and length(btrim(coalesce(p_reason,'')))<3 then raise exception 'A suspension reason of at least 3 characters is required.' using errcode='22023'; end if;
  if p_host_kind='individual' then
