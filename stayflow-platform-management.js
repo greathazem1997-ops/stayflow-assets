@@ -1318,8 +1318,8 @@
           (can('bookings_view')||can('manage_bookings'))?'all-bookings':'';
       }
       if(!initial){window.location.replace('/dashboard');return;}
-      if(initial==='support-inbox'){
-        var supportButton=root.querySelector('[data-page="support-inbox"]');
+      if(initial==='support-inbox'||initial==='all-bookings'||initial==='audit-logs'){
+        var supportButton=root.querySelector('[data-page="'+initial+'"]');
         if(supportButton)supportButton.click();else window.location.replace('/dashboard');
       }else{
         showPlatformView(initial,{fromHash:true});
