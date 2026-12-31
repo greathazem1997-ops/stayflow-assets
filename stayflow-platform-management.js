@@ -137,6 +137,9 @@
     } else if (view === 'bank-transfers') {
       var group = root.querySelector('[data-group="bookings"]');
       if (group) group.classList.add('active');
+    } else if (view === 'platform-staff' || view === 'role-management' || view === 'access-control' || view === 'staff-activity') {
+      var staffGroup = root.querySelector('[data-group="staff"]');
+      if (staffGroup) staffGroup.classList.add('active');
     }
     closeMobile();
     if (view === 'companies') loadCompaniesView();
