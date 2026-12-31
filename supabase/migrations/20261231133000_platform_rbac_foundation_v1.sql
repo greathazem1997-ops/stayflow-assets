@@ -214,6 +214,16 @@ JOIN private.platform_roles r ON r.role_key=old.staff_role
 WHERE old.revoked_at IS NULL
 ON CONFLICT DO NOTHING;
 
+-- Preserve direct legacy permission holders as internal compatibility assignments.
+INSERT INTO private.platform_staff_role_assignments(user_id,role_id,granted_by,granted_at,reason)
+SELECT up.user_id,r.id,min(up.granted_by),min(up.granted_at),
+       'Compatibility bridge for existing direct platform permissions'
+FROM public.hv_user_admin_permissions up
+JOIN private.platform_roles r ON r.role_key='legacy_permission_bridge'
+JOIN public.profiles p ON p.id=up.user_id AND p.is_active=true
+GROUP BY up.user_id,r.id
+ON CONFLICT DO NOTHING;
+
 -- Legacy direct permissions remain in hv_user_admin_permissions and are checked by exact user and permission code.
 
 -- Legacy direct permission rows remain user-scoped and are checked individually
@@ -266,7 +276,12 @@ AS $function$
   JOIN public.profiles profile ON profile.id=a.user_id AND profile.is_active=true
   WHERE a.user_id=(SELECT auth.uid())
     AND a.revoked_at IS NULL
-    AND (NOT p.is_protected OR r.role_key='platform_owner');
+    AND (NOT p.is_protected OR r.role_key='platform_owner')
+  UNION
+  SELECT up.permission_code
+  FROM public.hv_user_admin_permissions up
+  JOIN public.profiles profile ON profile.id=up.user_id AND profile.is_active=true
+  WHERE up.user_id=(SELECT auth.uid()) AND profile.is_platform_admin=true;
 $function$;
 
 REVOKE ALL ON FUNCTION public.hv_current_platform_permissions() FROM PUBLIC, anon;
@@ -473,7 +488,7 @@ AS $function$
   FROM private.platform_staff_role_assignments a
   JOIN private.platform_roles r ON r.id=a.role_id AND r.is_active=true
   JOIN public.profiles p ON p.id=a.user_id AND p.is_active=true
-  WHERE a.user_id=(SELECT auth.uid()) AND a.revoked_at IS NULL AND r.role_key <> 'legacy_permission_bridge';
+  WHERE a.user_id=(SELECT auth.uid()) AND a.revoked_at IS NULL;
 $function$;
 
 CREATE OR REPLACE FUNCTION public.hv_platform_roles_catalog()
@@ -517,7 +532,7 @@ AS $function$
   JOIN private.platform_roles r ON r.id=a.role_id AND r.is_active=true
   JOIN public.profiles p ON p.id=a.user_id
   LEFT JOIN auth.users u ON u.id=p.id
-  WHERE a.revoked_at IS NULL AND r.role_key <> 'legacy_permission_bridge'
+  WHERE a.revoked_at IS NULL
     AND (private.hv_is_platform_owner((SELECT auth.uid())) OR public.hv_has_platform_permission('staff_view'))
   GROUP BY p.id,p.full_name,u.email,p.is_active
   ORDER BY min(a.granted_at);
