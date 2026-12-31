@@ -671,3 +671,16 @@ CREATE TRIGGER host_earning_status_audit
 AFTER UPDATE OF status ON public.host_earnings
 FOR EACH ROW EXECUTE FUNCTION private.hv_audit_host_earning_status_change();
 REVOKE ALL ON FUNCTION private.hv_audit_host_earning_status_change() FROM PUBLIC,anon,authenticated,service_role;
+
+
+DROP POLICY IF EXISTS host_payout_proofs_delete ON storage.objects;
+CREATE POLICY host_payout_proofs_delete ON storage.objects FOR DELETE TO authenticated
+USING (
+  bucket_id='host-payout-proofs'
+  AND EXISTS (
+    SELECT 1 FROM public.host_payouts hp
+    WHERE hp.id::text=(storage.foldername(objects.name))[1]
+      AND hp.status='approved'
+      AND (public.hv_has_platform_permission('execute_payouts') OR public.hv_has_platform_permission('payouts_execute'))
+  )
+);
