@@ -1583,7 +1583,7 @@
         'commission-rules':function(){return can('commissions_view');},
         'support-inbox':function(){return can('support_manage_tickets');},
         'all-bookings':function(){return can('bookings_view')||can('manage_bookings')||can('support_view_booking_details');},
-        'audit-logs':function(){return can('audit_logs_view');},
+        'audit-logs':function(){return can('support_view_booking_details')||can('audit_logs_view');},
         'platform-staff':function(){return can('staff_view');},
         'role-management':function(){return can('staff_view');},
         'access-control':function(){return can('staff_view');},
