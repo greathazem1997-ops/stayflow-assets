@@ -1770,3 +1770,274 @@ USING (
   OR public.hv_is_listing_host(listing_id)
   OR public.hv_has_platform_permission('marketplace_view')
 );
+
+
+-- Support roles are authorized by their explicit permissions, not the legacy platform-admin flag.
+CREATE OR REPLACE FUNCTION public.hv_support_admin_get_ticket(p_ticket_id uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v_actor uuid := (select auth.uid()); v_ticket jsonb; v_messages jsonb;
+begin
+ if v_actor is null or not public.hv_has_platform_permission('support_manage_tickets') then
+  raise exception 'Support ticket permission required' using errcode='42501';
+ end if;
+ select jsonb_build_object('id',t.id,'ticket_number',t.ticket_number,'requester_user_id',t.requester_user_id,
+ 'requester_name',p.full_name,'requester_phone',p.phone,'service_area',t.service_area,'category',t.category,
+ 'subject',t.subject,'description',t.description,'priority',t.priority,'status',t.status,
+ 'company_id',t.company_id,'company_name',c.name,'billing_account_id',t.billing_account_id,
+ 'billing_account_name',ba.account_name,'subscription_id',t.subscription_id,'booking_id',t.booking_id,
+ 'assigned_to',t.assigned_to,'assignee_name',ap.full_name,'created_at',t.created_at,'updated_at',t.updated_at)
+ into v_ticket from public.hv_support_tickets t
+ left join public.profiles p on p.id=t.requester_user_id
+ left join public.companies c on c.id=t.company_id
+ left join public.billing_accounts ba on ba.id=t.billing_account_id
+ left join public.profiles ap on ap.id=t.assigned_to where t.id=p_ticket_id;
+ if v_ticket is null then raise exception 'Ticket not found' using errcode='P0002'; end if;
+ select coalesce(jsonb_agg(jsonb_build_object('id',m.id,'sender_user_id',m.sender_user_id,
+ 'sender_name',p.full_name,'sender_role',m.sender_role,'message',m.message,
+ 'is_internal_note',m.is_internal_note,'created_at',m.created_at) order by m.created_at),'[]'::jsonb)
+ into v_messages from public.hv_support_ticket_messages m
+ left join public.profiles p on p.id=m.sender_user_id where m.ticket_id=p_ticket_id;
+ return jsonb_build_object('ticket',v_ticket,'messages',v_messages);
+end; $function$
+;
+
+CREATE OR REPLACE FUNCTION public.hv_support_admin_list_tickets(p_status text DEFAULT NULL::text, p_service_area text DEFAULT NULL::text, p_limit integer DEFAULT 100)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v_actor uuid := (select auth.uid()); v_rows jsonb;
+begin
+ if v_actor is null or not public.hv_has_platform_permission('support_manage_tickets') then
+  raise exception 'Support ticket permission required' using errcode='42501';
+ end if;
+ select coalesce(jsonb_agg(x order by (x->>'updated_at') desc),'[]'::jsonb) into v_rows
+ from (
+  select jsonb_build_object(
+   'id',t.id,'ticket_number',t.ticket_number,'requester_user_id',t.requester_user_id,
+   'requester_name',p.full_name,'requester_phone',p.phone,'requester_role',p.role,
+   'service_area',t.service_area,'category',t.category,'subject',t.subject,
+   'description',t.description,'priority',t.priority,'status',t.status,
+   'company_id',t.company_id,'company_name',c.name,
+   'billing_account_id',t.billing_account_id,'billing_account_name',ba.account_name,
+   'subscription_id',t.subscription_id,'booking_id',t.booking_id,
+   'assigned_to',t.assigned_to,'assignee_name',ap.full_name,
+   'created_at',t.created_at,'updated_at',t.updated_at,'last_message_at',t.last_message_at
+  ) x from public.hv_support_tickets t
+  left join public.profiles p on p.id=t.requester_user_id
+  left join public.companies c on c.id=t.company_id
+  left join public.billing_accounts ba on ba.id=t.billing_account_id
+  left join public.profiles ap on ap.id=t.assigned_to
+  where (p_status is null or t.status=p_status)
+    and (p_service_area is null or t.service_area=p_service_area)
+  order by t.updated_at desc limit greatest(1,least(coalesce(p_limit,100),250))
+ ) q;
+ return v_rows;
+end; $function$
+;
+
+CREATE OR REPLACE FUNCTION public.hv_support_admin_reply(p_ticket_id uuid, p_message text, p_is_internal_note boolean DEFAULT false)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v_actor uuid := (select auth.uid()); v_message_id uuid; v_status text;
+begin
+ if v_actor is null or not public.hv_has_platform_permission('support_manage_tickets') then
+  raise exception 'Support ticket permission required' using errcode='42501';
+ end if;
+ if p_message is null or char_length(btrim(p_message))<1 or char_length(p_message)>10000 then
+  raise exception 'Message must contain 1 to 10000 characters' using errcode='22023';
+ end if;
+ select status into v_status from public.hv_support_tickets where id=p_ticket_id for update;
+ if not found then raise exception 'Ticket not found' using errcode='P0002'; end if;
+ insert into public.hv_support_ticket_messages(ticket_id,sender_user_id,sender_role,message,is_internal_note)
+ values(p_ticket_id,v_actor,'support',btrim(p_message),coalesce(p_is_internal_note,false))
+ returning id into v_message_id;
+ update public.hv_support_tickets set last_message_at=clock_timestamp(),updated_at=clock_timestamp() where id=p_ticket_id;
+ insert into public.hv_support_ticket_events(ticket_id,actor_user_id,event_type,event_note)
+ values(p_ticket_id,v_actor,case when coalesce(p_is_internal_note,false) then 'internal_note_added' else 'message_added' end,'Support response recorded');
+ return v_message_id;
+end; $function$
+;
+
+CREATE OR REPLACE FUNCTION public.hv_support_admin_update_ticket(p_ticket_id uuid, p_status text DEFAULT NULL::text, p_priority text DEFAULT NULL::text, p_assigned_to uuid DEFAULT NULL::uuid, p_update_assignment boolean DEFAULT false)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v_actor uuid := (select auth.uid()); v_old_status text; v_old_priority text; v_old_assignee uuid;
+begin
+ if v_actor is null or not public.hv_has_platform_permission('support_manage_tickets') then
+  raise exception 'Support ticket permission required' using errcode='42501';
+ end if;
+ if p_status is not null and p_status not in ('open','in_progress','waiting_for_customer','waiting_internal','resolved','closed') then
+  raise exception 'Invalid ticket status' using errcode='22023';
+ end if;
+ if p_priority is not null and p_priority not in ('low','normal','high','urgent') then
+  raise exception 'Invalid ticket priority' using errcode='22023';
+ end if;
+ if p_update_assignment and p_assigned_to is not null and not private.hv_user_has_platform_permission(p_assigned_to,'support_manage_tickets') then
+  raise exception 'Assignee must be an active Support Agent or staff member with support ticket access' using errcode='22023';
+ end if;
+ select status,priority,assigned_to into v_old_status,v_old_priority,v_old_assignee
+ from public.hv_support_tickets where id=p_ticket_id for update;
+ if not found then raise exception 'Ticket not found' using errcode='P0002'; end if;
+ update public.hv_support_tickets set
+  status=coalesce(p_status,status),priority=coalesce(p_priority,priority),
+  assigned_to=case when p_update_assignment then p_assigned_to else assigned_to end,
+  resolved_at=case when p_status='resolved' then clock_timestamp() when p_status in ('open','in_progress','waiting_for_customer','waiting_internal') then null else resolved_at end,
+  closed_at=case when p_status='closed' then clock_timestamp() when p_status is not null and p_status<>'closed' then null else closed_at end,
+  updated_at=clock_timestamp()
+ where id=p_ticket_id;
+ if p_status is not null and p_status<>v_old_status then
+  insert into public.hv_support_ticket_events(ticket_id,actor_user_id,event_type,old_value,new_value)
+  values(p_ticket_id,v_actor,'status_changed',v_old_status,p_status);
+ end if;
+ if p_priority is not null and p_priority<>v_old_priority then
+  insert into public.hv_support_ticket_events(ticket_id,actor_user_id,event_type,old_value,new_value)
+  values(p_ticket_id,v_actor,'priority_changed',v_old_priority,p_priority);
+ end if;
+ if p_update_assignment and p_assigned_to is distinct from v_old_assignee then
+  insert into public.hv_support_ticket_events(ticket_id,actor_user_id,event_type,old_value,new_value)
+  values(p_ticket_id,v_actor,case when p_assigned_to is null then 'unassigned' else 'assigned' end,v_old_assignee::text,p_assigned_to::text);
+ end if;
+ return true;
+end; $function$
+;
+
+CREATE OR REPLACE FUNCTION public.hv_support_get_booking_details(p_booking_id uuid, p_access_reason text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_actor uuid := (select auth.uid());
+  v_booking public.booking_core%rowtype;
+  v_result jsonb;
+begin
+  if v_actor is null then
+    raise exception 'Authentication required' using errcode='28000';
+  end if;
+
+  if not public.hv_has_platform_permission('support_view_booking_details') then
+    raise exception 'Support booking-details permission required' using errcode='42501';
+  end if;
+
+  if p_booking_id is null or p_access_reason is null
+     or char_length(btrim(p_access_reason)) < 8
+     or char_length(btrim(p_access_reason)) > 500 then
+    raise exception 'A support reason between 8 and 500 characters is required' using errcode='22023';
+  end if;
+
+  select * into v_booking
+  from public.booking_core b
+  where b.id = p_booking_id
+  for share;
+
+  if not found then
+    raise exception 'Booking not found' using errcode='P0002';
+  end if;
+
+  insert into public.hv_booking_support_access_audit(booking_id, actor_user_id, access_reason)
+  values (p_booking_id, v_actor, btrim(p_access_reason));
+
+  select jsonb_build_object(
+    'booking', to_jsonb(v_booking),
+    'guest', case when v_booking.guest_user_id is null then null else (
+      select jsonb_build_object('id',p.id,'full_name',p.full_name,'phone',p.phone)
+      from public.profiles p where p.id=v_booking.guest_user_id
+    ) end,
+    'host', (
+      select jsonb_build_object('id',p.id,'full_name',p.full_name,'phone',p.phone)
+      from public.profiles p where p.id=v_booking.host_user_id
+    ),
+    'listing', (
+      select jsonb_build_object('id',l.id,'title',l.title,'listing_currency',l.listing_currency,'publication_status',l.publication_status)
+      from public.marketplace_listings l where l.id=v_booking.listing_id
+    ),
+    'payments', coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'id',bp.id,'provider',bp.provider,'amount',bp.amount,
+        'currency_code',bp.currency_code,'status',bp.status,
+        'succeeded_at',bp.succeeded_at,'created_at',bp.created_at
+      ) order by bp.created_at desc)
+      from public.booking_payments bp where bp.booking_id=v_booking.id
+    ), '[]'::jsonb),
+    'accessed_at', clock_timestamp()
+  ) into v_result;
+
+  return v_result;
+end;
+$function$
+;
+
+CREATE OR REPLACE FUNCTION public.hv_support_list_access_audit(p_limit integer DEFAULT 100)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_actor uuid := (select auth.uid());
+  v_rows jsonb;
+begin
+  if v_actor is null or not public.hv_has_platform_permission('support_view_booking_details') then
+    raise exception 'Support booking-details permission required' using errcode='42501';
+  end if;
+  select coalesce(jsonb_agg(x order by (x->>'accessed_at') desc),'[]'::jsonb) into v_rows
+  from (
+    select jsonb_build_object(
+      'id',a.id,'booking_id',a.booking_id,'actor_user_id',a.actor_user_id,
+      'actor_name',p.full_name,'access_reason',a.access_reason,'accessed_at',a.accessed_at
+    ) x
+    from public.hv_booking_support_access_audit a
+    left join public.profiles p on p.id=a.actor_user_id
+    order by a.accessed_at desc
+    limit greatest(1,least(coalesce(p_limit,100),250))
+  ) q;
+  return v_rows;
+end;
+$function$
+;
+
+CREATE OR REPLACE FUNCTION public.hv_support_list_bookings(p_limit integer DEFAULT 100)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_actor uuid := (select auth.uid());
+  v_rows jsonb;
+begin
+  if v_actor is null or not (public.hv_has_platform_permission('manage_bookings') OR public.hv_has_platform_permission('support_view_booking_details')) then
+    raise exception 'Missing booking support permission' using errcode='42501';
+  end if;
+  select coalesce(jsonb_agg(x order by (x->>'created_at') desc),'[]'::jsonb) into v_rows
+  from (
+    select jsonb_build_object(
+      'id',b.id,'source',b.source,'listing_id',b.listing_id,
+      'listing_title',l.title,'guest_user_id',b.guest_user_id,
+      'host_user_id',b.host_user_id,'check_in',b.check_in,'check_out',b.check_out,
+      'booking_status',b.booking_status,'payment_status',b.payment_status,
+      'total_amount',b.total_amount,'booking_currency',b.booking_currency,
+      'created_at',b.created_at
+    ) x
+    from public.booking_core b
+    left join public.marketplace_listings l on l.id=b.listing_id
+    order by b.created_at desc
+    limit greatest(1,least(coalesce(p_limit,100),250))
+  ) q;
+  return v_rows;
+end;
+$function$
+;
