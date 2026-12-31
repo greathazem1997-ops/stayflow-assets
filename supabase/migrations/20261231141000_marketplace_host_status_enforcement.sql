@@ -16,6 +16,28 @@ AS $function$
 $function$;
 REVOKE ALL ON FUNCTION private.hv_is_active_marketplace_host(uuid) FROM PUBLIC,anon,authenticated,service_role;
 
+-- Keep direct authenticated listing reads aligned with the public feed's active-host rule.
+DROP POLICY IF EXISTS hv_listings_read ON public.marketplace_listings;
+CREATE POLICY hv_listings_read ON public.marketplace_listings
+FOR SELECT TO authenticated
+USING (
+  (publication_status='published' AND private.hv_is_active_marketplace_host(host_user_id))
+  OR host_user_id=(SELECT auth.uid())
+  OR public.hv_is_listing_cohost(id)
+  OR public.hv_has_platform_permission('marketplace_view')
+);
+DROP POLICY IF EXISTS marketplace_listings_platform_admin_dashboard_read ON public.marketplace_listings;
+
+-- Company-host records are visible to staff with the explicit host/marketplace view permission.
+DROP POLICY IF EXISTS marketplace_company_host_admin_read ON public.marketplace_company_host_accounts;
+CREATE POLICY marketplace_company_host_admin_read ON public.marketplace_company_host_accounts
+FOR SELECT TO authenticated
+USING (
+  public.hv_has_platform_permission('hosts_view')
+  OR public.hv_has_platform_permission('marketplace_view')
+);
+
+
 CREATE OR REPLACE FUNCTION public.hv_approve_company_host(p_company_id uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
