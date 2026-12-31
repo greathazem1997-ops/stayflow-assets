@@ -552,6 +552,7 @@ DECLARE
   v_existing public.booking_payments%ROWTYPE;
   v_payment_id uuid;
   v_booking_mode text;
+  v_listing_company_id uuid;
   v_now timestamptz:=clock_timestamp();
   v_commission_rate numeric(6,5);
   v_accommodation_net numeric(14,2);
@@ -567,7 +568,8 @@ BEGIN
   END IF;
   SELECT * INTO v_booking FROM public.booking_core WHERE id=p_booking_id FOR UPDATE;
   IF NOT FOUND OR v_booking.source<>'homes' THEN RAISE EXCEPTION 'Homes booking not found' USING ERRCODE='P0002'; END IF;
-  SELECT l.booking_mode INTO v_booking_mode FROM public.marketplace_listings l WHERE l.id=v_booking.listing_id;
+  SELECT l.booking_mode,l.company_id INTO v_booking_mode,v_listing_company_id
+  FROM public.marketplace_listings l WHERE l.id=v_booking.listing_id;
   SELECT * INTO v_existing FROM public.booking_payments WHERE idempotency_key=p_idempotency_key FOR UPDATE;
   IF FOUND THEN
     IF v_existing.booking_id<>p_booking_id OR v_existing.provider<>p_provider OR
@@ -581,12 +583,16 @@ BEGIN
     SELECT 1 FROM public.profiles p
     WHERE p.id=v_booking.host_user_id AND p.is_active=true
       AND (
-        EXISTS (SELECT 1 FROM public.marketplace_host_accounts h WHERE h.user_id=p.id AND h.status='active')
-        OR EXISTS (
+        (v_listing_company_id IS NULL AND EXISTS (
+          SELECT 1 FROM public.marketplace_host_accounts h
+          WHERE h.user_id=p.id AND h.status='active'
+        ))
+        OR
+        (v_listing_company_id IS NOT NULL AND p.company_id=v_listing_company_id AND EXISTS (
           SELECT 1 FROM public.companies c
           JOIN public.marketplace_company_host_accounts h ON h.company_id=c.id
-          WHERE c.id=p.company_id AND c.is_active=true AND h.status='active'
-        )
+          WHERE c.id=v_listing_company_id AND c.is_active=true AND h.status='active'
+        ))
       )
   ) THEN
     RAISE EXCEPTION 'Host account is not active; payment requires manual reconciliation.' USING ERRCODE='55000';
