@@ -968,7 +968,6 @@ BEGIN
   SELECT * INTO v_booking FROM public.booking_core WHERE id=p_booking_id FOR UPDATE;
   IF NOT FOUND OR v_booking.source<>'homes' THEN RAISE EXCEPTION 'Homes booking not found' USING ERRCODE='P0002'; END IF;
   SELECT l.booking_mode INTO v_booking_mode FROM public.marketplace_listings l WHERE l.id=v_booking.listing_id;
-  IF NOT private.hv_is_active_marketplace_host(v_booking.host_user_id) THEN RAISE EXCEPTION 'Host account is not active for payment confirmation' USING ERRCODE='55000'; END IF;
   SELECT * INTO v_existing FROM public.booking_payments WHERE idempotency_key=p_idempotency_key FOR UPDATE;
   IF FOUND THEN
     IF v_existing.booking_id<>p_booking_id OR v_existing.provider<>p_provider OR
