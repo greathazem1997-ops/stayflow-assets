@@ -33,6 +33,18 @@ Apply these migrations in timestamp order, after taking a schema/ACL/RLS and rol
 - Routes review/report moderation through audited RPCs instead of unrestricted table updates.
    - Separates company editing from company suspension permissions.
 
+4. `20261231140000_marketplace_host_earnings_payouts.sql`
+   - Adds the Homes commission ledger (8% initial default, effective-dated).
+   - Creates booking earnings only after trusted XPay payment confirmation.
+   - Releases host earnings three days after checkout, subject to booking/payment state.
+   - Adds host payout requests, two-person approval/execution, bank transfer proof storage, immutable audit logs and payout/commission permissions.
+   - Retires Paymob as a marketplace booking payment provider; verify no historical Paymob payment rows before applying.
+
+5. `20261231141000_marketplace_host_status_enforcement.sql`
+   - Prevents inactive or suspended individual/company hosts from appearing in the public Homes feed, being booked, or changing booking decisions.
+   - Applies granular platform permissions to host and listing moderation RPCs.
+   - Preserves pending-review media access for authorized moderators.
+
 ## Role model
 
 - Platform Owner: full access; sole authority to create custom roles, grant permissions, and assign/revoke staff roles.
@@ -62,6 +74,9 @@ After the migrations and Edge Functions are live, publish these Ucoz assets from
 - `stayflow-platform-management.html`
 - `stayflow-platform-management.js`
 - `stayflow-platform-management.css`
+- `stayflow-host-dashboard.html`
+- `stayflow-host-dashboard.css`
+- `stayflow-host-payouts.js`
 
 The HTML asset references the updated JS/CSS cache versions. Do not publish the Ucoz HTML before the database functions are available.
 
@@ -80,13 +95,19 @@ The HTML asset references the updated JS/CSS cache versions. Do not publish the 
 
 Use `supabase/rollback/ROLLBACK_platform_rbac_authorization_cutover.sql` only if the authorization cutover must be reverted.
 
-The rollback:
+The RBAC rollback:
 - Drops only the new RBAC RLS policies.
 - Restores the pre-cutover function definitions.
 - Retains RBAC tables, role assignments and audit history for reconciliation.
 - Does not re-enable anon execution of `is_platform_admin()`.
 
 For a full release rollback, also revert the two Edge Functions and the three Ucoz assets to their pre-release versions. Do not delete the new RBAC tables or staff audit history.
+
+For the marketplace payout and host-status additions, the separate rollback files are:
+- `supabase/rollback/ROLLBACK_marketplace_host_earnings_payouts.sql`
+- `supabase/rollback/ROLLBACK_marketplace_host_status_enforcement.sql`
+
+These rollbacks are intended only before public rollout. They preserve payout/commission audit data and do not delete payout proof objects. Once real payouts have been recorded, do not run the payout rollback without a separately reviewed financial reconciliation plan.
 
 ## Remaining platform-wide advisory work
 
