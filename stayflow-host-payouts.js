@@ -54,19 +54,22 @@
     var available = node('sfh-payout-available');
     var pending = node('sfh-payout-pending');
     var paid = node('sfh-payout-paid');
+    var inReview = node('sfh-payout-in-review');
     if (available) available.textContent = sumByCurrency(earningsCache, function (x) { return x.status === 'available'; }, 'host_net_amount');
     if (pending) pending.textContent = sumByCurrency(earningsCache, function (x) { return x.status === 'pending'; }, 'host_net_amount');
     if (paid) paid.textContent = sumByCurrency(earningsCache, function (x) { return x.status === 'paid'; }, 'host_net_amount');
+    if (inReview) inReview.textContent = sumByCurrency(earningsCache, function (x) { return x.status === 'pending_payout'; }, 'host_net_amount');
 
     var earningRows = node('sfh-payout-earnings-rows');
     if (earningRows) {
       earningRows.innerHTML = earningsCache.length ? earningsCache.map(function (e) {
+        var statusLabel = ({pending:'Pending release',available:'Available',pending_payout:'Under payout review',paid:'Paid',held:'On hold'})[e.status] || e.status;
         return '<tr><td>' + escapeHtml(String(e.booking_id || '').slice(0, 8).toUpperCase()) + '</td>' +
           '<td>' + escapeHtml(money(e.accommodation_net, e.currency_code)) + '</td>' +
           '<td>' + escapeHtml((Number(e.commission_rate || 0) * 100).toFixed(2) + '% · ' + money(e.commission_amount, e.currency_code)) + '</td>' +
           '<td><strong>' + escapeHtml(money(e.host_net_amount, e.currency_code)) + '</strong></td>' +
           '<td>' + escapeHtml(date(e.release_at)) + '</td>' +
-          '<td><span class="sfh-payout-status">' + escapeHtml(e.status) + '</span></td></tr>';
+          '<td><span class="sfh-payout-status">' + escapeHtml(statusLabel) + '</span></td></tr>';
       }).join('') : '<tr><td colspan="6">No confirmed booking earnings yet.</td></tr>';
     }
 
