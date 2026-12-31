@@ -924,8 +924,6 @@ BEGIN
 END;
 $function$;
 
-DROP FUNCTION IF EXISTS private.hv_is_active_marketplace_host(uuid);
-
 
 -- Restore pre-release Marketplace RLS policies.
 DROP POLICY IF EXISTS hv_listings_read ON public.marketplace_listings;
@@ -957,6 +955,7 @@ DROP FUNCTION IF EXISTS private.hv_guard_marketplace_listing_publication_transit
 DROP TRIGGER IF EXISTS hv_guard_marketplace_listing_source_mutation ON public.marketplace_listings;
 DROP FUNCTION IF EXISTS private.hv_guard_marketplace_listing_source_mutation();
 DROP FUNCTION IF EXISTS public.hv_is_active_marketplace_host(uuid);
+DROP FUNCTION IF EXISTS private.hv_is_active_marketplace_host(uuid);
 
 DROP POLICY IF EXISTS hv_listings_insert ON public.marketplace_listings;
 CREATE POLICY hv_listings_insert ON public.marketplace_listings FOR INSERT TO authenticated
