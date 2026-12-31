@@ -912,3 +912,28 @@ BEGIN
   RETURN p_booking_id;
 END;
 $function$;
+
+CREATE OR REPLACE FUNCTION public.sfpm_admin_list_marketplace_audit(p_entity_type text, p_entity_id uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v_actor uuid := auth.uid(); v_rows jsonb;
+begin
+  if v_actor is null or not (public.hv_has_platform_permission('marketplace_moderate') or public.hv_has_platform_permission('audit_logs_view')) then raise exception 'Marketplace audit permission required.' using errcode='42501'; end if;
+  if p_entity_type not in ('guest','individual_host','company_host') or p_entity_id is null then
+    raise exception 'Invalid audit target.' using errcode='22023';
+  end if;
+  select coalesce(jsonb_agg(to_jsonb(x) order by x.created_at desc),'[]'::jsonb) into v_rows from (
+    select a.id,a.action,a.reason,a.old_values,a.new_values,a.created_at,
+      coalesce(nullif(p.full_name,''),u.email,'Platform Admin') as performed_by_name
+    from public.platform_marketplace_admin_audit_logs a
+    left join public.profiles p on p.id=a.performed_by
+    left join auth.users u on u.id=a.performed_by
+    where a.entity_type=p_entity_type and a.entity_id=p_entity_id
+    order by a.created_at desc limit 100
+  ) x;
+  return v_rows;
+end; $function$
+;
