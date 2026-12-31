@@ -107,6 +107,10 @@ Do not rewrite these areas before regression tests establish a concrete defect.
 - Existing support RPCs enforce `support_manage_tickets` and `support_view_booking_details`; booking-detail access requires a reason and records an audit event.
 - Do not bulk-revoke authenticated access to SECURITY DEFINER functions. Review each RPC by caller, data scope and business purpose.
 
+- Latest Production lint snapshot still reports 7 anonymous-callable SECURITY DEFINER RPCs. These include public Homes/media and direct-booking endpoints. They must be reviewed individually for intended public behavior and input/output minimization; do not revoke them as a batch.
+- Production Auth lint reports leaked-password protection disabled. This is an Auth Dashboard setting and must be enabled in Supabase Authentication password security settings; it is not a SQL migration.
+- The current lint snapshot also reports 150 authenticated-callable SECURITY DEFINER functions and 94 multiple-permissive-policy findings. These require function-by-function and policy-by-policy review; the warning count alone is not evidence that each item is unsafe.
+
 ## 6. Definition of done
 
 A module is complete only when:
