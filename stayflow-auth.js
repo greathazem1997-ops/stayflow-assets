@@ -161,6 +161,7 @@
 
   function defaultLanding(profile) {
     if (profile && profile.active_route) return profile.active_route;
+    if (profile && profile.is_platform_staff && !profile.has_saas_access && !profile.is_guest && !profile.is_host) return '/platform-management';
     if (profile && profile.is_individual_saas) return '/dashboard';
     if (profile && profile.has_saas_access) return '/dashboard';
     if (profile && profile.is_guest) return '/guest-dashboard';
