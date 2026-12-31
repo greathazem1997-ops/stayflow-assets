@@ -1655,7 +1655,7 @@ BEGIN
   IF NOT public.hv_has_platform_permission('marketplace_moderate') THEN
     RAISE EXCEPTION 'Marketplace moderation permission required.' USING ERRCODE='42501';
   END IF;
-  IF p_review_id IS NULL OR p_moderation_status NOT IN ('visible','hidden','removed') THEN
+  IF p_review_id IS NULL OR p_moderation_status IS NULL OR p_moderation_status NOT IN ('visible','hidden','removed') THEN
     RAISE EXCEPTION 'Invalid review moderation request.' USING ERRCODE='22023';
   END IF;
   SELECT moderation_status INTO v_old_status
@@ -1683,7 +1683,7 @@ BEGIN
   IF NOT public.hv_has_platform_permission('marketplace_moderate') THEN
     RAISE EXCEPTION 'Marketplace moderation permission required.' USING ERRCODE='42501';
   END IF;
-  IF p_report_id IS NULL OR p_status NOT IN ('reviewing','resolved','dismissed') THEN
+  IF p_report_id IS NULL OR p_status IS NULL OR p_status NOT IN ('reviewing','resolved','dismissed') THEN
     RAISE EXCEPTION 'Invalid review report status.' USING ERRCODE='22023';
   END IF;
   SELECT status INTO v_old_status
