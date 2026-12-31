@@ -17,10 +17,7 @@ begin
     raise exception 'Company Host access cannot be reactivated after a company conversion.' using errcode = '42501';
   end if;
 
-  if not exists (
-    select 1 from public.profiles p
-    where p.id = v_actor and p.is_active = true and p.is_platform_admin = true
-  ) or not public.hv_has_admin_permission('manage_listings_review') then
+  if not (public.hv_has_platform_permission('hosts_view') OR public.hv_has_platform_permission('manage_listings_review')) or not public.hv_has_platform_permission('hosts_approve') then
     raise exception 'Not authorized to approve company Hosts' using errcode = '42501';
   end if;
 
@@ -65,10 +62,7 @@ declare
   v_listing public.marketplace_listings%rowtype;
 begin
   if v_actor is null then raise exception 'Authentication required'; end if;
-  if not exists (
-    select 1 from public.profiles p
-    where p.id = v_actor and p.is_active = true and p.is_platform_admin = true
-  ) or not public.hv_has_admin_permission('manage_listings_review') then
+  if not public.hv_has_platform_permission('marketplace_approve') then
     raise exception 'Not authorized to review marketplace listings';
   end if;
 
@@ -561,10 +555,7 @@ declare
   v_reason text := btrim(coalesce(p_reason,''));
 begin
   if v_actor is null then raise exception 'Authentication required'; end if;
-  if not exists (
-    select 1 from public.profiles p
-    where p.id = v_actor and p.is_active = true and p.is_platform_admin = true
-  ) or not public.hv_has_admin_permission('manage_listings_review') then
+  if not public.hv_has_platform_permission('marketplace_reject') then
     raise exception 'Not authorized to review marketplace listings';
   end if;
   if length(v_reason) < 3 then raise exception 'A rejection reason of at least 3 characters is required'; end if;
@@ -604,10 +595,7 @@ begin
     raise exception 'Authentication required' using errcode = '42501';
   end if;
 
-  if not exists (
-    select 1 from public.profiles p
-    where p.id = v_actor and p.is_active = true and p.is_platform_admin = true
-  ) or not public.hv_has_admin_permission('manage_listings_review') then
+  if not (public.hv_has_platform_permission('hosts_view') OR public.hv_has_platform_permission('manage_listings_review')) or not public.hv_has_platform_permission('hosts_suspend') then
     raise exception 'Not authorized to suspend company Hosts' using errcode = '42501';
   end if;
 
@@ -635,10 +623,7 @@ CREATE OR REPLACE FUNCTION public.platform_admin_list_marketplace_hosts()
 AS $function$
 declare v_actor uuid := auth.uid(); v_hosts jsonb;
 begin
-  if v_actor is null or not exists(
-    select 1 from public.profiles p
-    where p.id=v_actor and p.is_active=true and p.is_platform_admin=true
-  ) or not public.hv_has_admin_permission('manage_listings_review') then
+  if v_actor is null or not (public.hv_has_platform_permission('hosts_view') OR public.hv_has_platform_permission('manage_listings_review')) then
     raise exception 'Not authorized to manage Marketplace Hosts.' using errcode='42501';
   end if;
 
@@ -677,10 +662,14 @@ declare
   v_new public.marketplace_host_accounts%rowtype;
   v_reason text := nullif(btrim(coalesce(p_reason,'')),'');
 begin
-  if v_actor is null or not exists(
-    select 1 from public.profiles p
-    where p.id=v_actor and p.is_active=true and p.is_platform_admin=true
-  ) or not public.hv_has_admin_permission('manage_listings_review') then
+  if v_actor is null or not (public.hv_has_platform_permission('hosts_view') OR public.hv_has_platform_permission('manage_listings_review')) then
+    raise exception 'Platform permission hosts_view required' using errcode='42501';
+  end if;
+  if p_status='active' and not public.hv_has_platform_permission('hosts_approve') then
+    raise exception 'Platform permission hosts_approve required' using errcode='42501';
+  elsif p_status='suspended' and not public.hv_has_platform_permission('hosts_suspend') then
+    raise exception 'Platform permission hosts_suspend required' using errcode='42501';
+  end if;
     raise exception 'Not authorized to manage Marketplace Hosts.' using errcode='42501';
   end if;
   if p_user_id is null or p_status not in ('active','suspended') then
@@ -728,8 +717,7 @@ CREATE OR REPLACE FUNCTION public.sfpm_admin_list_marketplace_audit(p_entity_typ
 AS $function$
 declare v_actor uuid := auth.uid(); v_rows jsonb;
 begin
-  if v_actor is null or not exists(select 1 from public.profiles p where p.id=v_actor and p.is_active and p.is_platform_admin)
-     or not public.hv_has_admin_permission('manage_listings_review') then
+  if v_actor is null or not (public.hv_has_platform_permission('manage_listings_review') OR public.hv_has_platform_permission('marketplace_moderate') OR public.hv_has_platform_permission('audit_logs_view')) then
     raise exception 'Not authorized to view Marketplace audit history.' using errcode='42501';
   end if;
   if p_entity_type not in ('guest','individual_host','company_host') or p_entity_id is null then
@@ -756,7 +744,8 @@ CREATE OR REPLACE FUNCTION public.sfpm_admin_set_host_status(p_host_kind text, p
 AS $function$
 declare v_actor uuid:=auth.uid(); v_old jsonb; v_new jsonb;
 begin
- if v_actor is null or not exists(select 1 from public.profiles p where p.id=v_actor and p.is_active and p.is_platform_admin) or not public.hv_has_admin_permission('manage_listings_review') then raise exception 'Not authorized to manage Marketplace Hosts.' using errcode='42501'; end if;
+ if v_actor is null or not (public.hv_has_platform_permission('hosts_view') OR public.hv_has_platform_permission('manage_listings_review')) then raise exception 'Platform permission hosts_view required' using errcode='42501'; end if;
+ if p_status='active' and not public.hv_has_platform_permission('hosts_approve') then raise exception 'Platform permission hosts_approve required' using errcode='42501'; elsif p_status='suspended' and not public.hv_has_platform_permission('hosts_suspend') then raise exception 'Platform permission hosts_suspend required' using errcode='42501'; end if; raise exception 'Not authorized to manage Marketplace Hosts.' using errcode='42501'; end if;
  if p_entity_id is null or p_host_kind not in ('individual','company') or p_status not in ('active','suspended') then raise exception 'Invalid Host or status.' using errcode='22023'; end if;
  if p_status='suspended' and length(btrim(coalesce(p_reason,'')))<3 then raise exception 'A suspension reason of at least 3 characters is required.' using errcode='22023'; end if;
  if p_host_kind='individual' then
@@ -791,8 +780,7 @@ CREATE OR REPLACE FUNCTION public.sfpm_admin_update_host(p_host_kind text, p_ent
 AS $function$
 declare v_actor uuid := auth.uid(); v_old jsonb; v_new jsonb; v_user_id uuid;
 begin
-  if v_actor is null or not exists(select 1 from public.profiles p where p.id=v_actor and p.is_active and p.is_platform_admin)
-     or not public.hv_has_admin_permission('manage_listings_review') then
+  if v_actor is null or not ((public.hv_has_platform_permission('hosts_view') OR public.hv_has_platform_permission('manage_listings_review')) AND (public.hv_has_platform_permission('manage_listings_review') OR public.hv_has_platform_permission('hosts_edit'))) then
     raise exception 'Not authorized to manage Marketplace Hosts.' using errcode='42501';
   end if;
   if p_entity_id is null or p_host_kind not in ('individual','company') or length(btrim(coalesce(p_display_name,'')))<2 then
@@ -840,6 +828,7 @@ DECLARE
   v_existing public.booking_payments%ROWTYPE;
   v_payment_id uuid;
   v_booking_mode text;
+  v_listing_company_id uuid;
   v_now timestamptz:=clock_timestamp();
   v_commission_rate numeric(6,5);
   v_accommodation_net numeric(14,2);
@@ -855,7 +844,7 @@ BEGIN
   END IF;
   SELECT * INTO v_booking FROM public.booking_core WHERE id=p_booking_id FOR UPDATE;
   IF NOT FOUND OR v_booking.source<>'homes' THEN RAISE EXCEPTION 'Homes booking not found' USING ERRCODE='P0002'; END IF;
-  SELECT l.booking_mode INTO v_booking_mode FROM public.marketplace_listings l WHERE l.id=v_booking.listing_id;
+  SELECT l.booking_mode,l.company_id INTO v_booking_mode,v_listing_company_id FROM public.marketplace_listings l WHERE l.id=v_booking.listing_id;
   SELECT * INTO v_existing FROM public.booking_payments WHERE idempotency_key=p_idempotency_key FOR UPDATE;
   IF FOUND THEN
     IF v_existing.booking_id<>p_booking_id OR v_existing.provider<>p_provider OR
@@ -865,6 +854,7 @@ BEGIN
     END IF;
     IF v_booking.booking_status='confirmed' AND v_booking.payment_status='paid' THEN RETURN v_booking.id; END IF;
   END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.profiles p WHERE p.id=v_booking.host_user_id AND p.is_active=true AND ((v_listing_company_id IS NULL AND EXISTS (SELECT 1 FROM public.marketplace_host_accounts h WHERE h.user_id=p.id AND h.status='active')) OR (v_listing_company_id IS NOT NULL AND p.company_id=v_listing_company_id AND EXISTS (SELECT 1 FROM public.companies c JOIN public.marketplace_company_host_accounts h ON h.company_id=c.id WHERE c.id=v_listing_company_id AND c.is_active=true AND h.user_id=p.id AND h.status='active')))) THEN RAISE EXCEPTION 'Host account is not active; payment requires manual reconciliation.' USING ERRCODE='55000'; END IF;
   IF NOT ((v_booking_mode='instant' AND v_booking.booking_status='pending')
        OR (v_booking_mode='request_to_book' AND v_booking.booking_status='accepted')) THEN
     RAISE EXCEPTION 'Booking is not approved for payment' USING ERRCODE='55000';
