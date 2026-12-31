@@ -199,16 +199,7 @@ JOIN private.platform_roles r ON r.role_key=old.staff_role
 WHERE old.revoked_at IS NULL
 ON CONFLICT DO NOTHING;
 
--- Preserve every current direct user permission by granting the compatibility
--- bridge role to the user. This does not remove the old permission rows.
-INSERT INTO private.platform_staff_role_assignments(user_id,role_id,granted_by,granted_at,reason)
-SELECT DISTINCT up.user_id,r.id,up.granted_by,min(up.granted_at),
-       'Compatibility bridge for pre-existing direct platform permissions'
-FROM public.hv_user_admin_permissions up
-JOIN private.platform_roles r ON r.role_key='legacy_permission_bridge'
-JOIN public.profiles p ON p.id=up.user_id AND p.is_active=true
-GROUP BY up.user_id,r.id,up.granted_by
-ON CONFLICT DO NOTHING;
+-- Legacy direct permissions remain in hv_user_admin_permissions and are checked by exact user and permission code.
 
 -- Legacy direct permission rows remain user-scoped and are checked individually
 -- by hv_has_platform_permission; never turn them into a shared role-wide grant.
@@ -443,7 +434,7 @@ AS $function$
   FROM private.platform_staff_role_assignments a
   JOIN private.platform_roles r ON r.id=a.role_id AND r.is_active=true
   JOIN public.profiles p ON p.id=a.user_id AND p.is_active=true
-  WHERE a.user_id=(SELECT auth.uid()) AND a.revoked_at IS NULL;
+  WHERE a.user_id=(SELECT auth.uid()) AND a.revoked_at IS NULL AND r.role_key <> 'legacy_permission_bridge';
 $function$;
 
 CREATE OR REPLACE FUNCTION public.hv_platform_roles_catalog()
@@ -486,7 +477,7 @@ AS $function$
   JOIN private.platform_roles r ON r.id=a.role_id AND r.is_active=true
   JOIN public.profiles p ON p.id=a.user_id
   LEFT JOIN auth.users u ON u.id=p.id
-  WHERE a.revoked_at IS NULL
+  WHERE a.revoked_at IS NULL AND r.role_key <> 'legacy_permission_bridge'
     AND (private.hv_is_platform_owner((SELECT auth.uid())) OR public.hv_has_platform_permission('staff_view'))
   GROUP BY p.id,p.full_name,u.email,p.is_active
   ORDER BY min(a.granted_at);
