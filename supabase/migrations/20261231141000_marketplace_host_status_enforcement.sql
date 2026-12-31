@@ -116,6 +116,9 @@ begin
   if v_actor is null then
     raise exception 'Authentication required' using errcode = '42501';
   end if;
+  if not (public.hv_has_platform_permission('hosts_view') OR public.hv_has_platform_permission('manage_listings_review')) then
+    raise exception 'Platform permission hosts_view required' using errcode='42501';
+  end if;
   if not public.hv_has_platform_permission('hosts_approve') then
     raise exception 'Platform permission hosts_approve required' using errcode='42501';
   end if;
@@ -800,6 +803,9 @@ begin
   if v_actor is null then
     raise exception 'Authentication required' using errcode = '42501';
   end if;
+  if not (public.hv_has_platform_permission('hosts_view') OR public.hv_has_platform_permission('manage_listings_review')) then
+    raise exception 'Platform permission hosts_view required' using errcode='42501';
+  end if;
   if not public.hv_has_platform_permission('hosts_suspend') then
     raise exception 'Platform permission hosts_suspend required' using errcode='42501';
   end if;
@@ -849,8 +855,8 @@ CREATE OR REPLACE FUNCTION public.platform_admin_list_marketplace_hosts()
 AS $function$
 declare v_actor uuid := auth.uid(); v_hosts jsonb;
 begin
-  if v_actor is null or not (public.hv_has_platform_permission('hosts_view') OR public.hv_has_platform_permission('hosts_approve') OR public.hv_has_platform_permission('hosts_suspend')) then
-    raise exception 'Marketplace Host view or management permission required' using errcode='42501';
+  if v_actor is null or not (public.hv_has_platform_permission('hosts_view') OR public.hv_has_platform_permission('manage_listings_review')) then
+    raise exception 'Marketplace Host view permission required' using errcode='42501';
   end if;
 
   select coalesce(jsonb_agg(to_jsonb(x) order by x.created_at desc),'[]'::jsonb)
@@ -893,6 +899,9 @@ begin
   end if;
   if p_user_id is null or p_status not in ('active','suspended') then
     raise exception 'Invalid Host or status.' using errcode='22023';
+  end if;
+  if not (public.hv_has_platform_permission('hosts_view') OR public.hv_has_platform_permission('manage_listings_review')) then
+    raise exception 'Platform permission hosts_view required' using errcode='42501';
   end if;
   if p_status='active' and not public.hv_has_platform_permission('hosts_approve') then
     raise exception 'Platform permission hosts_approve required' using errcode='42501';
@@ -949,6 +958,9 @@ begin
     raise exception 'Authentication required.' using errcode='42501';
   end if;
  if p_entity_id is null or p_host_kind not in ('individual','company') or p_status not in ('active','suspended') then raise exception 'Invalid Host or status.' using errcode='22023'; end if;
+ if not (public.hv_has_platform_permission('hosts_view') OR public.hv_has_platform_permission('manage_listings_review')) then
+    raise exception 'Platform permission hosts_view required' using errcode='42501';
+ end if;
  if p_status='active' and not public.hv_has_platform_permission('hosts_approve') then
     raise exception 'Platform permission hosts_approve required' using errcode='42501';
  elsif p_status='suspended' and not public.hv_has_platform_permission('hosts_suspend') then
