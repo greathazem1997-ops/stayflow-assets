@@ -14,7 +14,7 @@
       <div class="sfpm-nav-group"><button class="sfpm-nav-item" data-group="bookings"><i data-lucide="calendar-days"></i><span>Bookings &amp; Revenue</span><i data-lucide="chevron-down" class="sfpm-chevron"></i></button><div class="sfpm-subnav" data-subnav="bookings"><button data-page="all-bookings">All Bookings</button><button>Payments</button><button data-page="bank-transfer-reviews">Bank Transfer Reviews</button><button>Refunds &amp; Disputes</button><button>Platform Commissions</button><button>Payouts to Hosts</button><button>Financial Reports</button></div></div>
       <div class="sfpm-nav-group"><button class="sfpm-nav-item" data-group="operations"><i data-lucide="layers-3"></i><span>Operations</span><i data-lucide="chevron-down" class="sfpm-chevron"></i></button><div class="sfpm-subnav" data-subnav="operations"><button data-page="support-inbox">Support Inbox</button><button>Internal Chat</button><button>Maintenance Requests</button><button>System Health</button><button data-page="audit-logs">Audit Logs</button></div></div>
       <div class="sfpm-nav-group"><button class="sfpm-nav-item" data-group="growth"><i data-lucide="chart-no-axes-combined"></i><span>Growth &amp; Analytics</span><i data-lucide="chevron-down" class="sfpm-chevron"></i></button><div class="sfpm-subnav" data-subnav="growth"><button>Acquisition</button><button>User Growth</button><button>Marketplace Performance</button><button>SaaS Performance</button><button>Revenue Analytics</button><button>Reports &amp; Exports</button></div></div>
-      <div class="sfpm-nav-group"><button class="sfpm-nav-item" data-group="staff"><i data-lucide="users"></i><span>Platform Staff &amp; Roles</span><i data-lucide="chevron-down" class="sfpm-chevron"></i></button><div class="sfpm-subnav" data-subnav="staff"><button>Platform Staff</button><button>Role Management</button><button>Access Control</button><button>Staff Activity</button></div></div>
+      <div class="sfpm-nav-group"><button class="sfpm-nav-item" data-group="staff"><i data-lucide="users"></i><span>Platform Staff &amp; Roles</span><i data-lucide="chevron-down" class="sfpm-chevron"></i></button><div class="sfpm-subnav" data-subnav="staff"><button data-page="platform-staff">Platform Staff &amp; Roles</button><button data-page="platform-staff-audit">Staff Activity</button></div></div>
       <div class="sfpm-nav-group"><button class="sfpm-nav-item" data-group="settings"><i data-lucide="settings"></i><span>Settings</span><i data-lucide="chevron-down" class="sfpm-chevron"></i></button><div class="sfpm-subnav" data-subnav="settings"><button>General Settings</button><button>Marketplace Settings</button><button>Subscription Plans</button><button>Notifications</button><button>Integrations</button><button>Security &amp; Policies</button></div></div>
     </nav>
     <div class="sfpm-sidebar-foot"><span>Hostavation Platform Management</span><small>uid: 19&nbsp; | &nbsp;v1.0</small></div>
@@ -150,6 +150,27 @@
         <div class="sfpm-page-heading"><div><h1>Audit Logs</h1><p>Recorded access to individual booking details for support purposes.</p></div><button type="button" class="sfpm-support-refresh" id="sfpm-audit-refresh"><i data-lucide="refresh-cw"></i> Refresh</button></div>
         <div class="sfpm-support-note">This view shows booking-detail access events, including the responsible admin, reason and timestamp.</div>
         <article class="sfpm-panel sfpm-support-panel"><div class="sfpm-support-table-wrap"><table class="sfpm-support-table"><thead><tr><th>Accessed At</th><th>Admin</th><th>Booking ID</th><th>Reason</th></tr></thead><tbody id="sfpm-audit-rows"><tr><td colspan="4" class="sfpm-company-empty">Loading audit records…</td></tr></tbody></table></div></article>
+      <section class="sfpm-support-view" id="sfpm-platform-staff-view" hidden>
+        <div class="sfpm-page-heading">
+          <div><h1>Platform Staff &amp; Roles</h1><p>Manage platform-level access with server-enforced roles and a complete change history.</p></div>
+          <button type="button" class="sfpm-support-refresh" id="sfpm-platform-staff-refresh"><i data-lucide="refresh-cw"></i> Refresh</button>
+        </div>
+        <div class="sfpm-support-note">Platform Owner has all 10 permissions. Platform Super Admin has operational permissions and read-only financial reporting; payout, refund, commission and tax-rule controls remain restricted to Platform Owner.</div>
+        <div class="sfpm-support-toolbar"><strong>Current platform staff</strong><span id="sfpm-platform-staff-count">Loading…</span></div>
+        <article class="sfpm-panel sfpm-support-panel">
+          <div class="sfpm-support-table-wrap"><table class="sfpm-support-table">
+            <thead><tr><th>Staff member</th><th>Account status</th><th>Platform role</th><th>Effective access</th><th>Actions</th></tr></thead>
+            <tbody id="sfpm-platform-staff-rows"><tr><td colspan="5">Loading platform staff…</td></tr></tbody>
+          </table></div>
+        </article>
+        <div class="sfpm-page-heading sfpm-staff-audit-heading"><div><h2>Staff activity</h2><p>Role changes, access revocations and reasons recorded by the platform.</p></div></div>
+        <article class="sfpm-panel sfpm-support-panel">
+          <div class="sfpm-support-table-wrap"><table class="sfpm-support-table">
+            <thead><tr><th>Time</th><th>Changed by</th><th>Staff member</th><th>Action</th><th>Role change</th><th>Reason</th></tr></thead>
+            <tbody id="sfpm-platform-staff-audit-rows"><tr><td colspan="6">Loading staff activity…</td></tr></tbody>
+          </table></div>
+        </article>
+      </section>
       </section>
     </section>
   </main>
@@ -159,3 +180,4 @@
 <script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-modal.js?v=20261228-platform-modal"></script>
 <script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-platform-management.js?v=20261231-platform-kpi-fix-v1"></script>
 <script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-platform-support.js?v=20261220-inbox-design-v3"></script>
+<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-platform-staff.js?v=20261231-staff-module-v1"></script>
