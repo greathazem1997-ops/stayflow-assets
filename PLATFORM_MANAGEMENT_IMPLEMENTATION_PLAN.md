@@ -200,3 +200,9 @@ Files added/updated in GitHub:
 - `stayflow-platform-management.css`
 
 Phase B remains **partially complete** until the browser-level dashboard route and role-change flow are verified in the live signed-in Platform Owner session. Do not treat this as a completed UI acceptance test; the owner must transfer the updated HTML into Ucoz before that live UI check can be performed.
+### Post-transfer routing correction
+
+- After the first HTML transfer, a static integration review identified that the staff module had its own view switcher, separate from the dashboard's shared hash/history router. That could leave the staff section visible while navigating to another section and would not reliably restore the staff view from a direct hash/history navigation.
+- Corrected the integration: the existing `showPlatformView` controller now owns staff visibility, route/hash restoration, active navigation state and module loading. The staff module exports its loader instead of registering a competing view controller.
+- The staff navigation group is expanded when the staff route is loaded directly. The HTML script cache-buster was advanced to load the corrected main and staff modules.
+- This is a code-level correction only; it has not yet been browser-verified in the user's Ucoz session. The updated HTML must be transferred once more before the live route test.
