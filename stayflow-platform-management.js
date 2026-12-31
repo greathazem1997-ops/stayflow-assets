@@ -66,7 +66,8 @@
     'reviews-moderation': 'reviews-moderation',
     'marketplace-guests': 'marketplace-guests',
     'platform-staff': 'platform-staff',
-    'company-users': 'company-users'
+    'company-users': 'company-users',
+    'branches': 'branches'
   };
   var platformViewStorageKey = 'hostavation.platformManagement.currentView';
   function platformViewFromHash() {
@@ -103,6 +104,7 @@
     var guestsView = document.getElementById('sfpm-guests-view');
     var staffView = document.getElementById('sfpm-platform-staff-view');
     var companyUsersView = document.getElementById('sfpm-company-users-view');
+    var branchesView = document.getElementById('sfpm-branches-view');
     if (overview) overview.hidden = view !== 'overview';
     if (companiesView) companiesView.hidden = view !== 'companies';
     if (profileView) profileView.hidden = true;
@@ -115,6 +117,7 @@
     if (guestsView) guestsView.hidden = view !== 'marketplace-guests';
     if (staffView) staffView.hidden = view !== 'platform-staff';
     if (companyUsersView) companyUsersView.hidden = view !== 'company-users';
+    if (branchesView) branchesView.hidden = view !== 'branches';
     root.querySelectorAll('.sfpm-nav-item').forEach(function (item) { item.classList.remove('active'); });
     if (view === 'overview') {
       var dash = root.querySelector('.sfpm-nav-item[data-page="overview"]');
@@ -131,6 +134,16 @@
     } else if (view === 'bank-transfers') {
       var group = root.querySelector('[data-group="bookings"]');
       if (group) group.classList.add('active');
+    } else if (view === 'branches') {
+      var branchesGroup = root.querySelector('[data-group="companies"]');
+      if (branchesGroup) {
+        branchesGroup.classList.add('active');
+        var branchesNavGroup = branchesGroup.closest('.sfpm-nav-group');
+        if (branchesNavGroup) branchesNavGroup.classList.add('open');
+      }
+      root.querySelectorAll('.sfpm-subnav[data-subnav="companies"] button').forEach(function (button) {
+        button.classList.toggle('active', button.getAttribute('data-page') === 'branches');
+      });
     } else if (view === 'company-users') {
       var companyUsersGroup = root.querySelector('[data-group="companies"]');
       if (companyUsersGroup) {
@@ -163,12 +176,14 @@
     if (view === 'marketplace-guests') loadMarketplaceGuests();
     if (view === 'platform-staff' && window.HostavationPlatformStaff) window.HostavationPlatformStaff.load();
     if (view === 'company-users' && window.HostavationPlatformCompanyUsers) window.HostavationPlatformCompanyUsers.load();
+    if (view === 'branches' && window.HostavationPlatformBranches) window.HostavationPlatformBranches.load();
     if (view === 'overview') loadPlatformDashboard();
     icons();
   }
   root.querySelectorAll('.sfpm-nav-item[data-page="overview"]').forEach(function (button) {
     button.addEventListener('click', function () { showPlatformView('overview'); });
   });
+  root.querySelectorAll('.sfpm-subnav button[data-page="branches"]').forEach(function (button) { button.addEventListener('click', function () { showPlatformView('branches'); }); });
   root.querySelectorAll('.sfpm-subnav button[data-page="company-users"]').forEach(function (button) { button.addEventListener('click', function () { showPlatformView('company-users'); }); });
   root.querySelectorAll('.sfpm-subnav button[data-page="companies-list"]').forEach(function (button) {
     button.addEventListener('click', function () { showPlatformView('companies'); });
