@@ -610,7 +610,7 @@ BEGIN
       RAISE EXCEPTION 'Platform Owner access cannot be disabled outside an approved ownership transfer.' USING ERRCODE='42501';
     END IF;
   END IF;
-  RETURN CASE WHEN TG_OP='DELETE' THEN OLD ELSE NEW END;
+  RETURN NEW;
 END;
 $function$;
 
