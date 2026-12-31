@@ -1447,6 +1447,7 @@
         '<div class="sfpm-ticket-detail-head"><div><span class="sfpm-ticket-kicker">'+safeText(ticket.ticket_number||'Support ticket')+'</span><h2>'+safeText(ticket.subject||'No subject')+'</h2><p>'+safeText(ticket.requester_name||'Requester')+' · '+safeText(ticket.company_name||ticket.billing_account_name||'General')+'</p></div><button type="button" id="sfpm-ticket-close-detail">Close</button></div>'+
         '<div class="sfpm-ticket-detail-meta"><span>Service: '+safeText(ticket.service_area||'general')+'</span><span>Priority: '+safeText(ticket.priority||'normal')+'</span><span>Status: '+safeText((ticket.status||'open').replace(/_/g,' '))+'</span><span>Assigned: '+safeText(ticket.assignee_name||'Unassigned')+'</span><span>Requester phone: '+safeText(ticket.requester_phone||'—')+'</span><span>Created: '+safeText(formatDate(ticket.created_at))+'</span></div>'+
         '<div class="sfpm-ticket-description"><h3>Request</h3><p>'+safeText(ticket.description||'No description provided.')+'</p></div>'+
+        (ticket.booking_id?'<div class="sfpm-ticket-booking-access"><h3>Linked booking · audited access</h3><p>Access is logged with the reason entered below.</p><textarea id="sfpm-ticket-booking-reason" rows="2" maxlength="500" placeholder="Reason for accessing booking details (minimum 4 characters)"></textarea><button type="button" id="sfpm-ticket-view-booking">View booking details</button><pre id="sfpm-ticket-booking-result" hidden></pre></div>':'')+
         '<div class="sfpm-ticket-messages"><h3>Conversation</h3>'+
         (messages.length?messages.map(function(m){return '<article class="sfpm-ticket-message '+(m.is_internal_note?'internal':'')+'"><header><strong>'+safeText(m.sender_name||m.sender_role||'User')+'</strong><span>'+safeText(formatDate(m.created_at))+'</span>'+(m.is_internal_note?'<em>Internal note</em>':'')+'</header><p>'+safeText(m.message||'')+'</p></article>';}).join(''):'<p class="sfpm-ticket-empty">No messages yet.</p>')+
         '</div>'+
@@ -1488,6 +1489,19 @@
         await loadPlatformSupportTickets();
         await openPlatformSupportTicket(id);
       }catch(error){hvAlert(error.message||'Ticket update failed.','Support Inbox');}
+      return;
+    }
+    if(event.target.closest('#sfpm-ticket-view-booking')){
+      if(!platformSupportTicket||!platformSupportTicket.booking_id)return;
+      var reason=(document.getElementById('sfpm-ticket-booking-reason').value||'').trim();
+      if(reason.length<4)return hvAlert('Enter a clear reason of at least four characters.','Reason required');
+      try{
+        var dbBooking=await getClient();
+        var bookingResult=await dbBooking.rpc('hv_support_get_booking_details',{p_booking_id:platformSupportTicket.booking_id,p_access_reason:reason});
+        if(bookingResult.error)throw bookingResult.error;
+        var output=document.getElementById('sfpm-ticket-booking-result');
+        if(output){output.hidden=false;output.textContent=JSON.stringify(bookingResult.data,null,2);}
+      }catch(error){hvAlert(error.message||'Booking details could not be loaded.','Booking access');}
       return;
     }
     if(event.target.closest('#sfpm-ticket-send-reply')){
