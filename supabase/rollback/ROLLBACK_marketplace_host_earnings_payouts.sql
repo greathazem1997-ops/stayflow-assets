@@ -9,6 +9,7 @@ DROP FUNCTION IF EXISTS public.hv_platform_list_host_payouts(text,integer);
 DROP FUNCTION IF EXISTS public.hv_platform_set_commission_rule(text,text,numeric);
 DROP FUNCTION IF EXISTS public.hv_platform_hold_host_earning(uuid,text);
 DROP FUNCTION IF EXISTS public.hv_platform_release_host_earning(uuid,text);
+DROP FUNCTION IF EXISTS private.hv_is_host_earning_payout_eligible(uuid);
 
 DROP POLICY IF EXISTS host_payout_proofs_insert ON storage.objects;
 DROP POLICY IF EXISTS host_payout_proofs_delete ON storage.objects;
