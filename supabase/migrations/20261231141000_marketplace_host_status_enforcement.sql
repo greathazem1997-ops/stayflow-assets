@@ -499,7 +499,6 @@ AS $function$
  cross join lateral jsonb_array_elements_text(coalesce(l.listing_data->'availability'->'blocked_dates','[]'::jsonb)) d
  where l.id=p_listing_id and l.publication_status='published'
    and private.hv_is_active_marketplace_host(l.host_user_id,l.company_id)
-   and private.hv_is_active_marketplace_host(l.host_user_id,l.company_id)
 $function$
 ;
 
