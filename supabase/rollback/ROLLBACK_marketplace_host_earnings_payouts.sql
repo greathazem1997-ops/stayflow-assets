@@ -18,7 +18,7 @@ CREATE OR REPLACE FUNCTION public.hv_confirm_homes_booking_payment(p_booking_id 
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO ''
-AS $function$
+AS $function$;
 declare
   v_booking public.booking_core%rowtype;
   v_existing public.booking_payments%rowtype;
@@ -149,7 +149,7 @@ begin
 
   return p_booking_id;
 end;
-$function$
+$function$;
 
 
 -- Do not remove the XPay-only booking payment provider constraint or payout audit data.
