@@ -14,7 +14,7 @@ async function manageEmployeeDepartments(req: Request, ctx: any) {
 
     const { data: actor, error: actorError } = await ctx.supabase
       .from("profiles")
-      .select("id, company_id, role, is_active, is_super_admin, is_platform_admin")
+      .select("id, company_id, role, is_active, is_super_admin")
       .eq("id", userId)
       .maybeSingle();
 
@@ -23,8 +23,15 @@ async function manageEmployeeDepartments(req: Request, ctx: any) {
       return Response.json({ error: "Your account is inactive." }, { status: 403 });
     }
 
+    const { data: canManageCompanyUsers, error: permissionError } = await ctx.supabase.rpc(
+      "hv_has_platform_permission",
+      { p_permission: "company_users_manage" }
+    );
+    if (permissionError) throw permissionError;
+
+    const isPlatformStaffWithPermission = canManageCompanyUsers === true;
     const canManage =
-      actor.is_platform_admin === true ||
+      isPlatformStaffWithPermission ||
       actor.is_super_admin === true ||
       ["owner", "admin"].includes(actor.role);
 
@@ -36,7 +43,7 @@ async function manageEmployeeDepartments(req: Request, ctx: any) {
     const action = typeof body.action === "string" ? body.action : "";
     let companyId = actor.company_id;
 
-    if (actor.is_platform_admin === true) {
+    if (isPlatformStaffWithPermission) {
       companyId = typeof body.company_id === "string" ? body.company_id.trim() : "";
     } else if (body.company_id && body.company_id !== actor.company_id) {
       return Response.json({ error: "You can only manage departments in your own company." }, { status: 403 });
