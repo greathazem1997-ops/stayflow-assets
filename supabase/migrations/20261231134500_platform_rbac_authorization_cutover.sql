@@ -1689,6 +1689,12 @@ BEGIN
   SELECT status INTO v_old_status
   FROM public.marketplace_review_reports WHERE id=p_report_id FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'Review report not found.' USING ERRCODE='P0002'; END IF;
+  IF v_old_status IN ('resolved','dismissed') THEN
+    RAISE EXCEPTION 'Closed review reports cannot be reopened.' USING ERRCODE='42501';
+  END IF;
+  IF p_status='reviewing' AND v_old_status<>'open' THEN
+    RAISE EXCEPTION 'Only open reports can be marked reviewing.' USING ERRCODE='22023';
+  END IF;
   IF v_old_status IS DISTINCT FROM p_status THEN
     UPDATE public.marketplace_review_reports
     SET status=p_status,
