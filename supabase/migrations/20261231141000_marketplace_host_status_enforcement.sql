@@ -16,12 +16,21 @@ AS $function$
 $function$;
 REVOKE ALL ON FUNCTION private.hv_is_active_marketplace_host(uuid) FROM PUBLIC,anon,authenticated,service_role;
 
+CREATE OR REPLACE FUNCTION public.hv_is_active_marketplace_host(p_user_id uuid)
+RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO ''
+AS $function$
+  SELECT private.hv_is_active_marketplace_host(p_user_id);
+$function$;
+REVOKE ALL ON FUNCTION public.hv_is_active_marketplace_host(uuid) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.hv_is_active_marketplace_host(uuid) TO authenticated;
+
+
 -- Keep direct authenticated listing reads aligned with the public feed's active-host rule.
 DROP POLICY IF EXISTS hv_listings_read ON public.marketplace_listings;
 CREATE POLICY hv_listings_read ON public.marketplace_listings
 FOR SELECT TO authenticated
 USING (
-  (publication_status='published' AND private.hv_is_active_marketplace_host(host_user_id))
+  (publication_status='published' AND public.hv_is_active_marketplace_host(host_user_id))
   OR host_user_id=(SELECT auth.uid())
   OR public.hv_is_listing_cohost(id)
   OR public.hv_has_platform_permission('marketplace_view')
@@ -29,6 +38,27 @@ USING (
 DROP POLICY IF EXISTS marketplace_listings_platform_admin_dashboard_read ON public.marketplace_listings;
 
 -- Company-host records are visible to staff with the explicit host/marketplace view permission.
+
+DROP POLICY IF EXISTS hv_listings_insert ON public.marketplace_listings;
+CREATE POLICY hv_listings_insert ON public.marketplace_listings
+FOR INSERT TO authenticated
+WITH CHECK (
+  host_user_id=(SELECT auth.uid())
+  AND publication_status='draft'
+  AND public.hv_is_active_marketplace_host(host_user_id)
+);
+DROP POLICY IF EXISTS hv_listings_update ON public.marketplace_listings;
+CREATE POLICY hv_listings_update ON public.marketplace_listings
+FOR UPDATE TO authenticated
+USING (
+  host_user_id=(SELECT auth.uid())
+  AND public.hv_is_active_marketplace_host(host_user_id)
+)
+WITH CHECK (
+  host_user_id=(SELECT auth.uid())
+  AND public.hv_is_active_marketplace_host(host_user_id)
+);
+
 DROP POLICY IF EXISTS marketplace_company_host_admin_read ON public.marketplace_company_host_accounts;
 CREATE POLICY marketplace_company_host_admin_read ON public.marketplace_company_host_accounts
 FOR SELECT TO authenticated
@@ -170,6 +200,54 @@ AS $function$
   END;
 $function$
 ;
+
+
+CREATE OR REPLACE FUNCTION private.hv_guard_marketplace_listing_publication_transition()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO ''
+AS $function$
+DECLARE
+  v_actor uuid := (SELECT auth.uid());
+  v_host_owner boolean := false;
+  v_company_admin boolean := false;
+BEGIN
+  IF OLD.publication_status IS DISTINCT FROM NEW.publication_status THEN
+    v_host_owner := OLD.host_user_id=v_actor AND private.hv_is_active_marketplace_host(OLD.host_user_id);
+    IF OLD.company_id IS NOT NULL THEN
+      SELECT EXISTS (
+        SELECT 1 FROM public.profiles p
+        WHERE p.id=v_actor AND p.company_id=OLD.company_id
+          AND p.is_active=true AND p.role IN ('owner','admin')
+      ) AND private.hv_is_active_marketplace_host(OLD.host_user_id)
+      INTO v_company_admin;
+    END IF;
+    IF NEW.publication_status='published' THEN
+      IF NOT public.hv_has_platform_permission('marketplace_approve') THEN
+        RAISE EXCEPTION 'Only authorized Marketplace Moderators can publish listings.' USING ERRCODE='42501';
+      END IF;
+    ELSIF NEW.publication_status='rejected' THEN
+      IF NOT public.hv_has_platform_permission('marketplace_reject') THEN
+        RAISE EXCEPTION 'Marketplace rejection permission required.' USING ERRCODE='42501';
+      END IF;
+    ELSIF NEW.publication_status IN ('draft','pending_review','archived') THEN
+      IF NOT (v_host_owner OR v_company_admin) THEN
+        RAISE EXCEPTION 'Active host access is required to change listing publication state.' USING ERRCODE='42501';
+      END IF;
+    ELSIF NEW.publication_status='suspended' THEN
+      IF NOT public.hv_has_platform_permission('hosts_suspend') THEN
+        RAISE EXCEPTION 'Host suspension permission required.' USING ERRCODE='42501';
+      END IF;
+    ELSE
+      RAISE EXCEPTION 'Unsupported listing publication transition.' USING ERRCODE='42501';
+    END IF;
+  END IF;
+  RETURN NEW;
+END;
+$function$;
+DROP TRIGGER IF EXISTS hv_guard_marketplace_listing_publication_transition ON public.marketplace_listings;
+CREATE TRIGGER hv_guard_marketplace_listing_publication_transition
+BEFORE UPDATE OF publication_status ON public.marketplace_listings
+FOR EACH ROW EXECUTE FUNCTION private.hv_guard_marketplace_listing_publication_transition();
+REVOKE ALL ON FUNCTION private.hv_guard_marketplace_listing_publication_transition() FROM PUBLIC,anon,authenticated,service_role;
 
 CREATE OR REPLACE FUNCTION public.hv_create_homes_booking_v2(p_listing_id uuid, p_check_in date, p_check_out date, p_guest_count integer, p_idempotency_key text)
  RETURNS uuid
