@@ -422,7 +422,7 @@ CREATE OR REPLACE FUNCTION public.hv_platform_set_commission_rule(
 RETURNS uuid
 LANGUAGE plpgsql SECURITY DEFINER SET search_path TO ''
 AS $function$
-DECLARE v_actor uuid := (SELECT auth.uid()); v_old public.hv_commission_rules%ROWTYPE; v_new_id uuid;
+DECLARE v_actor uuid := (SELECT auth.uid()); v_old public.hv_commission_rules%ROWTYPE; v_new_id uuid; v_effective_from timestamptz:=clock_timestamp();
 BEGIN
   IF v_actor IS NULL OR NOT public.hv_has_platform_permission('commissions_view') OR NOT public.hv_has_platform_permission('commissions_manage') THEN
     RAISE EXCEPTION 'Commission management permission required.' USING ERRCODE='42501';
@@ -438,10 +438,10 @@ BEGIN
     AND is_active=true AND effective_to IS NULL
   ORDER BY effective_from DESC LIMIT 1 FOR UPDATE;
   IF FOUND THEN
-    UPDATE public.hv_commission_rules SET effective_to=now(),is_active=false WHERE id=v_old.id;
+    UPDATE public.hv_commission_rules SET effective_to=v_effective_from,is_active=false WHERE id=v_old.id;
   END IF;
   INSERT INTO public.hv_commission_rules(channel,plan_code,rate,effective_from,effective_to,is_active)
-  VALUES(p_channel,btrim(p_plan_code),p_rate,now(),NULL,true)
+  VALUES(p_channel,btrim(p_plan_code),p_rate,v_effective_from,NULL,true)
   RETURNING id INTO v_new_id;
   INSERT INTO public.hv_commission_rule_audit_logs(commission_rule_id,actor_user_id,channel,plan_code,old_rate,new_rate)
   VALUES(v_new_id,v_actor,p_channel,btrim(p_plan_code),v_old.rate,p_rate);
