@@ -1611,7 +1611,7 @@
       groupRules.forEach(function(rule){
         var node=root.querySelector('[data-group="'+rule[0]+'"]');
         if(node)node.hidden=!can(rule[1]) && !(rule[0]==='marketplace'&&(can('marketplace_moderate')||can('hosts_view')||can('guests_view')||can('manage_listings_review'))) &&
-          !(rule[0]==='operations'&&(can('operations_view')||can('support_view_booking_details')||can('support_manage_tickets'))) && !(rule[0]==='staff'&&can('staff_view_audit'));
+          !(rule[0]==='operations'&&(can('operations_view')||can('support_view_booking_details')||can('support_manage_tickets')||can('bookings_view')||can('manage_bookings')||can('audit_logs_view'))) && !(rule[0]==='staff'&&can('staff_view_audit'));
       });
       var overviewButton=root.querySelector('.sfpm-nav-item[data-page="overview"]');
       if(overviewButton)overviewButton.hidden=!can('dashboard_view');
