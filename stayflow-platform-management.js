@@ -517,7 +517,9 @@
           }else if(!await hvConfirm('Approve or reactivate this company Host account?'))return;
           hostAction.disabled=true;
           try{
-            var result=await db.rpc('sfpm_admin_set_host_status',{p_host_kind:'company',p_entity_id:selectedCompany.id,p_status:action==='approve'?'active':'suspended',p_reason:reason});
+            var result=action==='approve'
+              ?await db.rpc('hv_approve_company_host',{p_company_id:selectedCompany.id})
+              :await db.rpc('hv_suspend_company_host',{p_company_id:selectedCompany.id,p_reason:reason});
             if(result.error) throw result.error;
             await renderCompanyProfileTab();
           }catch(error){hvAlert('Could not update Marketplace Host status: '+(error.message||'Unknown error'));hostAction.disabled=false;}
