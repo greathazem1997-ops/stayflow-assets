@@ -60,3 +60,10 @@ IS 'Checks company permissions for the authenticated user only; prevents cross-u
 -- Keep it available to signed-in users for existing RLS policies, but not anon.
 REVOKE ALL ON FUNCTION public.is_platform_admin() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.is_platform_admin() TO authenticated;
+
+-- These are trigger-only SECURITY DEFINER functions. Do not expose direct
+-- invocation to anon; retain execution for authenticated/service operations.
+REVOKE ALL ON FUNCTION public.hv_sync_homes_booking_to_saas() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.hv_sync_homes_booking_to_saas() TO authenticated, service_role;
+REVOKE ALL ON FUNCTION public.sf_ensure_ota_reservation_deposit() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.sf_ensure_ota_reservation_deposit() TO authenticated, service_role;
