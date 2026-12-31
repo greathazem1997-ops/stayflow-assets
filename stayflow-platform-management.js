@@ -70,7 +70,8 @@
     'reviews-moderation': 'reviews-moderation',
     'marketplace-guests': 'marketplace-guests',
     'host-payouts': 'host-payouts',
-    'commission-rules': 'commission-rules'
+    'commission-rules': 'commission-rules',
+    'support-inbox': 'support-inbox'
   };
   var platformViewStorageKey = 'hostavation.platformManagement.currentView';
   function platformViewFromHash() {
@@ -111,6 +112,7 @@
     var staffActivityView = document.getElementById('sfpm-staff-activity-view');
     var hostPayoutsView = document.getElementById('sfpm-host-payouts-view');
     var commissionRulesView = document.getElementById('sfpm-commission-rules-view');
+    var supportInboxView = document.getElementById('sfpm-support-inbox-view');
     if (overview) overview.hidden = view !== 'overview';
     if (companiesView) companiesView.hidden = view !== 'companies';
     if (profileView) profileView.hidden = true;
@@ -127,6 +129,7 @@
     if (staffActivityView) staffActivityView.hidden = view !== 'staff-activity';
     if (hostPayoutsView) hostPayoutsView.hidden = view !== 'host-payouts';
     if (commissionRulesView) commissionRulesView.hidden = view !== 'commission-rules';
+    if (supportInboxView) supportInboxView.hidden = view !== 'support-inbox';
     root.querySelectorAll('.sfpm-nav-item').forEach(function (item) { item.classList.remove('active'); });
     if (view === 'overview') {
       var dash = root.querySelector('.sfpm-nav-item[data-page="overview"]');
@@ -140,6 +143,9 @@
     } else if (view === 'listing-moderation' || view === 'all-listings' || view === 'marketplace-hosts' || view === 'reviews-moderation' || view === 'marketplace-guests') {
       var marketplaceGroup = root.querySelector('[data-group="marketplace"]');
       if (marketplaceGroup) marketplaceGroup.classList.add('active');
+    } else if (view === 'support-inbox') {
+      var operationsGroup = root.querySelector('[data-group="operations"]');
+      if (operationsGroup) operationsGroup.classList.add('active');
     } else if (view === 'bank-transfers' || view === 'host-payouts' || view === 'commission-rules') {
       var group = root.querySelector('[data-group="bookings"]');
       if (group) group.classList.add('active');
@@ -163,6 +169,7 @@
     if (view === 'staff-activity') loadPlatformStaffViews('audit');
     if (view === 'host-payouts') loadPlatformHostPayouts();
     if (view === 'commission-rules') loadPlatformCommissionRules();
+    if (view === 'support-inbox') loadPlatformSupportTickets(true);
     icons();
   }
   root.querySelectorAll('.sfpm-nav-item[data-page="overview"]').forEach(function (button) {
@@ -180,6 +187,7 @@
   root.querySelectorAll('.sfpm-subnav button[data-page="reviews-moderation"]').forEach(function(button){button.addEventListener('click',function(){showPlatformView('reviews-moderation');});});
   root.querySelectorAll('.sfpm-subnav button[data-page="host-payouts"]').forEach(function(button){button.addEventListener('click',function(){showPlatformView('host-payouts');});});
   root.querySelectorAll('.sfpm-subnav button[data-page="commission-rules"]').forEach(function(button){button.addEventListener('click',function(){showPlatformView('commission-rules');});});
+  root.querySelectorAll('.sfpm-subnav button[data-page="support-inbox"]').forEach(function(button){button.addEventListener('click',function(){showPlatformView('support-inbox');});});
   root.querySelectorAll('.sfpm-subnav button[data-page="bank-transfer-reviews"]').forEach(function(button){
     button.addEventListener('click',function(){showPlatformView('bank-transfers');});
   });
@@ -1377,6 +1385,127 @@
     }finally{button.disabled=false;}
   });
 
+
+  var platformSupportTickets=[];
+  var platformSupportTicket=null;
+  function renderPlatformSupportTickets(){
+    var search=(document.getElementById('sfpm-ticket-search')?.value||'').trim().toLowerCase();
+    var rows=platformSupportTickets.filter(function(t){
+      var hay=[t.ticket_number,t.subject,t.requester_name,t.company_name,t.description].join(' ').toLowerCase();
+      return !search||hay.indexOf(search)!==-1;
+    });
+    var body=document.getElementById('sfpm-ticket-rows');
+    var count=document.getElementById('sfpm-ticket-count');
+    if(count)count.textContent=rows.length+' of '+platformSupportTickets.length+' tickets';
+    if(!body)return;
+    if(!rows.length){body.innerHTML='<tr><td colspan="9">No support tickets match these filters.</td></tr>';return;}
+    body.innerHTML=rows.map(function(t){
+      return '<tr class="sfpm-ticket-row" data-ticket-open="'+safeText(t.id)+'">'+
+        '<td><strong>'+safeText(t.ticket_number||String(t.id).slice(0,8))+'</strong></td>'+
+        '<td>'+safeText(t.service_area||'general')+'</td>'+
+        '<td><strong>'+safeText(t.subject||'No subject')+'</strong><small>'+safeText(t.category||'')+'</small></td>'+
+        '<td>'+safeText(t.requester_name||'Requester')+'</td>'+
+        '<td>'+safeText(t.company_name||t.billing_account_name||'—')+'</td>'+
+        '<td><span class="sfpm-ticket-priority '+safeText(t.priority||'normal')+'">'+safeText(t.priority||'normal')+'</span></td>'+
+        '<td><span class="sfpm-ticket-status '+safeText(t.status||'open')+'">'+safeText((t.status||'open').replace(/_/g,' '))+'</span></td>'+
+        '<td>'+safeText(formatDate(t.updated_at))+'</td>'+
+        '<td><button type="button" class="sfpm-ticket-open" data-ticket-open="'+safeText(t.id)+'">Open</button></td></tr>';
+    }).join('');
+  }
+  async function loadPlatformSupportTickets(){
+    var status=document.getElementById('sfpm-ticket-count');
+    if(status)status.textContent='Loading support tickets…';
+    try{
+      var db=await getClient();
+      var statusFilter=document.getElementById('sfpm-ticket-status')?.value||null;
+      var areaFilter=document.getElementById('sfpm-ticket-area')?.value||null;
+      var result=await db.rpc('hv_support_admin_list_tickets',{p_status:statusFilter||null,p_service_area:areaFilter||null,p_limit:250});
+      if(result.error)throw result.error;
+      platformSupportTickets=Array.isArray(result.data)?result.data:[];
+      renderPlatformSupportTickets();
+    }catch(error){
+      if(status)status.textContent='Could not load support tickets.';
+      var body=document.getElementById('sfpm-ticket-rows');
+      if(body)body.innerHTML='<tr><td colspan="9">Support ticket data is unavailable.</td></tr>';
+      hvAlert(error.message||'Could not load support tickets.','Support Inbox');
+    }
+  }
+  async function openPlatformSupportTicket(ticketId){
+    var detail=document.getElementById('sfpm-ticket-detail');
+    if(!detail)return;
+    detail.hidden=false;
+    detail.innerHTML='<div class="sfpm-ticket-loading">Loading ticket details…</div>';
+    try{
+      var db=await getClient();
+      var result=await db.rpc('hv_support_admin_get_ticket',{p_ticket_id:ticketId});
+      if(result.error)throw result.error;
+      var payload=result.data||{};
+      var ticket=payload.ticket||{};
+      var messages=Array.isArray(payload.messages)?payload.messages:[];
+      platformSupportTicket=ticket;
+      detail.innerHTML=
+        '<div class="sfpm-ticket-detail-head"><div><span class="sfpm-ticket-kicker">'+safeText(ticket.ticket_number||'Support ticket')+'</span><h2>'+safeText(ticket.subject||'No subject')+'</h2><p>'+safeText(ticket.requester_name||'Requester')+' · '+safeText(ticket.company_name||ticket.billing_account_name||'General')+'</p></div><button type="button" id="sfpm-ticket-close-detail">Close</button></div>'+
+        '<div class="sfpm-ticket-detail-meta"><span>Service: '+safeText(ticket.service_area||'general')+'</span><span>Priority: '+safeText(ticket.priority||'normal')+'</span><span>Status: '+safeText((ticket.status||'open').replace(/_/g,' '))+'</span><span>Assigned: '+safeText(ticket.assignee_name||'Unassigned')+'</span><span>Requester phone: '+safeText(ticket.requester_phone||'—')+'</span><span>Created: '+safeText(formatDate(ticket.created_at))+'</span></div>'+
+        '<div class="sfpm-ticket-description"><h3>Request</h3><p>'+safeText(ticket.description||'No description provided.')+'</p></div>'+
+        '<div class="sfpm-ticket-messages"><h3>Conversation</h3>'+
+        (messages.length?messages.map(function(m){return '<article class="sfpm-ticket-message '+(m.is_internal_note?'internal':'')+'"><header><strong>'+safeText(m.sender_name||m.sender_role||'User')+'</strong><span>'+safeText(formatDate(m.created_at))+'</span>'+(m.is_internal_note?'<em>Internal note</em>':'')+'</header><p>'+safeText(m.message||'')+'</p></article>';}).join(''):'<p class="sfpm-ticket-empty">No messages yet.</p>')+
+        '</div>'+
+        '<div class="sfpm-ticket-controls"><label>Status<select id="sfpm-ticket-detail-status"><option value="open">Open</option><option value="in_progress">In progress</option><option value="waiting_for_customer">Waiting for customer</option><option value="waiting_internal">Waiting internally</option><option value="resolved">Resolved</option><option value="closed">Closed</option></select></label>'+
+        '<label>Priority<select id="sfpm-ticket-detail-priority"><option value="low">Low</option><option value="normal">Normal</option><option value="high">High</option><option value="urgent">Urgent</option></select></label>'+
+        '<button type="button" id="sfpm-ticket-assign-me">Assign to me</button><button type="button" id="sfpm-ticket-save">Save changes</button></div>'+
+        '<div class="sfpm-ticket-reply"><label for="sfpm-ticket-reply-text">Reply or internal note</label><textarea id="sfpm-ticket-reply-text" rows="4" maxlength="10000" placeholder="Write a response…"></textarea><label class="sfpm-ticket-internal"><input id="sfpm-ticket-internal-note" type="checkbox"> Internal note (not visible to requester)</label><button type="button" id="sfpm-ticket-send-reply">Send reply</button></div>';
+      var statusSelect=document.getElementById('sfpm-ticket-detail-status');if(statusSelect)statusSelect.value=ticket.status||'open';
+      var prioritySelect=document.getElementById('sfpm-ticket-detail-priority');if(prioritySelect)prioritySelect.value=ticket.priority||'normal';
+    }catch(error){
+      detail.innerHTML='<p class="sfpm-ticket-error">'+safeText(error.message||'Could not load ticket.')+'</p>';
+    }
+  }
+  var ticketRefresh=document.getElementById('sfpm-tickets-refresh');
+  if(ticketRefresh)ticketRefresh.addEventListener('click',loadPlatformSupportTickets);
+  var ticketSearch=document.getElementById('sfpm-ticket-search');
+  if(ticketSearch)ticketSearch.addEventListener('input',renderPlatformSupportTickets);
+  ['sfpm-ticket-area','sfpm-ticket-status'].forEach(function(id){var el=document.getElementById(id);if(el)el.addEventListener('change',loadPlatformSupportTickets);});
+  root.addEventListener('click',async function(event){
+    var open=event.target.closest('[data-ticket-open]');
+    if(open){openPlatformSupportTicket(open.dataset.ticketOpen);return;}
+    if(event.target.closest('#sfpm-ticket-close-detail')){var d=document.getElementById('sfpm-ticket-detail');if(d)d.hidden=true;platformSupportTicket=null;return;}
+    if(event.target.closest('#sfpm-ticket-assign-me')||event.target.closest('#sfpm-ticket-save')){
+      if(!platformSupportTicket)return;
+      try{
+        var db=await getClient();
+        var assign=!!event.target.closest('#sfpm-ticket-assign-me');
+        var actorId=null;
+        if(assign){var actor=await db.auth.getUser();actorId=actor.data&&actor.data.user?actor.data.user.id:null;if(!actorId)throw new Error('Your active user session could not be verified.');}
+        var saveResult=await db.rpc('hv_support_admin_update_ticket',{
+          p_ticket_id:platformSupportTicket.id,
+          p_status:document.getElementById('sfpm-ticket-detail-status').value,
+          p_priority:document.getElementById('sfpm-ticket-detail-priority').value,
+          p_assigned_to:actorId,
+          p_update_assignment:assign
+        });
+        if(saveResult.error)throw saveResult.error;
+        var id=platformSupportTicket.id;
+        await loadPlatformSupportTickets();
+        await openPlatformSupportTicket(id);
+      }catch(error){hvAlert(error.message||'Ticket update failed.','Support Inbox');}
+      return;
+    }
+    if(event.target.closest('#sfpm-ticket-send-reply')){
+      if(!platformSupportTicket)return;
+      var message=(document.getElementById('sfpm-ticket-reply-text').value||'').trim();
+      if(!message)return hvAlert('Enter a message before sending.','Support Inbox');
+      var internal=!!document.getElementById('sfpm-ticket-internal-note').checked;
+      try{
+        var dbReply=await getClient();
+        var reply=await dbReply.rpc('hv_support_admin_reply',{p_ticket_id:platformSupportTicket.id,p_message:message,p_is_internal_note:internal});
+        if(reply.error)throw reply.error;
+        var id=platformSupportTicket.id;
+        await openPlatformSupportTicket(id);
+        await loadPlatformSupportTickets();
+      }catch(error){hvAlert(error.message||'Could not send support reply.','Support Inbox');}
+    }
+  });
+
   async function authorize() {
     try {
       var db = await getClient();
@@ -1438,7 +1567,7 @@
         'bank-transfer-reviews':function(){return platformIsOwner();},
         'host-payouts':function(){return can('payouts_view');},
         'commission-rules':function(){return can('commissions_view');},
-        'support-inbox':function(){return can('support_view');},
+        'support-inbox':function(){return can('support_manage_tickets');},
         'all-bookings':function(){return can('bookings_view')||can('manage_bookings')||can('support_view_booking_details');},
         'audit-logs':function(){return can('support_view_booking_details')||can('audit_logs_view');},
         'platform-staff':function(){return can('staff_view');},
@@ -1457,6 +1586,7 @@
         if(view==='bank-transfers')return platformIsOwner();
         if(view==='host-payouts')return can('payouts_view');
         if(view==='commission-rules')return can('commissions_view');
+        if(view==='support-inbox')return can('support_manage_tickets');
         if(view==='listing-moderation'||view==='all-listings'||view==='marketplace-hosts')return can('manage_listings_review');
         if(view==='reviews-moderation')return can('marketplace_moderate');
         if(view==='marketplace-guests')return can('guests_view');
@@ -1467,7 +1597,7 @@
       var initial=platformViewFromHash();
       if(!canOpen(initial)){
         initial=can('dashboard_view')?'overview':
-          can('support_view')?'support-inbox':
+          can('support_manage_tickets')?'support-inbox':
           can('manage_listings_review')?'listing-moderation':
           can('staff_view')?'platform-staff':
           can('companies_view')?'companies':
