@@ -53,6 +53,8 @@ Apply these migrations in timestamp order, after taking a schema/ACL/RLS and rol
 - Marketplace Moderator: listings, hosts, guests, reviews and audited booking-detail access; no support inbox or finance permissions by default.
 - Support Agent: support tickets and audited booking-detail access; no finance, marketplace moderation or general dashboard permissions by default.
 - Custom roles: Owner-created, composable, and unable to receive protected owner-only permissions.
+- Payout approvals and executions are deliberately excluded from default Platform Super Admin access. Before enabling payouts, the Owner must assign `payouts_approve` and `payouts_execute` to separate staff members; the database also rejects self-approval and execution by the approver.
+- Commission rule management remains Owner-controlled by default.
 
 Effective permissions are the union of active role grants. Revoking a role or deactivating a custom role removes its permissions immediately. Existing direct legacy permissions remain user-scoped during compatibility.
 
