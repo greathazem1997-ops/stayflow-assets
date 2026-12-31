@@ -3012,3 +3012,428 @@ BEGIN
 END;
 $function$
 ;
+
+
+-- Restore pre-cutover conversion, media and company-operation triggers.
+CREATE OR REPLACE FUNCTION public.sf_guard_company_account_conversion()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_active_tasks integer:=0;
+  v_open_maintenance_requests integer:=0;
+  v_open_purchase_requests integer:=0;
+  v_active_properties integer:=0;
+  v_active_personal_properties integer:=0;
+  v_unit_count integer:=0;
+  v_open_invoices integer:=0;
+  v_pending_payments integer:=0;
+  v_pending_transfers integer:=0;
+  v_wallet_balance numeric(14,2):=0;
+BEGIN
+  IF TG_OP='INSERT' AND NEW.conversion_type='individual_saas' THEN
+    IF NEW.target_billing_account_id IS NULL OR NOT EXISTS (
+      SELECT 1 FROM public.billing_accounts a
+      WHERE a.id=NEW.target_billing_account_id
+        AND a.owner_user_id=NEW.recipient_user_id
+        AND a.account_type='personal'
+        AND a.company_id IS NULL
+        AND a.status='active'
+    ) THEN
+      RAISE EXCEPTION 'The recipient must have an active personal billing account before Individual SaaS conversion.';
+    END IF;
+
+    IF EXISTS (
+      SELECT 1 FROM public.billing_account_members m
+      WHERE m.billing_account_id=NEW.target_billing_account_id
+        AND m.user_id<>NEW.recipient_user_id
+    ) THEN
+      RAISE EXCEPTION 'The recipient personal billing account has additional members. Remove them before conversion.';
+    END IF;
+  END IF;
+
+  IF TG_OP='INSERT' THEN
+    SELECT count(*)::integer INTO v_active_tasks
+    FROM public.tasks t
+    WHERE t.company_id=NEW.company_id
+      AND lower(pg_catalog.btrim(t.status)) NOT IN ('completed','cancelled');
+    SELECT count(*)::integer INTO v_open_maintenance_requests
+    FROM public.maintenance_requests m
+    WHERE m.company_id=NEW.company_id
+      AND lower(pg_catalog.btrim(m.status)) NOT IN ('closed','cancelled','completed');
+    SELECT count(*)::integer INTO v_open_purchase_requests
+    FROM public.maintenance_purchase_requests r
+    WHERE r.company_id=NEW.company_id
+      AND r.status IN ('draft','pending_approval','approved','partially_received');
+    IF v_active_tasks>0 OR v_open_maintenance_requests>0 OR v_open_purchase_requests>0 THEN
+      RAISE EXCEPTION 'Resolve all open company tasks, maintenance requests, and maintenance purchase requests before conversion (tasks %, maintenance %, purchasing %).',
+        v_active_tasks,v_open_maintenance_requests,v_open_purchase_requests;
+    END IF;
+  END IF;
+
+  IF TG_OP='UPDATE' AND NEW.status='completed' AND OLD.status IS DISTINCT FROM NEW.status THEN
+    IF auth.uid() IS NULL OR NOT public.is_platform_admin() THEN
+      RAISE EXCEPTION 'Active Platform Admin access is required to finalize a company conversion.'
+        USING ERRCODE='42501';
+    END IF;
+
+    IF NEW.source_billing_account_id IS NOT NULL THEN
+      SELECT count(*)::integer INTO v_open_invoices
+      FROM public.invoices
+      WHERE billing_account_id=NEW.source_billing_account_id
+        AND status IN ('draft','issued','overdue');
+
+      SELECT count(*)::integer INTO v_pending_payments
+      FROM public.payments
+      WHERE billing_account_id=NEW.source_billing_account_id
+        AND status IN ('pending','processing');
+
+      SELECT count(*)::integer INTO v_pending_transfers
+      FROM public.bank_transfer_submissions
+      WHERE billing_account_id=NEW.source_billing_account_id
+        AND status='submitted';
+
+      SELECT coalesce(sum(w.balance),0) INTO v_wallet_balance
+      FROM public.wallets w
+      WHERE w.billing_account_id=NEW.source_billing_account_id;
+
+      IF EXISTS (
+        SELECT 1 FROM public.subscriptions s
+        WHERE s.billing_account_id=NEW.source_billing_account_id
+          AND s.status IN ('trialing','active','past_due','grace_period','scheduled','suspended')
+      ) OR v_open_invoices>0 OR v_pending_payments>0 OR v_pending_transfers>0 OR v_wallet_balance<>0 THEN
+        RAISE EXCEPTION 'Company billing changed after preparation. Resolve subscriptions, open invoices, pending payments, bank transfers, and wallet balance before finalization.';
+      END IF;
+    END IF;
+
+    SELECT count(*)::integer INTO v_active_tasks
+    FROM public.tasks t
+    WHERE t.company_id=NEW.company_id
+      AND lower(pg_catalog.btrim(t.status)) NOT IN ('completed','cancelled');
+    SELECT count(*)::integer INTO v_open_maintenance_requests
+    FROM public.maintenance_requests m
+    WHERE m.company_id=NEW.company_id
+      AND lower(pg_catalog.btrim(m.status)) NOT IN ('closed','cancelled','completed');
+    SELECT count(*)::integer INTO v_open_purchase_requests
+    FROM public.maintenance_purchase_requests r
+    WHERE r.company_id=NEW.company_id
+      AND r.status IN ('draft','pending_approval','approved','partially_received');
+    IF v_active_tasks>0 OR v_open_maintenance_requests>0 OR v_open_purchase_requests>0 THEN
+      RAISE EXCEPTION 'Company operations changed after preparation. Resolve all open tasks, maintenance requests, and maintenance purchase requests before finalization (tasks %, maintenance %, purchasing %).',
+        v_active_tasks,v_open_maintenance_requests,v_open_purchase_requests;
+    END IF;
+
+    IF NEW.conversion_type='individual_saas' THEN
+      IF NOT EXISTS (
+        SELECT 1 FROM public.billing_accounts a
+        WHERE a.id=NEW.target_billing_account_id
+          AND a.owner_user_id=NEW.recipient_user_id
+          AND a.account_type='personal'
+          AND a.company_id IS NULL
+          AND a.status='active'
+      ) THEN
+        RAISE EXCEPTION 'The recipient personal billing account is no longer active or correctly owned.';
+      END IF;
+
+      IF EXISTS (
+        SELECT 1 FROM public.billing_account_members m
+        WHERE m.billing_account_id=NEW.target_billing_account_id
+          AND m.user_id<>NEW.recipient_user_id
+      ) THEN
+        RAISE EXCEPTION 'The recipient personal billing account has additional members. Remove them before finalization.';
+      END IF;
+      SELECT count(*)::integer INTO v_active_properties
+      FROM public.properties p
+      WHERE p.company_id=NEW.company_id
+        AND lower(pg_catalog.btrim(p.status))='active';
+
+      SELECT count(*)::integer INTO v_active_personal_properties
+      FROM public.properties p
+      WHERE p.billing_account_id=NEW.target_billing_account_id
+        AND p.company_id IS DISTINCT FROM NEW.company_id
+        AND lower(pg_catalog.btrim(p.status))='active';
+
+      SELECT s.unit_count INTO v_unit_count
+      FROM public.subscriptions s
+      JOIN public.subscription_plans pl ON pl.id=s.plan_id AND pl.account_type='personal'
+      WHERE s.billing_account_id=NEW.target_billing_account_id
+        AND s.status IN ('active','grace_period','complimentary')
+        AND (s.status='complimentary' OR (s.current_period_end IS NOT NULL AND s.current_period_end + interval '7 days'>now()))
+      ORDER BY s.current_period_end DESC
+      LIMIT 1;
+
+      IF v_unit_count IS NULL OR v_unit_count<greatest(1,v_active_properties+v_active_personal_properties) THEN
+        RAISE EXCEPTION 'The paid Individual SaaS capacity no longer covers the combined active property count.';
+      END IF;
+    END IF;
+  END IF;
+
+  RETURN NEW;
+END;
+$function$
+;
+
+CREATE OR REPLACE FUNCTION public.sf_validate_property_media()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_property_id uuid;
+  v_company_id uuid;
+  v_billing_account_id uuid;
+  v_media_count integer;
+  v_conversion_id uuid;
+BEGIN
+  v_conversion_id := NULLIF(current_setting('hostavation.company_conversion_transfer',true),'')::uuid;
+
+  IF TG_OP='UPDATE' THEN
+    IF NEW.property_id IS DISTINCT FROM OLD.property_id
+       OR NEW.company_id IS DISTINCT FROM OLD.company_id
+       OR NEW.storage_path IS DISTINCT FROM OLD.storage_path THEN
+      RAISE EXCEPTION 'Property media ownership and storage path are immutable';
+    END IF;
+
+    IF NEW.billing_account_id IS DISTINCT FROM OLD.billing_account_id
+       AND NOT (
+         v_conversion_id IS NOT NULL
+         AND public.is_platform_admin()
+         AND EXISTS (
+           SELECT 1 FROM public.company_account_conversions c
+           WHERE c.id=v_conversion_id
+             AND c.company_id=OLD.company_id
+             AND c.target_billing_account_id=NEW.billing_account_id
+             AND c.conversion_type='individual_saas'
+             AND c.status IN ('awaiting_subscription','ready_to_finalize')
+         )
+       ) THEN
+      RAISE EXCEPTION 'Property media ownership and storage path are immutable';
+    END IF;
+  END IF;
+
+  IF NEW.file_size > 5242880 OR NEW.file_size <= 0 THEN
+    RAISE EXCEPTION 'Each property image must be between 1 byte and 5 MB';
+  END IF;
+
+  IF NEW.mime_type NOT IN ('image/jpeg','image/png','image/webp') THEN
+    RAISE EXCEPTION 'Unsupported property image format';
+  END IF;
+
+  SELECT p.id,p.company_id,p.billing_account_id
+    INTO v_property_id,v_company_id,v_billing_account_id
+  FROM public.properties p
+  WHERE p.id=NEW.property_id
+    AND (
+      (
+        p.company_id IS NOT NULL
+        AND p.company_id=NEW.company_id
+        AND (
+          NEW.billing_account_id IS NULL
+          OR (
+            NEW.billing_account_id=p.billing_account_id
+            AND EXISTS (
+              SELECT 1 FROM public.company_account_conversions c
+              WHERE c.company_id=p.company_id
+                AND c.recipient_user_id=auth.uid()
+                AND c.target_billing_account_id=p.billing_account_id
+                AND c.conversion_type='individual_saas'
+                AND c.status='completed'
+                AND public.sf_pm_current_billing_account_id()=p.billing_account_id
+            )
+          )
+          OR (
+            v_conversion_id IS NOT NULL
+            AND public.is_platform_admin()
+            AND EXISTS (
+              SELECT 1 FROM public.company_account_conversions c
+              WHERE c.id=v_conversion_id
+                AND c.company_id=p.company_id
+                AND c.target_billing_account_id=NEW.billing_account_id
+                AND c.conversion_type='individual_saas'
+                AND c.status IN ('awaiting_subscription','ready_to_finalize')
+            )
+          )
+        )
+      )
+      OR
+      (
+        p.company_id IS NULL
+        AND NEW.company_id IS NULL
+        AND p.billing_account_id=NEW.billing_account_id
+        AND NEW.billing_account_id=public.sf_pm_current_billing_account_id()
+      )
+    )
+  FOR UPDATE;
+
+  IF v_property_id IS NULL THEN
+    RAISE EXCEPTION 'Property does not exist in the specified tenant';
+  END IF;
+
+  SELECT count(*)::integer
+    INTO v_media_count
+  FROM public.property_media m
+  WHERE m.property_id=NEW.property_id
+    AND m.company_id IS NOT DISTINCT FROM NEW.company_id
+    AND m.billing_account_id IS NOT DISTINCT FROM NEW.billing_account_id
+    AND m.id IS DISTINCT FROM NEW.id;
+
+  IF v_media_count >= 30 THEN
+    RAISE EXCEPTION 'A property cannot have more than 30 images';
+  END IF;
+
+  RETURN NEW;
+END;
+$function$
+;
+
+CREATE OR REPLACE FUNCTION public.stayflow_refresh_property_occupancy()
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_company_id uuid;
+  v_is_platform_admin boolean;
+  v_company_saas_access boolean;
+  v_property_id uuid;
+  v_count integer:=0;
+BEGIN
+  IF auth.uid() IS NULL THEN
+    RAISE EXCEPTION 'Authentication required' USING ERRCODE='42501';
+  END IF;
+
+  SELECT p.company_id,coalesce(p.is_platform_admin,false),coalesce(p.company_saas_access,false)
+  INTO v_company_id,v_is_platform_admin,v_company_saas_access
+  FROM public.profiles p
+  WHERE p.id=auth.uid() AND p.is_active=true;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Active user profile not found' USING ERRCODE='42501';
+  END IF;
+
+  IF v_is_platform_admin THEN
+    FOR v_property_id IN SELECT p.id FROM public.properties p
+    LOOP
+      PERFORM private.sf_recalculate_property_occupancy_audited(v_property_id,'system',auth.uid());
+      v_count:=v_count+1;
+    END LOOP;
+  ELSE
+    IF v_company_id IS NULL OR NOT v_company_saas_access
+       OR public.current_user_company_id() IS DISTINCT FROM v_company_id THEN
+      RAISE EXCEPTION 'Company SaaS access is disabled for this account.' USING ERRCODE='42501';
+    END IF;
+
+    FOR v_property_id IN
+      SELECT p.id FROM public.properties p WHERE p.company_id=v_company_id
+    LOOP
+      PERFORM private.sf_recalculate_property_occupancy_audited(v_property_id,'system',auth.uid());
+      v_count:=v_count+1;
+    END LOOP;
+  END IF;
+
+  RETURN v_count;
+END;
+$function$
+;
+
+CREATE OR REPLACE FUNCTION public.stayflow_validate_reservation_property()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+ v_property_company uuid;
+ v_property_status text;
+ v_uid uuid := auth.uid();
+ v_marker text := current_setting('hostavation.reservation_mutation', true);
+BEGIN
+ -- Existing reservation correction only: no dates, unit, company or guest changes.
+ IF TG_OP = 'UPDATE'
+    AND v_marker = 'checkin_reversal'
+    AND OLD.reservation_status = 'Checked In'
+    AND NEW.reservation_status = 'Confirmed'
+    AND (to_jsonb(OLD) - 'reservation_status') IS NOT DISTINCT FROM
+        (to_jsonb(NEW) - 'reservation_status')
+ THEN
+  IF v_uid IS NULL OR NOT EXISTS (
+   SELECT 1
+   FROM public.profiles p
+   JOIN public.reservations r ON r.id = NEW.id
+   WHERE p.id = v_uid
+     AND p.is_active = true AND (p.company_saas_access = true OR (r.company_id IS NULL AND r.billing_account_id=public.sf_pm_current_billing_account_id() AND p.role='owner'))
+     AND (
+       p.is_platform_admin = true
+       OR (
+         p.company_id IS NOT DISTINCT FROM r.company_id
+         AND (p.role IN ('owner','admin','super_admin') OR p.is_super_admin = true)
+       )
+     )
+  ) THEN
+   RAISE EXCEPTION 'Active authorized company administrator or platform administrator required for check-in reversal.';
+  END IF;
+  RETURN NEW;
+ END IF;
+
+ IF TG_OP = 'UPDATE'
+    AND NEW.company_id IS NOT DISTINCT FROM OLD.company_id
+    AND NEW.property_id IS NOT DISTINCT FROM OLD.property_id
+    AND NEW.check_in IS NOT DISTINCT FROM OLD.check_in
+    AND NEW.check_out IS NOT DISTINCT FROM OLD.check_out
+    AND NEW.reservation_status IS NOT DISTINCT FROM OLD.reservation_status
+ THEN
+  RETURN NEW;
+ END IF;
+
+ SELECT company_id, status
+ INTO v_property_company, v_property_status
+ FROM public.properties
+ WHERE id = NEW.property_id
+ FOR UPDATE;
+
+ IF NOT FOUND THEN
+  RAISE EXCEPTION 'Property not found';
+ END IF;
+
+ IF v_property_company IS DISTINCT FROM NEW.company_id THEN
+  RAISE EXCEPTION 'Property does not belong to this company';
+ END IF;
+
+ IF NEW.reservation_status IN ('Cancelled','No Show','Checked Out') THEN
+  RETURN NEW;
+ END IF;
+
+ IF v_property_status <> 'Active' THEN
+  RAISE EXCEPTION 'This property cannot accept reservations because its status is %', v_property_status;
+ END IF;
+
+ IF EXISTS (
+  SELECT 1 FROM public.long_term_contracts c
+  WHERE c.property_id = NEW.property_id
+    AND c.company_id = NEW.company_id
+    AND c.contract_status = 'Active'
+    AND NEW.check_in < COALESCE(c.contract_end_date, 'infinity'::date)
+    AND NEW.check_out > c.contract_start_date
+ ) THEN
+  RAISE EXCEPTION 'This property has an active long-term rental contract during the selected dates';
+ END IF;
+
+ IF EXISTS (
+  SELECT 1 FROM public.reservations r
+  WHERE r.property_id = NEW.property_id
+    AND r.id IS DISTINCT FROM NEW.id
+    AND r.reservation_status NOT IN ('Cancelled','No Show','Checked Out')
+    AND r.check_in < NEW.check_out
+    AND r.check_out > NEW.check_in
+ ) THEN
+  RAISE EXCEPTION 'This property already has a reservation during the selected dates';
+ END IF;
+
+ RETURN NEW;
+END;
+$function$
+;
