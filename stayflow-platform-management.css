@@ -482,7 +482,7 @@
 .sfpm-staff-view{display:block;animation:sfpmStaffIn .22s ease both}
 @keyframes sfpmStaffIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
 .sfpm-staff-panel{padding:22px;margin-top:18px}
-.sfpm-staff-form{display:grid;grid-template-columns:minmax(160px,1fr) minmax(160px,1fr) minmax(180px,1.4fr) auto;gap:12px;align-items:end;padding:18px;background:#f7f4ec;border:1px solid rgba(89,102,58,.15);border-radius:14px;margin:16px 0 20px}
+.sfpm-staff-form{display:grid;grid-template-columns:minmax(160px,1.2fr) auto minmax(180px,1.4fr) minmax(160px,1fr) minmax(180px,1.4fr) auto;gap:12px;align-items:end;padding:18px;background:#f7f4ec;border:1px solid rgba(89,102,58,.15);border-radius:14px;margin:16px 0 20px}
 .sfpm-staff-form label{display:flex;flex-direction:column;gap:7px;color:#59663a;font-size:12px;font-weight:700}
 .sfpm-staff-form input,.sfpm-staff-form select{width:100%;min-height:42px;padding:10px 12px;border:1px solid #d9ddcf;border-radius:9px;background:#fff;color:#293020;font:inherit;font-size:13px;outline:none}
 .sfpm-staff-form input:focus,.sfpm-staff-form select:focus{border-color:#59663a;box-shadow:0 0 0 3px rgba(89,102,58,.12)}
