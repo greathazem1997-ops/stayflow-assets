@@ -182,6 +182,21 @@ BEFORE UPDATE OR DELETE ON public.hv_commission_rule_audit_logs
 FOR EACH ROW EXECUTE FUNCTION private.hv_reject_commission_audit_mutation();
 REVOKE ALL ON FUNCTION private.hv_reject_commission_audit_mutation() FROM PUBLIC,anon,authenticated,service_role;
 
+CREATE OR REPLACE FUNCTION private.hv_is_host_earning_payout_eligible(p_earning_id uuid)
+RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO ''
+AS $function$
+  SELECT EXISTS (
+    SELECT 1 FROM public.host_earnings e
+    JOIN public.booking_core b ON b.id=e.booking_id
+    WHERE e.id=p_earning_id
+      AND e.status='pending_payout'
+      AND e.release_at IS NOT NULL AND e.release_at<=now()
+      AND b.payment_status='paid'
+      AND b.booking_status IN ('confirmed','checked_in','completed')
+  );
+$function$;
+REVOKE ALL ON FUNCTION private.hv_is_host_earning_payout_eligible(uuid) FROM PUBLIC,anon,authenticated,service_role;
+
 CREATE OR REPLACE FUNCTION public.hv_host_refresh_earnings()
 RETURNS integer
 LANGUAGE plpgsql SECURITY DEFINER SET search_path TO ''
@@ -204,14 +219,14 @@ BEGIN
 
   UPDATE public.host_earnings e
   SET status=CASE
-    WHEN b.booking_status IN ('cancelled','rejected','expired','no_show') OR b.payment_status='refunded' THEN 'held'
+    WHEN b.booking_status IN ('cancelled','rejected','expired','no_show') OR b.payment_status IS DISTINCT FROM 'paid' THEN 'held'
     WHEN e.release_at IS NOT NULL AND e.release_at<=now()
       AND b.booking_status IN ('confirmed','checked_in','completed') THEN 'available'
     ELSE e.status
   END
   FROM public.booking_core b
   WHERE b.id=e.booking_id AND e.host_user_id=v_user_id
-    AND e.status='pending';
+    AND e.status IN ('pending','available');
   GET DIAGNOSTICS v_count=ROW_COUNT;
   RETURN v_count;
 END;
@@ -322,6 +337,23 @@ BEGIN
   IF v_payout.status<>'pending_approval' THEN RAISE EXCEPTION 'Only pending payout requests can be reviewed.' USING ERRCODE='55000'; END IF;
   IF v_payout.host_user_id=v_actor THEN RAISE EXCEPTION 'You cannot approve your own payout.' USING ERRCODE='42501'; END IF;
 
+  IF p_approve AND EXISTS (
+    SELECT 1 FROM public.host_payout_items i
+    WHERE i.payout_id=p_payout_id
+      AND NOT private.hv_is_host_earning_payout_eligible(i.earning_id)
+  ) THEN
+    UPDATE public.host_payouts SET status='rejected',rejected_by=v_actor,rejected_at=now(),
+      rejection_reason='Automatic rejection: one or more underlying bookings are no longer payout-eligible.',updated_at=now()
+    WHERE id=p_payout_id;
+    UPDATE public.host_earnings e
+    SET status=CASE WHEN private.hv_is_host_earning_payout_eligible(e.id) THEN 'available' ELSE 'held' END
+    FROM public.host_payout_items i
+    WHERE i.payout_id=p_payout_id AND i.earning_id=e.id AND e.status='pending_payout';
+    INSERT INTO public.host_payout_audit_logs(payout_id,actor_user_id,event_type,details)
+    VALUES(p_payout_id,v_actor,'payout_rejected',jsonb_build_object('reason','Underlying booking eligibility changed before approval','automatic',true));
+    RETURN;
+  END IF;
+
   IF p_approve THEN
     UPDATE public.host_payouts SET status='approved',approved_by=v_actor,
       notes=coalesce(nullif(left(btrim(coalesce(p_notes,'')),500),''),notes),updated_at=now()
@@ -332,7 +364,8 @@ BEGIN
     UPDATE public.host_payouts SET status='rejected',rejected_by=v_actor,rejected_at=now(),
       rejection_reason=left(btrim(coalesce(p_notes,'Payout request rejected.')),500),updated_at=now()
     WHERE id=p_payout_id;
-    UPDATE public.host_earnings e SET status='available'
+    UPDATE public.host_earnings e
+    SET status=CASE WHEN private.hv_is_host_earning_payout_eligible(e.id) THEN 'available' ELSE 'held' END
     FROM public.host_payout_items i
     WHERE i.payout_id=p_payout_id AND i.earning_id=e.id AND e.status='pending_payout';
     INSERT INTO public.host_payout_audit_logs(payout_id,actor_user_id,event_type,details)
@@ -367,6 +400,24 @@ BEGIN
   IF (SELECT round(coalesce(sum(i.amount),0),2) FROM public.host_payout_items i WHERE i.payout_id=p_payout_id)<>v_payout.amount THEN
     RAISE EXCEPTION 'Payout item total does not match payout amount.' USING ERRCODE='55000';
   END IF;
+  IF EXISTS (
+    SELECT 1 FROM public.host_payout_items i
+    WHERE i.payout_id=p_payout_id
+      AND NOT private.hv_is_host_earning_payout_eligible(i.earning_id)
+  ) THEN
+    UPDATE public.host_payouts SET status='failed',
+      rejection_reason='Underlying booking eligibility changed after approval; manual review required.',updated_at=now()
+    WHERE id=p_payout_id;
+    UPDATE public.host_earnings e
+    SET status=CASE WHEN private.hv_is_host_earning_payout_eligible(e.id) THEN 'available' ELSE 'held' END
+    FROM public.host_payout_items i
+    WHERE i.payout_id=p_payout_id AND i.earning_id=e.id AND e.status='pending_payout';
+    INSERT INTO public.host_payout_audit_logs(payout_id,actor_user_id,event_type,details)
+    VALUES(p_payout_id,v_actor,'payout_failed',jsonb_build_object('reason','Underlying booking eligibility changed after approval','automatic',true));
+    RETURN;
+  END IF;
+
+
   IF p_proof_file_path IS NULL OR split_part(p_proof_file_path,'/',1)<>p_payout_id::text OR
      NOT EXISTS (SELECT 1 FROM storage.objects o WHERE o.bucket_id='host-payout-proofs' AND o.name=p_proof_file_path) THEN
     RAISE EXCEPTION 'Upload a valid payout proof before marking the payout paid.' USING ERRCODE='22023';
@@ -590,7 +641,8 @@ BEGIN
   IF length(btrim(coalesce(p_reason,'')))<4 THEN RAISE EXCEPTION 'A failure reason is required.' USING ERRCODE='22023'; END IF;
   UPDATE public.host_payouts SET status='failed',rejection_reason=left(btrim(p_reason),500),updated_at=now()
   WHERE id=p_payout_id;
-  UPDATE public.host_earnings e SET status='available'
+  UPDATE public.host_earnings e
+  SET status=CASE WHEN private.hv_is_host_earning_payout_eligible(e.id) THEN 'available' ELSE 'held' END
   FROM public.host_payout_items i
   WHERE i.payout_id=p_payout_id AND i.earning_id=e.id AND e.status='pending_payout';
   INSERT INTO public.host_payout_audit_logs(payout_id,actor_user_id,event_type,details)
@@ -650,7 +702,7 @@ BEGIN
     RAISE EXCEPTION 'Only held earnings past their release date can be released.' USING ERRCODE='55000';
   END IF;
   IF EXISTS (SELECT 1 FROM public.booking_core b WHERE b.id=v_earning.booking_id
-    AND (b.booking_status IN ('cancelled','rejected','expired','no_show') OR b.payment_status='refunded')) THEN
+    AND (b.booking_status NOT IN ('confirmed','checked_in','completed') OR b.payment_status IS DISTINCT FROM 'paid')) THEN
     RAISE EXCEPTION 'Cancelled or refunded booking earnings cannot be released.' USING ERRCODE='55000';
   END IF;
   UPDATE public.host_earnings SET status='available' WHERE id=p_earning_id;
