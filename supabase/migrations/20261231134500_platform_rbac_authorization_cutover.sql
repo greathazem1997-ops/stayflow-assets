@@ -808,3 +808,45 @@ begin
 end;
 $function$
 ;
+
+CREATE OR REPLACE FUNCTION public.hv_can_read_published_listing_media(p_bucket_id text, p_object_name text)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  SELECT CASE
+    WHEN p_bucket_id = 'marketplace-listing-media' THEN EXISTS (
+      SELECT 1
+      FROM public.marketplace_listings l
+      WHERE l.publication_status = 'published'
+        AND EXISTS (
+          SELECT 1
+          FROM jsonb_array_elements(
+            coalesce(l.listing_data -> 'photos', '[]'::jsonb)
+          ) photo(value)
+          WHERE photo.value ->> 'path' = p_object_name
+        )
+    )
+    WHEN p_bucket_id = 'property-media' THEN EXISTS (
+      SELECT 1
+      FROM public.marketplace_listings l
+      WHERE (
+          l.publication_status = 'published'
+          OR (
+            l.publication_status = 'pending_review'
+            AND public.hv_has_platform_permission('manage_listings_review')
+          )
+        )
+        AND EXISTS (
+          SELECT 1
+          FROM jsonb_array_elements(
+            coalesce(l.listing_data -> 'photos', '[]'::jsonb)
+          ) photo(value)
+          WHERE photo.value ->> 'path' = p_object_name
+        )
+    )
+    ELSE false
+  END;
+$function$
+;
