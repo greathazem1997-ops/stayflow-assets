@@ -870,10 +870,10 @@ CREATE POLICY platform_rbac_reservations_select ON public.reservations FOR SELEC
 USING (public.hv_has_platform_permission('manage_bookings'));
 DROP POLICY IF EXISTS platform_rbac_company_conversions_select ON public.company_account_conversions;
 CREATE POLICY platform_rbac_company_conversions_select ON public.company_account_conversions FOR SELECT TO authenticated
-USING (public.hv_has_platform_permission('companies_convert'));
+USING ((public.hv_has_platform_permission('company_conversions_manage') AND public.hv_has_platform_permission('users_view')));
 DROP POLICY IF EXISTS platform_rbac_company_conversion_events_select ON public.company_account_conversion_events;
 CREATE POLICY platform_rbac_company_conversion_events_select ON public.company_account_conversion_events FOR SELECT TO authenticated
-USING (public.hv_has_platform_permission('companies_convert'));
+USING ((public.hv_has_platform_permission('company_conversions_manage') AND public.hv_has_platform_permission('users_view')));
 
 DROP POLICY IF EXISTS platform_rbac_employee_departments_select ON public.employee_departments;
 CREATE POLICY platform_rbac_employee_departments_select ON public.employee_departments FOR SELECT TO authenticated
@@ -1046,7 +1046,7 @@ BEGIN
   PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(p_company_id::text,0));
   PERFORM 1 FROM public.companies WHERE id=p_company_id FOR UPDATE;
 
-  IF v_actor IS NULL OR NOT public.hv_has_platform_permission('companies_convert') THEN RAISE EXCEPTION 'Company conversion permission required.' USING ERRCODE='42501'; END IF;
+  IF v_actor IS NULL OR NOT (public.hv_has_platform_permission('company_conversions_manage') AND public.hv_has_platform_permission('users_view')) THEN RAISE EXCEPTION 'Company conversion permission required.' USING ERRCODE='42501'; END IF;
 
   SELECT * INTO v_conversion FROM public.company_account_conversions WHERE company_id=p_company_id FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'No company conversion request was found.'; END IF;
@@ -1349,7 +1349,7 @@ DECLARE
   v_host_type text;
   v_result jsonb;
 BEGIN
-  IF v_actor IS NULL OR NOT public.hv_has_platform_permission('companies_convert') THEN RAISE EXCEPTION 'Company conversion permission required.' USING ERRCODE='42501'; END IF;
+  IF v_actor IS NULL OR NOT (public.hv_has_platform_permission('company_conversions_manage') AND public.hv_has_platform_permission('users_view')) THEN RAISE EXCEPTION 'Company conversion permission required.' USING ERRCODE='42501'; END IF;
   IF p_conversion_type NOT IN ('individual_saas','marketplace_host') THEN RAISE EXCEPTION 'Unsupported conversion type.'; END IF;
 
   SELECT * INTO v_company FROM public.companies WHERE id=p_company_id FOR UPDATE;
@@ -2182,7 +2182,7 @@ BEGIN
   PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(p_company_id::text,0));
   PERFORM 1 FROM public.companies WHERE id=p_company_id FOR UPDATE;
 
-  IF v_actor IS NULL OR NOT (public.hv_has_platform_permission('company_conversions_manage') AND public.hv_has_platform_permission('users_edit')) THEN RAISE EXCEPTION 'Company conversion management permission required.' USING ERRCODE='42501'; END IF;
+  IF v_actor IS NULL OR NOT (public.hv_has_platform_permission('company_conversions_manage') AND public.hv_has_platform_permission('users_edit') AND public.hv_has_platform_permission('users_view')) THEN RAISE EXCEPTION 'Company conversion management permission required.' USING ERRCODE='42501'; END IF;
 
   SELECT * INTO v_conversion FROM public.company_account_conversions WHERE company_id=p_company_id FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'No company conversion request was found.'; END IF;
@@ -2485,7 +2485,7 @@ DECLARE
   v_host_type text;
   v_result jsonb;
 BEGIN
-  IF v_actor IS NULL OR NOT (public.hv_has_platform_permission('company_conversions_manage') AND public.hv_has_platform_permission('users_edit')) THEN RAISE EXCEPTION 'Company conversion management permission required.' USING ERRCODE='42501'; END IF;
+  IF v_actor IS NULL OR NOT (public.hv_has_platform_permission('company_conversions_manage') AND public.hv_has_platform_permission('users_edit') AND public.hv_has_platform_permission('users_view')) THEN RAISE EXCEPTION 'Company conversion management permission required.' USING ERRCODE='42501'; END IF;
   IF p_conversion_type NOT IN ('individual_saas','marketplace_host') THEN RAISE EXCEPTION 'Unsupported conversion type.'; END IF;
 
   SELECT * INTO v_company FROM public.companies WHERE id=p_company_id FOR UPDATE;
