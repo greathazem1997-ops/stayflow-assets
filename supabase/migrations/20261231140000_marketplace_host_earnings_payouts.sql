@@ -652,3 +652,22 @@ END;
 $function$;
 REVOKE ALL ON FUNCTION public.hv_platform_release_host_earning(uuid,text) FROM PUBLIC,anon;
 GRANT EXECUTE ON FUNCTION public.hv_platform_release_host_earning(uuid,text) TO authenticated;
+
+
+CREATE OR REPLACE FUNCTION private.hv_audit_host_earning_status_change()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO ''
+AS $function$
+BEGIN
+  IF OLD.status IS DISTINCT FROM NEW.status THEN
+    INSERT INTO public.host_earning_audit_logs(earning_id,actor_user_id,event_type,details)
+    VALUES(NEW.id,(SELECT auth.uid()),'earning_status_changed',
+      jsonb_build_object('old_status',OLD.status,'new_status',NEW.status));
+  END IF;
+  RETURN NEW;
+END;
+$function$;
+DROP TRIGGER IF EXISTS host_earning_status_audit ON public.host_earnings;
+CREATE TRIGGER host_earning_status_audit
+AFTER UPDATE OF status ON public.host_earnings
+FOR EACH ROW EXECUTE FUNCTION private.hv_audit_host_earning_status_change();
+REVOKE ALL ON FUNCTION private.hv_audit_host_earning_status_change() FROM PUBLIC,anon,authenticated,service_role;
