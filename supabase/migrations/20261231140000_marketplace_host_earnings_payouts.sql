@@ -385,7 +385,7 @@ BEGIN
   IF p_channel NOT IN ('homes','direct','airbnb','booking_com') OR
      nullif(btrim(coalesce(p_plan_code,'')),'') IS NULL OR
      p_rate IS NULL OR p_rate<0 OR p_rate>0.5 THEN
-    RAISE EXCEPTION 'Invalid commission rule. Rate must be between 0% and 50%.' USING ERRCODE='22023';
+    RAISE EXCEPTION 'Invalid commission rule. Rate must be between 0%% and 50%%.' USING ERRCODE='22023';
   END IF;
   PERFORM pg_advisory_xact_lock(hashtext(p_channel||':'||btrim(p_plan_code)));
   SELECT * INTO v_old FROM public.hv_commission_rules
