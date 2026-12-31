@@ -561,7 +561,7 @@ declare
   v_new public.marketplace_host_accounts%rowtype;
   v_reason text := nullif(btrim(coalesce(p_reason,'')),'');
 begin
-  if v_actor is null or not public.hv_has_admin_permission('manage_listings_review') then
+  if v_actor is null or not ((public.hv_has_admin_permission('hosts_view') OR public.hv_has_admin_permission('manage_listings_review')) AND (public.hv_has_admin_permission('manage_listings_review') OR public.hv_has_admin_permission('hosts_edit'))) then
     raise exception 'Not authorized to manage Marketplace Hosts.' using errcode='42501';
   end if;
   if p_user_id is null or p_status not in ('active','suspended') then
