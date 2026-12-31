@@ -1354,12 +1354,14 @@
     var reference=refInput?(refInput.value||'').trim():'';
     var file=fileInput&&fileInput.files?fileInput.files[0]:null;
     if(reference.length<4||!file)return hvAlert('Enter the bank transfer reference and upload a PDF/JPG/PNG proof.','Payout proof required');
+    var proofMime=file.type||(/\.pdf$/i.test(file.name)?'application/pdf':(/\.png$/i.test(file.name)?'image/png':(/\.(jpe?g)$/i.test(file.name)?'image/jpeg':'')));
+    if(!proofMime||['application/pdf','image/png','image/jpeg'].indexOf(proofMime)===-1||file.size>10*1024*1024)return hvAlert('Payout proof must be a PDF, JPG or PNG file no larger than 10 MB.','Invalid proof file');
     var okPaid=await hvConfirm('Record this host payout as paid? The approved amount and proof will be permanently audited.','Confirm payout execution');if(!okPaid)return;
     button.disabled=true;
     var storagePath=id+'/'+Date.now()+'-'+String(file.name||'proof').replace(/[^a-zA-Z0-9._-]/g,'_').slice(0,100);
     try{
       var dbPaid=await getClient();
-      var upload=await dbPaid.storage.from('host-payout-proofs').upload(storagePath,file,{upsert:false,contentType:file.type});
+      var upload=await dbPaid.storage.from('host-payout-proofs').upload(storagePath,file,{upsert:false,contentType:proofMime});
       if(upload.error)throw upload.error;
       var paidResult=await dbPaid.rpc('hv_platform_execute_host_payout',{p_payout_id:id,p_bank_reference:reference,p_proof_file_path:storagePath,p_notes:notes});
       if(paidResult.error)throw paidResult.error;
