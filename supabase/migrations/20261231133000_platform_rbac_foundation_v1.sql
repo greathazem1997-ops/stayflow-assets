@@ -217,20 +217,37 @@ JOIN private.platform_roles r ON r.role_key=old.staff_role
 WHERE old.revoked_at IS NULL
 ON CONFLICT DO NOTHING;
 
--- Preserve direct legacy permission holders as internal compatibility assignments.
+-- Migrate each user's legacy direct grants into a dedicated, isolated compatibility role.
+-- This preserves exact user-level permissions while allowing role revocation to remove them.
+INSERT INTO private.platform_roles(role_key,role_name,description,is_system,is_active,is_owner_only,created_by)
+SELECT 'legacy_user_'||replace(up.user_id::text,'-',''),
+       'Migrated legacy permissions',
+       'Per-user compatibility role created from legacy direct platform permission grants.',
+       false,true,false,(array_agg(up.granted_by ORDER BY up.granted_at))[1]
+FROM public.hv_user_admin_permissions up
+JOIN public.profiles profile ON profile.id=up.user_id AND profile.is_active=true
+GROUP BY up.user_id
+ON CONFLICT(role_key) DO NOTHING;
+
+INSERT INTO private.platform_role_permissions(role_id,permission_id)
+SELECT r.id,p.id
+FROM public.hv_user_admin_permissions up
+JOIN private.platform_roles r ON r.role_key='legacy_user_'||replace(up.user_id::text,'-','')
+JOIN private.platform_permissions p ON p.permission_code=up.permission_code AND p.is_active=true
+WHERE p.is_protected=false
+ON CONFLICT DO NOTHING;
+
 INSERT INTO private.platform_staff_role_assignments(user_id,role_id,granted_by,granted_at,reason)
 SELECT up.user_id,r.id,(array_agg(up.granted_by ORDER BY up.granted_at))[1],min(up.granted_at),
-       'Compatibility bridge for existing direct platform permissions'
+       'Migrated from individual legacy platform permissions'
 FROM public.hv_user_admin_permissions up
-JOIN private.platform_roles r ON r.role_key='legacy_permission_bridge'
-JOIN public.profiles p ON p.id=up.user_id AND p.is_active=true
+JOIN private.platform_roles r ON r.role_key='legacy_user_'||replace(up.user_id::text,'-','')
+JOIN public.profiles profile ON profile.id=up.user_id AND profile.is_active=true
 GROUP BY up.user_id,r.id
 ON CONFLICT DO NOTHING;
 
--- Legacy direct permissions remain in hv_user_admin_permissions and are checked by exact user and permission code.
-
--- Legacy direct permission rows remain user-scoped and are checked individually
--- by hv_has_platform_permission; never turn them into a shared role-wide grant.
+-- The legacy table is retained as a rollback snapshot only; runtime authorization
+-- reads the dedicated role assignment and permission tables exclusively.
 
 CREATE OR REPLACE FUNCTION public.hv_has_platform_permission(p_permission text)
 RETURNS boolean
@@ -251,13 +268,6 @@ AS $function$
       AND p.permission_code=p_permission
       AND (NOT p.is_protected OR r.role_key='platform_owner')
   )
-  OR EXISTS (
-    SELECT 1
-    FROM public.hv_user_admin_permissions up
-    JOIN public.profiles profile ON profile.id=up.user_id AND profile.is_active=true
-    WHERE up.user_id=(SELECT auth.uid())
-      AND up.permission_code=p_permission
-      AND profile.is_platform_admin=true
   );
 $function$;
 
@@ -280,12 +290,6 @@ AS $function$
       WHERE a.user_id=p_user_id AND a.revoked_at IS NULL
         AND p.permission_code=p_permission
         AND (NOT p.is_protected OR r.role_key='platform_owner')
-    )
-    OR EXISTS (
-      SELECT 1 FROM public.hv_user_admin_permissions up
-      JOIN public.profiles profile ON profile.id=up.user_id AND profile.is_active=true
-      WHERE up.user_id=p_user_id AND profile.is_platform_admin=true
-        AND up.permission_code=p_permission
     )
   );
 $function$;
@@ -310,11 +314,6 @@ AS $function$
     WHERE a.user_id=(SELECT auth.uid())
       AND a.revoked_at IS NULL
       AND (NOT p.is_protected OR r.role_key='platform_owner')
-    UNION
-    SELECT up.permission_code
-    FROM public.hv_user_admin_permissions up
-    JOIN public.profiles profile ON profile.id=up.user_id AND profile.is_active=true
-    WHERE up.user_id=(SELECT auth.uid()) AND profile.is_platform_admin=true
   ) effective;
 $function$;
 
