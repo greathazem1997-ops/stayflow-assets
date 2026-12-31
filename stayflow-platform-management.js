@@ -1067,6 +1067,131 @@
   document.getElementById('sfpm-guests-refresh').addEventListener('click',loadMarketplaceGuests);
   ['sfpm-guests-status','sfpm-guests-search'].forEach(function(id){var el=document.getElementById(id);el.addEventListener(id==='sfpm-guests-search'?'input':'change',renderMarketplaceGuests);});
 
+
+  var platformCurrentRoles = [];
+  var platformCurrentPermissions = [];
+  var platformRoleCache = [];
+  var platformPermissionCache = [];
+  var platformStaffCache = [];
+
+  function platformIsOwner() { return platformCurrentRoles.indexOf('platform_owner') !== -1; }
+  function platformOption(value,label){return '<option value="'+safeText(value)+'">'+safeText(label)+'</option>';}
+  function platformFillSelect(id,items,placeholder,valueKey,labelFn){
+    var node=document.getElementById(id);if(!node)return;
+    node.innerHTML=platformOption('',placeholder)+items.map(function(item){return platformOption(item[valueKey],labelFn(item));}).join('');
+  }
+  function platformRenderStaff(){
+    var body=document.getElementById('sfpm-staff-rows');if(!body)return;
+    if(!platformStaffCache.length){body.innerHTML='<tr><td colspan="6">No platform staff role assignments found.</td></tr>';return;}
+    body.innerHTML=platformStaffCache.map(function(person){
+      var roles=(person.role_keys||[]).filter(Boolean);
+      return '<tr><td><strong>'+safeText(person.full_name||'Unnamed user')+'</strong><small class="sfpm-staff-muted">'+safeText(person.user_id)+'</small></td><td>'+safeText(person.email||'—')+'</td><td>'+safeText(roles.join(', ')||'—')+'</td><td>'+ (person.is_active?'<span class="sfpm-status-active">Active</span>':'<span class="sfpm-status-inactive">Inactive</span>') +'</td><td>'+safeText(formatDate(person.granted_at))+'</td><td>'+(platformIsOwner()?roles.filter(function(k){return k!=='platform_owner';}).map(function(k){return '<button type="button" data-staff-revoke="'+safeText(person.user_id)+'" data-role-key="'+safeText(k)+'">Revoke '+safeText(k)+'</button>';}).join(' '):'Read only')+'</td></tr>';
+    }).join('');
+  }
+  function platformRenderRoles(){
+    var box=document.getElementById('sfpm-role-cards');if(!box)return;
+    box.innerHTML=platformRoleCache.length?platformRoleCache.map(function(role){
+      var count=(role.permission_codes||[]).length;
+      return '<article class="sfpm-role-card"><h3>'+safeText(role.role_name)+'</h3><p>'+safeText(role.description||'No description provided.')+'</p><small>'+safeText(role.role_key)+' · '+count+' permissions · '+Number(role.active_staff_count||0)+' staff</small></article>';
+    }).join(''):'<p>No roles available.</p>';
+    platformFillSelect('sfpm-role-permission-role',platformRoleCache.filter(function(r){return r.role_key!=='legacy_permission_bridge';}),'Select role','role_key',function(r){return r.role_name;});
+    platformFillSelect('sfpm-role-permission-code',platformPermissionCache,'Select permission','permission_code',function(p){return p.permission_code+(p.is_protected?' (Protected)':'');});
+    platformFillSelect('sfpm-staff-role-select',platformRoleCache.filter(function(r){return r.role_key!=='platform_owner'&&r.role_key!=='legacy_permission_bridge';}),'Select role','role_key',function(r){return r.role_name;});
+  }
+  function platformRenderPermissions(){
+    var body=document.getElementById('sfpm-permission-rows');if(!body)return;
+    body.innerHTML=platformPermissionCache.length?platformPermissionCache.map(function(p){
+      return '<tr><td>'+safeText(p.module_key)+'</td><td>'+safeText(p.action_key)+'</td><td><code>'+safeText(p.permission_code)+'</code></td><td>'+safeText(p.description)+'</td><td>'+(p.is_protected?'<span class="sfpm-protected-pill">Owner only</span>':'Standard')+'</td></tr>';
+    }).join(''):'<tr><td colspan="5">No permissions found.</td></tr>';
+  }
+  async function loadPlatformStaffViews(kind){
+    try{
+      var db=await getClient();
+      if(kind==='staff'){
+        var results=await Promise.all([db.rpc('hv_platform_staff_directory'),db.rpc('hv_platform_roles_catalog')]);
+        results.forEach(function(x){if(x.error)throw x.error;});
+        platformStaffCache=Array.isArray(results[0].data)?results[0].data:[];
+        platformRoleCache=Array.isArray(results[1].data)?results[1].data:[];
+        platformRenderStaff();platformRenderRoles();
+        var form=document.querySelector('#sfpm-platform-staff-view .sfpm-staff-form');
+        if(form)form.hidden=!platformIsOwner();
+      }else if(kind==='roles'){
+        var results=await Promise.all([db.rpc('hv_platform_roles_catalog'),db.rpc('hv_platform_permissions_catalog')]);
+        results.forEach(function(x){if(x.error)throw x.error;});
+        platformRoleCache=Array.isArray(results[0].data)?results[0].data:[];
+        platformPermissionCache=Array.isArray(results[1].data)?results[1].data:[];
+        platformRenderRoles();
+        var create=document.querySelector('#sfpm-role-management-view .sfpm-role-create');
+        var editor=document.querySelector('#sfpm-role-management-view .sfpm-staff-form:not(.sfpm-role-create)');
+        if(create)create.hidden=!platformIsOwner();if(editor)editor.hidden=!platformIsOwner();
+      }else if(kind==='permissions'){
+        var result=await db.rpc('hv_platform_permissions_catalog');if(result.error)throw result.error;
+        platformPermissionCache=Array.isArray(result.data)?result.data:[];
+        platformRenderPermissions();
+      }else if(kind==='audit'){
+        var result=await db.rpc('hv_platform_staff_audit_feed',{p_limit:200});if(result.error)throw result.error;
+        var body=document.getElementById('sfpm-staff-audit-rows');
+        var rows=Array.isArray(result.data)?result.data:[];
+        if(body)body.innerHTML=rows.length?rows.map(function(x){return '<tr><td>'+safeText(formatDate(x.created_at))+'</td><td>'+safeText(x.actor_user_id||'—')+'</td><td>'+safeText(x.target_user_id||'—')+'</td><td>'+safeText(x.event_type)+'</td><td>'+safeText(x.role_key||'—')+'</td><td>'+safeText(x.permission_code||'—')+'</td><td>'+safeText(JSON.stringify(x.details||{}))+'</td></tr>';}).join(''):'<tr><td colspan="7">No staff audit events yet.</td></tr>';
+      }
+    }catch(error){
+      console.error('Platform RBAC view error:',error);
+      hvAlert(error.message||'Could not load platform access data.','Access unavailable');
+    }
+  }
+
+  var staffAssignButton=document.getElementById('sfpm-staff-assign');
+  if(staffAssignButton)staffAssignButton.addEventListener('click',async function(){
+    if(!platformIsOwner())return hvAlert('Only Platform Owner can assign platform roles.','Permission denied');
+    var userId=(document.getElementById('sfpm-staff-user-id').value||'').trim();
+    var roleKey=document.getElementById('sfpm-staff-role-select').value;
+    var reason=(document.getElementById('sfpm-staff-reason').value||'').trim();
+    if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userId)||!roleKey)
+      return hvAlert('Enter a valid existing user ID and select a role.','Check assignment');
+    staffAssignButton.disabled=true;
+    try{var db=await getClient();var result=await db.rpc('hv_platform_assign_role',{p_user_id:userId,p_role_key:roleKey,p_reason:reason||null});if(result.error)throw result.error;
+      await hvAlert('The role assignment is saved.','Role assigned');document.getElementById('sfpm-staff-reason').value='';await loadPlatformStaffViews('staff');
+    }catch(error){hvAlert(error.message||'Could not assign the role.','Assignment failed');}
+    finally{staffAssignButton.disabled=false;}
+  });
+  var staffRows=document.getElementById('sfpm-staff-rows');
+  if(staffRows)staffRows.addEventListener('click',async function(event){
+    var button=event.target.closest('[data-staff-revoke]');if(!button)return;
+    if(!platformIsOwner())return;
+    var ok=await hvConfirm('Revoke '+button.dataset.roleKey+' from this staff member? Other roles will remain active.','Revoke role');
+    if(!ok)return;
+    try{var db=await getClient();var result=await db.rpc('hv_platform_revoke_role',{p_user_id:button.dataset.staffRevoke,p_role_key:button.dataset.roleKey,p_reason:'Revoked by Platform Owner'});if(result.error)throw result.error;await loadPlatformStaffViews('staff');}
+    catch(error){hvAlert(error.message||'Could not revoke role.','Revocation failed');}
+  });
+  var roleCreateButton=document.getElementById('sfpm-role-create');
+  if(roleCreateButton)roleCreateButton.addEventListener('click',async function(){
+    if(!platformIsOwner())return hvAlert('Only Platform Owner can create custom roles.','Permission denied');
+    var key=(document.getElementById('sfpm-role-key').value||'').trim().toLowerCase();
+    var name=(document.getElementById('sfpm-role-name').value||'').trim();
+    var description=(document.getElementById('sfpm-role-description').value||'').trim();
+    try{var db=await getClient();var result=await db.rpc('hv_platform_create_custom_role',{p_role_key:key,p_role_name:name,p_description:description||null});if(result.error)throw result.error;
+      await hvAlert('Custom role created. Add its permissions using the permission editor.','Role created');
+      document.getElementById('sfpm-role-key').value='';document.getElementById('sfpm-role-name').value='';document.getElementById('sfpm-role-description').value='';
+      await loadPlatformStaffViews('roles');
+    }catch(error){hvAlert(error.message||'Could not create custom role.','Role creation failed');}
+  });
+  var rolePermissionButton=document.getElementById('sfpm-role-permission-apply');
+  if(rolePermissionButton)rolePermissionButton.addEventListener('click',async function(){
+    if(!platformIsOwner())return hvAlert('Only Platform Owner can change role permissions.','Permission denied');
+    var roleKey=document.getElementById('sfpm-role-permission-role').value;
+    var permissionCode=document.getElementById('sfpm-role-permission-code').value;
+    var granted=document.getElementById('sfpm-role-permission-mode').value==='grant';
+    if(!roleKey||!permissionCode)return hvAlert('Select a role and a permission.','Check permission');
+    try{var db=await getClient();var result=await db.rpc('hv_platform_set_role_permission',{p_role_key:roleKey,p_permission_code:permissionCode,p_granted:granted});if(result.error)throw result.error;await loadPlatformStaffViews('roles');}
+    catch(error){hvAlert(error.message||'Could not update role permissions.','Permission update failed');}
+  });
+  ['sfpm-staff-refresh','sfpm-roles-refresh','sfpm-permissions-refresh','sfpm-staff-audit-refresh'].forEach(function(id){
+    var node=document.getElementById(id);if(node)node.addEventListener('click',function(){
+      var kind=id==='sfpm-staff-refresh'?'staff':id==='sfpm-roles-refresh'?'roles':id==='sfpm-permissions-refresh'?'permissions':'audit';
+      loadPlatformStaffViews(kind);
+    });
+  });
+
   async function authorize() {
     try {
       var db = await getClient();
