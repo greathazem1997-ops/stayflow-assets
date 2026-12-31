@@ -204,6 +204,9 @@ AS $function$
 DECLARE v_user_id uuid := (SELECT auth.uid()); v_count integer := 0;
 BEGIN
   IF v_user_id IS NULL THEN RAISE EXCEPTION 'Authentication required.' USING ERRCODE='42501'; END IF;
+  IF NOT public.hv_host_payouts_workflow_ready() THEN
+    RAISE EXCEPTION 'Host payout processing is not configured. Finance must assign separate approver and executor roles first.' USING ERRCODE='55000';
+  END IF;
   IF NOT EXISTS (
     SELECT 1 FROM public.marketplace_host_accounts h
     JOIN public.profiles p ON p.id=h.user_id AND p.is_active=true
@@ -233,6 +236,21 @@ END;
 $function$;
 REVOKE ALL ON FUNCTION public.hv_host_refresh_earnings() FROM PUBLIC,anon;
 GRANT EXECUTE ON FUNCTION public.hv_host_refresh_earnings() TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.hv_host_payouts_workflow_ready()
+RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO ''
+AS $function$
+  SELECT EXISTS (
+    SELECT 1 FROM public.profiles approver
+    CROSS JOIN public.profiles executor
+    WHERE approver.id<>executor.id
+      AND approver.is_active=true AND executor.is_active=true
+      AND private.hv_user_has_platform_permission(approver.id,'payouts_approve')
+      AND private.hv_user_has_platform_permission(executor.id,'payouts_execute')
+  );
+$function$;
+REVOKE ALL ON FUNCTION public.hv_host_payouts_workflow_ready() FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.hv_host_payouts_workflow_ready() TO authenticated;
 
 CREATE OR REPLACE FUNCTION public.hv_host_request_payout(
   p_currency_code text,
