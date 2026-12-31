@@ -281,7 +281,7 @@ GRANT EXECUTE ON FUNCTION public.hv_has_admin_permission(text) TO authenticated;
 
 COMMENT ON SCHEMA private IS 'Private Hostavation authorization and audit data; never expose directly through the public API.';
 
-CREATE OR REPLACE FUNCTION private.hv_is_platform_owner(p_user_id uuid DEFAULT (SELECT auth.uid()))
+CREATE OR REPLACE FUNCTION private.hv_is_platform_owner(p_user_id uuid DEFAULT NULL)
 RETURNS boolean
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO ''
 AS $function$
@@ -289,7 +289,7 @@ AS $function$
     SELECT 1 FROM private.platform_staff_role_assignments a
     JOIN private.platform_roles r ON r.id=a.role_id AND r.role_key='platform_owner' AND r.is_active=true
     JOIN public.profiles p ON p.id=a.user_id AND p.is_active=true
-    WHERE a.user_id=p_user_id AND a.revoked_at IS NULL
+    WHERE a.user_id=coalesce(p_user_id,(SELECT auth.uid())) AND a.revoked_at IS NULL
   );
 $function$;
 
