@@ -24,8 +24,10 @@ jobs:
         with:
           node-version: 22
 
-      - name: Check Platform Management JavaScript syntax
-        run: node --check stayflow-platform-management.js
+      - name: Check Hostavation dashboard JavaScript syntax
+        run: |
+          node --check stayflow-platform-management.js
+          node --check stayflow-host-payouts.js
 
       - name: Set up Deno
         uses: denoland/setup-deno@v2
