@@ -93,6 +93,7 @@ The HTML asset references the updated JS/CSS cache versions. Do not publish the 
 - Security checks exercised: protected permission denial, non-owner management denial, self-assignment denial, owner profile protection, immutable audit log, and cross-user company permission probe denial.
 - Permission checks exercised for Platform Super Admin, Platform Admin, Marketplace Moderator and Support Agent.
 - Support Agent assignment, ticket RPC access, and immediate permission removal after role revocation exercised in a rollback-only Production transaction.
+- Support Inbox and booking-access audit UI are included in the Platform Management assets and pass JavaScript syntax validation.
 - Existing direct legacy grants migrated into isolated per-user compatibility roles; no runtime function remains dependent on the legacy permission table.
 - RLS and RPC access exercised for marketplace listings/reviews and support ticket access.
 - Shared tenant guard tests: 7 cases passed in GitHub Actions.
