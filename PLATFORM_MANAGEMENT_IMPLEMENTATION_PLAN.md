@@ -182,3 +182,21 @@ Verification performed:
 - Production health/security/performance check response: complete, with no critical issues returned by the critical-issue query.
 
 Phase B is **partially complete**. Remaining: add and test a staff-audit read RPC, validate role-revoke and last-owner protections in rollback-only tests, inspect permission guards across the current administrative RPC set, and then connect the Platform Staff & Roles UI. Do not call the staff UI complete until those checks pass.
+### Staff module UI foundation added
+
+- Added `stayflow-platform-staff.js` as a focused module loaded by the existing Platform Management page; it uses the existing `window.StayFlowSupabase` client and `HostavationModal` for all role-change forms and confirmations.
+- Added the Platform Staff & Roles route and a staff activity table to `stayflow-platform-management.html`; added matching responsive styles to the existing CSS.
+- The staff view calls the owner-only RPCs `hv_platform_staff_list`, `hv_platform_staff_set_role` and `hv_platform_staff_audit_list`. It displays effective permission counts, supports role change/revocation with a required reason, and refreshes the staff and audit tables after a successful change.
+- Added a defensive fix so revocation also disables a platform-admin profile that has no active role row, and clears its direct permission grants. This closes a stale-access edge case.
+- Rollback-only revocation testing confirmed that the target user's booking and support permissions become false after revocation, the owner-only staff list/audit views work, and the transaction rollback leaves the two existing staff assignments unchanged.
+- The live Production migration history includes the role mapping, staff audit reader and revocation edge-case migrations. The latest critical issue query returned no critical issues; security, performance and health checks reported complete.
+
+Files added/updated in GitHub:
+- `supabase/migrations/20261231170000_platform_staff_role_permission_mapping.sql`
+- `supabase/migrations/20261231171500_platform_staff_audit_read_rpc.sql`
+- `supabase/migrations/20261231173000_platform_staff_revoke_unassigned_admin_fix.sql`
+- `stayflow-platform-staff.js`
+- `stayflow-platform-management.html`
+- `stayflow-platform-management.css`
+
+Phase B remains **partially complete** until the browser-level dashboard route and role-change flow are verified in the live signed-in Platform Owner session. Do not treat this as a completed UI acceptance test; the owner must transfer the updated HTML into Ucoz before that live UI check can be performed.
