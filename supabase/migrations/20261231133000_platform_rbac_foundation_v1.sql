@@ -193,7 +193,7 @@ JOIN private.platform_permissions p ON
  OR (r.role_key='marketplace_moderator' AND p.permission_code IN (
    'marketplace_view','marketplace_moderate','marketplace_approve',
    'marketplace_reject','hosts_view','hosts_edit','guests_view','bookings_view',
-   'payments_view','support_view','audit_logs_view'
+   'support_view_booking_details'
  ))
  OR (r.role_key='support_agent' AND p.permission_code IN (
    'support_view','support_assign','support_reply','support_resolve',
