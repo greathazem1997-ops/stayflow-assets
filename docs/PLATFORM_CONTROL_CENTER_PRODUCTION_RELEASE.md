@@ -127,6 +127,6 @@ These findings are broader than this RBAC release and are not silently mass-modi
 - 49 unused-index notices.
 - One extension-in-public warning.
 - Leaked-password protection is currently disabled in Supabase Auth and should be enabled in Auth security settings before general public growth.
-- No active Marketplace Homes booking is currently linked to an active Marketplace Host in Production, so the host payout happy path has not yet been exercised against a real eligible earning. Keep payout execution unassigned until a controlled paid-booking and bank-transfer proof test is completed.
+- Production currently has one pending, unpaid Homes booking linked to an active Marketplace Host, but no marketplace payment rows, host earnings or payout rows. The host payout happy path has therefore not yet been exercised against a real eligible earning. Keep payout execution unassigned until a controlled paid-booking and bank-transfer proof test is completed.
 
 Do not bulk-remove policies or indexes without table-by-table workload and access-path validation.
