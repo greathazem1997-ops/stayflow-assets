@@ -29,7 +29,7 @@ Deno.serve(async (req: Request) => {
     if (companyPermissionError) throw companyPermissionError;
     if (auditPermissionError) throw auditPermissionError;
     const hasCrossCompanyPermission = canViewCompanies === true && canViewAudit === true;
-    if (!actor || actor.is_active !== true || (actor.is_platform_admin !== true && actor.is_super_admin !== true && !hasCrossCompanyPermission))
+    if (!actor || actor.is_active !== true || canViewAudit !== true)
       return Response.json({ error: "Platform company activity permission required." }, { status: 403, headers: cors });
     const body = await req.json();
     const companyId = typeof body.company_id === "string" ? body.company_id.trim() : "";
