@@ -323,8 +323,7 @@ STABLE
 SECURITY DEFINER
 SET search_path TO ''
 AS $function$
-  SELECT COALESCE(array_agg(DISTINCT effective.permission_code ORDER BY effective.permission_code),ARRAY[]::text[])
-  FROM (
+  WITH assigned_permissions AS (
     SELECT p.permission_code
     FROM private.platform_staff_role_assignments a
     JOIN private.platform_roles r ON r.id=a.role_id AND r.is_active=true
@@ -334,7 +333,34 @@ AS $function$
     WHERE a.user_id=(SELECT auth.uid())
       AND a.revoked_at IS NULL
       AND (NOT p.is_protected OR r.role_key='platform_owner')
-  ) effective;
+  ),
+  effective_permissions AS (
+    SELECT permission_code FROM assigned_permissions
+    UNION
+    SELECT CASE permission_code
+      WHEN 'approve_payouts' THEN 'payouts_approve'
+      WHEN 'execute_payouts' THEN 'payouts_execute'
+      WHEN 'manage_commissions' THEN 'commissions_manage'
+      WHEN 'view_financial_reports' THEN 'finance_reports_view'
+      WHEN 'approve_refunds' THEN 'refunds_approve'
+      WHEN 'manage_bookings' THEN 'bookings_manage'
+      WHEN 'companies_convert' THEN 'company_conversions_manage'
+      WHEN 'support_booking_details_view' THEN 'support_view_booking_details'
+      WHEN 'support_view_booking_details' THEN 'support_booking_details_view'
+      WHEN 'payouts_approve' THEN 'approve_payouts'
+      WHEN 'payouts_execute' THEN 'execute_payouts'
+      WHEN 'commissions_manage' THEN 'manage_commissions'
+      WHEN 'finance_reports_view' THEN 'view_financial_reports'
+      WHEN 'refunds_approve' THEN 'approve_refunds'
+      WHEN 'bookings_manage' THEN 'manage_bookings'
+      WHEN 'company_conversions_manage' THEN 'companies_convert'
+      ELSE NULL
+    END
+    FROM assigned_permissions
+  )
+  SELECT COALESCE(array_agg(DISTINCT effective_permissions.permission_code ORDER BY effective_permissions.permission_code),ARRAY[]::text[])
+  FROM effective_permissions
+  WHERE effective_permissions.permission_code IS NOT NULL;
 $function$;
 
 REVOKE ALL ON FUNCTION public.hv_current_platform_permissions() FROM PUBLIC, anon;
