@@ -564,3 +564,59 @@ GRANT EXECUTE ON FUNCTION public.hv_platform_roles_catalog() TO authenticated;
 GRANT EXECUTE ON FUNCTION public.hv_platform_permissions_catalog() TO authenticated;
 GRANT EXECUTE ON FUNCTION public.hv_platform_staff_directory() TO authenticated;
 GRANT EXECUTE ON FUNCTION public.hv_platform_staff_audit_feed(integer) TO authenticated;
+
+-- Audit rows are append-only for all application roles, including service_role.
+CREATE OR REPLACE FUNCTION private.hv_reject_platform_staff_audit_mutation()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO ''
+AS $function$
+BEGIN
+  RAISE EXCEPTION 'Platform staff audit records are immutable.' USING ERRCODE='42501';
+END;
+$function$;
+
+DROP TRIGGER IF EXISTS platform_staff_audit_immutable ON private.platform_staff_audit_logs;
+CREATE TRIGGER platform_staff_audit_immutable
+BEFORE UPDATE OR DELETE ON private.platform_staff_audit_logs
+FOR EACH ROW EXECUTE FUNCTION private.hv_reject_platform_staff_audit_mutation();
+
+REVOKE ALL ON FUNCTION private.hv_reject_platform_staff_audit_mutation() FROM PUBLIC,anon,authenticated,service_role;
+REVOKE ALL ON private.platform_roles,private.platform_permissions,
+  private.platform_role_permissions,private.platform_staff_role_assignments,
+  private.platform_staff_audit_logs FROM PUBLIC,anon,authenticated,service_role;
+REVOKE ALL ON SEQUENCE private.platform_staff_audit_logs_id_seq FROM PUBLIC,anon,authenticated,service_role;
+
+-- Prevent accidental deactivation or demotion of the sole designated Platform
+-- Owner. A future explicit owner-transfer workflow must add its own guarded path.
+CREATE OR REPLACE FUNCTION private.hv_protect_platform_owner_profile()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO ''
+AS $function$
+BEGIN
+  IF EXISTS (
+    SELECT 1
+    FROM private.platform_staff_role_assignments a
+    JOIN private.platform_roles r ON r.id=a.role_id AND r.role_key='platform_owner' AND r.is_active=true
+    WHERE a.user_id=OLD.id AND a.revoked_at IS NULL
+  ) THEN
+    IF TG_OP='DELETE' THEN
+      RAISE EXCEPTION 'Platform Owner profile cannot be deleted outside an approved ownership transfer.' USING ERRCODE='42501';
+    END IF;
+    IF NEW.is_active IS DISTINCT FROM true OR NEW.is_platform_admin IS DISTINCT FROM true THEN
+      RAISE EXCEPTION 'Platform Owner access cannot be disabled outside an approved ownership transfer.' USING ERRCODE='42501';
+    END IF;
+  END IF;
+  RETURN CASE WHEN TG_OP='DELETE' THEN OLD ELSE NEW END;
+END;
+$function$;
+
+DROP TRIGGER IF EXISTS profiles_protect_platform_owner ON public.profiles;
+CREATE TRIGGER profiles_protect_platform_owner
+BEFORE UPDATE OF is_active,is_platform_admin OR DELETE ON public.profiles
+FOR EACH ROW EXECUTE FUNCTION private.hv_protect_platform_owner_profile();
+
+REVOKE ALL ON FUNCTION private.hv_protect_platform_owner_profile() FROM PUBLIC,anon,authenticated,service_role;
