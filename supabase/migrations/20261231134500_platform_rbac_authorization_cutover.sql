@@ -3276,7 +3276,7 @@ BEGIN
           )
           OR (
             v_conversion_id IS NOT NULL
-            AND public.is_platform_admin()
+            AND public.hv_has_platform_permission('company_conversions_manage')
             AND EXISTS (
               SELECT 1 FROM public.company_account_conversions c
               WHERE c.id=v_conversion_id
@@ -3327,7 +3327,7 @@ CREATE OR REPLACE FUNCTION public.stayflow_refresh_property_occupancy()
 AS $function$
 DECLARE
   v_company_id uuid;
-  v_is_platform_admin boolean;
+  v_is_platform_staff boolean;
   v_company_saas_access boolean;
   v_property_id uuid;
   v_count integer:=0;
@@ -3336,23 +3336,25 @@ BEGIN
     RAISE EXCEPTION 'Authentication required' USING ERRCODE='42501';
   END IF;
 
-  SELECT p.company_id,coalesce(p.is_platform_admin,false),coalesce(p.company_saas_access,false)
-  INTO v_company_id,v_is_platform_admin,v_company_saas_access
+  SELECT p.company_id,coalesce(p.company_saas_access,false)
+  INTO v_company_id,v_company_saas_access
   FROM public.profiles p
   WHERE p.id=auth.uid() AND p.is_active=true;
+  v_is_platform_staff := coalesce(cardinality(public.hv_current_platform_roles()),0)>0;
 
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Active user profile not found' USING ERRCODE='42501';
   END IF;
 
-  IF v_is_platform_admin AND public.hv_has_platform_permission('operations_manage') THEN
+  IF v_is_platform_staff THEN
+    IF NOT public.hv_has_platform_permission('operations_manage') THEN
+      RAISE EXCEPTION 'Platform operations management permission required.' USING ERRCODE='42501';
+    END IF;
     FOR v_property_id IN SELECT p.id FROM public.properties p
     LOOP
       PERFORM private.sf_recalculate_property_occupancy_audited(v_property_id,'system',auth.uid());
       v_count:=v_count+1;
     END LOOP;
-  ELSIF v_is_platform_admin THEN
-    RAISE EXCEPTION 'Platform operations management permission required.' USING ERRCODE='42501';
   ELSE
     IF v_company_id IS NULL OR NOT v_company_saas_access
        OR public.current_user_company_id() IS DISTINCT FROM v_company_id THEN
