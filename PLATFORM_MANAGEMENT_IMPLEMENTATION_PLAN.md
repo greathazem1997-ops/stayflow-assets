@@ -123,3 +123,27 @@ A module is complete only when:
 - The existing dashboard and other modules pass regression checks.
 
 **Important:** This plan is the implementation baseline, not a claim that all listed modules are already built or production-ready.
+
+## 7. Phase A — Production code/schema inspection (2026-12-31)
+
+The first implementation pass inspected the current HTML/JS/support modules and queried the live Production schema. Findings:
+
+- The existing main JS currently routes Dashboard, Companies, Subscriptions, Bank Transfers, Listings, Hosts, Guests, Listing Moderation and Reviews/Reports. Support Inbox, All Bookings and booking-access Audit Logs are routed by the separate support JS. Keep these two route owners separate; do not add duplicate listeners or duplicate data access.
+- The remaining sidebar entries are still placeholder buttons. The current generic handler displays an informational modal; it does not implement those modules.
+- The HTML loads the main JS and support JS after the page markup. window.StayFlowSupabase is the shared client expected by the support module. Any new module must use the established shared client and must not create a second authenticated client.
+- The dashboard's current company, property, listing, booking, guest, payment, service-fee and company-audit queries were checked against the live column catalogue for the principal fields in use. The prior Marketplace Bookings KPI correction remains in place.
+- private.platform_staff_roles currently contains active role assignments for platform_owner and platform_super_admin. Separately, public.hv_user_admin_permissions currently contains three granular permission codes: manage_listings_review, support_manage_tickets, and support_view_booking_details.
+- public.hv_has_admin_permission(text) authorizes only by checking hv_user_admin_permissions plus an active profiles.is_platform_admin profile. It does not read or derive permissions from private.platform_staff_roles. Therefore the role-to-permission mapping is not currently enforced by this authorization helper. This is a real backend prerequisite, not a cosmetic UI issue.
+- There are currently two active platform-admin profiles, while only one has granular permission rows. Do not infer that the other profile should receive any permission automatically.
+- No new role/permission migration was applied in this pass. A permission catalogue and explicit, owner-controlled role-to-permission mapping must be designed before adding staff-management write controls. This avoids granting accidental access or silently changing current administrators' privileges.
+- No destructive schema changes were made. Existing Support workflows and company conversion flows remain untouched.
+
+### Phase A acceptance status
+
+**Inspection findings recorded; Phase A is not yet complete.** Remaining before UI implementation can safely rely on the backend:
+1. Inspect and test current route transitions together, including support views, browser back/forward and refresh/hash restoration.
+2. Verify every current privileged RPC's permission and audit behavior, including owner-only financial actions.
+3. Design and implement the authoritative role/permission mapping with server-enforced safeguards (no self-escalation, no last-owner removal, and auditable grants/revocations).
+4. Run authorized and unauthorized tests for the new permission RPCs before exposing staff/role controls.
+
+Do not mark the platform staff/roles module ready until these acceptance checks pass.
