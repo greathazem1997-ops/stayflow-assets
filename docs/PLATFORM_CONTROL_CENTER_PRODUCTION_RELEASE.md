@@ -73,7 +73,7 @@ Company Super Admins remain restricted to their own company. Platform staff must
 
 ## Web/UI release
 
-After the migrations and Edge Functions are live, publish these Ucoz assets from the merged branch:
+After the migrations and Edge Functions are live, merge the reviewed PR to main (existing Ucoz pages load some JavaScript from main), then publish these Ucoz assets from the merged branch:
 - `stayflow-platform-management.html`
 - `stayflow-platform-management.js`
 - `stayflow-platform-management.css`
