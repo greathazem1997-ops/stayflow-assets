@@ -160,6 +160,7 @@ VALUES
  ('protected_permissions_manage','security','protected_permissions_manage','Grant or alter protected permissions.',true),
  ('security_controls_manage','security','security_controls_manage','Change core platform security controls.',true),
  ('audit_logs_tamper','security','audit_logs_tamper','Modify or delete immutable audit logs.',true)
+  ,('companies_convert','companies','convert','Prepare and finalize controlled company account conversions.',false)
   ,('manage_bookings','bookings','legacy_manage','Legacy-compatible marketplace booking management.',false)
   ,('approve_refunds','refunds','legacy_approve','Legacy-compatible refund approval.',false)
   ,('approve_payouts','payouts','legacy_approve','Legacy-compatible payout approval.',false)
