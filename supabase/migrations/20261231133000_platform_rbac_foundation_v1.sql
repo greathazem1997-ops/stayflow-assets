@@ -644,3 +644,28 @@ $function$;
 
 REVOKE ALL ON FUNCTION public.hv_platform_find_users(text,integer) FROM PUBLIC,anon;
 GRANT EXECUTE ON FUNCTION public.hv_platform_find_users(text,integer) TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.hv_platform_set_custom_role_active(p_role_key text,p_is_active boolean)
+RETURNS boolean
+LANGUAGE plpgsql SECURITY DEFINER SET search_path TO ''
+AS $function$
+DECLARE v_role private.platform_roles%ROWTYPE;
+BEGIN
+  IF NOT private.hv_is_platform_owner((SELECT auth.uid())) THEN
+    RAISE EXCEPTION 'Platform Owner permission required.' USING ERRCODE='42501';
+  END IF;
+  SELECT * INTO v_role FROM private.platform_roles WHERE role_key=p_role_key FOR UPDATE;
+  IF v_role.id IS NULL OR v_role.is_system=true OR p_role_key='legacy_permission_bridge' THEN
+    RAISE EXCEPTION 'Only custom roles can be activated or deactivated.' USING ERRCODE='42501';
+  END IF;
+  IF v_role.is_active IS DISTINCT FROM p_is_active THEN
+    UPDATE private.platform_roles SET is_active=p_is_active,updated_at=now() WHERE id=v_role.id;
+    INSERT INTO private.platform_staff_audit_logs(actor_user_id,event_type,role_key,details)
+    VALUES((SELECT auth.uid()),CASE WHEN p_is_active THEN 'role_activated' ELSE 'role_deactivated' END,
+      p_role_key,jsonb_build_object('previous_active',v_role.is_active,'is_active',p_is_active));
+  END IF;
+  RETURN true;
+END;
+$function$;
+REVOKE ALL ON FUNCTION public.hv_platform_set_custom_role_active(text,boolean) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.hv_platform_set_custom_role_active(text,boolean) TO authenticated;
