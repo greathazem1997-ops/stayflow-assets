@@ -998,7 +998,7 @@
       var rr=await db.from('marketplace_reviews').select('id,booking_id,listing_id,reviewer_user_id,reviewee_user_id,reviewer_role,rating,comment,moderation_status,created_at,published_at,updated_at').order('created_at',{ascending:false}).limit(500);if(rr.error)throw rr.error;reviewModerationCache=rr.data||[];
       var pr=await db.from('marketplace_review_reports').select('id,review_id,reporter_user_id,reason,details,status,created_at,resolved_at,resolved_by').order('created_at',{ascending:false}).limit(500);if(pr.error)throw pr.error;reviewReportsCache=pr.data||[];
       var ar=await db.from('marketplace_review_moderation_audit').select('id,review_id,report_id,action,old_value,new_value,performed_by,created_at').order('created_at',{ascending:false}).limit(100);if(ar.error)throw ar.error;reviewModerationAuditCache=ar.data||[];
-      var userIds=Array.from(new Set(reviewModerationCache.flatMap(function(x){return [x.reviewer_user_id,x.reviewee_user_id];}).concat(reviewReportsCache.map(function(x){return x.reporter_user_id;})).filter(Boolean)));
+      var userIds=Array.from(new Set(reviewModerationCache.flatMap(function(x){return [x.reviewer_user_id,x.reviewee_user_id];}).concat(reviewReportsCache.map(function(x){return x.reporter_user_id;})).concat(reviewModerationAuditCache.map(function(x){return x.performed_by;})).filter(Boolean)));
       var listingIds=Array.from(new Set(reviewModerationCache.map(function(x){return x.listing_id;}).filter(Boolean)));
       reviewProfilesCache={};reviewListingCache={};
       if(userIds.length){var users=await db.from('profiles').select('id,full_name').in('id',userIds);if(users.error)throw users.error;(users.data||[]).forEach(function(x){reviewProfilesCache[x.id]=x;});}
