@@ -854,7 +854,7 @@ $function$
 
 DROP POLICY IF EXISTS platform_rbac_reservations_select ON public.reservations;
 CREATE POLICY platform_rbac_reservations_select ON public.reservations FOR SELECT TO authenticated
-USING (public.hv_has_platform_permission('bookings_view') OR public.hv_has_platform_permission('manage_bookings'));
+USING (public.hv_has_platform_permission('manage_bookings'));
 DROP POLICY IF EXISTS platform_rbac_company_conversions_select ON public.company_account_conversions;
 CREATE POLICY platform_rbac_company_conversions_select ON public.company_account_conversions FOR SELECT TO authenticated
 USING (public.hv_has_platform_permission('companies_convert'));
