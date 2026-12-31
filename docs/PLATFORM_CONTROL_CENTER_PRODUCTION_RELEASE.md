@@ -30,7 +30,7 @@ Apply these migrations in timestamp order, after taking a schema/ACL/RLS and rol
    - Applies granular permissions to marketplace, support, company-conversion and operations RPCs/policies.
    - Adds permission-scoped RLS policies for platform modules.
    - Keeps support booking access behind a specific permission and audits it.
-- Routes review/report moderation through audited RPCs instead of unrestricted table updates.
+   - Routes review/report moderation through audited RPCs instead of unrestricted table updates.
    - Separates company editing from company suspension permissions.
 
 4. `20261231140000_marketplace_host_earnings_payouts.sql`
@@ -67,7 +67,7 @@ Deploy the updated shared helper and both functions together:
 - `supabase/functions/manage-super-admin/index.ts`
 - `supabase/functions/paymob-homes-webhook/index.ts` (retired endpoint)
 
-The two company functions must be deployed only after the database migrations because they call `hv_has_platform_permission`. The retired `paymob-homes-webhook` endpoint is also replaced with a `410 PAYMOB_RETIRED` response; the two Paymob payment methods were already inactive and hidden, and no Paymob payment rows or webhook requests were found in the reviewed 24-hour window.
+All three permission-aware platform Edge Functions must be deployed only after the database migrations because they call `hv_has_platform_permission`. The retired `paymob-homes-webhook` endpoint is also replaced with a `410 PAYMOB_RETIRED` response; the two Paymob payment methods were already inactive and hidden, and no Paymob payment rows or webhook requests were found in the reviewed 24-hour window.
 
 Company Super Admins remain restricted to their own company. Platform staff must pass the relevant database permission checks before service-role data access.
 
@@ -94,7 +94,7 @@ The HTML asset references the updated JS/CSS cache versions. Do not publish the 
 - Permission checks exercised for Platform Super Admin, Platform Admin, Marketplace Moderator and Support Agent.
 - RLS and RPC access exercised for marketplace listings/reviews and support ticket access.
 - Shared tenant guard tests: 7 cases passed in GitHub Actions.
-- Platform Management JavaScript syntax check passed in GitHub Actions.
+- Platform Management and Host payout JavaScript syntax checks passed in GitHub Actions.
 
 ## Rollback
 
@@ -106,7 +106,7 @@ The RBAC rollback:
 - Retains RBAC tables, role assignments and audit history for reconciliation.
 - Does not re-enable anon execution of `is_platform_admin()`.
 
-For a full release rollback, also revert the two Edge Functions and the three Ucoz assets to their pre-release versions. Do not delete the new RBAC tables or staff audit history.
+For a full release rollback, run the marketplace host-status rollback first, then the payout rollback, then the Platform RBAC authorization-cutover rollback. Also revert all four changed/deployed Edge Function assets and the six Ucoz host/platform assets to their pre-release versions. Do not delete the new RBAC tables or staff audit history.
 
 For the marketplace payout and host-status additions, the separate rollback files are:
 - `supabase/rollback/ROLLBACK_marketplace_host_earnings_payouts.sql`
