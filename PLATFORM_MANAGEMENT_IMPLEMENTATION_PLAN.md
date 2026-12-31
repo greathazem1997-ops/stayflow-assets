@@ -159,3 +159,26 @@ Do not mark the platform staff/roles module ready until these acceptance checks 
 - `public.hv_user_admin_permissions.permission_code` has a foreign key to this catalogue. The missing component is not the permission catalogue; it is a role-to-permission template/mapping and a safe owner-controlled administration API.
 - Preserve the existing direct per-user grants as explicit overrides. Do not automatically grant the 10 catalogue permissions to existing platform staff, and do not assume the `platform_super_admin` role should receive financial permissions.
 - Existing `platform_role_audit_logs` records company employee role changes and requires a `company_id`; it is not suitable as-is for platform staff role/permission audit events. A separate platform staff audit stream or a correctly scoped existing platform audit mechanism must be selected before implementing role writes.
+## 8. Phase B — Initial role authorization foundation applied to Production
+
+Migration applied successfully: `20261231170000_platform_staff_role_permission_mapping`.
+
+Changes:
+- Added private role-to-permission mapping using the existing canonical `hv_admin_permissions` catalogue.
+- `platform_owner` maps to all 10 current platform permissions.
+- `platform_super_admin` maps to 5 operational/read-only permissions: `manage_bookings`, `manage_listings_review`, `support_manage_tickets`, `support_view_booking_details`, `view_financial_reports`. It does not receive payout approval, refund approval, payout execution, commission management or tax-rule management.
+- Updated `hv_has_admin_permission(text)` to authorize either explicit per-user grants or the active staff-role mapping, while still requiring an active `profiles.is_platform_admin` profile.
+- Added owner-only staff listing and role assignment/revocation RPCs: `hv_platform_staff_list()` and `hv_platform_staff_set_role(uuid,text,text)`.
+- Added private audit storage for staff-role changes. Role changes require a reason, prevent self-change, reject inactive targets, and prevent removal/demotion of the last active Platform Owner. Direct per-user grants are cleared and captured in the audit event when a role is changed or revoked, preventing stale privileges from surviving a role transition.
+- No current staff member was changed. The existing Platform Owner and Platform Super Admin assignments remain unchanged.
+
+Verification performed:
+- Mapping counts: Platform Owner = 10 permissions; Platform Super Admin = 5 permissions.
+- As the existing Platform Owner, permission checks for payout approval, commission management and support management returned true.
+- As the existing Platform Super Admin, booking management, financial-report viewing and support/listing permissions resolve through the role map; payout approval, refund approval and commission management returned false.
+- A non-staff identity returned false for an admin permission.
+- The staff-list RPC returned both current staff records for Platform Owner and rejected Platform Super Admin access.
+- A role-promotion test executed inside a rolled-back transaction and returned the expected change result; a self-role-change test was rejected. No test mutation was committed.
+- Production health/security/performance check response: complete, with no critical issues returned by the critical-issue query.
+
+Phase B is **partially complete**. Remaining: add and test a staff-audit read RPC, validate role-revoke and last-owner protections in rollback-only tests, inspect permission guards across the current administrative RPC set, and then connect the Platform Staff & Roles UI. Do not call the staff UI complete until those checks pass.
