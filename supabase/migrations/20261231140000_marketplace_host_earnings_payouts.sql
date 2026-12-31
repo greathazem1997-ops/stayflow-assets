@@ -242,7 +242,9 @@ AS $function$
     CROSS JOIN public.profiles executor
     WHERE approver.id<>executor.id
       AND approver.is_active=true AND executor.is_active=true
+      AND private.hv_user_has_platform_permission(approver.id,'payouts_view')
       AND private.hv_user_has_platform_permission(approver.id,'payouts_approve')
+      AND private.hv_user_has_platform_permission(executor.id,'payouts_view')
       AND private.hv_user_has_platform_permission(executor.id,'payouts_execute')
   );
 $function$;
