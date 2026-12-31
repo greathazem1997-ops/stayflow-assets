@@ -92,7 +92,7 @@ The merged GitHub assets served through raw.githack include `stayflow-auth.js`, 
 
 - Full migration chain executed inside a transaction and rolled back successfully.
 - Full migration plus all three rollback scripts rehearsed in order inside one transaction and rolled back successfully.
-- Legacy permissive RLS policies were checked after cutover; remaining `is_platform_admin` references are limited to company-lease tenant policies that explicitly exclude platform admins.
+- Legacy permissive RLS policies were checked after cutover; remaining `is_platform_admin` references are limited to identity/conversion-target protection checks and company-lease tenant policies that explicitly exclude platform admins. No remaining platform permission check relies on the legacy flag or legacy direct-permission table.
 - Anonymous SECURITY DEFINER access was classified: remaining public execution is limited to Homes feed/availability/branding/media helpers and tokenized direct-booking RPCs; trigger-only functions are not directly executable by anon or authenticated roles, and direct anon execution of `is_platform_admin()` is revoked.
 - Combined release + rollback SQL executed inside a transaction and rolled back successfully.
 - RBAC lifecycle exercised in a rollback-only transaction: custom role creation, permission grant, assignment, multiple-role union, custom-role deactivation/reactivation, and role revocation.
