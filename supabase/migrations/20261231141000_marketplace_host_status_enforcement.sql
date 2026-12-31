@@ -137,6 +137,7 @@ AS $function$
             AND private.hv_is_active_marketplace_host(l.host_user_id)
           )
         )
+        AND private.hv_is_active_marketplace_host(l.host_user_id)
         AND EXISTS (
           SELECT 1
           FROM jsonb_array_elements(
