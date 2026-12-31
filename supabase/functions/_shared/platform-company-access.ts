@@ -2,7 +2,7 @@ export type PlatformActor = {
   id: string;
   company_id: string | null;
   is_active: boolean;
-  is_platform_admin: boolean;
+  is_platform_admin?: boolean;
   is_super_admin: boolean;
 };
 
