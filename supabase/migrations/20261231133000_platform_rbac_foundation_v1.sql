@@ -268,20 +268,23 @@ STABLE
 SECURITY DEFINER
 SET search_path TO ''
 AS $function$
-  SELECT COALESCE(array_agg(DISTINCT p.permission_code ORDER BY p.permission_code),ARRAY[]::text[])
-  FROM private.platform_staff_role_assignments a
-  JOIN private.platform_roles r ON r.id=a.role_id AND r.is_active=true
-  JOIN private.platform_role_permissions rp ON rp.role_id=r.id
-  JOIN private.platform_permissions p ON p.id=rp.permission_id AND p.is_active=true
-  JOIN public.profiles profile ON profile.id=a.user_id AND profile.is_active=true
-  WHERE a.user_id=(SELECT auth.uid())
-    AND a.revoked_at IS NULL
-    AND (NOT p.is_protected OR r.role_key='platform_owner')
-  UNION
-  SELECT up.permission_code
-  FROM public.hv_user_admin_permissions up
-  JOIN public.profiles profile ON profile.id=up.user_id AND profile.is_active=true
-  WHERE up.user_id=(SELECT auth.uid()) AND profile.is_platform_admin=true;
+  SELECT COALESCE(array_agg(DISTINCT effective.permission_code ORDER BY effective.permission_code),ARRAY[]::text[])
+  FROM (
+    SELECT p.permission_code
+    FROM private.platform_staff_role_assignments a
+    JOIN private.platform_roles r ON r.id=a.role_id AND r.is_active=true
+    JOIN private.platform_role_permissions rp ON rp.role_id=r.id
+    JOIN private.platform_permissions p ON p.id=rp.permission_id AND p.is_active=true
+    JOIN public.profiles profile ON profile.id=a.user_id AND profile.is_active=true
+    WHERE a.user_id=(SELECT auth.uid())
+      AND a.revoked_at IS NULL
+      AND (NOT p.is_protected OR r.role_key='platform_owner')
+    UNION
+    SELECT up.permission_code
+    FROM public.hv_user_admin_permissions up
+    JOIN public.profiles profile ON profile.id=up.user_id AND profile.is_active=true
+    WHERE up.user_id=(SELECT auth.uid()) AND profile.is_platform_admin=true
+  ) effective;
 $function$;
 
 REVOKE ALL ON FUNCTION public.hv_current_platform_permissions() FROM PUBLIC, anon;
