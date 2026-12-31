@@ -130,7 +130,7 @@ WITH CHECK (
   AND EXISTS (
     SELECT 1 FROM public.host_payouts hp
     WHERE hp.id::text=(storage.foldername(objects.name))[1]
-      AND hp.status='approved'
+      AND hp.status='active'
       AND (public.hv_has_platform_permission('execute_payouts') OR public.hv_has_platform_permission('payouts_execute'))
   )
 );
@@ -184,12 +184,12 @@ BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM public.marketplace_host_accounts h
     JOIN public.profiles p ON p.id=h.user_id AND p.is_active=true
-    WHERE h.user_id=v_user_id AND h.status='approved'
+    WHERE h.user_id=v_user_id AND h.status='active'
   ) AND NOT EXISTS (
     SELECT 1 FROM public.profiles p
     JOIN public.companies c ON c.id=p.company_id AND c.is_active=true
     JOIN public.marketplace_company_host_accounts h ON h.company_id=p.company_id
-    WHERE p.id=v_user_id AND p.is_active=true AND h.status='approved'
+    WHERE p.id=v_user_id AND p.is_active=true AND h.status='active'
   ) THEN
     RAISE EXCEPTION 'An approved Marketplace Host account is required.' USING ERRCODE='42501';
   END IF;
@@ -232,11 +232,11 @@ BEGIN
   IF p_currency_code IS NULL OR NOT EXISTS (SELECT 1 FROM public.hv_supported_currencies c WHERE c.code=p_currency_code) THEN
     RAISE EXCEPTION 'Unsupported payout currency.' USING ERRCODE='22023';
   END IF;
-  IF NOT EXISTS (SELECT 1 FROM public.marketplace_host_accounts h JOIN public.profiles p ON p.id=h.user_id AND p.is_active=true WHERE h.user_id=v_user_id AND h.status='approved')
+  IF NOT EXISTS (SELECT 1 FROM public.marketplace_host_accounts h JOIN public.profiles p ON p.id=h.user_id AND p.is_active=true WHERE h.user_id=v_user_id AND h.status='active')
      AND NOT EXISTS (
        SELECT 1 FROM public.profiles p JOIN public.companies c ON c.id=p.company_id AND c.is_active=true
        JOIN public.marketplace_company_host_accounts h ON h.company_id=p.company_id
-       WHERE p.id=v_user_id AND p.is_active=true AND h.status='approved'
+       WHERE p.id=v_user_id AND p.is_active=true AND h.status='active'
      ) THEN
     RAISE EXCEPTION 'An approved Marketplace Host account is required.' USING ERRCODE='42501';
   END IF;
@@ -315,7 +315,7 @@ BEGIN
   IF v_payout.host_user_id=v_actor THEN RAISE EXCEPTION 'You cannot approve your own payout.' USING ERRCODE='42501'; END IF;
 
   IF p_approve THEN
-    UPDATE public.host_payouts SET status='approved',approved_by=v_actor,
+    UPDATE public.host_payouts SET status='active',approved_by=v_actor,
       notes=coalesce(nullif(left(btrim(coalesce(p_notes,'')),500),''),notes),updated_at=now()
     WHERE id=p_payout_id;
     INSERT INTO public.host_payout_audit_logs(payout_id,actor_user_id,event_type,details)
@@ -681,7 +681,7 @@ USING (
   AND EXISTS (
     SELECT 1 FROM public.host_payouts hp
     WHERE hp.id::text=(storage.foldername(objects.name))[1]
-      AND hp.status='approved'
+      AND hp.status='active'
       AND (public.hv_has_platform_permission('execute_payouts') OR public.hv_has_platform_permission('payouts_execute'))
   )
 );
