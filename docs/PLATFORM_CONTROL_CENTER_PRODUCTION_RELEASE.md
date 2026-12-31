@@ -18,7 +18,7 @@ Apply these migrations in timestamp order, after taking a schema/ACL/RLS and rol
 1. `20261231130000_scope_company_permission_checks_to_actor.sql`
    - Restricts company permission checks to the authenticated actor.
    - Restricts direct execution of the platform-admin helper from anon.
-   - Removes anon direct execution from internal trigger functions.
+   - Revokes direct EXECUTE on internal trigger-only functions from all API roles; existing database triggers continue to run them.
 
 2. `20261231133000_platform_rbac_foundation_v1.sql`
    - Adds private roles, permissions, role-permission links, multiple staff assignments and append-only staff audit logs.
@@ -53,7 +53,7 @@ Apply these migrations in timestamp order, after taking a schema/ACL/RLS and rol
 - Marketplace Moderator: listings, hosts, guests, reviews and audited booking-detail access; no support inbox or finance permissions by default.
 - Support Agent: support tickets and audited booking-detail access; no finance, marketplace moderation or general dashboard permissions by default.
 - Custom roles: Owner-created, composable, and unable to receive protected owner-only permissions.
-- Payout approvals and executions are deliberately excluded from default Platform Super Admin access. Before enabling payouts, the Owner must assign `payouts_approve` and `payouts_execute` to separate staff members; the database also rejects self-approval and execution by the approver.
+- Payout approvals and executions are deliberately excluded from default Platform Super Admin access. Hosts can view released earnings before finance roles are configured, but payout requests remain blocked until the Owner assigns `payouts_approve` and `payouts_execute` to separate staff members; the database also rejects self-approval and execution by the approver.
 - Commission rule management remains Owner-controlled by default.
 
 Effective permissions are the union of active role grants. Revoking a role or deactivating a custom role removes its permissions immediately. Legacy permission rows remain as a rollback snapshot, while runtime authorization reads only assigned roles; revoking the compatibility role removes those migrated grants.
@@ -88,7 +88,7 @@ The HTML asset references the updated JS/CSS cache versions. Do not publish the 
 - Full migration chain executed inside a transaction and rolled back successfully.
 - Full migration plus all three rollback scripts rehearsed in order inside one transaction and rolled back successfully.
 - Legacy permissive RLS policies were checked after cutover; remaining `is_platform_admin` references are limited to company-lease tenant policies that explicitly exclude platform admins.
-- Anonymous SECURITY DEFINER access was classified: remaining public execution is limited to Homes feed/availability/branding/media helpers, tokenized direct-booking RPCs, and trigger functions; direct anon execution of `is_platform_admin()` is revoked.
+- Anonymous SECURITY DEFINER access was classified: remaining public execution is limited to Homes feed/availability/branding/media helpers and tokenized direct-booking RPCs; trigger-only functions are not directly executable by anon or authenticated roles, and direct anon execution of `is_platform_admin()` is revoked.
 - Combined release + rollback SQL executed inside a transaction and rolled back successfully.
 - RBAC lifecycle exercised in a rollback-only transaction: custom role creation, permission grant, assignment, multiple-role union, custom-role deactivation/reactivation, and role revocation.
 - Security checks exercised: protected permission denial, non-owner management denial, self-assignment denial, owner profile protection, immutable audit log, and cross-user company permission probe denial.
