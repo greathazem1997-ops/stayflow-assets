@@ -1,0 +1,42 @@
+name: Platform RBAC checks
+
+on:
+  push:
+    branches:
+      - platform-control-center-hardening
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  platform-rbac:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check Platform Management JavaScript syntax
+        run: node --check stayflow-platform-management.js
+
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Run platform tenant-boundary tests
+        run: deno test supabase/functions/_shared/platform-company-access.test.ts
+
+      - name: Type-check hardened platform Edge Functions
+        run: |
+          deno check supabase/functions/_shared/platform-company-access.ts
+          deno check supabase/functions/platform-company-activity/index.ts
+          deno check supabase/functions/platform-company-profile-data/index.ts
