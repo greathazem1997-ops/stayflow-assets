@@ -28,6 +28,7 @@ jobs:
         run: |
           node --check stayflow-platform-management.js
           node --check stayflow-host-payouts.js
+          node --check stayflow-auth.js
 
       - name: Set up Deno
         uses: denoland/setup-deno@v2
