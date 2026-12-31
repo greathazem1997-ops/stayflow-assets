@@ -1604,12 +1604,12 @@
       }
       function can(permission){return platformIsOwner() || platformCurrentPermissions.indexOf(permission)!==-1;}
       var groupRules = [
-        ['overview','dashboard_view'],['companies','companies_view'],['marketplace','marketplace_view'],
+        ['overview','dashboard_view'],['companies','companies_view'],['marketplace','manage_listings_review'],
         ['bookings','bookings_view'],['operations','support_manage_tickets'],['staff','staff_view']
       ];
       groupRules.forEach(function(rule){
         var node=root.querySelector('[data-group="'+rule[0]+'"]');
-        if(node)node.hidden=!can(rule[1]) && !(rule[0]==='marketplace'&&(can('marketplace_moderate')||can('hosts_view')||can('guests_view')||can('manage_listings_review'))) &&
+        if(node)node.hidden=!can(rule[1]) && !(rule[0]==='marketplace'&&(can('marketplace_moderate')||can('hosts_view')||can('guests_view'))) &&
           !(rule[0]==='operations'&&(can('support_view_booking_details')||can('audit_logs_view'))) &&
           !(rule[0]==='bookings'&&(can('manage_bookings')||can('payouts_view')||can('commissions_view')||can('support_view_booking_details'))) && !(rule[0]==='staff'&&can('staff_view_audit'));
       });
