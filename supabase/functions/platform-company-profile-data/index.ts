@@ -22,13 +22,23 @@ Deno.serve(async (req: Request) => {
     if (authError || !authData.user) return Response.json({ error: "Invalid session." }, { status: 401, headers: cors });
     const admin = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
     const { data: actor, error: actorError } = await admin.from("profiles")
-      .select("id,is_active,is_platform_admin,is_super_admin").eq("id", authData.user.id).maybeSingle();
+      .select("id,company_id,is_active,is_platform_admin,is_super_admin").eq("id", authData.user.id).maybeSingle();
     if (actorError) throw actorError;
     if (!actor || actor.is_active !== true || (actor.is_platform_admin !== true && actor.is_super_admin !== true))
       return Response.json({ error: "Platform administrator access required." }, { status: 403, headers: cors });
     const body = await req.json();
     const companyId = typeof body.company_id === "string" ? body.company_id.trim() : "";
     if (!companyId) return Response.json({ error: "Company ID is required." }, { status: 400, headers: cors });
+    // Platform administrators may inspect any company. A company Super Admin is
+    // strictly limited to their own company, even though service_role bypasses RLS.
+    if (actor.is_platform_admin !== true && actor.company_id !== companyId) {
+      console.warn("Blocked cross-company platform data access attempt", {
+        actor_id: actor.id,
+        actor_company_id: actor.company_id,
+        requested_company_id: companyId
+      });
+      return Response.json({ error: "You cannot access another company's data." }, { status: 403, headers: cors });
+    }
     const { data: company, error: companyError } = await admin.from("companies").select("id").eq("id", companyId).maybeSingle();
     if (companyError) throw companyError;
     if (!company) return Response.json({ error: "Company not found." }, { status: 404, headers: cors });
