@@ -39,24 +39,25 @@ DROP POLICY IF EXISTS marketplace_listings_platform_admin_dashboard_read ON publ
 
 -- Company-host records are visible to staff with the explicit host/marketplace view permission.
 
+-- Listing creation is performed through validated SECURITY DEFINER publish/draft RPCs.
+-- Do not permit direct PostgREST inserts that can bypass listing validation.
 DROP POLICY IF EXISTS hv_listings_insert ON public.marketplace_listings;
-CREATE POLICY hv_listings_insert ON public.marketplace_listings
-FOR INSERT TO authenticated
-WITH CHECK (
-  host_user_id=(SELECT auth.uid())
-  AND publication_status='draft'
-  AND public.hv_is_active_marketplace_host(host_user_id)
-);
 DROP POLICY IF EXISTS hv_listings_update ON public.marketplace_listings;
 CREATE POLICY hv_listings_update ON public.marketplace_listings
 FOR UPDATE TO authenticated
 USING (
   host_user_id=(SELECT auth.uid())
   AND public.hv_is_active_marketplace_host(host_user_id)
+  AND company_id IS NOT DISTINCT FROM (
+    SELECT p.company_id FROM public.profiles p WHERE p.id=(SELECT auth.uid()) AND p.is_active=true
+  )
 )
 WITH CHECK (
   host_user_id=(SELECT auth.uid())
   AND public.hv_is_active_marketplace_host(host_user_id)
+  AND company_id IS NOT DISTINCT FROM (
+    SELECT p.company_id FROM public.profiles p WHERE p.id=(SELECT auth.uid()) AND p.is_active=true
+  )
 );
 
 DROP POLICY IF EXISTS marketplace_company_host_admin_read ON public.marketplace_company_host_accounts;
@@ -201,6 +202,24 @@ AS $function$
 $function$
 ;
 
+
+CREATE OR REPLACE FUNCTION private.hv_guard_marketplace_listing_source_mutation()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO ''
+AS $function$
+BEGIN
+  IF (OLD.source_property_id IS DISTINCT FROM NEW.source_property_id
+      OR OLD.source_draft_id IS DISTINCT FROM NEW.source_draft_id)
+     AND NOT public.hv_has_platform_permission('companies_edit') THEN
+    RAISE EXCEPTION 'Listing source links can only be changed by authorized platform staff.' USING ERRCODE='42501';
+  END IF;
+  RETURN NEW;
+END;
+$function$;
+DROP TRIGGER IF EXISTS hv_guard_marketplace_listing_source_mutation ON public.marketplace_listings;
+CREATE TRIGGER hv_guard_marketplace_listing_source_mutation
+BEFORE UPDATE OF source_property_id,source_draft_id ON public.marketplace_listings
+FOR EACH ROW EXECUTE FUNCTION private.hv_guard_marketplace_listing_source_mutation();
+REVOKE ALL ON FUNCTION private.hv_guard_marketplace_listing_source_mutation() FROM PUBLIC,anon,authenticated,service_role;
 
 CREATE OR REPLACE FUNCTION private.hv_guard_marketplace_listing_publication_transition()
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO ''
