@@ -160,6 +160,16 @@ VALUES
  ('protected_permissions_manage','security','protected_permissions_manage','Grant or alter protected permissions.',true),
  ('security_controls_manage','security','security_controls_manage','Change core platform security controls.',true),
  ('audit_logs_tamper','security','audit_logs_tamper','Modify or delete immutable audit logs.',true)
+  ,('manage_bookings','bookings','legacy_manage','Legacy-compatible marketplace booking management.',false)
+  ,('approve_refunds','refunds','legacy_approve','Legacy-compatible refund approval.',false)
+  ,('approve_payouts','payouts','legacy_approve','Legacy-compatible payout approval.',false)
+  ,('execute_payouts','payouts','legacy_execute','Legacy-compatible payout execution.',false)
+  ,('manage_commissions','commissions','legacy_manage','Legacy-compatible commission management.',false)
+  ,('manage_tax_rules','settings','legacy_manage_tax','Legacy-compatible tax and fee rule management.',false)
+  ,('view_financial_reports','finance_reports','legacy_view','Legacy-compatible financial report viewing.',false)
+  ,('manage_listings_review','marketplace','legacy_review','Legacy-compatible listing review and moderation.',false)
+  ,('support_view_booking_details','support','legacy_view_booking_details','Legacy-compatible audited booking-detail access for support.',false)
+  ,('support_manage_tickets','support','legacy_manage_tickets','Legacy-compatible support ticket management.',false)
 ON CONFLICT(permission_code) DO UPDATE SET
  module_key=EXCLUDED.module_key, action_key=EXCLUDED.action_key,
  description=EXCLUDED.description, is_protected=EXCLUDED.is_protected;
@@ -189,6 +199,13 @@ JOIN private.platform_permissions p ON
    'dashboard_view','support_view','support_assign','support_reply','support_resolve',
    'support_booking_details_view'
  ))
+  OR (r.role_key='platform_admin' AND p.permission_code IN (
+    'manage_bookings','approve_refunds','approve_payouts','execute_payouts',
+    'manage_commissions','manage_tax_rules','view_financial_reports','manage_listings_review',
+    'support_view_booking_details','support_manage_tickets'
+  ))
+  OR (r.role_key='marketplace_moderator' AND p.permission_code IN ('manage_listings_review'))
+  OR (r.role_key='support_agent' AND p.permission_code IN ('support_manage_tickets','support_view_booking_details'))
 ON CONFLICT DO NOTHING;
 
 -- Backfill current staff assignments without modifying the legacy source table.
