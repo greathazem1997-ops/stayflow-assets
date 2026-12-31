@@ -35,8 +35,8 @@ Deno.serve(async (req: Request) => {
     const body = await req.json();
     const companyId = typeof body.company_id === "string" ? body.company_id.trim() : "";
     if (!companyId) return Response.json({ error: "Company ID is required." }, { status: 400, headers: cors });
-    // Platform administrators may inspect any company. A company Super Admin is
-    // strictly limited to their own company, even though service_role bypasses RLS.
+    // Staff with companies_view may inspect any company. A company Super Admin
+    // without that permission remains limited to their own company.
     if (!canAccessCompany(actor, companyId, hasCrossCompanyPermission)) {
       console.warn("Blocked cross-company platform data access attempt", {
         actor_id: actor.id,
