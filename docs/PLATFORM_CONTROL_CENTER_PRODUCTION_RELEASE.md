@@ -92,6 +92,8 @@ The HTML asset references the updated JS/CSS cache versions. Do not publish the 
 - RBAC lifecycle exercised in a rollback-only transaction: custom role creation, permission grant, assignment, multiple-role union, custom-role deactivation/reactivation, and role revocation.
 - Security checks exercised: protected permission denial, non-owner management denial, self-assignment denial, owner profile protection, immutable audit log, and cross-user company permission probe denial.
 - Permission checks exercised for Platform Super Admin, Platform Admin, Marketplace Moderator and Support Agent.
+- Support Agent assignment, ticket RPC access, and immediate permission removal after role revocation exercised in a rollback-only Production transaction.
+- Existing direct legacy grants migrated into isolated per-user compatibility roles; no runtime function remains dependent on the legacy permission table.
 - RLS and RPC access exercised for marketplace listings/reviews and support ticket access.
 - Shared tenant guard tests: 7 cases passed in GitHub Actions.
 - Platform Management and Host payout JavaScript syntax checks passed in GitHub Actions.
@@ -123,5 +125,6 @@ These findings are broader than this RBAC release and are not silently mass-modi
 - 49 unused-index notices.
 - One extension-in-public warning.
 - Leaked-password protection is currently disabled in Supabase Auth and should be enabled in Auth security settings before general public growth.
+- No active Marketplace Homes booking is currently linked to an active Marketplace Host in Production, so the host payout happy path has not yet been exercised against a real eligible earning. Keep payout execution unassigned until a controlled paid-booking and bank-transfer proof test is completed.
 
 Do not bulk-remove policies or indexes without table-by-table workload and access-path validation.
