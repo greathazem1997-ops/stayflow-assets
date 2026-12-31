@@ -1659,9 +1659,12 @@
       if(!canOpen(initial)){
         initial=can('dashboard_view')?'overview':
           can('support_manage_tickets')?'support-inbox':
+          can('support_view_booking_details')?'all-bookings':
+          can('audit_logs_view')?'audit-logs':
           can('manage_listings_review')?'listing-moderation':
           (can('hosts_view')||can('hosts_approve')||can('hosts_suspend'))?'marketplace-hosts':
           can('staff_view')?'platform-staff':
+          can('staff_view_audit')?'staff-activity':
           can('companies_view')?'companies':
           can('guests_view')?'marketplace-guests':
           can('payouts_view')?'host-payouts':
