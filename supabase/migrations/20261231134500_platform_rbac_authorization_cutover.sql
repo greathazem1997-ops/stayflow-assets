@@ -11,7 +11,27 @@ AS $function$
     JOIN private.platform_role_permissions rp ON rp.role_id=r.id
     JOIN private.platform_permissions p ON p.id=rp.permission_id AND p.is_active=true
     WHERE a.user_id=p_user_id AND a.revoked_at IS NULL
-      AND p.permission_code=p_permission
+      AND p.permission_code = ANY (
+        CASE p_permission
+          WHEN 'payouts_approve' THEN ARRAY['payouts_approve','approve_payouts']::text[]
+          WHEN 'approve_payouts' THEN ARRAY['payouts_approve','approve_payouts']::text[]
+          WHEN 'payouts_execute' THEN ARRAY['payouts_execute','execute_payouts']::text[]
+          WHEN 'execute_payouts' THEN ARRAY['payouts_execute','execute_payouts']::text[]
+          WHEN 'commissions_manage' THEN ARRAY['commissions_manage','manage_commissions']::text[]
+          WHEN 'manage_commissions' THEN ARRAY['commissions_manage','manage_commissions']::text[]
+          WHEN 'finance_reports_view' THEN ARRAY['finance_reports_view','view_financial_reports']::text[]
+          WHEN 'view_financial_reports' THEN ARRAY['finance_reports_view','view_financial_reports']::text[]
+          WHEN 'refunds_approve' THEN ARRAY['refunds_approve','approve_refunds']::text[]
+          WHEN 'approve_refunds' THEN ARRAY['refunds_approve','approve_refunds']::text[]
+          WHEN 'bookings_manage' THEN ARRAY['bookings_manage','manage_bookings']::text[]
+          WHEN 'manage_bookings' THEN ARRAY['bookings_manage','manage_bookings']::text[]
+          WHEN 'company_conversions_manage' THEN ARRAY['company_conversions_manage','companies_convert']::text[]
+          WHEN 'companies_convert' THEN ARRAY['company_conversions_manage','companies_convert']::text[]
+          WHEN 'support_booking_details_view' THEN ARRAY['support_booking_details_view','support_view_booking_details']::text[]
+          WHEN 'support_view_booking_details' THEN ARRAY['support_booking_details_view','support_view_booking_details']::text[]
+          ELSE ARRAY[p_permission]::text[]
+        END
+      )
       AND (NOT p.is_protected OR r.role_key='platform_owner')
   );
 $function$;
