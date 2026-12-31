@@ -204,9 +204,6 @@ AS $function$
 DECLARE v_user_id uuid := (SELECT auth.uid()); v_count integer := 0;
 BEGIN
   IF v_user_id IS NULL THEN RAISE EXCEPTION 'Authentication required.' USING ERRCODE='42501'; END IF;
-  IF NOT public.hv_host_payouts_workflow_ready() THEN
-    RAISE EXCEPTION 'Host payout processing is not configured. Finance must assign separate approver and executor roles first.' USING ERRCODE='55000';
-  END IF;
   IF NOT EXISTS (
     SELECT 1 FROM public.marketplace_host_accounts h
     JOIN public.profiles p ON p.id=h.user_id AND p.is_active=true
@@ -291,6 +288,10 @@ BEGIN
      OR length(v_account_number)<8 OR length(v_account_number)>64
      OR length(v_country)<2 OR length(v_country)>64 THEN
     RAISE EXCEPTION 'Enter valid bank name, account holder, account number/IBAN and country.' USING ERRCODE='22023';
+  END IF;
+
+  IF NOT public.hv_host_payouts_workflow_ready() THEN
+    RAISE EXCEPTION 'Host payout processing is not configured. Finance must assign separate approver and executor roles first.' USING ERRCODE='55000';
   END IF;
 
   PERFORM pg_advisory_xact_lock(hashtext(v_user_id::text||':'||p_currency_code));
