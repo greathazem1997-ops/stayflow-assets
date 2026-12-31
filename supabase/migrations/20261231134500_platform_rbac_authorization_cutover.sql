@@ -857,7 +857,7 @@ USING (public.hv_has_platform_permission('companies_convert'));
 
 DROP POLICY IF EXISTS platform_rbac_employee_departments_select ON public.employee_departments;
 CREATE POLICY platform_rbac_employee_departments_select ON public.employee_departments FOR SELECT TO authenticated
-USING (public.hv_has_platform_permission('operations_view'));
+USING (public.hv_has_platform_permission('operations_view') OR company_id=(SELECT current_user_company_id()));
 DROP POLICY IF EXISTS platform_rbac_maintenance_requests_select ON public.maintenance_requests;
 CREATE POLICY platform_rbac_maintenance_requests_select ON public.maintenance_requests FOR SELECT TO authenticated
 USING (public.hv_has_platform_permission('operations_view'));
@@ -869,7 +869,18 @@ CREATE POLICY platform_rbac_maintenance_activity_select ON public.maintenance_re
 USING (public.hv_has_platform_permission('operations_view'));
 DROP POLICY IF EXISTS platform_rbac_maintenance_photos_select ON public.maintenance_request_photos;
 CREATE POLICY platform_rbac_maintenance_photos_select ON public.maintenance_request_photos FOR SELECT TO authenticated
-USING (public.hv_has_platform_permission('operations_view'));
+USING (
+  public.hv_has_platform_permission('operations_view')
+  OR (
+    company_id=(SELECT current_user_company_id())
+    AND EXISTS (
+      SELECT 1 FROM public.maintenance_requests mr
+      WHERE mr.id=maintenance_request_photos.maintenance_request_id
+        AND mr.company_id=maintenance_request_photos.company_id
+        AND (public.is_super_admin() OR public.can_manage_company_users() OR mr.assigned_to=(SELECT auth.uid()))
+    )
+  )
+);
 
 DROP POLICY IF EXISTS platform_rbac_housekeeping_tasks_select ON public.housekeeping_tasks;
 CREATE POLICY platform_rbac_housekeeping_tasks_select ON public.housekeeping_tasks FOR SELECT TO authenticated
@@ -886,13 +897,46 @@ USING (public.hv_has_platform_permission('operations_manage'));
 
 DROP POLICY IF EXISTS platform_rbac_housekeeping_photos_select ON public.housekeeping_task_photos;
 CREATE POLICY platform_rbac_housekeeping_photos_select ON public.housekeeping_task_photos FOR SELECT TO authenticated
-USING (public.hv_has_platform_permission('operations_view'));
+USING (
+  public.hv_has_platform_permission('operations_view')
+  OR (
+    company_id=(SELECT current_user_company_id())
+    AND EXISTS (
+      SELECT 1 FROM public.housekeeping_tasks ht
+      JOIN public.tasks t ON t.id=ht.task_id
+      WHERE ht.task_id=housekeeping_task_photos.task_id
+        AND t.company_id=housekeeping_task_photos.company_id
+        AND (public.is_super_admin() OR public.can_manage_company_users() OR t.assigned_to=(SELECT auth.uid()))
+    )
+  )
+);
 DROP POLICY IF EXISTS platform_rbac_housekeeping_photos_insert ON public.housekeeping_task_photos;
 CREATE POLICY platform_rbac_housekeeping_photos_insert ON public.housekeeping_task_photos FOR INSERT TO authenticated
-WITH CHECK (public.hv_has_platform_permission('operations_manage') AND uploaded_by=(SELECT auth.uid()) AND EXISTS (SELECT 1 FROM public.housekeeping_tasks ht JOIN public.tasks t ON t.id=ht.task_id WHERE ht.task_id=housekeeping_task_photos.task_id AND t.company_id=housekeeping_task_photos.company_id));
+WITH CHECK (
+  uploaded_by=(SELECT auth.uid())
+  AND EXISTS (
+    SELECT 1 FROM public.housekeeping_tasks ht
+    JOIN public.tasks t ON t.id=ht.task_id
+    WHERE ht.task_id=housekeeping_task_photos.task_id
+      AND t.company_id=housekeeping_task_photos.company_id
+      AND (
+        public.hv_has_platform_permission('operations_manage')
+        OR (
+          housekeeping_task_photos.company_id=(SELECT current_user_company_id())
+          AND (public.is_super_admin() OR public.can_manage_company_users() OR t.assigned_to=(SELECT auth.uid()))
+        )
+      )
+  )
+);
 DROP POLICY IF EXISTS platform_rbac_housekeeping_photos_delete ON public.housekeeping_task_photos;
 CREATE POLICY platform_rbac_housekeeping_photos_delete ON public.housekeeping_task_photos FOR DELETE TO authenticated
-USING (public.hv_has_platform_permission('operations_manage'));
+USING (
+  public.hv_has_platform_permission('operations_manage')
+  OR (
+    company_id=(SELECT current_user_company_id())
+    AND (public.is_super_admin() OR public.can_manage_company_users())
+  )
+);
 
 DROP POLICY IF EXISTS platform_rbac_tasks_select ON public.tasks;
 CREATE POLICY platform_rbac_tasks_select ON public.tasks FOR SELECT TO authenticated
@@ -909,13 +953,50 @@ USING (public.hv_has_platform_permission('operations_manage'));
 
 DROP POLICY IF EXISTS platform_rbac_task_comments_select ON public.task_comments;
 CREATE POLICY platform_rbac_task_comments_select ON public.task_comments FOR SELECT TO authenticated
-USING (public.hv_has_platform_permission('operations_view'));
+USING (
+  public.hv_has_platform_permission('operations_view')
+  OR (
+    company_id=(SELECT current_user_company_id())
+    AND (
+      public.is_super_admin() OR public.can_manage_company_users()
+      OR EXISTS (
+        SELECT 1 FROM public.tasks t
+        WHERE t.id=task_comments.task_id AND t.company_id=task_comments.company_id
+          AND t.assigned_to=(SELECT auth.uid())
+      )
+    )
+  )
+);
 DROP POLICY IF EXISTS platform_rbac_task_comments_insert ON public.task_comments;
 CREATE POLICY platform_rbac_task_comments_insert ON public.task_comments FOR INSERT TO authenticated
-WITH CHECK (public.hv_has_platform_permission('operations_manage') AND author_id=(SELECT auth.uid()));
+WITH CHECK (
+  author_id=(SELECT auth.uid())
+  AND (
+    public.hv_has_platform_permission('operations_manage')
+    OR (
+      company_id=(SELECT current_user_company_id())
+      AND (
+        public.is_super_admin() OR public.can_manage_company_users()
+        OR EXISTS (
+          SELECT 1 FROM public.tasks t
+          WHERE t.id=task_comments.task_id AND t.company_id=task_comments.company_id
+            AND t.assigned_to=(SELECT auth.uid())
+        )
+      )
+    )
+  )
+);
 DROP POLICY IF EXISTS platform_rbac_task_comments_delete ON public.task_comments;
 CREATE POLICY platform_rbac_task_comments_delete ON public.task_comments FOR DELETE TO authenticated
-USING (public.hv_has_platform_permission('operations_manage'));
+USING (
+  public.hv_has_platform_permission('operations_manage')
+  OR (
+    company_id=(SELECT current_user_company_id())
+    AND (
+      public.is_super_admin() OR public.can_manage_company_users() OR author_id=(SELECT auth.uid())
+    )
+  )
+);
 
 CREATE OR REPLACE FUNCTION public.platform_admin_finalize_company_conversion(p_company_id uuid)
  RETURNS jsonb
@@ -1550,8 +1631,20 @@ USING (public.hv_has_platform_permission('operations_manage'));
 
 DROP POLICY IF EXISTS platform_rbac_task_comments_update ON public.task_comments;
 CREATE POLICY platform_rbac_task_comments_update ON public.task_comments FOR UPDATE TO authenticated
-USING (public.hv_has_platform_permission('operations_manage'))
-WITH CHECK (public.hv_has_platform_permission('operations_manage'));
+USING (
+  public.hv_has_platform_permission('operations_manage')
+  OR (
+    company_id=(SELECT current_user_company_id())
+    AND (public.is_super_admin() OR public.can_manage_company_users() OR author_id=(SELECT auth.uid()))
+  )
+)
+WITH CHECK (
+  public.hv_has_platform_permission('operations_manage')
+  OR (
+    company_id=(SELECT current_user_company_id())
+    AND (public.is_super_admin() OR public.can_manage_company_users() OR author_id=(SELECT auth.uid()))
+  )
+);
 
 DROP POLICY IF EXISTS platform_rbac_housekeeping_storage_select ON storage.objects;
 CREATE POLICY platform_rbac_housekeeping_storage_select ON storage.objects FOR SELECT TO authenticated
