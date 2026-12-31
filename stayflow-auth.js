@@ -92,8 +92,6 @@
     if (result.error) throw result.error;
 
     var profile = result.data || {};
-    if (profile.is_active !== true) throw new Error('Your account is pending approval or inactive. Contact your administrator.');
-
     var isPlatformAdmin = profile.is_platform_admin === true;
     var platformRoles = [];
     var platformPermissions = [];
@@ -110,6 +108,10 @@
       }
     } catch (platformAccessError) {
       console.warn('Platform role context is unavailable; continuing with standard account access.', platformAccessError);
+    }
+
+    if ((isPlatformAdmin || platformRoles.length > 0) && profile.is_active !== true) {
+      throw new Error('Your account is pending approval or inactive. Contact your administrator.');
     }
 
     if (isPlatformAdmin) {
