@@ -92,21 +92,23 @@
       await window.HostavationModal.alert({title:'No active companies',message:'Create or activate a company before adding a branch.'});
       return;
     }
+    var fields=[];
+    if(!branch) fields.push({name:'company_id',label:'Company',type:'select',value:companies[0].id,required:true,options:companies.map(function(c){return {value:c.id,label:c.name};})});
+    fields=fields.concat([
+      {name:'name',label:'Branch name',type:'text',value:branch?branch.branch_name:'',required:true,placeholder:'e.g. Downtown Branch'},
+      {name:'code',label:'Branch code',type:'text',value:branch?branch.branch_code||'':'',placeholder:'Optional unique code'},
+      {name:'address',label:'Address',type:'textarea',value:branch?branch.address||'':'',rows:2},
+      {name:'phone',label:'Phone',type:'text',value:branch?branch.phone||'':''},
+      {name:'email',label:'Email',type:'email',value:branch?branch.email||'':''},
+      {name:'notes',label:'Internal notes',type:'textarea',value:branch?branch.notes||'':'',rows:2},
+      {name:'active',label:'Branch status',type:'select',value:branch?(branch.is_active?'true':'false'):'true',required:true,options:[{value:'true',label:'Active'},{value:'false',label:'Inactive'}]},
+      {name:'reason',label:'Reason for this change',type:'textarea',rows:3,required:true,placeholder:'Enter the reason (8–500 characters)'}
+    ]);
     var response=await window.HostavationModal.show({
       title:branch?'Manage branch':'Create company branch',
       description:'Branches are owned by one company. Branch names and codes must be unique within that company. Deactivation preserves historical employee records.',
       confirmLabel:branch?'Save branch':'Create branch',
-      fields:[
-        {name:'company_id',label:'Company',type:'select',value:branch?branch.company_id:companies[0].id,required:true,options:companies.map(function(c){return {value:c.id,label:c.name};}),disabled:!!branch},
-        {name:'name',label:'Branch name',type:'text',value:branch?branch.branch_name:'',required:true,placeholder:'e.g. Downtown Branch'},
-        {name:'code',label:'Branch code',type:'text',value:branch?branch.branch_code||'':'',placeholder:'Optional unique code'},
-        {name:'address',label:'Address',type:'textarea',value:branch?branch.address||'':'',rows:2},
-        {name:'phone',label:'Phone',type:'text',value:branch?branch.phone||'':''},
-        {name:'email',label:'Email',type:'email',value:branch?branch.email||'':''},
-        {name:'notes',label:'Internal notes',type:'textarea',value:branch?branch.notes||'':'',rows:2},
-        {name:'active',label:'Branch status',type:'select',value:branch?(branch.is_active?'true':'false'):'true',required:true,options:[{value:'true',label:'Active'},{value:'false',label:'Inactive'}]},
-        {name:'reason',label:'Reason for this change',type:'textarea',rows:3,required:true,placeholder:'Enter the reason (8–500 characters)'}
-      ]
+      fields:fields
     });
     if(!response) return;
     var reason=String(response.reason||'').trim();
