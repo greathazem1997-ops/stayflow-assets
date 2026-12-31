@@ -22,7 +22,7 @@ async function manageSuperAdmin(req: Request, ctx: any) {
 
     const { data: creator, error: creatorError } = await ctx.supabase
       .from("profiles")
-      .select("id, company_id, is_active, is_super_admin, is_platform_admin")
+      .select("id, company_id, is_active, is_super_admin")
       .eq("id", userId)
       .maybeSingle();
 
@@ -35,17 +35,17 @@ async function manageSuperAdmin(req: Request, ctx: any) {
       );
     }
 
-    const { data: canManageUsers, error: permissionError } = await ctx.supabase.rpc(
+    const { data: canManageCompanyUsers, error: permissionError } = await ctx.supabase.rpc(
       "hv_has_platform_permission",
-      { p_permission: "users_edit" }
+      { p_permission: "company_users_manage" }
     );
     if (permissionError) throw permissionError;
-    const isPlatformStaffWithPermission = canManageUsers === true;
+    const isPlatformStaffWithPermission = canManageCompanyUsers === true;
     const isSuperAdmin = creator.is_super_admin === true;
 
     if (!isPlatformStaffWithPermission && !isSuperAdmin) {
       return Response.json(
-        { error: "Only Platform Admin or Super Admin can manage this permission." },
+        { error: "Only platform staff with company user-management permission or a company Super Admin can manage this permission." },
         { status: 403 }
       );
     }
