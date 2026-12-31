@@ -434,3 +434,84 @@ GRANT EXECUTE ON FUNCTION public.hv_platform_create_custom_role(text,text,text) 
 GRANT EXECUTE ON FUNCTION public.hv_platform_set_role_permission(text,text,boolean) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.hv_platform_assign_role(uuid,text,text) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.hv_platform_revoke_role(uuid,text,text) TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.hv_current_platform_roles()
+RETURNS text[]
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO ''
+AS $function$
+  SELECT COALESCE(array_agg(DISTINCT r.role_key ORDER BY r.role_key),ARRAY[]::text[])
+  FROM private.platform_staff_role_assignments a
+  JOIN private.platform_roles r ON r.id=a.role_id AND r.is_active=true
+  JOIN public.profiles p ON p.id=a.user_id AND p.is_active=true
+  WHERE a.user_id=(SELECT auth.uid()) AND a.revoked_at IS NULL;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.hv_platform_roles_catalog()
+RETURNS TABLE(role_key text,role_name text,description text,is_system boolean,is_active boolean,
+              permission_codes text[],active_staff_count bigint)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO ''
+AS $function$
+  SELECT r.role_key,r.role_name,r.description,r.is_system,r.is_active,
+    COALESCE(array_agg(DISTINCT p.permission_code) FILTER(WHERE p.permission_code IS NOT NULL),ARRAY[]::text[]),
+    (SELECT count(DISTINCT a.user_id) FROM private.platform_staff_role_assignments a
+      JOIN public.profiles pr ON pr.id=a.user_id AND pr.is_active=true
+      WHERE a.role_id=r.id AND a.revoked_at IS NULL)
+  FROM private.platform_roles r
+  LEFT JOIN private.platform_role_permissions rp ON rp.role_id=r.id
+  LEFT JOIN private.platform_permissions p ON p.id=rp.permission_id AND p.is_active=true
+  WHERE private.hv_is_platform_owner((SELECT auth.uid()))
+     OR public.hv_has_platform_permission('staff_view')
+  GROUP BY r.id;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.hv_platform_permissions_catalog()
+RETURNS TABLE(permission_code text,module_key text,action_key text,description text,is_protected boolean)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO ''
+AS $function$
+  SELECT p.permission_code,p.module_key,p.action_key,p.description,p.is_protected
+  FROM private.platform_permissions p
+  WHERE p.is_active=true
+    AND (private.hv_is_platform_owner((SELECT auth.uid())) OR public.hv_has_platform_permission('staff_view'))
+  ORDER BY p.module_key,p.action_key;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.hv_platform_staff_directory()
+RETURNS TABLE(user_id uuid,full_name text,email text,is_active boolean,role_keys text[],granted_at timestamptz)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO ''
+AS $function$
+  SELECT p.id,p.full_name,u.email,p.is_active,
+    COALESCE(array_agg(DISTINCT r.role_key) FILTER(WHERE r.role_key IS NOT NULL),ARRAY[]::text[]),
+    min(a.granted_at)
+  FROM private.platform_staff_role_assignments a
+  JOIN private.platform_roles r ON r.id=a.role_id AND r.is_active=true
+  JOIN public.profiles p ON p.id=a.user_id
+  LEFT JOIN auth.users u ON u.id=p.id
+  WHERE a.revoked_at IS NULL
+    AND (private.hv_is_platform_owner((SELECT auth.uid())) OR public.hv_has_platform_permission('staff_view'))
+  GROUP BY p.id,p.full_name,u.email,p.is_active
+  ORDER BY min(a.granted_at);
+$function$;
+
+CREATE OR REPLACE FUNCTION public.hv_platform_staff_audit_feed(p_limit integer DEFAULT 100)
+RETURNS TABLE(id bigint,actor_user_id uuid,target_user_id uuid,event_type text,role_key text,
+              permission_code text,details jsonb,created_at timestamptz)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO ''
+AS $function$
+  SELECT l.id,l.actor_user_id,l.target_user_id,l.event_type,l.role_key,l.permission_code,l.details,l.created_at
+  FROM private.platform_staff_audit_logs l
+  WHERE private.hv_is_platform_owner((SELECT auth.uid()))
+     OR public.hv_has_platform_permission('staff_view_audit')
+  ORDER BY l.created_at DESC,l.id DESC
+  LIMIT greatest(1,least(coalesce(p_limit,100),500));
+$function$;
+
+REVOKE ALL ON FUNCTION public.hv_current_platform_roles() FROM PUBLIC,anon;
+REVOKE ALL ON FUNCTION public.hv_platform_roles_catalog() FROM PUBLIC,anon;
+REVOKE ALL ON FUNCTION public.hv_platform_permissions_catalog() FROM PUBLIC,anon;
+REVOKE ALL ON FUNCTION public.hv_platform_staff_directory() FROM PUBLIC,anon;
+REVOKE ALL ON FUNCTION public.hv_platform_staff_audit_feed(integer) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.hv_current_platform_roles() TO authenticated;
+GRANT EXECUTE ON FUNCTION public.hv_platform_roles_catalog() TO authenticated;
+GRANT EXECUTE ON FUNCTION public.hv_platform_permissions_catalog() TO authenticated;
+GRANT EXECUTE ON FUNCTION public.hv_platform_staff_directory() TO authenticated;
+GRANT EXECUTE ON FUNCTION public.hv_platform_staff_audit_feed(integer) TO authenticated;
