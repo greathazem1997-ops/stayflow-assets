@@ -7,6 +7,7 @@
 
   var earningsCache = [];
   var payoutsCache = [];
+  var payoutWorkflowReady = false;
   var loading = false;
   var lastLoadedAt = 0;
 
@@ -92,7 +93,7 @@
       if (currencies.indexOf(current) !== -1) currencySelect.value = current;
     }
     var requestButton = node('sfh-payout-request-toggle');
-    if (requestButton) requestButton.disabled = currencies.length === 0;
+    if (requestButton) requestButton.disabled = currencies.length === 0 || !payoutWorkflowReady;
   }
   async function load(force) {
     if (loading || (!force && Date.now() - lastLoadedAt < 15000)) return;
@@ -105,15 +106,20 @@
       if (refresh.error) throw refresh.error;
       var results = await Promise.all([
         db.from('host_earnings').select('id,booking_id,currency_code,accommodation_net,commission_rate,commission_amount,host_net_amount,release_at,status,created_at').order('created_at', { ascending: false }).limit(200),
-        db.from('host_payouts').select('id,currency_code,amount,payout_method,status,bank_reference,requested_at,executed_at').order('requested_at', { ascending: false }).limit(100)
+        db.from('host_payouts').select('id,currency_code,amount,payout_method,status,bank_reference,requested_at,executed_at').order('requested_at', { ascending: false }).limit(100),
+        db.rpc('hv_host_payouts_workflow_ready')
       ]);
       if (results[0].error) throw results[0].error;
       if (results[1].error) throw results[1].error;
+      if (results[2].error) throw results[2].error;
       earningsCache = results[0].data || [];
       payoutsCache = results[1].data || [];
+      payoutWorkflowReady = results[2].data === true;
       render();
       lastLoadedAt = Date.now();
-      if (status) status.textContent = 'Earnings are based on verified XPay payments. Released after checkout + 3 days.';
+      if (status) status.textContent = payoutWorkflowReady
+        ? 'Earnings are based on verified XPay payments. Released after checkout + 3 days.'
+        : 'Earnings are visible, but payout requests are disabled until Finance assigns separate approver and executor roles.';
     } catch (error) {
       if (status) status.textContent = error.message || 'Could not load earnings and payouts.';
       var earningsRows = node('sfh-payout-earnings-rows');
