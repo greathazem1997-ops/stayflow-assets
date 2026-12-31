@@ -1002,7 +1002,7 @@ CREATE OR REPLACE FUNCTION public.sfpm_admin_update_host(p_host_kind text, p_ent
 AS $function$
 declare v_actor uuid := auth.uid(); v_old jsonb; v_new jsonb; v_user_id uuid;
 begin
-  if v_actor is null or not public.hv_has_platform_permission('hosts_edit') then
+  if v_actor is null or not ((public.hv_has_platform_permission('hosts_view') OR public.hv_has_platform_permission('manage_listings_review')) AND (public.hv_has_platform_permission('manage_listings_review') OR public.hv_has_platform_permission('hosts_edit'))) then
     raise exception 'Platform permission hosts_edit required' using errcode='42501';
   end if;
   if p_entity_id is null or p_host_kind not in ('individual','company') or length(btrim(coalesce(p_display_name,'')))<2 then
@@ -1050,6 +1050,7 @@ DECLARE
   v_existing public.booking_payments%ROWTYPE;
   v_payment_id uuid;
   v_booking_mode text;
+  v_listing_company_id uuid;
   v_now timestamptz:=clock_timestamp();
   v_commission_rate numeric(6,5);
   v_accommodation_net numeric(14,2);
@@ -1065,7 +1066,7 @@ BEGIN
   END IF;
   SELECT * INTO v_booking FROM public.booking_core WHERE id=p_booking_id FOR UPDATE;
   IF NOT FOUND OR v_booking.source<>'homes' THEN RAISE EXCEPTION 'Homes booking not found' USING ERRCODE='P0002'; END IF;
-  SELECT l.booking_mode INTO v_booking_mode FROM public.marketplace_listings l WHERE l.id=v_booking.listing_id;
+  SELECT l.booking_mode,l.company_id INTO v_booking_mode,v_listing_company_id FROM public.marketplace_listings l WHERE l.id=v_booking.listing_id;
   SELECT * INTO v_existing FROM public.booking_payments WHERE idempotency_key=p_idempotency_key FOR UPDATE;
   IF FOUND THEN
     IF v_existing.booking_id<>p_booking_id OR v_existing.provider<>p_provider OR
@@ -1074,6 +1075,9 @@ BEGIN
       RAISE EXCEPTION 'Payment idempotency key conflicts with existing payment' USING ERRCODE='23505';
     END IF;
     IF v_booking.booking_status='confirmed' AND v_booking.payment_status='paid' THEN RETURN v_booking.id; END IF;
+  END IF;
+  IF NOT private.hv_is_active_marketplace_host(v_booking.host_user_id,v_listing_company_id) THEN
+    RAISE EXCEPTION 'Host account is not active; payment requires manual reconciliation.' USING ERRCODE='55000';
   END IF;
   IF NOT ((v_booking_mode='instant' AND v_booking.booking_status='pending')
        OR (v_booking_mode='request_to_book' AND v_booking.booking_status='accepted')) THEN
@@ -1142,7 +1146,7 @@ CREATE OR REPLACE FUNCTION public.sfpm_admin_list_marketplace_audit(p_entity_typ
 AS $function$
 declare v_actor uuid := auth.uid(); v_rows jsonb;
 begin
-  if v_actor is null or not (public.hv_has_platform_permission('marketplace_moderate') or public.hv_has_platform_permission('audit_logs_view')) then raise exception 'Marketplace audit permission required.' using errcode='42501'; end if;
+  if v_actor is null or not (public.hv_has_platform_permission('marketplace_moderate') or public.hv_has_platform_permission('audit_logs_view') or public.hv_has_platform_permission('manage_listings_review')) then raise exception 'Marketplace audit permission required.' using errcode='42501'; end if;
   if p_entity_type not in ('guest','individual_host','company_host') or p_entity_id is null then
     raise exception 'Invalid audit target.' using errcode='22023';
   end if;
