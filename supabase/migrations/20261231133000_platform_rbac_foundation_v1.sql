@@ -267,7 +267,6 @@ AS $function$
       AND a.revoked_at IS NULL
       AND p.permission_code=p_permission
       AND (NOT p.is_protected OR r.role_key='platform_owner')
-  )
   );
 $function$;
 
