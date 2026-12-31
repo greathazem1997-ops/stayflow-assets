@@ -698,7 +698,7 @@ BEGIN
   IF length(btrim(coalesce(p_reason,'')))<4 THEN RAISE EXCEPTION 'A release reason is required.' USING ERRCODE='22023'; END IF;
   SELECT * INTO v_earning FROM public.host_earnings WHERE id=p_earning_id FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'Host earning not found.' USING ERRCODE='P0002'; END IF;
-  IF v_earning.status<>'held' OR v_earning.release_at>now() THEN
+  IF v_earning.status<>'held' OR v_earning.release_at IS NULL OR v_earning.release_at>now() THEN
     RAISE EXCEPTION 'Only held earnings past their release date can be released.' USING ERRCODE='55000';
   END IF;
   IF EXISTS (SELECT 1 FROM public.booking_core b WHERE b.id=v_earning.booking_id
