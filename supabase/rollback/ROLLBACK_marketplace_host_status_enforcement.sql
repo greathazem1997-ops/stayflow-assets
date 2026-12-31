@@ -925,3 +925,28 @@ END;
 $function$;
 
 DROP FUNCTION IF EXISTS private.hv_is_active_marketplace_host(uuid);
+
+
+-- Restore pre-release Marketplace RLS policies.
+DROP POLICY IF EXISTS hv_listings_read ON public.marketplace_listings;
+CREATE POLICY hv_listings_read ON public.marketplace_listings FOR SELECT TO authenticated
+USING (
+  publication_status='published'
+  OR host_user_id=(SELECT auth.uid())
+  OR public.hv_is_listing_cohost(id)
+  OR public.hv_has_admin_permission('manage_listings_review')
+);
+
+DROP POLICY IF EXISTS marketplace_listings_platform_admin_dashboard_read ON public.marketplace_listings;
+CREATE POLICY marketplace_listings_platform_admin_dashboard_read ON public.marketplace_listings FOR SELECT TO authenticated
+USING (EXISTS (
+  SELECT 1 FROM public.profiles p
+  WHERE p.id=(SELECT auth.uid()) AND p.is_active IS TRUE AND p.is_platform_admin IS TRUE
+));
+
+DROP POLICY IF EXISTS marketplace_company_host_admin_read ON public.marketplace_company_host_accounts;
+CREATE POLICY marketplace_company_host_admin_read ON public.marketplace_company_host_accounts FOR SELECT TO authenticated
+USING (
+  EXISTS (SELECT 1 FROM public.profiles p WHERE p.id=(SELECT auth.uid()) AND p.is_active=true AND p.is_platform_admin=true)
+  AND public.hv_has_admin_permission('manage_listings_review')
+);
