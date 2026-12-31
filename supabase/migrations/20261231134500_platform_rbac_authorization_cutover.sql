@@ -118,8 +118,7 @@ begin
     'status', 'active'
   );
 end;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.hv_approve_marketplace_listing(p_listing_id uuid)
  RETURNS jsonb
@@ -155,8 +154,7 @@ begin
 
   return jsonb_build_object('success', true, 'listing_id', p_listing_id, 'status', 'published');
 end;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.hv_reject_marketplace_listing(p_listing_id uuid, p_reason text)
  RETURNS jsonb
@@ -194,8 +192,7 @@ begin
 
   return jsonb_build_object('success', true, 'listing_id', p_listing_id, 'status', 'rejected');
 end;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.hv_support_admin_get_ticket(p_ticket_id uuid)
  RETURNS jsonb
@@ -229,8 +226,7 @@ begin
  into v_messages from public.hv_support_ticket_messages m
  left join public.profiles p on p.id=m.sender_user_id where m.ticket_id=p_ticket_id;
  return jsonb_build_object('ticket',v_ticket,'messages',v_messages);
-end; $function$
-
+end; $function$;
 
 CREATE OR REPLACE FUNCTION public.hv_support_admin_list_tickets(p_status text DEFAULT NULL::text, p_service_area text DEFAULT NULL::text, p_limit integer DEFAULT 100)
  RETURNS jsonb
@@ -268,8 +264,7 @@ begin
   order by t.updated_at desc limit greatest(1,least(coalesce(p_limit,100),250))
  ) q;
  return v_rows;
-end; $function$
-
+end; $function$;
 
 CREATE OR REPLACE FUNCTION public.hv_support_admin_reply(p_ticket_id uuid, p_message text, p_is_internal_note boolean DEFAULT false)
  RETURNS uuid
@@ -297,8 +292,7 @@ begin
  insert into public.hv_support_ticket_events(ticket_id,actor_user_id,event_type,event_note)
  values(p_ticket_id,v_actor,case when coalesce(p_is_internal_note,false) then 'internal_note_added' else 'message_added' end,'Support response recorded');
  return v_message_id;
-end; $function$
-
+end; $function$;
 
 CREATE OR REPLACE FUNCTION public.hv_support_admin_update_ticket(p_ticket_id uuid, p_status text DEFAULT NULL::text, p_priority text DEFAULT NULL::text, p_assigned_to uuid DEFAULT NULL::uuid, p_update_assignment boolean DEFAULT false)
  RETURNS boolean
@@ -346,8 +340,7 @@ begin
   values(p_ticket_id,v_actor,case when p_assigned_to is null then 'unassigned' else 'assigned' end,v_old_assignee::text,p_assigned_to::text);
  end if;
  return true;
-end; $function$
-
+end; $function$;
 
 CREATE OR REPLACE FUNCTION public.hv_support_get_booking_details(p_booking_id uuid, p_access_reason text)
  RETURNS jsonb
@@ -415,8 +408,7 @@ begin
 
   return v_result;
 end;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.hv_support_list_access_audit(p_limit integer DEFAULT 100)
  RETURNS jsonb
@@ -447,8 +439,7 @@ begin
   ) q;
   return v_rows;
 end;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.hv_support_list_bookings(p_limit integer DEFAULT 100)
  RETURNS jsonb
@@ -483,8 +474,7 @@ begin
   ) q;
   return v_rows;
 end;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.hv_suspend_company_host(p_company_id uuid, p_reason text DEFAULT NULL::text)
  RETURNS jsonb
@@ -516,8 +506,7 @@ begin
 
   return jsonb_build_object('success', true, 'company_id', p_company_id, 'status', 'suspended');
 end;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.platform_admin_list_marketplace_hosts()
  RETURNS jsonb
@@ -551,8 +540,7 @@ begin
 
   return v_hosts;
 end;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.platform_admin_set_individual_host_status(p_user_id uuid, p_status text, p_reason text DEFAULT NULL::text)
  RETURNS jsonb
@@ -603,8 +591,7 @@ begin
 
   return jsonb_build_object('success',true,'user_id',p_user_id,'status',v_new.status);
 end;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.sfpm_admin_list_marketplace_audit(p_entity_type text, p_entity_id uuid)
  RETURNS jsonb
@@ -630,8 +617,7 @@ begin
     order by a.created_at desc limit 100
   ) x;
   return v_rows;
-end; $function$
-
+end; $function$;
 
 CREATE OR REPLACE FUNCTION public.sfpm_admin_set_host_status(p_host_kind text, p_entity_id uuid, p_status text, p_reason text DEFAULT NULL::text)
  RETURNS jsonb
@@ -665,8 +651,7 @@ begin
   insert into public.platform_marketplace_admin_audit_logs(entity_type,entity_id,action,reason,old_values,new_values,performed_by) values('company_host',p_entity_id,'host_status_changed',nullif(btrim(coalesce(p_reason,'')),''),v_old,v_new,v_actor);
  end if;
  return jsonb_build_object('success',true,'host_kind',p_host_kind,'id',p_entity_id,'status',p_status);
-end; $function$
-
+end; $function$;
 
 CREATE OR REPLACE FUNCTION public.sfpm_admin_update_guest(p_user_id uuid, p_full_name text, p_phone text, p_is_active boolean, p_registration_status text, p_reason text DEFAULT NULL::text)
  RETURNS jsonb
@@ -688,8 +673,7 @@ begin
  select jsonb_build_object('full_name',full_name,'phone',phone,'is_active',is_active) into v_new from public.profiles where id=p_user_id;
  insert into public.platform_marketplace_admin_audit_logs(entity_type,entity_id,action,reason,old_values,new_values,performed_by) values('guest',p_user_id,'guest_updated',nullif(btrim(coalesce(p_reason,'')),''),v_old,v_new||jsonb_build_object('registration_status',v_status),v_actor);
  return jsonb_build_object('success',true,'user_id',p_user_id,'is_active',p_is_active,'registration_status',v_status);
-end; $function$
-
+end; $function$;
 
 CREATE OR REPLACE FUNCTION public.sfpm_admin_update_host(p_host_kind text, p_entity_id uuid, p_display_name text, p_email text, p_phone text, p_reason text DEFAULT NULL::text)
  RETURNS jsonb
@@ -732,5 +716,4 @@ begin
       values('company_host',p_entity_id,'company_host_profile_updated',nullif(btrim(coalesce(p_reason,'')),''),coalesce(v_old,'{}'::jsonb),coalesce(v_new,'{}'::jsonb),v_actor);
   end if;
   return jsonb_build_object('success',true,'host_kind',p_host_kind,'id',p_entity_id);
-end; $function$
-
+end; $function$;
