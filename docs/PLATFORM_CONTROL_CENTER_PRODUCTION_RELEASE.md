@@ -86,6 +86,8 @@ The HTML asset references the updated JS/CSS cache versions. Do not publish the 
 ## Validation performed during preparation
 
 - Full migration chain executed inside a transaction and rolled back successfully.
+- Full migration plus all three rollback scripts rehearsed in order inside one transaction and rolled back successfully.
+- Legacy permissive RLS policies were checked after cutover; remaining `is_platform_admin` references are limited to company-lease tenant policies that explicitly exclude platform admins.
 - Combined release + rollback SQL executed inside a transaction and rolled back successfully.
 - RBAC lifecycle exercised in a rollback-only transaction: custom role creation, permission grant, assignment, multiple-role union, custom-role deactivation/reactivation, and role revocation.
 - Security checks exercised: protected permission denial, non-owner management denial, self-assignment denial, owner profile protection, immutable audit log, and cross-user company permission probe denial.
