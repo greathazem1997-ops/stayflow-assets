@@ -68,7 +68,9 @@
     'all-listings': 'all-listings',
     'marketplace-hosts': 'marketplace-hosts',
     'reviews-moderation': 'reviews-moderation',
-    'marketplace-guests': 'marketplace-guests'
+    'marketplace-guests': 'marketplace-guests',
+    'host-payouts': 'host-payouts',
+    'commission-rules': 'commission-rules'
   };
   var platformViewStorageKey = 'hostavation.platformManagement.currentView';
   function platformViewFromHash() {
@@ -107,6 +109,8 @@
     var rolesView = document.getElementById('sfpm-role-management-view');
     var accessView = document.getElementById('sfpm-access-control-view');
     var staffActivityView = document.getElementById('sfpm-staff-activity-view');
+    var hostPayoutsView = document.getElementById('sfpm-host-payouts-view');
+    var commissionRulesView = document.getElementById('sfpm-commission-rules-view');
     if (overview) overview.hidden = view !== 'overview';
     if (companiesView) companiesView.hidden = view !== 'companies';
     if (profileView) profileView.hidden = true;
@@ -121,6 +125,8 @@
     if (rolesView) rolesView.hidden = view !== 'role-management';
     if (accessView) accessView.hidden = view !== 'access-control';
     if (staffActivityView) staffActivityView.hidden = view !== 'staff-activity';
+    if (hostPayoutsView) hostPayoutsView.hidden = view !== 'host-payouts';
+    if (commissionRulesView) commissionRulesView.hidden = view !== 'commission-rules';
     root.querySelectorAll('.sfpm-nav-item').forEach(function (item) { item.classList.remove('active'); });
     if (view === 'overview') {
       var dash = root.querySelector('.sfpm-nav-item[data-page="overview"]');
@@ -134,7 +140,7 @@
     } else if (view === 'listing-moderation' || view === 'all-listings' || view === 'marketplace-hosts' || view === 'reviews-moderation' || view === 'marketplace-guests') {
       var marketplaceGroup = root.querySelector('[data-group="marketplace"]');
       if (marketplaceGroup) marketplaceGroup.classList.add('active');
-    } else if (view === 'bank-transfers') {
+    } else if (view === 'bank-transfers' || view === 'host-payouts' || view === 'commission-rules') {
       var group = root.querySelector('[data-group="bookings"]');
       if (group) group.classList.add('active');
     } else if (view === 'platform-staff' || view === 'role-management' || view === 'access-control' || view === 'staff-activity') {
@@ -155,6 +161,8 @@
     if (view === 'role-management') loadPlatformStaffViews('roles');
     if (view === 'access-control') loadPlatformStaffViews('permissions');
     if (view === 'staff-activity') loadPlatformStaffViews('audit');
+    if (view === 'host-payouts') loadPlatformHostPayouts();
+    if (view === 'commission-rules') loadPlatformCommissionRules();
     icons();
   }
   root.querySelectorAll('.sfpm-nav-item[data-page="overview"]').forEach(function (button) {
@@ -170,6 +178,8 @@
     button.addEventListener('click',function(){showPlatformView('listing-moderation');});
   });
   root.querySelectorAll('.sfpm-subnav button[data-page="reviews-moderation"]').forEach(function(button){button.addEventListener('click',function(){showPlatformView('reviews-moderation');});});
+  root.querySelectorAll('.sfpm-subnav button[data-page="host-payouts"]').forEach(function(button){button.addEventListener('click',function(){showPlatformView('host-payouts');});});
+  root.querySelectorAll('.sfpm-subnav button[data-page="commission-rules"]').forEach(function(button){button.addEventListener('click',function(){showPlatformView('commission-rules');});});
   root.querySelectorAll('.sfpm-subnav button[data-page="bank-transfer-reviews"]').forEach(function(button){
     button.addEventListener('click',function(){showPlatformView('bank-transfers');});
   });
@@ -1284,6 +1294,8 @@
         'listing-moderation':function(){return can('manage_listings_review');},
         'reviews-moderation':function(){return can('marketplace_moderate');},
         'bank-transfer-reviews':function(){return platformIsOwner();},
+        'host-payouts':function(){return can('payouts_view');},
+        'commission-rules':function(){return can('commissions_view');},
         'support-inbox':function(){return can('support_view');},
         'all-bookings':function(){return can('bookings_view')||can('manage_bookings')||can('support_view_booking_details');},
         'audit-logs':function(){return can('support_view_booking_details')||can('audit_logs_view');},
@@ -1301,6 +1313,8 @@
         if(view==='companies')return can('companies_view');
         if(view==='subscriptions')return can('saas_view');
         if(view==='bank-transfers')return platformIsOwner();
+        if(view==='host-payouts')return can('payouts_view');
+        if(view==='commission-rules')return can('commissions_view');
         if(view==='listing-moderation'||view==='all-listings'||view==='marketplace-hosts')return can('manage_listings_review');
         if(view==='reviews-moderation')return can('marketplace_moderate');
         if(view==='marketplace-guests')return can('guests_view');
@@ -1316,6 +1330,8 @@
           can('staff_view')?'platform-staff':
           can('companies_view')?'companies':
           can('guests_view')?'marketplace-guests':
+          can('payouts_view')?'host-payouts':
+          can('commissions_view')?'commission-rules':
           (can('bookings_view')||can('manage_bookings'))?'all-bookings':'';
       }
       if(!initial){window.location.replace('/dashboard');return;}
