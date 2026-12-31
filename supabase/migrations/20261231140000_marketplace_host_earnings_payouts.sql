@@ -230,11 +230,11 @@ BEGIN
   END IF;
 
   PERFORM 1 FROM public.host_earnings e
-  WHERE e.host_user_id=v_user_id AND e.currency_code=p_currency_code AND e.status='available'
+  WHERE e.host_user_id=v_user_id AND e.currency_code=p_currency_code AND e.status='available' AND e.host_net_amount>0
   FOR UPDATE;
   SELECT round(coalesce(sum(e.host_net_amount),0),2) INTO v_amount
   FROM public.host_earnings e
-  WHERE e.host_user_id=v_user_id AND e.currency_code=p_currency_code AND e.status='available';
+  WHERE e.host_user_id=v_user_id AND e.currency_code=p_currency_code AND e.status='available' AND e.host_net_amount>0;
   IF v_amount<=0 THEN RAISE EXCEPTION 'No released earnings are available for payout.' USING ERRCODE='55000'; END IF;
 
   INSERT INTO public.host_payouts(
@@ -253,7 +253,7 @@ BEGIN
   WHERE e.host_user_id=v_user_id AND e.currency_code=p_currency_code AND e.status='available';
 
   UPDATE public.host_earnings e SET status='pending_payout'
-  WHERE e.host_user_id=v_user_id AND e.currency_code=p_currency_code AND e.status='available';
+  WHERE e.host_user_id=v_user_id AND e.currency_code=p_currency_code AND e.status='available' AND e.host_net_amount>0;
 
   INSERT INTO public.host_payout_audit_logs(payout_id,actor_user_id,event_type,details)
   VALUES(v_payout_id,v_user_id,'payout_requested',jsonb_build_object('amount',v_amount,'currency',p_currency_code));
@@ -271,7 +271,7 @@ LANGUAGE plpgsql SECURITY DEFINER SET search_path TO ''
 AS $function$
 DECLARE v_actor uuid := (SELECT auth.uid()); v_payout public.host_payouts%ROWTYPE;
 BEGIN
-  IF v_actor IS NULL OR NOT (
+  IF v_actor IS NULL OR p_approve IS NULL OR NOT (
     public.hv_has_platform_permission('approve_payouts')
     OR public.hv_has_platform_permission('payouts_approve')
   ) THEN RAISE EXCEPTION 'Payout approval permission required.' USING ERRCODE='42501'; END IF;
@@ -321,6 +321,9 @@ BEGIN
   END IF;
   IF length(btrim(coalesce(p_bank_reference,'')))<4 OR length(btrim(coalesce(p_bank_reference,'')))>120 THEN
     RAISE EXCEPTION 'A valid bank transfer reference is required.' USING ERRCODE='22023';
+  END IF;
+  IF (SELECT round(coalesce(sum(i.amount),0),2) FROM public.host_payout_items i WHERE i.payout_id=p_payout_id)<>v_payout.amount THEN
+    RAISE EXCEPTION 'Payout item total does not match payout amount.' USING ERRCODE='55000';
   END IF;
   IF p_proof_file_path IS NULL OR split_part(p_proof_file_path,'/',1)<>p_payout_id::text OR
      NOT EXISTS (SELECT 1 FROM storage.objects o WHERE o.bucket_id='host-payout-proofs' AND o.name=p_proof_file_path) THEN
@@ -382,7 +385,7 @@ BEGIN
   IF v_actor IS NULL OR NOT public.hv_has_platform_permission('commissions_manage') THEN
     RAISE EXCEPTION 'Commission management permission required.' USING ERRCODE='42501';
   END IF;
-  IF p_channel NOT IN ('homes','direct','airbnb','booking_com') OR
+  IF p_channel IS NULL OR p_channel NOT IN ('homes','direct','airbnb','booking_com') OR
      nullif(btrim(coalesce(p_plan_code,'')),'') IS NULL OR
      p_rate IS NULL OR p_rate<0 OR p_rate>0.5 THEN
     RAISE EXCEPTION 'Invalid commission rule. Rate must be between 0%% and 50%%.' USING ERRCODE='22023';
