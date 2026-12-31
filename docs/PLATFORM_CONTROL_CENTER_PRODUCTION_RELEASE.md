@@ -36,6 +36,7 @@ Apply these migrations in timestamp order, after taking a schema/ACL/RLS and rol
 4. `20261231140000_marketplace_host_earnings_payouts.sql`
    - Adds the Homes commission ledger (8% initial default, effective-dated).
    - Creates booking earnings only after trusted XPay payment confirmation.
+   - Rejects XPay checkout and payment confirmation if the Marketplace Host is no longer active; captured payments are routed to reconciliation rather than silently confirmed.
    - Releases host earnings three days after checkout, subject to booking/payment state.
    - Adds host payout requests, two-person approval/execution, bank transfer proof storage, immutable audit logs and payout/commission permissions.
    - Retires Paymob as a marketplace booking payment provider; verify no historical Paymob payment rows before applying.
@@ -60,14 +61,15 @@ Effective permissions are the union of active role grants. Revoking a role or de
 
 ## Edge Function release
 
-Deploy the updated shared helper and all three permission-aware functions together:
+Deploy the updated shared helper and all permission-aware functions together, plus the XPay checkout guard:
 - `supabase/functions/_shared/platform-company-access.ts`
 - `supabase/functions/platform-company-activity/index.ts`
 - `supabase/functions/platform-company-profile-data/index.ts`
 - `supabase/functions/manage-super-admin/index.ts`
 - `supabase/functions/paymob-homes-webhook/index.ts` (retired endpoint)
+- `supabase/functions/xpay-create-checkout/index.ts` (active-host eligibility check)
 
-All three permission-aware platform Edge Functions must be deployed only after the database migrations because they call `hv_has_platform_permission`. The retired `paymob-homes-webhook` endpoint is also replaced with a `410 PAYMOB_RETIRED` response; the two Paymob payment methods were already inactive and hidden, and no Paymob payment rows or webhook requests were found in the reviewed 24-hour window.
+The permission-aware platform Edge Functions must be deployed only after the database migrations because they call `hv_has_platform_permission`. The XPay checkout function must also follow the migrations because it calls `hv_is_active_marketplace_host`. The retired `paymob-homes-webhook` endpoint is replaced with a `410 PAYMOB_RETIRED` response; the two Paymob payment methods were already inactive and hidden, and no Paymob payment rows or webhook requests were found in the reviewed 24-hour window.
 
 Company Super Admins remain restricted to their own company. Platform staff must pass the relevant database permission checks before service-role data access.
 
