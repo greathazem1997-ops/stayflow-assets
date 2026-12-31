@@ -22,6 +22,7 @@ CREATE TABLE IF NOT EXISTS public.host_payout_items (
   UNIQUE (payout_id, earning_id)
 );
 CREATE INDEX IF NOT EXISTS host_payout_items_earning_idx ON public.host_payout_items(earning_id);
+CREATE UNIQUE INDEX IF NOT EXISTS host_payouts_bank_reference_unique_idx ON public.host_payouts(bank_reference) WHERE bank_reference IS NOT NULL;
 CREATE INDEX IF NOT EXISTS host_payout_items_payout_idx ON public.host_payout_items(payout_id);
 
 CREATE TABLE IF NOT EXISTS public.host_earning_audit_logs (
@@ -568,7 +569,7 @@ LANGUAGE plpgsql SECURITY DEFINER SET search_path TO ''
 AS $function$
 DECLARE v_actor uuid := (SELECT auth.uid()); v_payout public.host_payouts%ROWTYPE;
 BEGIN
-  IF v_actor IS NULL OR NOT (
+  IF v_actor IS NULL OR NOT public.hv_has_platform_permission('payouts_view') OR NOT (
     public.hv_has_platform_permission('execute_payouts')
     OR public.hv_has_platform_permission('payouts_execute')
   ) THEN RAISE EXCEPTION 'Payout execution permission required.' USING ERRCODE='42501'; END IF;
