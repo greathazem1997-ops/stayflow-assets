@@ -2677,19 +2677,26 @@ declare
   v_old public.companies%rowtype;
   v_new public.companies%rowtype;
   v_action text;
+  v_profile_changed boolean;
+  v_status_changed boolean;
 begin
   if v_actor is null then
     raise exception 'Authentication required.' using errcode = '28000';
   end if;
-
-  if not public.hv_has_platform_permission('companies_edit') then
-    raise exception 'Company edit permission required.' using errcode='42501';
-  end if;
-
   if p_company_id is null then
     raise exception 'Company ID is required.' using errcode = '22023';
   end if;
-  if nullif(btrim(p_name), '') is null then
+
+  select * into v_old
+  from public.companies
+  where id = p_company_id
+  for update;
+
+  if not found then
+    raise exception 'Company not found.' using errcode = 'P0002';
+  end if;
+
+  if nullif(btrim(coalesce(p_name,'')), '') is null then
     raise exception 'Company name is required.' using errcode = '22023';
   end if;
   if length(btrim(p_name)) > 160 or length(coalesce(p_email,'')) > 254
@@ -2701,16 +2708,21 @@ begin
     raise exception 'A valid company email address is required.' using errcode = '22023';
   end if;
 
-  select * into v_old
-  from public.companies
-  where id = p_company_id
-  for update;
+  v_profile_changed :=
+    btrim(p_name) IS DISTINCT FROM v_old.name
+    OR nullif(btrim(coalesce(p_email,'')), '') IS DISTINCT FROM v_old.email
+    OR nullif(btrim(coalesce(p_phone,'')), '') IS DISTINCT FROM v_old.phone
+    OR nullif(btrim(coalesce(p_address,'')), '') IS DISTINCT FROM v_old.address;
+  v_status_changed := p_is_active IS NOT NULL AND p_is_active IS DISTINCT FROM v_old.is_active;
 
-  if not found then
-    raise exception 'Company not found.' using errcode = 'P0002';
+  if v_profile_changed and not public.hv_has_platform_permission('companies_edit') then
+    raise exception 'Company edit permission required.' using errcode='42501';
   end if;
-  if p_is_active is not null and p_is_active is distinct from v_old.is_active and not public.hv_has_platform_permission('companies_suspend') then
+  if v_status_changed and not public.hv_has_platform_permission('companies_suspend') then
     raise exception 'Company suspension permission required.' using errcode='42501';
+  end if;
+  if not v_profile_changed and not v_status_changed then
+    return jsonb_build_object('success',true,'company_id',p_company_id,'changed',false);
   end if;
 
   update public.companies
@@ -2739,15 +2751,7 @@ begin
     v_actor
   );
 
-  return jsonb_build_object(
-    'company_id', v_new.id,
-    'name', v_new.name,
-    'email', v_new.email,
-    'phone', v_new.phone,
-    'address', v_new.address,
-    'is_active', v_new.is_active,
-    'updated_at', v_new.updated_at
-  );
+  return jsonb_build_object('success',true,'company_id',p_company_id,'action',v_action);
 end;
 $function$
 ;
