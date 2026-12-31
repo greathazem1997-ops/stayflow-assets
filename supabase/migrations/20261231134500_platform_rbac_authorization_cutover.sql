@@ -883,10 +883,10 @@ CREATE POLICY platform_rbac_housekeeping_tasks_select ON public.housekeeping_tas
 USING (public.hv_has_platform_permission('operations_view'));
 DROP POLICY IF EXISTS platform_rbac_housekeeping_tasks_insert ON public.housekeeping_tasks;
 CREATE POLICY platform_rbac_housekeeping_tasks_insert ON public.housekeeping_tasks FOR INSERT TO authenticated
-WITH CHECK (public.hv_has_platform_permission('operations_manage') AND EXISTS (SELECT 1 FROM public.tasks t WHERE t.id=housekeeping_tasks.task_id AND t.company_id=housekeeping_tasks.company_id));
+WITH CHECK (public.hv_has_platform_permission('operations_manage') AND EXISTS (SELECT 1 FROM public.tasks t WHERE t.id=housekeeping_tasks.task_id AND t.id=housekeeping_tasks.task_id));
 DROP POLICY IF EXISTS platform_rbac_housekeeping_tasks_update ON public.housekeeping_tasks;
 CREATE POLICY platform_rbac_housekeeping_tasks_update ON public.housekeeping_tasks FOR UPDATE TO authenticated
-USING (public.hv_has_platform_permission('operations_manage')) WITH CHECK (public.hv_has_platform_permission('operations_manage') AND EXISTS (SELECT 1 FROM public.tasks t WHERE t.id=housekeeping_tasks.task_id AND t.company_id=housekeeping_tasks.company_id));
+USING (public.hv_has_platform_permission('operations_manage')) WITH CHECK (public.hv_has_platform_permission('operations_manage') AND EXISTS (SELECT 1 FROM public.tasks t WHERE t.id=housekeeping_tasks.task_id AND t.id=housekeeping_tasks.task_id));
 DROP POLICY IF EXISTS platform_rbac_housekeeping_tasks_delete ON public.housekeeping_tasks;
 CREATE POLICY platform_rbac_housekeeping_tasks_delete ON public.housekeeping_tasks FOR DELETE TO authenticated
 USING (public.hv_has_platform_permission('operations_manage'));
