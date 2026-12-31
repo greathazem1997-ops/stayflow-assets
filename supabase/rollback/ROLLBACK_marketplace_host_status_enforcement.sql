@@ -950,3 +950,21 @@ USING (
   EXISTS (SELECT 1 FROM public.profiles p WHERE p.id=(SELECT auth.uid()) AND p.is_active=true AND p.is_platform_admin=true)
   AND public.hv_has_admin_permission('manage_listings_review')
 );
+
+
+DROP TRIGGER IF EXISTS hv_guard_marketplace_listing_publication_transition ON public.marketplace_listings;
+DROP FUNCTION IF EXISTS private.hv_guard_marketplace_listing_publication_transition();
+DROP TRIGGER IF EXISTS hv_guard_marketplace_listing_source_mutation ON public.marketplace_listings;
+DROP FUNCTION IF EXISTS private.hv_guard_marketplace_listing_source_mutation();
+DROP FUNCTION IF EXISTS public.hv_is_active_marketplace_host(uuid);
+
+DROP POLICY IF EXISTS hv_listings_insert ON public.marketplace_listings;
+CREATE POLICY hv_listings_insert ON public.marketplace_listings FOR INSERT TO authenticated
+WITH CHECK (
+  host_user_id=(SELECT auth.uid())
+  AND publication_status=ANY(ARRAY['draft'::text,'pending_review'::text])
+);
+DROP POLICY IF EXISTS hv_listings_update ON public.marketplace_listings;
+CREATE POLICY hv_listings_update ON public.marketplace_listings FOR UPDATE TO authenticated
+USING (host_user_id=(SELECT auth.uid()))
+WITH CHECK (host_user_id=(SELECT auth.uid()));
