@@ -22,7 +22,7 @@ AS $function$
   SELECT private.hv_is_active_marketplace_host(p_user_id);
 $function$;
 REVOKE ALL ON FUNCTION public.hv_is_active_marketplace_host(uuid) FROM PUBLIC,anon;
-GRANT EXECUTE ON FUNCTION public.hv_is_active_marketplace_host(uuid) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.hv_is_active_marketplace_host(uuid) TO authenticated, service_role;
 
 
 -- Keep direct authenticated listing reads aligned with the public feed's active-host rule.
