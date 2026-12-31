@@ -1,5 +1,6 @@
 -- Pre-live rollback only. This disables automated host earnings creation and payout actions.
 -- It intentionally retains payout tables, commission rules, proof files and audit records.
+DROP FUNCTION IF EXISTS public.hv_host_payouts_workflow_ready();
 DROP FUNCTION IF EXISTS public.hv_host_refresh_earnings();
 DROP FUNCTION IF EXISTS public.hv_host_request_payout(text,jsonb,text);
 DROP FUNCTION IF EXISTS public.hv_platform_approve_host_payout(uuid,boolean,text);
