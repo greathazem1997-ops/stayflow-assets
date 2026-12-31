@@ -57,6 +57,10 @@
   });
   var platformRouteMap = {
     overview: 'overview',
+    'platform-staff': 'platform-staff',
+    'role-management': 'role-management',
+    'access-control': 'access-control',
+    'staff-activity': 'staff-activity',
     companies: 'companies',
     subscriptions: 'subscriptions',
     'bank-transfers': 'bank-transfers',
@@ -99,6 +103,10 @@
     var hostsView = document.getElementById('sfpm-hosts-view');
     var reviewsView = document.getElementById('sfpm-reviews-view');
     var guestsView = document.getElementById('sfpm-guests-view');
+    var staffView = document.getElementById('sfpm-platform-staff-view');
+    var rolesView = document.getElementById('sfpm-role-management-view');
+    var accessView = document.getElementById('sfpm-access-control-view');
+    var staffActivityView = document.getElementById('sfpm-staff-activity-view');
     if (overview) overview.hidden = view !== 'overview';
     if (companiesView) companiesView.hidden = view !== 'companies';
     if (profileView) profileView.hidden = true;
@@ -109,6 +117,10 @@
     if (hostsView) hostsView.hidden = view !== 'marketplace-hosts';
     if (reviewsView) reviewsView.hidden = view !== 'reviews-moderation';
     if (guestsView) guestsView.hidden = view !== 'marketplace-guests';
+    if (staffView) staffView.hidden = view !== 'platform-staff';
+    if (rolesView) rolesView.hidden = view !== 'role-management';
+    if (accessView) accessView.hidden = view !== 'access-control';
+    if (staffActivityView) staffActivityView.hidden = view !== 'staff-activity';
     root.querySelectorAll('.sfpm-nav-item').forEach(function (item) { item.classList.remove('active'); });
     if (view === 'overview') {
       var dash = root.querySelector('.sfpm-nav-item[data-page="overview"]');
@@ -136,6 +148,10 @@
     if (view === 'reviews-moderation') loadMarketplaceReviewsModeration();
     if (view === 'marketplace-guests') loadMarketplaceGuests();
     if (view === 'overview') loadPlatformDashboard();
+    if (view === 'platform-staff') loadPlatformStaffViews('staff');
+    if (view === 'role-management') loadPlatformStaffViews('roles');
+    if (view === 'access-control') loadPlatformStaffViews('permissions');
+    if (view === 'staff-activity') loadPlatformStaffViews('audit');
     icons();
   }
   root.querySelectorAll('.sfpm-nav-item[data-page="overview"]').forEach(function (button) {
@@ -157,6 +173,13 @@
   root.querySelectorAll('.sfpm-subnav button[data-page="subscription-management"]').forEach(function(button){
     button.addEventListener('click',function(){showPlatformView('subscriptions');});
   });
+
+  ['platform-staff','role-management','access-control','staff-activity'].forEach(function(page){
+    root.querySelectorAll('.sfpm-subnav button[data-page="'+page+'"]').forEach(function(button){
+      button.addEventListener('click',function(){showPlatformView(page);});
+    });
+  });
+
   root.querySelectorAll('.sfpm-subnav button:not([data-page])').forEach(function (button) {
     button.addEventListener('click', function () {
       closeMobile();
