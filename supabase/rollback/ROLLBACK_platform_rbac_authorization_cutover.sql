@@ -1,5 +1,8 @@
 -- Non-destructive rollback for the Platform RBAC authorization cutover.
 -- Retain new RBAC tables, assignments and audit history for reconciliation.
+DROP FUNCTION IF EXISTS public.hv_platform_moderate_review(uuid,text);
+DROP FUNCTION IF EXISTS public.hv_platform_resolve_review_report(uuid,text);
+
 DROP POLICY IF EXISTS platform_rbac_companies_select ON public.companies;
 DROP POLICY IF EXISTS platform_rbac_companies_insert ON public.companies;
 DROP POLICY IF EXISTS platform_rbac_companies_update ON public.companies;
