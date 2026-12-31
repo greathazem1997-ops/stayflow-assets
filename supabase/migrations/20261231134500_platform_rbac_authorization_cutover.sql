@@ -366,7 +366,7 @@ begin
 
   
 
-  if not public.hv_has_admin_permission('support_view_booking_details') then
+  if not (public.hv_has_admin_permission('support_view_booking_details') OR public.hv_has_admin_permission('bookings_view') OR public.hv_has_admin_permission('manage_bookings')) then
     raise exception 'Missing permission: support_view_booking_details' using errcode='42501';
   end if;
 
@@ -430,7 +430,7 @@ begin
   if v_actor is null then
     raise exception 'Active Platform Admin access required' using errcode='42501';
   end if;
-  if not public.hv_has_admin_permission('support_view_booking_details') then
+  if not (public.hv_has_admin_permission('support_view_booking_details') OR public.hv_has_admin_permission('audit_logs_view')) then
     raise exception 'Missing permission: support_view_booking_details' using errcode='42501';
   end if;
   select coalesce(jsonb_agg(x order by (x->>'accessed_at') desc),'[]'::jsonb) into v_rows
@@ -461,7 +461,7 @@ begin
   if v_actor is null then
     raise exception 'Active Platform Admin access required' using errcode='42501';
   end if;
-  if not (public.hv_has_admin_permission('manage_bookings') or public.hv_has_admin_permission('support_view_booking_details')) then
+  if not (public.hv_has_admin_permission('manage_bookings') or public.hv_has_admin_permission('bookings_view') or public.hv_has_admin_permission('support_view_booking_details')) then
     raise exception 'Missing booking support permission' using errcode='42501';
   end if;
   select coalesce(jsonb_agg(x order by (x->>'created_at') desc),'[]'::jsonb) into v_rows
@@ -523,7 +523,7 @@ CREATE OR REPLACE FUNCTION public.platform_admin_list_marketplace_hosts()
 AS $function$
 declare v_actor uuid := auth.uid(); v_hosts jsonb;
 begin
-  if v_actor is null or not public.hv_has_admin_permission('manage_listings_review') then
+  if v_actor is null or not (public.hv_has_admin_permission('manage_listings_review') OR public.hv_has_admin_permission('hosts_edit')) then
     raise exception 'Not authorized to manage Marketplace Hosts.' using errcode='42501';
   end if;
 
@@ -608,7 +608,7 @@ CREATE OR REPLACE FUNCTION public.sfpm_admin_list_marketplace_audit(p_entity_typ
 AS $function$
 declare v_actor uuid := auth.uid(); v_rows jsonb;
 begin
-  if v_actor is null or not public.hv_has_admin_permission('manage_listings_review') then
+  if v_actor is null or not (public.hv_has_admin_permission('manage_listings_review') OR public.hv_has_admin_permission('marketplace_moderate') OR public.hv_has_admin_permission('audit_logs_view')) then
     raise exception 'Not authorized to view Marketplace audit history.' using errcode='42501';
   end if;
   if p_entity_type not in ('guest','individual_host','company_host') or p_entity_id is null then
@@ -668,7 +668,7 @@ CREATE OR REPLACE FUNCTION public.sfpm_admin_update_guest(p_user_id uuid, p_full
 AS $function$
 declare v_actor uuid:=auth.uid(); v_old jsonb; v_new jsonb; v_request_id uuid; v_status text;
 begin
- if v_actor is null or not public.hv_has_admin_permission('manage_listings_review') then raise exception 'Not authorized to manage Marketplace Guests.' using errcode='42501'; end if;
+ if v_actor is null or not (public.hv_has_admin_permission('manage_listings_review') OR public.hv_has_admin_permission('guests_edit')) then raise exception 'Not authorized to manage Marketplace Guests.' using errcode='42501'; end if;
  if p_user_id is null or p_is_active is null or p_registration_status not in ('registered','pending','pending_review','rejected') or length(btrim(coalesce(p_full_name,'')))<2 then raise exception 'Invalid guest details or registration status.' using errcode='22023'; end if;
  v_status:=case when p_registration_status='pending' then 'pending_review' else p_registration_status end;
  select jsonb_build_object('full_name',full_name,'phone',phone,'is_active',is_active) into v_old from public.profiles where id=p_user_id for update;
