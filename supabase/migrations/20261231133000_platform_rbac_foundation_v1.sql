@@ -450,8 +450,9 @@ AS $function$
   FROM private.platform_roles r
   LEFT JOIN private.platform_role_permissions rp ON rp.role_id=r.id
   LEFT JOIN private.platform_permissions p ON p.id=rp.permission_id AND p.is_active=true
-  WHERE private.hv_is_platform_owner((SELECT auth.uid()))
-     OR public.hv_has_platform_permission('staff_view')
+  WHERE r.role_key <> 'legacy_permission_bridge'
+    AND (private.hv_is_platform_owner((SELECT auth.uid()))
+     OR public.hv_has_platform_permission('staff_view'))
   GROUP BY r.id;
 $function$;
 
@@ -471,7 +472,7 @@ RETURNS TABLE(user_id uuid,full_name text,email text,is_active boolean,role_keys
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO ''
 AS $function$
   SELECT p.id,p.full_name,u.email,p.is_active,
-    COALESCE(array_agg(DISTINCT r.role_key) FILTER(WHERE r.role_key IS NOT NULL),ARRAY[]::text[]),
+    COALESCE(array_agg(DISTINCT r.role_key) FILTER(WHERE r.role_key IS NOT NULL AND r.role_key <> 'legacy_permission_bridge'),ARRAY[]::text[]),
     min(a.granted_at)
   FROM private.platform_staff_role_assignments a
   JOIN private.platform_roles r ON r.id=a.role_id AND r.is_active=true
