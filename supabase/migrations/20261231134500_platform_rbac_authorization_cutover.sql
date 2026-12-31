@@ -62,12 +62,8 @@ DROP POLICY IF EXISTS platform_rbac_review_moderation_audit_select ON public.mar
 CREATE POLICY platform_rbac_review_moderation_audit_select ON public.marketplace_review_moderation_audit FOR SELECT TO authenticated USING (public.hv_has_platform_permission('marketplace_moderate'));
 DROP POLICY IF EXISTS platform_rbac_review_reports_select ON public.marketplace_review_reports;
 CREATE POLICY platform_rbac_review_reports_select ON public.marketplace_review_reports FOR SELECT TO authenticated USING (public.hv_has_platform_permission('marketplace_moderate'));
-DROP POLICY IF EXISTS platform_rbac_review_reports_update ON public.marketplace_review_reports;
-CREATE POLICY platform_rbac_review_reports_update ON public.marketplace_review_reports FOR UPDATE TO authenticated USING (public.hv_has_platform_permission('marketplace_moderate')) WITH CHECK (public.hv_has_platform_permission('marketplace_moderate'));
 DROP POLICY IF EXISTS platform_rbac_reviews_select ON public.marketplace_reviews;
 CREATE POLICY platform_rbac_reviews_select ON public.marketplace_reviews FOR SELECT TO authenticated USING (public.hv_has_platform_permission('marketplace_moderate'));
-DROP POLICY IF EXISTS platform_rbac_reviews_update ON public.marketplace_reviews;
-CREATE POLICY platform_rbac_reviews_update ON public.marketplace_reviews FOR UPDATE TO authenticated USING (public.hv_has_platform_permission('marketplace_moderate')) WITH CHECK (public.hv_has_platform_permission('marketplace_moderate'));
 
 CREATE OR REPLACE FUNCTION public.hv_approve_company_host(p_company_id uuid)
  RETURNS jsonb
