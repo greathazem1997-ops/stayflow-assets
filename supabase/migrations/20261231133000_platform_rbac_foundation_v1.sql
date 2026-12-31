@@ -280,3 +280,157 @@ REVOKE ALL ON FUNCTION public.hv_has_admin_permission(text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.hv_has_admin_permission(text) TO authenticated;
 
 COMMENT ON SCHEMA private IS 'Private Hostavation authorization and audit data; never expose directly through the public API.';
+
+CREATE OR REPLACE FUNCTION private.hv_is_platform_owner(p_user_id uuid DEFAULT (SELECT auth.uid()))
+RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO ''
+AS $function$
+  SELECT EXISTS (
+    SELECT 1 FROM private.platform_staff_role_assignments a
+    JOIN private.platform_roles r ON r.id=a.role_id AND r.role_key='platform_owner' AND r.is_active=true
+    JOIN public.profiles p ON p.id=a.user_id AND p.is_active=true
+    WHERE a.user_id=p_user_id AND a.revoked_at IS NULL
+  );
+$function$;
+
+CREATE OR REPLACE FUNCTION public.hv_platform_create_custom_role(
+  p_role_key text, p_role_name text, p_description text DEFAULT NULL
+)
+RETURNS uuid
+LANGUAGE plpgsql SECURITY DEFINER SET search_path TO ''
+AS $function$
+DECLARE v_id uuid;
+BEGIN
+  IF NOT private.hv_is_platform_owner((SELECT auth.uid())) THEN
+    RAISE EXCEPTION 'Platform Owner permission required.' USING ERRCODE='42501';
+  END IF;
+  IF p_role_key IS NULL OR p_role_key !~ '^[a-z][a-z0-9_]{2,63}$'
+     OR p_role_key IN ('platform_owner','platform_super_admin','platform_admin',
+                       'marketplace_moderator','support_agent','legacy_permission_bridge') THEN
+    RAISE EXCEPTION 'Invalid or reserved role key.';
+  END IF;
+  IF length(btrim(coalesce(p_role_name,''))) < 3 THEN
+    RAISE EXCEPTION 'Role name must contain at least 3 characters.';
+  END IF;
+  INSERT INTO private.platform_roles(role_key,role_name,description,is_system,is_owner_only,created_by)
+  VALUES(p_role_key,btrim(p_role_name),nullif(btrim(p_description),''),false,false,(SELECT auth.uid()))
+  RETURNING id INTO v_id;
+  INSERT INTO private.platform_staff_audit_logs(actor_user_id,event_type,role_key,details)
+  VALUES((SELECT auth.uid()),'role_created',p_role_key,jsonb_build_object('role_name',p_role_name));
+  RETURN v_id;
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.hv_platform_set_role_permission(
+  p_role_key text, p_permission_code text, p_granted boolean
+)
+RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER SET search_path TO ''
+AS $function$
+DECLARE v_role private.platform_roles%ROWTYPE; v_permission private.platform_permissions%ROWTYPE;
+BEGIN
+  IF NOT private.hv_is_platform_owner((SELECT auth.uid())) THEN
+    RAISE EXCEPTION 'Platform Owner permission required.' USING ERRCODE='42501';
+  END IF;
+  SELECT * INTO v_role FROM private.platform_roles WHERE role_key=p_role_key AND is_active=true FOR UPDATE;
+  SELECT * INTO v_permission FROM private.platform_permissions WHERE permission_code=p_permission_code AND is_active=true;
+  IF v_role.id IS NULL OR v_permission.id IS NULL THEN RAISE EXCEPTION 'Role or permission not found.'; END IF;
+  IF v_permission.is_protected AND v_role.role_key <> 'platform_owner' THEN
+    RAISE EXCEPTION 'Protected permissions are exclusive to Platform Owner.' USING ERRCODE='42501';
+  END IF;
+  IF v_role.role_key='platform_owner' AND NOT p_granted THEN
+    RAISE EXCEPTION 'Platform Owner baseline permissions cannot be removed.';
+  END IF;
+  IF v_role.is_system AND v_role.role_key IN ('platform_super_admin','platform_admin','marketplace_moderator','support_agent')
+     AND p_granted AND p_permission_code IN ('owner_transfer','owner_create','owner_account_manage',
+       'protected_permissions_manage','security_controls_manage','audit_logs_tamper') THEN
+    RAISE EXCEPTION 'Protected permission cannot be granted to this role.' USING ERRCODE='42501';
+  END IF;
+  IF p_granted THEN
+    INSERT INTO private.platform_role_permissions(role_id,permission_id,granted_by)
+    VALUES(v_role.id,v_permission.id,(SELECT auth.uid())) ON CONFLICT DO NOTHING;
+  ELSE
+    DELETE FROM private.platform_role_permissions WHERE role_id=v_role.id AND permission_id=v_permission.id;
+  END IF;
+  INSERT INTO private.platform_staff_audit_logs(actor_user_id,event_type,role_key,permission_code,details)
+  VALUES((SELECT auth.uid()),CASE WHEN p_granted THEN 'permission_granted' ELSE 'permission_revoked' END,
+         p_role_key,p_permission_code,'{}'::jsonb);
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.hv_platform_assign_role(
+  p_user_id uuid, p_role_key text, p_reason text DEFAULT NULL
+)
+RETURNS uuid
+LANGUAGE plpgsql SECURITY DEFINER SET search_path TO ''
+AS $function$
+DECLARE v_role private.platform_roles%ROWTYPE; v_assignment uuid;
+BEGIN
+  IF NOT private.hv_is_platform_owner((SELECT auth.uid())) THEN
+    RAISE EXCEPTION 'Platform Owner permission required.' USING ERRCODE='42501';
+  END IF;
+  IF p_user_id IS NULL OR p_user_id=(SELECT auth.uid()) AND p_role_key='platform_owner' THEN
+    RAISE EXCEPTION 'Invalid target user or protected role assignment.';
+  END IF;
+  SELECT * INTO v_role FROM private.platform_roles WHERE role_key=p_role_key AND is_active=true;
+  IF v_role.id IS NULL THEN RAISE EXCEPTION 'Active role not found.'; END IF;
+  IF p_role_key='platform_owner' THEN
+    RAISE EXCEPTION 'Platform ownership cannot be assigned through staff role management.' USING ERRCODE='42501';
+  END IF;
+  IF NOT EXISTS(SELECT 1 FROM public.profiles p WHERE p.id=p_user_id AND p.is_active=true) THEN
+    RAISE EXCEPTION 'Target user is missing or inactive.';
+  END IF;
+  INSERT INTO private.platform_staff_role_assignments(user_id,role_id,granted_by,reason)
+  VALUES(p_user_id,v_role.id,(SELECT auth.uid()),nullif(btrim(p_reason),''))
+  ON CONFLICT (user_id,role_id) WHERE revoked_at IS NULL DO NOTHING
+  RETURNING assignment_id INTO v_assignment;
+  IF v_assignment IS NULL THEN
+    SELECT assignment_id INTO v_assignment FROM private.platform_staff_role_assignments
+    WHERE user_id=p_user_id AND role_id=v_role.id AND revoked_at IS NULL;
+  ELSE
+    INSERT INTO private.platform_staff_audit_logs(actor_user_id,target_user_id,event_type,role_key,details)
+    VALUES((SELECT auth.uid()),p_user_id,'role_assigned',p_role_key,
+      jsonb_build_object('assignment_id',v_assignment,'reason',p_reason));
+  END IF;
+  RETURN v_assignment;
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.hv_platform_revoke_role(
+  p_user_id uuid, p_role_key text, p_reason text DEFAULT NULL
+)
+RETURNS boolean
+LANGUAGE plpgsql SECURITY DEFINER SET search_path TO ''
+AS $function$
+DECLARE v_role_id uuid; v_count integer;
+BEGIN
+  IF NOT private.hv_is_platform_owner((SELECT auth.uid())) THEN
+    RAISE EXCEPTION 'Platform Owner permission required.' USING ERRCODE='42501';
+  END IF;
+  IF p_role_key='platform_owner' THEN
+    RAISE EXCEPTION 'Platform Owner assignment cannot be revoked here.' USING ERRCODE='42501';
+  END IF;
+  SELECT id INTO v_role_id FROM private.platform_roles WHERE role_key=p_role_key;
+  IF v_role_id IS NULL THEN RAISE EXCEPTION 'Role not found.'; END IF;
+  UPDATE private.platform_staff_role_assignments
+  SET revoked_at=now(),revoked_by=(SELECT auth.uid()),
+      reason=concat_ws(' | ',nullif(reason,''),nullif(btrim(p_reason),''))
+  WHERE user_id=p_user_id AND role_id=v_role_id AND revoked_at IS NULL;
+  GET DIAGNOSTICS v_count=ROW_COUNT;
+  IF v_count>0 THEN
+    INSERT INTO private.platform_staff_audit_logs(actor_user_id,target_user_id,event_type,role_key,details)
+    VALUES((SELECT auth.uid()),p_user_id,'role_revoked',p_role_key,jsonb_build_object('reason',p_reason));
+  END IF;
+  RETURN v_count>0;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION private.hv_is_platform_owner(uuid) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.hv_platform_create_custom_role(text,text,text) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.hv_platform_set_role_permission(text,text,boolean) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.hv_platform_assign_role(uuid,text,text) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.hv_platform_revoke_role(uuid,text,text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.hv_platform_create_custom_role(text,text,text) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.hv_platform_set_role_permission(text,text,boolean) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.hv_platform_assign_role(uuid,text,text) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.hv_platform_revoke_role(uuid,text,text) TO authenticated;
