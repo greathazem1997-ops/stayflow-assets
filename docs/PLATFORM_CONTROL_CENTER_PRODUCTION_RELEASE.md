@@ -23,13 +23,14 @@ Apply these migrations in timestamp order, after taking a schema/ACL/RLS and rol
 2. `20261231133000_platform_rbac_foundation_v1.sql`
    - Adds private roles, permissions, role-permission links, multiple staff assignments and append-only staff audit logs.
    - Backfills existing legacy staff roles and preserves legacy direct permissions.
-   - Adds owner-only role/permission/assignment RPCs and safe staff search.
+   - Adds owner-only role/permission/assignment RPCs, safe staff search, custom-role activation/deactivation, and immutable staff audit.
    - Keeps legacy tables and compatibility helpers.
 
 3. `20261231134500_platform_rbac_authorization_cutover.sql`
-   - Applies granular permissions to marketplace and support RPCs.
+   - Applies granular permissions to marketplace, support, company-conversion and operations RPCs/policies.
    - Adds permission-scoped RLS policies for platform modules.
    - Keeps support booking access behind a specific permission and audits it.
+- Routes review/report moderation through audited RPCs instead of unrestricted table updates.
    - Separates company editing from company suspension permissions.
 
 ## Role model
