@@ -167,6 +167,12 @@
           <label>Description<input id="sfpm-role-description" type="text" maxlength="500" placeholder="What this role is responsible for"></label>
           <button type="button" id="sfpm-role-create">Create custom role</button>
         </div>
+        <div class="sfpm-staff-form">
+          <label>Role<select id="sfpm-role-permission-role"><option value="">Select role</option></select></label>
+          <label>Permission<select id="sfpm-role-permission-code"><option value="">Select permission</option></select></label>
+          <label>Change<select id="sfpm-role-permission-mode"><option value="grant">Grant permission</option><option value="revoke">Revoke permission</option></select></label>
+          <button type="button" id="sfpm-role-permission-apply">Apply permission</button>
+        </div>
         <article class="sfpm-panel sfpm-staff-panel"><div class="sfpm-panel-head"><h2>Existing roles</h2></div><div id="sfpm-role-cards" class="sfpm-role-cards">Loading roles…</div></article>
       </section>
       <section class="sfpm-staff-view" id="sfpm-access-control-view" hidden>
