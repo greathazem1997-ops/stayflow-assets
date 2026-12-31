@@ -507,11 +507,17 @@
         var hostAction=content.querySelector('[data-company-host-action]');
         if(hostAction) hostAction.addEventListener('click',async function(){
           var action=hostAction.getAttribute('data-company-host-action');
-          if(action==='suspend'&&!await hvConfirm('Suspend this company Host account? Its company users will no longer be able to publish Properties to Homes.')) return;
-          var reason=action==='suspend'?(await hvPrompt('Reason for suspension (optional):')||null):null;
+          var reason=null;
+          if(action==='suspend'){
+            reason=await hvPrompt('Enter the reason for suspending this company Host account (minimum 3 characters):','',{title:'Suspend Marketplace Host',label:'Suspension reason',required:true});
+            if(reason===null)return;
+            reason=reason.trim();
+            if(reason.length<3){hvAlert('Please enter a reason of at least 3 characters.');return;}
+            if(!await hvConfirm('Suspend this company Host account? Its company users will no longer be able to publish Properties to Homes.'))return;
+          }else if(!await hvConfirm('Approve or reactivate this company Host account?'))return;
           hostAction.disabled=true;
           try{
-            var result=action==='approve'?await db.rpc('hv_approve_company_host',{p_company_id:selectedCompany.id}):await db.rpc('hv_suspend_company_host',{p_company_id:selectedCompany.id,p_reason:reason});
+            var result=await db.rpc('sfpm_admin_set_host_status',{p_host_kind:'company',p_entity_id:selectedCompany.id,p_status:action==='approve'?'active':'suspended',p_reason:reason});
             if(result.error) throw result.error;
             await renderCompanyProfileTab();
           }catch(error){hvAlert('Could not update Marketplace Host status: '+(error.message||'Unknown error'));hostAction.disabled=false;}
