@@ -401,7 +401,7 @@ BEGIN
     RAISE EXCEPTION 'Payout visibility permission required.' USING ERRCODE='42501';
   END IF;
   RETURN QUERY
-  SELECT hp.id,hp.host_user_id,coalesce(nullif(p.full_name,''),u.email),u.email,
+  SELECT hp.id,hp.host_user_id,coalesce(nullif(p.full_name::text,''),u.email::text),u.email::text,
     hp.currency_code,hp.amount,hp.status,hp.payout_method,hp.payout_destination,
     hp.bank_reference,hp.proof_file_path,hp.requested_at,hp.approved_by,
     hp.executed_by,hp.executed_at,hp.rejected_at,hp.rejection_reason,hp.notes
