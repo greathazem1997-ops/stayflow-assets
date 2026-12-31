@@ -1,24 +1,24 @@
 -- Rollback for the Platform RBAC authorization cutover.
 -- Run only if the release must be reverted. New RBAC tables and audit history
 -- are intentionally retained; no staff assignment history is deleted.
-DROP POLICY IF EXISTS platform_rbac_companies_select ON public.companies);
-DROP POLICY IF EXISTS platform_rbac_companies_insert ON public.companies);
-DROP POLICY IF EXISTS platform_rbac_companies_update ON public.companies);
-DROP POLICY IF EXISTS platform_rbac_profiles_select ON public.profiles);
-DROP POLICY IF EXISTS platform_rbac_properties_select ON public.properties);
-DROP POLICY IF EXISTS platform_rbac_signup_requests_select ON public.account_signup_requests);
-DROP POLICY IF EXISTS platform_rbac_booking_core_select ON public.booking_core);
-DROP POLICY IF EXISTS platform_rbac_payments_select ON public.payments);
-DROP POLICY IF EXISTS platform_rbac_fee_transactions_select ON public.reservation_service_fee_transactions);
-DROP POLICY IF EXISTS platform_rbac_subscriptions_select ON public.subscriptions);
-DROP POLICY IF EXISTS platform_rbac_company_audit_select ON public.platform_company_audit_logs);
-DROP POLICY IF EXISTS platform_rbac_company_host_accounts_select ON public.marketplace_company_host_accounts);
-DROP POLICY IF EXISTS platform_rbac_host_admin_audit_select ON public.marketplace_host_admin_audit_logs);
-DROP POLICY IF EXISTS platform_rbac_review_moderation_audit_select ON public.marketplace_review_moderation_audit);
-DROP POLICY IF EXISTS platform_rbac_review_reports_select ON public.marketplace_review_reports);
-DROP POLICY IF EXISTS platform_rbac_review_reports_update ON public.marketplace_review_reports);
-DROP POLICY IF EXISTS platform_rbac_reviews_select ON public.marketplace_reviews);
-DROP POLICY IF EXISTS platform_rbac_reviews_update ON public.marketplace_reviews);
+DROP POLICY IF EXISTS platform_rbac_companies_select ON public.companies;
+DROP POLICY IF EXISTS platform_rbac_companies_insert ON public.companies;
+DROP POLICY IF EXISTS platform_rbac_companies_update ON public.companies;
+DROP POLICY IF EXISTS platform_rbac_profiles_select ON public.profiles;
+DROP POLICY IF EXISTS platform_rbac_properties_select ON public.properties;
+DROP POLICY IF EXISTS platform_rbac_signup_requests_select ON public.account_signup_requests;
+DROP POLICY IF EXISTS platform_rbac_booking_core_select ON public.booking_core;
+DROP POLICY IF EXISTS platform_rbac_payments_select ON public.payments;
+DROP POLICY IF EXISTS platform_rbac_fee_transactions_select ON public.reservation_service_fee_transactions;
+DROP POLICY IF EXISTS platform_rbac_subscriptions_select ON public.subscriptions;
+DROP POLICY IF EXISTS platform_rbac_company_audit_select ON public.platform_company_audit_logs;
+DROP POLICY IF EXISTS platform_rbac_company_host_accounts_select ON public.marketplace_company_host_accounts;
+DROP POLICY IF EXISTS platform_rbac_host_admin_audit_select ON public.marketplace_host_admin_audit_logs;
+DROP POLICY IF EXISTS platform_rbac_review_moderation_audit_select ON public.marketplace_review_moderation_audit;
+DROP POLICY IF EXISTS platform_rbac_review_reports_select ON public.marketplace_review_reports;
+DROP POLICY IF EXISTS platform_rbac_review_reports_update ON public.marketplace_review_reports;
+DROP POLICY IF EXISTS platform_rbac_reviews_select ON public.marketplace_reviews;
+DROP POLICY IF EXISTS platform_rbac_reviews_update ON public.marketplace_reviews;
 
 CREATE OR REPLACE FUNCTION private.is_platform_staff(p_roles text[] DEFAULT ARRAY['platform_owner'::text, 'platform_super_admin'::text])
  RETURNS boolean
@@ -31,7 +31,7 @@ AS $function$
     where r.user_id = (select auth.uid())
       and r.revoked_at is null
       and r.staff_role = any(p_roles)
-  );
+  ;
 $function$
 ;
 
@@ -42,7 +42,7 @@ CREATE OR REPLACE FUNCTION public.hv_approve_company_host(p_company_id uuid)
  SET search_path TO ''
 AS $function$
 declare
-  v_actor uuid := (select auth.uid());
+  v_actor uuid := (select auth.uid();
   v_company_name text;
 begin
   if v_actor is null then
@@ -78,14 +78,14 @@ begin
         approved_by = v_actor,
         suspended_at = null,
         suspension_reason = null,
-        updated_at = now();
+        updated_at = now(;
 
   return jsonb_build_object(
     'success', true,
     'company_id', p_company_id,
     'company_name', v_company_name,
     'status', 'active'
-  );
+  ;
 end;
 $function$
 ;
@@ -97,7 +97,7 @@ CREATE OR REPLACE FUNCTION public.hv_approve_marketplace_listing(p_listing_id uu
  SET search_path TO ''
 AS $function$
 declare
-  v_actor uuid := (select auth.uid());
+  v_actor uuid := (select auth.uid();
   v_listing public.marketplace_listings%rowtype;
 begin
   if v_actor is null then raise exception 'Authentication required'; end if;
@@ -123,9 +123,9 @@ begin
   where id = p_listing_id;
 
   insert into public.hv_listing_moderation_events(listing_id, actor_user_id, action)
-  values (p_listing_id, v_actor, 'approved');
+  values (p_listing_id, v_actor, 'approved';
 
-  return jsonb_build_object('success', true, 'listing_id', p_listing_id, 'status', 'published');
+  return jsonb_build_object('success', true, 'listing_id', p_listing_id, 'status', 'published';
 end;
 $function$
 ;
@@ -186,7 +186,7 @@ AS $function$
       and up.permission_code = p_permission
       and p.is_active = true
       and p.is_platform_admin = true
-  );
+  ;
 $function$
 ;
 
@@ -197,9 +197,9 @@ CREATE OR REPLACE FUNCTION public.hv_reject_marketplace_listing(p_listing_id uui
  SET search_path TO ''
 AS $function$
 declare
-  v_actor uuid := (select auth.uid());
+  v_actor uuid := (select auth.uid();
   v_listing public.marketplace_listings%rowtype;
-  v_reason text := btrim(coalesce(p_reason,''));
+  v_reason text := btrim(coalesce(p_reason,'');
 begin
   if v_actor is null then raise exception 'Authentication required'; end if;
   if not exists (
@@ -225,9 +225,9 @@ begin
   where id = p_listing_id;
 
   insert into public.hv_listing_moderation_events(listing_id, actor_user_id, action, reason)
-  values (p_listing_id, v_actor, 'rejected', v_reason);
+  values (p_listing_id, v_actor, 'rejected', v_reason;
 
-  return jsonb_build_object('success', true, 'listing_id', p_listing_id, 'status', 'rejected');
+  return jsonb_build_object('success', true, 'listing_id', p_listing_id, 'status', 'rejected';
 end;
 $function$
 ;
@@ -263,7 +263,7 @@ begin
  'is_internal_note',m.is_internal_note,'created_at',m.created_at) order by m.created_at),'[]'::jsonb)
  into v_messages from public.hv_support_ticket_messages m
  left join public.profiles p on p.id=m.sender_user_id where m.ticket_id=p_ticket_id;
- return jsonb_build_object('ticket',v_ticket,'messages',v_messages);
+ return jsonb_build_object('ticket',v_ticket,'messages',v_messages;
 end; $function$
 ;
 
@@ -330,7 +330,7 @@ begin
  returning id into v_message_id;
  update public.hv_support_tickets set last_message_at=clock_timestamp(),updated_at=clock_timestamp() where id=p_ticket_id;
  insert into public.hv_support_ticket_events(ticket_id,actor_user_id,event_type,event_note)
- values(p_ticket_id,v_actor,case when coalesce(p_is_internal_note,false) then 'internal_note_added' else 'message_added' end,'Support response recorded');
+ values(p_ticket_id,v_actor,case when coalesce(p_is_internal_note,false) then 'internal_note_added' else 'message_added' end,'Support response recorded';
  return v_message_id;
 end; $function$
 ;
@@ -370,15 +370,15 @@ begin
  where id=p_ticket_id;
  if p_status is not null and p_status<>v_old_status then
   insert into public.hv_support_ticket_events(ticket_id,actor_user_id,event_type,old_value,new_value)
-  values(p_ticket_id,v_actor,'status_changed',v_old_status,p_status);
+  values(p_ticket_id,v_actor,'status_changed',v_old_status,p_status;
  end if;
  if p_priority is not null and p_priority<>v_old_priority then
   insert into public.hv_support_ticket_events(ticket_id,actor_user_id,event_type,old_value,new_value)
-  values(p_ticket_id,v_actor,'priority_changed',v_old_priority,p_priority);
+  values(p_ticket_id,v_actor,'priority_changed',v_old_priority,p_priority;
  end if;
  if p_update_assignment and p_assigned_to is distinct from v_old_assignee then
   insert into public.hv_support_ticket_events(ticket_id,actor_user_id,event_type,old_value,new_value)
-  values(p_ticket_id,v_actor,case when p_assigned_to is null then 'unassigned' else 'assigned' end,v_old_assignee::text,p_assigned_to::text);
+  values(p_ticket_id,v_actor,case when p_assigned_to is null then 'unassigned' else 'assigned' end,v_old_assignee::text,p_assigned_to::text;
  end if;
  return true;
 end; $function$
@@ -391,7 +391,7 @@ CREATE OR REPLACE FUNCTION public.hv_support_get_booking_details(p_booking_id uu
  SET search_path TO ''
 AS $function$
 declare
-  v_actor uuid := (select auth.uid());
+  v_actor uuid := (select auth.uid();
   v_booking public.booking_core%rowtype;
   v_result jsonb;
 begin
@@ -428,7 +428,7 @@ begin
   end if;
 
   insert into public.hv_booking_support_access_audit(booking_id, actor_user_id, access_reason)
-  values (p_booking_id, v_actor, btrim(p_access_reason));
+  values (p_booking_id, v_actor, btrim(p_access_reason);
 
   select jsonb_build_object(
     'booking', to_jsonb(v_booking),
@@ -467,7 +467,7 @@ CREATE OR REPLACE FUNCTION public.hv_support_list_access_audit(p_limit integer D
  SET search_path TO ''
 AS $function$
 declare
-  v_actor uuid := (select auth.uid());
+  v_actor uuid := (select auth.uid();
   v_rows jsonb;
 begin
   if v_actor is null or not exists (
@@ -501,7 +501,7 @@ CREATE OR REPLACE FUNCTION public.hv_support_list_bookings(p_limit integer DEFAU
  SET search_path TO ''
 AS $function$
 declare
-  v_actor uuid := (select auth.uid());
+  v_actor uuid := (select auth.uid();
   v_rows jsonb;
 begin
   if v_actor is null or not exists (
@@ -539,7 +539,7 @@ CREATE OR REPLACE FUNCTION public.hv_suspend_company_host(p_company_id uuid, p_r
  SET search_path TO ''
 AS $function$
 declare
-  v_actor uuid := (select auth.uid());
+  v_actor uuid := (select auth.uid();
 begin
   if v_actor is null then
     raise exception 'Authentication required' using errcode = '42501';
@@ -563,7 +563,7 @@ begin
     raise exception 'Company Host account not found' using errcode = 'P0002';
   end if;
 
-  return jsonb_build_object('success', true, 'company_id', p_company_id, 'status', 'suspended');
+  return jsonb_build_object('success', true, 'company_id', p_company_id, 'status', 'suspended';
 end;
 $function$
 ;
@@ -613,10 +613,10 @@ CREATE OR REPLACE FUNCTION public.platform_admin_set_individual_host_status(p_us
  SET search_path TO ''
 AS $function$
 declare
-  v_actor uuid := auth.uid();
+  v_actor uuid := auth.uid(;
   v_old public.marketplace_host_accounts%rowtype;
   v_new public.marketplace_host_accounts%rowtype;
-  v_reason text := nullif(btrim(coalesce(p_reason,'')),'');
+  v_reason text := nullif(btrim(coalesce(p_reason,'')),'';
 begin
   if v_actor is null or not exists(
     select 1 from public.profiles p
@@ -654,9 +654,9 @@ begin
     jsonb_build_object('status',v_old.status,'suspended_at',v_old.suspended_at,'suspension_reason',v_old.suspension_reason),
     jsonb_build_object('status',v_new.status,'approved_at',v_new.approved_at,'suspended_at',v_new.suspended_at,'suspension_reason',v_new.suspension_reason),
     v_actor
-  );
+  ;
 
-  return jsonb_build_object('success',true,'user_id',p_user_id,'status',v_new.status);
+  return jsonb_build_object('success',true,'user_id',p_user_id,'status',v_new.status;
 end;
 $function$
 ;
@@ -668,7 +668,7 @@ CREATE OR REPLACE FUNCTION public.platform_admin_update_company(p_company_id uui
  SET search_path TO ''
 AS $function$
 declare
-  v_actor uuid := auth.uid();
+  v_actor uuid := auth.uid(;
   v_old public.companies%rowtype;
   v_new public.companies%rowtype;
   v_action text;
@@ -735,7 +735,7 @@ begin
     jsonb_build_object('name',v_old.name,'email',v_old.email,'phone',v_old.phone,'address',v_old.address,'is_active',v_old.is_active),
     jsonb_build_object('name',v_new.name,'email',v_new.email,'phone',v_new.phone,'address',v_new.address,'is_active',v_new.is_active),
     v_actor
-  );
+  ;
 
   return jsonb_build_object(
     'company_id', v_new.id,
@@ -745,7 +745,7 @@ begin
     'address', v_new.address,
     'is_active', v_new.is_active,
     'updated_at', v_new.updated_at
-  );
+  ;
 end;
 $function$
 ;
@@ -788,7 +788,7 @@ AS $function$
       and pc.action_key = p_action
       and pc.is_active = true
       and cup.is_allowed = true
-  );
+  ;
 $function$
 ;
 
@@ -836,8 +836,8 @@ begin
   if not found then raise exception 'Individual Host account not found.' using errcode='P0002'; end if;
   update public.marketplace_host_accounts set status=p_status,approved_at=case when p_status='active' then coalesce(approved_at,now()) else approved_at end,approved_by=case when p_status='active' then v_actor else approved_by end,suspended_at=case when p_status='suspended' then now() else null end,suspension_reason=case when p_status='suspended' then btrim(p_reason) else null end,updated_at=now() where user_id=p_entity_id;
   select jsonb_build_object('status',status,'suspended_at',suspended_at,'suspension_reason',suspension_reason) into v_new from public.marketplace_host_accounts where user_id=p_entity_id;
-  insert into public.marketplace_host_admin_audit_logs(host_user_id,action,reason,old_values,new_values,performed_by) values(p_entity_id,case when p_status='suspended' then 'host_suspended' else 'host_activated' end,nullif(btrim(coalesce(p_reason,'')),''),v_old,v_new,v_actor);
-  insert into public.platform_marketplace_admin_audit_logs(entity_type,entity_id,action,reason,old_values,new_values,performed_by) values('individual_host',p_entity_id,'host_status_changed',nullif(btrim(coalesce(p_reason,'')),''),v_old,v_new,v_actor);
+  insert into public.marketplace_host_admin_audit_logs(host_user_id,action,reason,old_values,new_values,performed_by) values(p_entity_id,case when p_status='suspended' then 'host_suspended' else 'host_activated' end,nullif(btrim(coalesce(p_reason,'')),''),v_old,v_new,v_actor;
+  insert into public.platform_marketplace_admin_audit_logs(entity_type,entity_id,action,reason,old_values,new_values,performed_by) values('individual_host',p_entity_id,'host_status_changed',nullif(btrim(coalesce(p_reason,'')),''),v_old,v_new,v_actor;
  else
   if p_status='active' and exists(select 1 from public.company_account_conversions c where c.company_id=p_entity_id and c.status='completed') then
     raise exception 'Company Host access cannot be reactivated after a company conversion.' using errcode='42501';
@@ -849,9 +849,9 @@ begin
   if not found then raise exception 'Company Host account not found.' using errcode='P0002'; end if;
   update public.marketplace_company_host_accounts set status=p_status,approved_at=case when p_status='active' then coalesce(approved_at,now()) else approved_at end,approved_by=case when p_status='active' then v_actor else approved_by end,suspended_at=case when p_status='suspended' then now() else null end,suspension_reason=case when p_status='suspended' then btrim(p_reason) else null end,updated_at=now() where company_id=p_entity_id;
   select jsonb_build_object('status',status,'suspended_at',suspended_at,'suspension_reason',suspension_reason) into v_new from public.marketplace_company_host_accounts where company_id=p_entity_id;
-  insert into public.platform_marketplace_admin_audit_logs(entity_type,entity_id,action,reason,old_values,new_values,performed_by) values('company_host',p_entity_id,'host_status_changed',nullif(btrim(coalesce(p_reason,'')),''),v_old,v_new,v_actor);
+  insert into public.platform_marketplace_admin_audit_logs(entity_type,entity_id,action,reason,old_values,new_values,performed_by) values('company_host',p_entity_id,'host_status_changed',nullif(btrim(coalesce(p_reason,'')),''),v_old,v_new,v_actor;
  end if;
- return jsonb_build_object('success',true,'host_kind',p_host_kind,'id',p_entity_id,'status',p_status);
+ return jsonb_build_object('success',true,'host_kind',p_host_kind,'id',p_entity_id,'status',p_status;
 end; $function$
 ;
 
@@ -873,8 +873,8 @@ begin
  if v_request_id is null then raise exception 'Guest registration record not found.' using errcode='P0002'; end if;
  update public.account_signup_requests set status=v_status,reviewed_at=now(),reviewed_by=v_actor,admin_notes=case when nullif(btrim(coalesce(p_reason,'')),'') is not null then btrim(p_reason) else admin_notes end where id=v_request_id;
  select jsonb_build_object('full_name',full_name,'phone',phone,'is_active',is_active) into v_new from public.profiles where id=p_user_id;
- insert into public.platform_marketplace_admin_audit_logs(entity_type,entity_id,action,reason,old_values,new_values,performed_by) values('guest',p_user_id,'guest_updated',nullif(btrim(coalesce(p_reason,'')),''),v_old,v_new||jsonb_build_object('registration_status',v_status),v_actor);
- return jsonb_build_object('success',true,'user_id',p_user_id,'is_active',p_is_active,'registration_status',v_status);
+ insert into public.platform_marketplace_admin_audit_logs(entity_type,entity_id,action,reason,old_values,new_values,performed_by) values('guest',p_user_id,'guest_updated',nullif(btrim(coalesce(p_reason,'')),''),v_old,v_new||jsonb_build_object('registration_status',v_status),v_actor;
+ return jsonb_build_object('success',true,'user_id',p_user_id,'is_active',p_is_active,'registration_status',v_status;
 end; $function$
 ;
 
@@ -904,7 +904,7 @@ begin
     select jsonb_build_object('full_name',full_name,'phone',phone) into v_new
       from public.profiles where id=p_entity_id;
     insert into public.platform_marketplace_admin_audit_logs(entity_type,entity_id,action,reason,old_values,new_values,performed_by)
-      values('individual_host',p_entity_id,'host_profile_updated',nullif(btrim(coalesce(p_reason,'')),''),coalesce(v_old,'{}'::jsonb),coalesce(v_new,'{}'::jsonb),v_actor);
+      values('individual_host',p_entity_id,'host_profile_updated',nullif(btrim(coalesce(p_reason,'')),''),coalesce(v_old,'{}'::jsonb),coalesce(v_new,'{}'::jsonb),v_actor;
   else
     if not exists(select 1 from public.marketplace_company_host_accounts h where h.company_id=p_entity_id) then
       raise exception 'Company Host account not found.' using errcode='P0002';
@@ -917,9 +917,9 @@ begin
     select jsonb_build_object('name',name,'email',email,'phone',phone) into v_new
       from public.companies where id=p_entity_id;
     insert into public.platform_marketplace_admin_audit_logs(entity_type,entity_id,action,reason,old_values,new_values,performed_by)
-      values('company_host',p_entity_id,'company_host_profile_updated',nullif(btrim(coalesce(p_reason,'')),''),coalesce(v_old,'{}'::jsonb),coalesce(v_new,'{}'::jsonb),v_actor);
+      values('company_host',p_entity_id,'company_host_profile_updated',nullif(btrim(coalesce(p_reason,'')),''),coalesce(v_old,'{}'::jsonb),coalesce(v_new,'{}'::jsonb),v_actor;
   end if;
-  return jsonb_build_object('success',true,'host_kind',p_host_kind,'id',p_entity_id);
+  return jsonb_build_object('success',true,'host_kind',p_host_kind,'id',p_entity_id;
 end; $function$
 ;
 
