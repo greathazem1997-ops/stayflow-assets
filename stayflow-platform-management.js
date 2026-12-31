@@ -1084,6 +1084,7 @@
 
   var platformCurrentRoles = [];
   var platformCurrentPermissions = [];
+  var platformCurrentUserId = null;
   var platformRoleCache = [];
   var platformPermissionCache = [];
   var platformStaffCache = [];
@@ -1236,11 +1237,145 @@
     });
   });
 
+
+  var platformPayoutCache=[];
+  var platformCommissionCache=[];
+  function platformCan(permission){return platformIsOwner()||platformCurrentPermissions.indexOf(permission)!==-1;}
+  function renderPlatformPayouts(){
+    var filter=document.getElementById('sfpm-payout-status-filter');
+    var status=filter?filter.value:'';
+    var rows=platformPayoutCache.filter(function(p){return !status||p.status===status;});
+    var count=function(s){return platformPayoutCache.filter(function(p){return p.status===s;}).length;};
+    var pending=document.getElementById('sfpm-payout-pending-count');if(pending)pending.textContent=count('pending_approval');
+    var approved=document.getElementById('sfpm-payout-approved-count');if(approved)approved.textContent=count('approved');
+    var paid=document.getElementById('sfpm-payout-paid-count');if(paid)paid.textContent=count('paid');
+    var body=document.getElementById('sfpm-payout-rows');if(!body)return;
+    if(!rows.length){body.innerHTML='<tr><td colspan="7" class="sfpm-company-empty">No payout requests match this filter.</td></tr>';return;}
+    body.innerHTML=rows.map(function(p){
+      var dest=p.payout_destination||{};
+      var bank='<strong>'+safeText(dest.bank_name||'Bank transfer')+'</strong><small>'+safeText(dest.account_holder||'')+'</small><small>'+safeText(dest.account_number_or_iban||'')+'</small><small>'+safeText(dest.country||'')+(dest.swift_code?' · '+safeText(dest.swift_code):'')+'</small>';
+      var actions='';
+      if(p.status==='pending_approval'&&(platformCan('approve_payouts')||platformCan('payouts_approve'))&&p.host_user_id!==platformCurrentUserId){
+        actions='<input class="sfpm-payout-note" data-payout-note="'+safeText(p.payout_id)+'" type="text" maxlength="500" placeholder="Review note"><div class="sfpm-payout-actions"><button type="button" data-payout-approve="'+safeText(p.payout_id)+'">Approve</button><button type="button" data-payout-reject="'+safeText(p.payout_id)+'">Reject</button></div>';
+      }else if(p.status==='approved'&&(platformCan('execute_payouts')||platformCan('payouts_execute'))&&p.host_user_id!==platformCurrentUserId&&p.approved_by!==platformCurrentUserId){
+        actions='<input class="sfpm-payout-note" data-payout-note="'+safeText(p.payout_id)+'" type="text" maxlength="500" placeholder="Execution note"><input class="sfpm-payout-reference" data-payout-reference="'+safeText(p.payout_id)+'" type="text" maxlength="120" placeholder="Bank transfer reference"><input class="sfpm-payout-proof" data-payout-proof="'+safeText(p.payout_id)+'" type="file" accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg"><div class="sfpm-payout-actions"><button type="button" data-payout-paid="'+safeText(p.payout_id)+'">Mark paid</button><button type="button" data-payout-failed="'+safeText(p.payout_id)+'">Mark failed</button></div>';
+      }else if(p.status==='approved'&&p.approved_by===platformCurrentUserId){
+        actions='<small>Second staff member required to execute this payout.</small>';
+      }else if(p.status==='paid'&&p.proof_file_path){
+        actions='<small>Proof: '+safeText(p.bank_reference||'Recorded')+'</small>';
+      }
+      return '<tr><td><strong>'+safeText(p.host_name||'Host')+'</strong><small>'+safeText(p.host_email||'')+'</small></td>'+
+        '<td><strong>'+safeText(money(p.amount,p.currency_code))+'</strong><small>'+safeText(p.payout_method)+'</small></td>'+
+        '<td>'+bank+'</td><td><span class="sfpm-payout-status-badge">'+safeText(p.status)+'</span></td>'+
+        '<td>'+safeText(formatDate(p.requested_at))+'</td><td>'+safeText(p.bank_reference||'—')+'</td><td>'+actions+'</td></tr>';
+    }).join('');
+  }
+  async function loadPlatformHostPayouts(){
+    var status=document.getElementById('sfpm-payouts-status');
+    if(status)status.textContent='Loading host payout requests…';
+    try{
+      var db=await getClient();
+      var result=await db.rpc('hv_platform_list_host_payouts',{p_status:null,p_limit:500});
+      if(result.error)throw result.error;
+      platformPayoutCache=Array.isArray(result.data)?result.data:[];
+      renderPlatformPayouts();
+      if(status)status.textContent=platformPayoutCache.length+' payout request(s) loaded.';
+    }catch(error){
+      if(status)status.textContent=error.message||'Could not load host payouts.';
+      var body=document.getElementById('sfpm-payout-rows');if(body)body.innerHTML='<tr><td colspan="7">Payout data is unavailable.</td></tr>';
+    }
+  }
+  async function loadPlatformCommissionRules(){
+    var editor=document.getElementById('sfpm-commission-editor');
+    if(editor)editor.hidden=!platformCan('commissions_manage');
+    try{
+      var db=await getClient();
+      var results=await Promise.all([
+        db.from('hv_commission_rules').select('id,channel,plan_code,rate,effective_from,effective_to,is_active').eq('channel','homes').eq('plan_code','default').order('effective_from',{ascending:false}).limit(30),
+        db.from('hv_commission_rule_audit_logs').select('id,channel,plan_code,old_rate,new_rate,created_at').eq('channel','homes').eq('plan_code','default').order('created_at',{ascending:false}).limit(50)
+      ]);
+      results.forEach(function(x){if(x.error)throw x.error;});
+      platformCommissionCache=results[0].data||[];
+      var current=platformCommissionCache.find(function(x){return x.is_active&&(!x.effective_to||new Date(x.effective_to)>new Date());});
+      var rate=document.getElementById('sfpm-commission-current-rate');
+      var meta=document.getElementById('sfpm-commission-current-meta');
+      if(rate)rate.textContent=current?(Number(current.rate)*100).toFixed(2)+'%':'No active rule';
+      if(meta)meta.textContent=current?'Homes · default · effective '+formatDate(current.effective_from):'Create an active Homes commission rule before accepting paid bookings.';
+      var input=document.getElementById('sfpm-commission-rate');if(input&&current)input.value=(Number(current.rate)*100).toFixed(2);
+      var history=document.getElementById('sfpm-commission-history');
+      if(history)history.innerHTML=results[1].data&&results[1].data.length?results[1].data.map(function(x){return '<div class="sfpm-commission-history-row"><strong>'+(Number(x.new_rate)*100).toFixed(2)+'%</strong><span>'+(x.old_rate==null?'Initial rate':(Number(x.old_rate)*100).toFixed(2)+'% → '+(Number(x.new_rate)*100).toFixed(2)+'%')+'</span><small>'+safeText(formatDate(x.created_at))+'</small></div>';}).join(''):'<div class="sfpm-company-empty">No commission changes recorded.</div>';
+    }catch(error){
+      hvAlert(error.message||'Could not load commission rules.','Commission rules');
+    }
+  }
+  var payoutRefresh=document.getElementById('sfpm-payouts-refresh');
+  if(payoutRefresh)payoutRefresh.addEventListener('click',loadPlatformHostPayouts);
+  var payoutFilter=document.getElementById('sfpm-payout-status-filter');
+  if(payoutFilter)payoutFilter.addEventListener('change',renderPlatformPayouts);
+  var commissionRefresh=document.getElementById('sfpm-commission-refresh');
+  if(commissionRefresh)commissionRefresh.addEventListener('click',loadPlatformCommissionRules);
+  var commissionSave=document.getElementById('sfpm-commission-save');
+  if(commissionSave)commissionSave.addEventListener('click',async function(){
+    if(!platformCan('commissions_manage'))return hvAlert('Commission management permission required.','Permission denied');
+    var value=Number(document.getElementById('sfpm-commission-rate').value);
+    if(!Number.isFinite(value)||value<0||value>50)return hvAlert('Enter a commission rate from 0 to 50%.','Invalid rate');
+    var ok=await hvConfirm('Apply a new Homes commission rate of '+value.toFixed(2)+'% to future paid bookings?','Confirm commission change');
+    if(!ok)return;
+    commissionSave.disabled=true;
+    try{var db=await getClient();var result=await db.rpc('hv_platform_set_commission_rule',{p_channel:'homes',p_plan_code:'default',p_rate:value/100});if(result.error)throw result.error;await loadPlatformCommissionRules();hvAlert('Commission rate updated. Existing earnings were not changed.','Commission updated');}
+    catch(error){hvAlert(error.message||'Commission rate could not be updated.','Commission update failed');}
+    finally{commissionSave.disabled=false;}
+  });
+  root.addEventListener('click',async function(event){
+    var approve=event.target.closest('[data-payout-approve]');
+    var reject=event.target.closest('[data-payout-reject]');
+    var paid=event.target.closest('[data-payout-paid]');
+    var failed=event.target.closest('[data-payout-failed]');
+    var button=approve||reject||paid||failed;if(!button)return;
+    var id=button.dataset.payoutApprove||button.dataset.payoutReject||button.dataset.payoutPaid||button.dataset.payoutFailed;
+    var note=root.querySelector('[data-payout-note="'+id+'"]');
+    var notes=note?(note.value||'').trim():'';
+    if(approve||reject){
+      if(reject&&notes.length<4)return hvAlert('Enter a rejection reason of at least four characters.','Reason required');
+      var ok=await hvConfirm((approve?'Approve':'Reject')+' this host payout request?','Confirm payout review');if(!ok)return;
+      try{var db=await getClient();var result=await db.rpc('hv_platform_approve_host_payout',{p_payout_id:id,p_approve:!!approve,p_notes:notes});if(result.error)throw result.error;await loadPlatformHostPayouts();}
+      catch(error){hvAlert(error.message||'Payout review failed.','Payout review');}
+      return;
+    }
+    if(failed){
+      if(notes.length<4)return hvAlert('Enter a reason for the failed transfer.','Reason required');
+      var okFail=await hvConfirm('Mark this bank transfer as failed and return its earnings to the host balance?','Confirm failed transfer');if(!okFail)return;
+      try{var dbFail=await getClient();var failResult=await dbFail.rpc('hv_platform_fail_host_payout',{p_payout_id:id,p_reason:notes});if(failResult.error)throw failResult.error;await loadPlatformHostPayouts();}
+      catch(error){hvAlert(error.message||'Could not mark payout failed.','Payout failure');}
+      return;
+    }
+    var refInput=root.querySelector('[data-payout-reference="'+id+'"]');
+    var fileInput=root.querySelector('[data-payout-proof="'+id+'"]');
+    var reference=refInput?(refInput.value||'').trim():'';
+    var file=fileInput&&fileInput.files?fileInput.files[0]:null;
+    if(reference.length<4||!file)return hvAlert('Enter the bank transfer reference and upload a PDF/JPG/PNG proof.','Payout proof required');
+    var okPaid=await hvConfirm('Record this host payout as paid? The approved amount and proof will be permanently audited.','Confirm payout execution');if(!okPaid)return;
+    button.disabled=true;
+    var storagePath=id+'/'+Date.now()+'-'+String(file.name||'proof').replace(/[^a-zA-Z0-9._-]/g,'_').slice(0,100);
+    try{
+      var dbPaid=await getClient();
+      var upload=await dbPaid.storage.from('host-payout-proofs').upload(storagePath,file,{upsert:false,contentType:file.type});
+      if(upload.error)throw upload.error;
+      var paidResult=await dbPaid.rpc('hv_platform_execute_host_payout',{p_payout_id:id,p_bank_reference:reference,p_proof_file_path:storagePath,p_notes:notes});
+      if(paidResult.error)throw paidResult.error;
+      await loadPlatformHostPayouts();
+    }catch(error){
+      try{var cleanup=await getClient();await cleanup.storage.from('host-payout-proofs').remove([storagePath]);}catch(_){}
+      hvAlert(error.message||'Payout execution failed.','Payout execution');
+    }finally{button.disabled=false;}
+  });
+
   async function authorize() {
     try {
       var db = await getClient();
       var result = await db.auth.getSession();
       var session = result.data && result.data.session;
+      platformCurrentUserId = session && session.user ? session.user.id : null;
       if (result.error || !session) {
         window.location.replace('/login');
         return;
