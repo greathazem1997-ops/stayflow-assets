@@ -1238,6 +1238,11 @@
   });
 
 
+  function money(amount,currency){
+    var value=Number(amount||0),code=currency||'EGP';
+    try{return new Intl.NumberFormat(undefined,{style:'currency',currency:code,maximumFractionDigits:2}).format(value);}
+    catch(_){return value.toFixed(2)+' '+code;}
+  }
   var platformPayoutCache=[];
   var platformCommissionCache=[];
   function platformCan(permission){return platformIsOwner()||platformCurrentPermissions.indexOf(permission)!==-1;}
