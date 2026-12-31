@@ -477,3 +477,29 @@
 .sfpm-conversion-status.is-awaiting_subscription{border-color:#e5d4ad;background:#fbf4e5;color:#8b6428}
 .sfpm-conversion-status.is-completed{border-color:#cfd8c0;background:#edf2e7;color:#4c6032}
 @media(max-width:640px){.sfpm-conversion-overlay{align-items:flex-end;padding:10px}.sfpm-conversion-dialog{max-height:92vh;border-radius:20px}.sfpm-conversion-header{padding:21px 19px 15px}.sfpm-conversion-body{padding:18px 19px}.sfpm-conversion-actions{padding:15px 19px 20px}.sfpm-conversion-status{width:100%;justify-content:center;order:3}}
+
+/* Platform Staff & RBAC */
+.sfpm-staff-view{display:block;animation:sfpmStaffIn .22s ease both}
+@keyframes sfpmStaffIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+.sfpm-staff-panel{padding:22px;margin-top:18px}
+.sfpm-staff-form{display:grid;grid-template-columns:minmax(160px,1fr) minmax(160px,1fr) minmax(180px,1.4fr) auto;gap:12px;align-items:end;padding:18px;background:#f7f4ec;border:1px solid rgba(89,102,58,.15);border-radius:14px;margin:16px 0 20px}
+.sfpm-staff-form label{display:flex;flex-direction:column;gap:7px;color:#59663a;font-size:12px;font-weight:700}
+.sfpm-staff-form input,.sfpm-staff-form select{width:100%;min-height:42px;padding:10px 12px;border:1px solid #d9ddcf;border-radius:9px;background:#fff;color:#293020;font:inherit;font-size:13px;outline:none}
+.sfpm-staff-form input:focus,.sfpm-staff-form select:focus{border-color:#59663a;box-shadow:0 0 0 3px rgba(89,102,58,.12)}
+.sfpm-staff-form button,.sfpm-staff-action{min-height:42px;border:0;border-radius:9px;background:#59663a;color:#fff;padding:0 16px;font-weight:700;cursor:pointer}
+.sfpm-staff-form button:disabled{opacity:.55;cursor:wait}
+.sfpm-staff-table-wrap{width:100%;overflow:auto}
+.sfpm-staff-table{width:100%;border-collapse:collapse;min-width:760px;font-size:13px}
+.sfpm-staff-table th,.sfpm-staff-table td{padding:13px 12px;text-align:left;border-bottom:1px solid #e9e9e3;vertical-align:middle}
+.sfpm-staff-table th{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:#77806a;background:#fbfbf8}
+.sfpm-staff-table td{color:#343a2d}
+.sfpm-staff-table button{border:1px solid #d8ddce;background:#fff;color:#59663a;border-radius:8px;padding:7px 10px;font-size:12px;font-weight:700;cursor:pointer}
+.sfpm-staff-table button:hover{background:#f7f4ec}
+.sfpm-role-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.sfpm-role-card{border:1px solid #e3e6dc;border-radius:12px;padding:16px;background:#fff}
+.sfpm-role-card h3{margin:0 0 6px;color:#293020;font-size:15px}
+.sfpm-role-card p{margin:0 0 10px;color:#78806f;font-size:12px;line-height:1.5}
+.sfpm-role-card small{color:#59663a;font-weight:700}
+.sfpm-protected-pill{display:inline-flex;padding:4px 8px;border-radius:999px;background:#f7f4ec;color:#7b5b22;font-size:10px;font-weight:800}
+.sfpm-role-create{grid-template-columns:1fr 1fr 1.5fr auto}
+@media(max-width:800px){.sfpm-staff-form,.sfpm-role-create{grid-template-columns:1fr}.sfpm-staff-panel{padding:14px}.sfpm-staff-table{min-width:680px}}
