@@ -78,26 +78,33 @@ AS $function$
 declare
   v_actor uuid := (select auth.uid());
   v_company_name text;
+  v_old jsonb;
+  v_new jsonb;
 begin
   if v_actor is null then
     raise exception 'Authentication required' using errcode = '42501';
   end if;
-
+  if not public.hv_has_platform_permission('hosts_approve') then
+    raise exception 'Platform permission hosts_approve required' using errcode='42501';
+  end if;
   if exists (select 1 from public.company_account_conversions c where c.company_id=p_company_id and c.status='completed') then
     raise exception 'Company Host access cannot be reactivated after a company conversion.' using errcode = '42501';
-  end if;
-
-  if v_actor is null or not public.hv_has_platform_permission('hosts_approve') then
-    raise exception 'Platform permission hosts_approve required' using errcode='42501';
   end if;
 
   select c.name into v_company_name
   from public.companies c
   where c.id = p_company_id and c.is_active = true;
-
   if v_company_name is null then
     raise exception 'Active company not found' using errcode = 'P0002';
   end if;
+
+  select jsonb_build_object(
+    'status',status,'approved_at',approved_at,'approved_by',approved_by,
+    'suspended_at',suspended_at,'suspension_reason',suspension_reason
+  ) into v_old
+  from public.marketplace_company_host_accounts
+  where company_id=p_company_id
+  for update;
 
   insert into public.marketplace_company_host_accounts
     (company_id, status, approved_at, approved_by, suspended_at, suspension_reason, updated_at)
@@ -110,6 +117,21 @@ begin
         suspended_at = null,
         suspension_reason = null,
         updated_at = now();
+
+  select jsonb_build_object(
+    'status',status,'approved_at',approved_at,'approved_by',approved_by,
+    'suspended_at',suspended_at,'suspension_reason',suspension_reason
+  ) into v_new
+  from public.marketplace_company_host_accounts
+  where company_id=p_company_id;
+
+  insert into public.platform_marketplace_admin_audit_logs
+    (entity_type,entity_id,action,reason,old_values,new_values,performed_by)
+  values (
+    'company_host',p_company_id,
+    case when v_old is null then 'host_approved' else 'host_reactivated' end,
+    null,coalesce(v_old,'{}'::jsonb),coalesce(v_new,'{}'::jsonb),v_actor
+  );
 
   return jsonb_build_object(
     'success', true,
@@ -740,25 +762,48 @@ CREATE OR REPLACE FUNCTION public.hv_suspend_company_host(p_company_id uuid, p_r
 AS $function$
 declare
   v_actor uuid := (select auth.uid());
+  v_reason text := nullif(btrim(coalesce(p_reason,'')),'');
+  v_old jsonb;
+  v_new jsonb;
 begin
   if v_actor is null then
     raise exception 'Authentication required' using errcode = '42501';
   end if;
-
-  if v_actor is null or not public.hv_has_platform_permission('hosts_suspend') then
+  if not public.hv_has_platform_permission('hosts_suspend') then
     raise exception 'Platform permission hosts_suspend required' using errcode='42501';
+  end if;
+  if length(coalesce(v_reason,''))<3 then
+    raise exception 'A suspension reason of at least 3 characters is required.' using errcode='22023';
+  end if;
+
+  select jsonb_build_object(
+    'status',status,'approved_at',approved_at,'approved_by',approved_by,
+    'suspended_at',suspended_at,'suspension_reason',suspension_reason
+  ) into v_old
+  from public.marketplace_company_host_accounts
+  where company_id=p_company_id
+  for update;
+  if not found then
+    raise exception 'Company Host account not found' using errcode = 'P0002';
   end if;
 
   update public.marketplace_company_host_accounts
   set status = 'suspended',
       suspended_at = now(),
-      suspension_reason = nullif(btrim(coalesce(p_reason, '')), ''),
+      suspension_reason = v_reason,
       updated_at = now()
   where company_id = p_company_id;
 
-  if not found then
-    raise exception 'Company Host account not found' using errcode = 'P0002';
-  end if;
+  select jsonb_build_object(
+    'status',status,'approved_at',approved_at,'approved_by',approved_by,
+    'suspended_at',suspended_at,'suspension_reason',suspension_reason
+  ) into v_new
+  from public.marketplace_company_host_accounts
+  where company_id=p_company_id;
+
+  insert into public.platform_marketplace_admin_audit_logs
+    (entity_type,entity_id,action,reason,old_values,new_values,performed_by)
+  values ('company_host',p_company_id,'host_suspended',v_reason,coalesce(v_old,'{}'::jsonb),coalesce(v_new,'{}'::jsonb),v_actor);
 
   return jsonb_build_object('success', true, 'company_id', p_company_id, 'status', 'suspended');
 end;
