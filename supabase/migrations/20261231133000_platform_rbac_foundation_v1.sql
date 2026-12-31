@@ -185,7 +185,7 @@ JOIN private.platform_permissions p ON
  OR (r.role_key='platform_super_admin' AND p.is_protected=false
      AND p.permission_code NOT IN ('payouts_execute','refunds_execute','refunds_approve','payouts_approve','commissions_manage','execute_payouts','approve_refunds','approve_payouts','manage_commissions','manage_tax_rules'))
  OR (r.role_key='platform_admin' AND p.permission_code IN (
-   'dashboard_view','companies_view','companies_edit','users_view','users_edit',
+   'dashboard_view','companies_view','companies_create','companies_edit','users_view','users_edit',
    'saas_view','saas_manage_subscriptions','marketplace_view','marketplace_moderate','hosts_view','hosts_edit',
    'guests_view','bookings_view','payments_view','payments_review','finance_reports_view',
    'support_view','support_assign','support_reply','support_resolve','operations_view',
