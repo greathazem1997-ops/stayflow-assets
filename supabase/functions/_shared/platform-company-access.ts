@@ -17,6 +17,8 @@ export function canAccessCompany(
   hasCrossCompanyPermission = false,
 ): boolean {
   if (!actor || actor.is_active !== true || !requestedCompanyId) return false;
-  if (actor.is_platform_admin === true || hasCrossCompanyPermission === true) return true;
+  // Legacy is_platform_admin is not an authorization grant: platform staff
+  // must pass the granular DB permission check supplied by the caller.
+  if (hasCrossCompanyPermission === true) return true;
   return actor.is_super_admin === true && actor.company_id === requestedCompanyId;
 }
