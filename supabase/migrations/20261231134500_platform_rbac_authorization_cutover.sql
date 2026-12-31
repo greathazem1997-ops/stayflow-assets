@@ -850,3 +850,699 @@ AS $function$
   END;
 $function$
 ;
+
+
+DROP POLICY IF EXISTS platform_rbac_reservations_select ON public.reservations;
+CREATE POLICY platform_rbac_reservations_select ON public.reservations FOR SELECT TO authenticated
+USING (public.hv_has_platform_permission('bookings_view') OR public.hv_has_platform_permission('manage_bookings'));
+DROP POLICY IF EXISTS platform_rbac_company_conversions_select ON public.company_account_conversions;
+CREATE POLICY platform_rbac_company_conversions_select ON public.company_account_conversions FOR SELECT TO authenticated
+USING (public.hv_has_platform_permission('companies_convert'));
+DROP POLICY IF EXISTS platform_rbac_company_conversion_events_select ON public.company_account_conversion_events;
+CREATE POLICY platform_rbac_company_conversion_events_select ON public.company_account_conversion_events FOR SELECT TO authenticated
+USING (public.hv_has_platform_permission('companies_convert'));
+
+DROP POLICY IF EXISTS platform_rbac_employee_departments_select ON public.employee_departments;
+CREATE POLICY platform_rbac_employee_departments_select ON public.employee_departments FOR SELECT TO authenticated
+USING (public.hv_has_platform_permission('operations_view'));
+DROP POLICY IF EXISTS platform_rbac_maintenance_requests_select ON public.maintenance_requests;
+CREATE POLICY platform_rbac_maintenance_requests_select ON public.maintenance_requests FOR SELECT TO authenticated
+USING (public.hv_has_platform_permission('operations_view'));
+DROP POLICY IF EXISTS platform_rbac_maintenance_requests_update ON public.maintenance_requests;
+CREATE POLICY platform_rbac_maintenance_requests_update ON public.maintenance_requests FOR UPDATE TO authenticated
+USING (public.hv_has_platform_permission('operations_manage')) WITH CHECK (public.hv_has_platform_permission('operations_manage'));
+DROP POLICY IF EXISTS platform_rbac_maintenance_activity_select ON public.maintenance_request_activity;
+CREATE POLICY platform_rbac_maintenance_activity_select ON public.maintenance_request_activity FOR SELECT TO authenticated
+USING (public.hv_has_platform_permission('operations_view'));
+DROP POLICY IF EXISTS platform_rbac_maintenance_photos_select ON public.maintenance_request_photos;
+CREATE POLICY platform_rbac_maintenance_photos_select ON public.maintenance_request_photos FOR SELECT TO authenticated
+USING (public.hv_has_platform_permission('operations_view'));
+
+DROP POLICY IF EXISTS platform_rbac_housekeeping_tasks_select ON public.housekeeping_tasks;
+CREATE POLICY platform_rbac_housekeeping_tasks_select ON public.housekeeping_tasks FOR SELECT TO authenticated
+USING (public.hv_has_platform_permission('operations_view'));
+DROP POLICY IF EXISTS platform_rbac_housekeeping_tasks_insert ON public.housekeeping_tasks;
+CREATE POLICY platform_rbac_housekeeping_tasks_insert ON public.housekeeping_tasks FOR INSERT TO authenticated
+WITH CHECK (public.hv_has_platform_permission('operations_manage'));
+DROP POLICY IF EXISTS platform_rbac_housekeeping_tasks_update ON public.housekeeping_tasks;
+CREATE POLICY platform_rbac_housekeeping_tasks_update ON public.housekeeping_tasks FOR UPDATE TO authenticated
+USING (public.hv_has_platform_permission('operations_manage')) WITH CHECK (public.hv_has_platform_permission('operations_manage'));
+DROP POLICY IF EXISTS platform_rbac_housekeeping_tasks_delete ON public.housekeeping_tasks;
+CREATE POLICY platform_rbac_housekeeping_tasks_delete ON public.housekeeping_tasks FOR DELETE TO authenticated
+USING (public.hv_has_platform_permission('operations_manage'));
+
+DROP POLICY IF EXISTS platform_rbac_housekeeping_photos_select ON public.housekeeping_task_photos;
+CREATE POLICY platform_rbac_housekeeping_photos_select ON public.housekeeping_task_photos FOR SELECT TO authenticated
+USING (public.hv_has_platform_permission('operations_view'));
+DROP POLICY IF EXISTS platform_rbac_housekeeping_photos_insert ON public.housekeeping_task_photos;
+CREATE POLICY platform_rbac_housekeeping_photos_insert ON public.housekeeping_task_photos FOR INSERT TO authenticated
+WITH CHECK (public.hv_has_platform_permission('operations_manage'));
+DROP POLICY IF EXISTS platform_rbac_housekeeping_photos_delete ON public.housekeeping_task_photos;
+CREATE POLICY platform_rbac_housekeeping_photos_delete ON public.housekeeping_task_photos FOR DELETE TO authenticated
+USING (public.hv_has_platform_permission('operations_manage'));
+
+DROP POLICY IF EXISTS platform_rbac_tasks_select ON public.tasks;
+CREATE POLICY platform_rbac_tasks_select ON public.tasks FOR SELECT TO authenticated
+USING (public.hv_has_platform_permission('operations_view'));
+DROP POLICY IF EXISTS platform_rbac_tasks_insert ON public.tasks;
+CREATE POLICY platform_rbac_tasks_insert ON public.tasks FOR INSERT TO authenticated
+WITH CHECK (public.hv_has_platform_permission('operations_manage'));
+DROP POLICY IF EXISTS platform_rbac_tasks_update ON public.tasks;
+CREATE POLICY platform_rbac_tasks_update ON public.tasks FOR UPDATE TO authenticated
+USING (public.hv_has_platform_permission('operations_manage')) WITH CHECK (public.hv_has_platform_permission('operations_manage'));
+DROP POLICY IF EXISTS platform_rbac_tasks_delete ON public.tasks;
+CREATE POLICY platform_rbac_tasks_delete ON public.tasks FOR DELETE TO authenticated
+USING (public.hv_has_platform_permission('operations_manage'));
+
+DROP POLICY IF EXISTS platform_rbac_task_comments_select ON public.task_comments;
+CREATE POLICY platform_rbac_task_comments_select ON public.task_comments FOR SELECT TO authenticated
+USING (public.hv_has_platform_permission('operations_view'));
+DROP POLICY IF EXISTS platform_rbac_task_comments_insert ON public.task_comments;
+CREATE POLICY platform_rbac_task_comments_insert ON public.task_comments FOR INSERT TO authenticated
+WITH CHECK (public.hv_has_platform_permission('operations_manage') AND author_id=(SELECT auth.uid()));
+DROP POLICY IF EXISTS platform_rbac_task_comments_delete ON public.task_comments;
+CREATE POLICY platform_rbac_task_comments_delete ON public.task_comments FOR DELETE TO authenticated
+USING (public.hv_has_platform_permission('operations_manage'));
+
+CREATE OR REPLACE FUNCTION public.platform_admin_finalize_company_conversion(p_company_id uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_actor uuid:=auth.uid();
+  v_conversion public.company_account_conversions%rowtype;
+  v_recipient public.profiles%rowtype;
+  v_subscription public.subscriptions%rowtype;
+  v_active_company_properties integer:=0;
+  v_active_personal_properties integer:=0;
+  v_required_units integer:=1;
+  v_listing_count integer:=0;
+  v_review_count integer:=0;
+  v_booking_count integer:=0;
+  v_booking_reassigned_count integer:=0;
+  v_host_earnings_count integer:=0;
+  v_host_payouts_count integer:=0;
+  v_profile_count integer:=0;
+  v_old_host jsonb:='{}'::jsonb;
+  v_old_company_host jsonb:='{}'::jsonb;
+  v_source_account_status text;
+BEGIN
+  PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(p_company_id::text,0));
+  PERFORM 1 FROM public.companies WHERE id=p_company_id FOR UPDATE;
+
+  IF v_actor IS NULL OR NOT public.hv_has_platform_permission('companies_convert') THEN RAISE EXCEPTION 'Company conversion permission required.' USING ERRCODE='42501'; END IF;
+
+  SELECT * INTO v_conversion FROM public.company_account_conversions WHERE company_id=p_company_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'No company conversion request was found.'; END IF;
+  IF v_conversion.status='completed' THEN
+    RETURN jsonb_build_object('success',true,'already_completed',true,'conversion_id',v_conversion.id,
+      'conversion_type',v_conversion.conversion_type,'status',v_conversion.status);
+  END IF;
+  IF v_conversion.status NOT IN ('awaiting_subscription','ready_to_finalize') THEN
+    RAISE EXCEPTION 'This conversion is not ready to finalize.';
+  END IF;
+
+  SELECT * INTO v_recipient FROM public.profiles
+  WHERE id=v_conversion.recipient_user_id AND is_active=true FOR UPDATE;
+  IF NOT FOUND OR v_recipient.company_id IS DISTINCT FROM p_company_id THEN
+    RAISE EXCEPTION 'The selected recipient is no longer an active member of this company.';
+  END IF;
+
+  IF v_conversion.conversion_type='individual_saas' THEN
+    IF v_conversion.target_billing_account_id IS NULL OR NOT EXISTS (
+      SELECT 1 FROM public.billing_accounts a
+      WHERE a.id=v_conversion.target_billing_account_id
+        AND a.owner_user_id=v_conversion.recipient_user_id
+        AND a.account_type='personal' AND a.status='active'
+    ) THEN RAISE EXCEPTION 'The recipient Individual SaaS billing account is not active.'; END IF;
+
+    IF NOT EXISTS (
+      SELECT 1 FROM public.marketplace_host_accounts h
+      WHERE h.user_id=v_conversion.recipient_user_id AND h.status='active'
+    ) THEN RAISE EXCEPTION 'An approved individual Marketplace Host account is required.'; END IF;
+
+    SELECT s.* INTO v_subscription
+    FROM public.subscriptions s
+    JOIN public.subscription_plans pl ON pl.id=s.plan_id AND pl.account_type='personal'
+    WHERE s.billing_account_id=v_conversion.target_billing_account_id
+      AND s.status IN ('active','grace_period','complimentary')
+      AND s.unit_count BETWEEN 1 AND 20
+      AND (s.status='complimentary' OR (s.current_period_end IS NOT NULL AND s.current_period_end + interval '7 days'>now()))
+    ORDER BY s.current_period_end DESC LIMIT 1 FOR UPDATE OF s;
+    IF NOT FOUND THEN RAISE EXCEPTION 'The recipient must complete an active Individual SaaS subscription before final conversion.'; END IF;
+
+    IF EXISTS (
+      SELECT 1 FROM public.billing_account_members m
+      WHERE m.billing_account_id=v_conversion.target_billing_account_id
+        AND m.user_id<>v_conversion.recipient_user_id
+    ) THEN
+      RAISE EXCEPTION 'The recipient personal billing account has additional members. Remove them before finalizing the conversion.';
+    END IF;
+
+    SELECT count(*)::integer INTO v_active_company_properties
+    FROM public.properties p WHERE p.company_id=p_company_id AND lower(pg_catalog.btrim(p.status))='active';
+    SELECT count(*)::integer INTO v_active_personal_properties
+    FROM public.properties p WHERE p.billing_account_id=v_conversion.target_billing_account_id
+      AND p.company_id IS DISTINCT FROM p_company_id
+      AND lower(pg_catalog.btrim(p.status))='active';
+    v_required_units:=greatest(1,v_active_company_properties+v_active_personal_properties);
+    IF v_required_units>20 OR v_subscription.unit_count<v_required_units THEN
+      RAISE EXCEPTION 'The Individual SaaS subscription capacity is below the total active property count (% active properties). Upgrade the plan or deactivate properties before finalizing.',v_required_units;
+    END IF;
+
+    PERFORM set_config('hostavation.company_conversion_transfer',v_conversion.id::text,true);
+    UPDATE public.properties SET billing_account_id=v_conversion.target_billing_account_id
+    WHERE company_id=p_company_id AND billing_account_id IS DISTINCT FROM v_conversion.target_billing_account_id;
+    UPDATE public.property_amenities SET billing_account_id=v_conversion.target_billing_account_id
+    WHERE company_id=p_company_id AND billing_account_id IS DISTINCT FROM v_conversion.target_billing_account_id;
+    UPDATE public.property_beds SET billing_account_id=v_conversion.target_billing_account_id
+    WHERE company_id=p_company_id AND billing_account_id IS DISTINCT FROM v_conversion.target_billing_account_id;
+    UPDATE public.property_details SET billing_account_id=v_conversion.target_billing_account_id
+    WHERE company_id=p_company_id AND billing_account_id IS DISTINCT FROM v_conversion.target_billing_account_id;
+    UPDATE public.property_inventory SET billing_account_id=v_conversion.target_billing_account_id
+    WHERE company_id=p_company_id AND billing_account_id IS DISTINCT FROM v_conversion.target_billing_account_id;
+    UPDATE public.property_locations SET billing_account_id=v_conversion.target_billing_account_id
+    WHERE company_id=p_company_id AND billing_account_id IS DISTINCT FROM v_conversion.target_billing_account_id;
+    UPDATE public.property_media SET billing_account_id=v_conversion.target_billing_account_id
+    WHERE company_id=p_company_id AND billing_account_id IS DISTINCT FROM v_conversion.target_billing_account_id;
+    UPDATE public.property_utilities SET billing_account_id=v_conversion.target_billing_account_id
+    WHERE company_id=p_company_id AND billing_account_id IS DISTINCT FROM v_conversion.target_billing_account_id;
+    PERFORM set_config('hostavation.company_conversion_transfer','',true);
+  END IF;
+
+  SELECT to_jsonb(h) INTO v_old_host FROM public.marketplace_host_accounts h
+  WHERE h.user_id=v_conversion.recipient_user_id;
+  SELECT to_jsonb(ch) INTO v_old_company_host FROM public.marketplace_company_host_accounts ch
+  WHERE ch.company_id=p_company_id;
+
+  UPDATE public.marketplace_host_accounts
+  SET host_type=CASE WHEN v_conversion.conversion_type='individual_saas' THEN 'saas_linked' ELSE 'standalone' END,
+      status='active',approved_at=coalesce(approved_at,now()),approved_by=coalesce(approved_by,v_actor),
+      suspended_at=NULL,suspension_reason=NULL,updated_at=now()
+  WHERE user_id=v_conversion.recipient_user_id;
+
+  INSERT INTO public.marketplace_host_admin_audit_logs(
+    host_user_id,action,reason,old_values,new_values,performed_by
+  ) VALUES (
+    v_conversion.recipient_user_id,'company_conversion_finalized',
+    'Company account converted to '||v_conversion.conversion_type,
+    coalesce(v_old_host,'{}'::jsonb),
+    jsonb_build_object('host_type',CASE WHEN v_conversion.conversion_type='individual_saas' THEN 'saas_linked' ELSE 'standalone' END,
+      'status','active','source_company_id',p_company_id,'conversion_id',v_conversion.id),
+    v_actor
+  );
+
+  UPDATE public.marketplace_company_host_accounts
+  SET status='suspended',suspended_at=now(),
+      suspension_reason='Company converted to an individual host account',updated_at=now()
+  WHERE company_id=p_company_id AND status<>'suspended';
+
+  UPDATE public.marketplace_listings
+  SET host_user_id=v_conversion.recipient_user_id,updated_at=now()
+  WHERE company_id=p_company_id AND host_user_id IS DISTINCT FROM v_conversion.recipient_user_id;
+  GET DIAGNOSTICS v_listing_count=ROW_COUNT;
+
+  UPDATE public.marketplace_reviews r
+  SET reviewee_user_id=v_conversion.recipient_user_id,updated_at=now()
+  WHERE r.reviewer_role='guest'
+    AND r.listing_id IN (SELECT l.id FROM public.marketplace_listings l WHERE l.company_id=p_company_id)
+    AND r.reviewee_user_id IS DISTINCT FROM v_conversion.recipient_user_id;
+  GET DIAGNOSTICS v_review_count=ROW_COUNT;
+
+  SELECT count(*)::integer INTO v_booking_count
+  FROM public.booking_core b JOIN public.marketplace_listings l ON l.id=b.listing_id
+  WHERE l.company_id=p_company_id;
+  SELECT count(*)::integer INTO v_host_earnings_count
+  FROM public.host_earnings e
+  WHERE e.booking_id IN (
+    SELECT b.id FROM public.booking_core b JOIN public.marketplace_listings l ON l.id=b.listing_id
+    WHERE l.company_id=p_company_id
+  );
+  SELECT count(*)::integer INTO v_host_payouts_count
+  FROM public.host_payouts p
+  WHERE p.host_user_id IN (
+    SELECT DISTINCT b.host_user_id
+    FROM public.booking_core b
+    JOIN public.marketplace_listings l ON l.id=b.listing_id
+    WHERE l.company_id=p_company_id
+  );
+
+  -- Reassign unsettled marketplace bookings to the new host. Earnings-backed bookings
+  -- retain their original host attribution so completed financial history is unchanged.
+  UPDATE public.booking_core b
+  SET host_user_id=v_conversion.recipient_user_id
+  WHERE b.listing_id IN (
+    SELECT l.id FROM public.marketplace_listings l WHERE l.company_id=p_company_id
+  )
+    AND b.host_user_id IS DISTINCT FROM v_conversion.recipient_user_id
+    AND NOT EXISTS (
+      SELECT 1 FROM public.host_earnings e WHERE e.booking_id=b.id
+    );
+  GET DIAGNOSTICS v_booking_reassigned_count=ROW_COUNT;
+
+  IF v_conversion.conversion_type='individual_saas' THEN
+    UPDATE public.profiles
+    SET company_saas_access=false
+    WHERE company_id=p_company_id
+      AND id<>v_conversion.recipient_user_id
+      AND coalesce(is_platform_admin,false)=false;
+
+    UPDATE public.profiles
+    SET role='owner',company_saas_access=false,is_super_admin=false
+    WHERE id=v_conversion.recipient_user_id AND company_id=p_company_id;
+
+    UPDATE public.company_user_permissions SET is_allowed=false,updated_at=now()
+    WHERE company_id=p_company_id AND user_id<>v_conversion.recipient_user_id;
+  ELSE
+    UPDATE public.profiles
+    SET company_saas_access=false
+    WHERE company_id=p_company_id
+      AND coalesce(is_platform_admin,false)=false;
+
+    UPDATE public.company_user_permissions SET is_allowed=false,updated_at=now()
+    WHERE company_id=p_company_id;
+  END IF;
+
+  SELECT count(*)::integer INTO v_profile_count
+  FROM public.profiles
+  WHERE company_id=p_company_id AND company_saas_access=true
+    AND coalesce(is_platform_admin,false)=false;
+
+  IF v_conversion.source_billing_account_id IS NOT NULL THEN
+    SELECT status INTO v_source_account_status FROM public.billing_accounts
+    WHERE id=v_conversion.source_billing_account_id FOR UPDATE;
+    DELETE FROM public.billing_account_members WHERE billing_account_id=v_conversion.source_billing_account_id;
+    UPDATE public.billing_accounts SET status='closed',updated_at=now()
+    WHERE id=v_conversion.source_billing_account_id AND status<>'closed';
+    INSERT INTO public.billing_audit_logs(
+      billing_account_id,actor_user_id,actor_role,action,entity_type,entity_id,reason,old_values,new_values
+    ) VALUES (
+      v_conversion.source_billing_account_id,v_actor,'platform_admin',
+      'company_account_closed_by_conversion','billing_account',v_conversion.source_billing_account_id,
+      'Company SaaS billing access closed after conversion.',
+      jsonb_build_object('status',v_source_account_status),
+      jsonb_build_object('status','closed','conversion_id',v_conversion.id)
+    );
+  END IF;
+
+  UPDATE public.company_account_conversions
+  SET status='completed',finalized_by=v_actor,completed_at=now(),updated_at=now(),
+      snapshot=coalesce(snapshot,'{}'::jsonb)||jsonb_build_object(
+        'active_company_properties',v_active_company_properties,
+        'active_personal_properties',v_active_personal_properties,
+        'required_unit_count',v_required_units,
+        'marketplace_listings_transferred',v_listing_count,
+        'guest_reviews_reassigned',v_review_count,
+        'marketplace_bookings_visible_to_recipient',v_booking_count,
+        'marketplace_bookings_transferred',v_booking_reassigned_count,
+        'host_earnings_preserved',v_host_earnings_count,
+        'host_payouts_preserved',v_host_payouts_count,
+        'profiles_remaining_in_company',v_profile_count,
+        'unsettled_bookings_transferred',v_booking_reassigned_count,
+        'settled_booking_host_user_id_preserved',true,
+        'company_host_account_suspended',true
+      )
+  WHERE id=v_conversion.id;
+
+  INSERT INTO public.company_account_conversion_events(
+    conversion_id,company_id,event_type,details,performed_by
+  ) VALUES (
+    v_conversion.id,p_company_id,'conversion_completed',
+    jsonb_build_object('conversion_type',v_conversion.conversion_type,
+      'recipient_user_id',v_conversion.recipient_user_id,
+      'source_billing_account_id',v_conversion.source_billing_account_id,
+      'target_billing_account_id',v_conversion.target_billing_account_id,
+      'marketplace_listings_transferred',v_listing_count,
+      'guest_reviews_reassigned',v_review_count,
+      'marketplace_bookings_visible_to_recipient',v_booking_count,
+      'marketplace_bookings_transferred',v_booking_reassigned_count,
+      'settled_booking_host_user_id_preserved',true,
+      'host_earnings_and_payouts_not_reassigned',true),
+    v_actor
+  );
+
+  INSERT INTO public.platform_company_audit_logs(company_id,action,old_values,new_values,performed_by)
+  VALUES (
+    p_company_id,'company_converted_to_individual_host',
+    jsonb_build_object('conversion_status',v_conversion.status,
+      'recipient_user_id',v_conversion.recipient_user_id,
+      'source_billing_account_id',v_conversion.source_billing_account_id,
+      'company_host',coalesce(v_old_company_host,'{}'::jsonb)),
+    jsonb_build_object('conversion_id',v_conversion.id,'conversion_type',v_conversion.conversion_type,
+      'conversion_status','completed','recipient_user_id',v_conversion.recipient_user_id,
+      'target_billing_account_id',v_conversion.target_billing_account_id,
+      'marketplace_listings_transferred',v_listing_count,
+      'guest_reviews_reassigned',v_review_count,
+      'marketplace_bookings_visible_to_recipient',v_booking_count,
+      'marketplace_bookings_transferred',v_booking_reassigned_count),
+    v_actor
+  );
+
+  IF v_conversion.target_billing_account_id IS NOT NULL THEN
+    INSERT INTO public.billing_audit_logs(
+      billing_account_id,actor_user_id,actor_role,action,entity_type,entity_id,reason,new_values
+    ) VALUES (
+      v_conversion.target_billing_account_id,v_actor,'platform_admin',
+      'personal_account_received_company_properties','company_conversion',v_conversion.id,
+      'Individual SaaS conversion completed.',
+      jsonb_build_object('company_id',p_company_id,'property_count',v_active_company_properties)
+    );
+  END IF;
+
+  RETURN jsonb_build_object('success',true,'conversion_id',v_conversion.id,
+    'conversion_type',v_conversion.conversion_type,'status','completed',
+    'marketplace_listings_transferred',v_listing_count,'guest_reviews_reassigned',v_review_count,
+    'marketplace_bookings_visible_to_recipient',v_booking_count,
+    'host_earnings_preserved',v_host_earnings_count,'host_payouts_preserved',v_host_payouts_count);
+END;
+$function$
+;
+
+CREATE OR REPLACE FUNCTION public.platform_admin_prepare_company_conversion(p_company_id uuid, p_recipient_user_id uuid, p_conversion_type text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_actor uuid:=auth.uid();
+  v_company public.companies%rowtype;
+  v_recipient public.profiles%rowtype;
+  v_existing public.company_account_conversions%rowtype;
+  v_source_id uuid;
+  v_source_count integer:=0;
+  v_source_subscriptions integer:=0;
+  v_open_invoices integer:=0;
+  v_pending_payments integer:=0;
+  v_pending_transfers integer:=0;
+  v_open_purchase_requests integer:=0;
+  v_open_maintenance_requests integer:=0;
+  v_wallet_balance numeric(14,2):=0;
+  v_active_company_properties integer:=0;
+  v_active_personal_properties integer:=0;
+  v_required_units integer:=1;
+  v_personal_account public.billing_accounts%rowtype;
+  v_personal_count integer:=0;
+  v_personal_created boolean:=false;
+  v_active_sub_count integer:=0;
+  v_subscription public.subscriptions%rowtype;
+  v_conversion_id uuid;
+  v_status text;
+  v_host public.marketplace_host_accounts%rowtype;
+  v_old_host jsonb:='{}'::jsonb;
+  v_host_type text;
+  v_result jsonb;
+BEGIN
+  IF v_actor IS NULL OR NOT public.hv_has_platform_permission('companies_convert') THEN RAISE EXCEPTION 'Company conversion permission required.' USING ERRCODE='42501'; END IF;
+  IF p_conversion_type NOT IN ('individual_saas','marketplace_host') THEN RAISE EXCEPTION 'Unsupported conversion type.'; END IF;
+
+  SELECT * INTO v_company FROM public.companies WHERE id=p_company_id FOR UPDATE;
+  IF NOT FOUND OR v_company.is_active IS DISTINCT FROM true THEN RAISE EXCEPTION 'An active company is required for conversion.'; END IF;
+
+  SELECT * INTO v_recipient FROM public.profiles
+  WHERE id=p_recipient_user_id AND company_id=p_company_id AND is_active=true
+  FOR UPDATE;
+  IF NOT FOUND OR coalesce(v_recipient.is_platform_admin,false) THEN
+    RAISE EXCEPTION 'Select an active regular company member as the new individual host.';
+  END IF;
+
+  SELECT * INTO v_existing FROM public.company_account_conversions
+  WHERE company_id=p_company_id AND status<>'cancelled' FOR UPDATE;
+  IF FOUND THEN
+    IF v_existing.recipient_user_id=p_recipient_user_id
+       AND v_existing.conversion_type=p_conversion_type
+       AND v_existing.status IN ('awaiting_subscription','ready_to_finalize') THEN
+      RETURN jsonb_build_object('success',true,'already_prepared',true,
+        'conversion_id',v_existing.id,'conversion_type',v_existing.conversion_type,
+        'status',v_existing.status,'target_billing_account_id',v_existing.target_billing_account_id,
+        'required_unit_count',coalesce((v_existing.snapshot->>'required_unit_count')::integer,1));
+    END IF;
+    RAISE EXCEPTION 'This company already has a pending or completed conversion.';
+  END IF;
+
+  SELECT count(*)::integer INTO v_source_count FROM public.billing_accounts
+  WHERE company_id=p_company_id AND account_type='company' AND status<>'closed';
+  IF v_source_count>1 THEN RAISE EXCEPTION 'More than one open company billing account exists. Resolve billing account duplication before conversion.'; END IF;
+
+  IF v_source_count=1 THEN
+    SELECT id INTO v_source_id FROM public.billing_accounts
+    WHERE company_id=p_company_id AND account_type='company' AND status<>'closed'
+    ORDER BY created_at DESC LIMIT 1 FOR UPDATE;
+
+    SELECT count(*)::integer INTO v_source_subscriptions FROM public.subscriptions
+    WHERE billing_account_id=v_source_id
+      AND status IN ('trialing','active','past_due','grace_period','scheduled','suspended');
+    IF v_source_subscriptions>0 THEN RAISE EXCEPTION 'Resolve or cancel the company subscription before conversion. Existing subscription history will be preserved.'; END IF;
+
+    SELECT count(*)::integer INTO v_open_invoices FROM public.invoices
+    WHERE billing_account_id=v_source_id AND status IN ('draft','issued','overdue');
+    SELECT count(*)::integer INTO v_pending_payments FROM public.payments
+    WHERE billing_account_id=v_source_id AND status IN ('pending','processing');
+    SELECT count(*)::integer INTO v_pending_transfers FROM public.bank_transfer_submissions
+    WHERE billing_account_id=v_source_id AND status='submitted';
+    SELECT coalesce(sum(balance),0) INTO v_wallet_balance FROM public.wallets
+    WHERE billing_account_id=v_source_id;
+    IF v_open_invoices>0 OR v_pending_payments>0 OR v_pending_transfers>0 OR v_wallet_balance<>0 THEN
+      RAISE EXCEPTION 'Resolve outstanding company billing items before conversion (invoices %, payments %, bank transfers %, wallet balance %).',
+        v_open_invoices,v_pending_payments,v_pending_transfers,v_wallet_balance;
+    END IF;
+  END IF;
+
+  SELECT count(*)::integer INTO v_open_purchase_requests FROM public.maintenance_purchase_requests
+  WHERE company_id=p_company_id AND status IN ('draft','pending_approval','approved','partially_received');
+  SELECT count(*)::integer INTO v_open_maintenance_requests FROM public.maintenance_requests
+  WHERE company_id=p_company_id
+    AND lower(pg_catalog.btrim(status)) NOT IN ('closed','cancelled','completed');
+  IF v_open_purchase_requests>0 OR v_open_maintenance_requests>0 THEN
+    RAISE EXCEPTION 'Complete or cancel all open maintenance requests and maintenance purchase requests before conversion (maintenance %, purchasing %).',
+      v_open_maintenance_requests,v_open_purchase_requests;
+  END IF;
+
+  IF p_conversion_type='individual_saas' THEN
+    SELECT count(*)::integer INTO v_active_company_properties FROM public.properties
+    WHERE company_id=p_company_id AND lower(pg_catalog.btrim(status))='active';
+
+    SELECT count(*)::integer INTO v_personal_count FROM public.billing_accounts
+    WHERE owner_user_id=p_recipient_user_id AND account_type='personal' AND status<>'closed';
+    IF v_personal_count>1 THEN RAISE EXCEPTION 'The selected user has multiple personal billing accounts. Resolve them before conversion.'; END IF;
+
+    IF v_personal_count=1 THEN
+      SELECT * INTO v_personal_account FROM public.billing_accounts
+      WHERE owner_user_id=p_recipient_user_id AND account_type='personal' AND status<>'closed'
+      ORDER BY created_at DESC LIMIT 1 FOR UPDATE;
+      IF v_personal_account.status<>'active' THEN RAISE EXCEPTION 'The selected user already has a non-active personal billing account. Resolve it before conversion.'; END IF;
+      IF EXISTS (SELECT 1 FROM public.company_account_conversions c
+        WHERE c.target_billing_account_id=v_personal_account.id AND c.status<>'cancelled') THEN
+        RAISE EXCEPTION 'The selected personal billing account is already linked to another company conversion.';
+      END IF;
+    ELSE
+      INSERT INTO public.billing_accounts(account_name,account_type,owner_user_id,company_id,status)
+      VALUES(left(coalesce(nullif(btrim(v_recipient.full_name),''),'Individual Host')||' · Individual SaaS',200),
+        'personal',p_recipient_user_id,NULL,'active')
+      RETURNING * INTO v_personal_account;
+      v_personal_created:=true;
+    END IF;
+
+    IF EXISTS (
+      SELECT 1 FROM public.billing_account_members m
+      WHERE m.billing_account_id=v_personal_account.id
+        AND m.user_id<>p_recipient_user_id
+    ) THEN
+      RAISE EXCEPTION 'The selected personal billing account has other members. Remove them before converting the company.';
+    END IF;
+
+    INSERT INTO public.billing_account_members(billing_account_id,user_id,member_role,added_by)
+    VALUES(v_personal_account.id,p_recipient_user_id,'owner',v_actor)
+    ON CONFLICT (billing_account_id,user_id) DO UPDATE SET member_role='owner';
+
+    INSERT INTO public.wallets(billing_account_id,currency,balance)
+    VALUES(v_personal_account.id,'EGP',0) ON CONFLICT DO NOTHING;
+
+    SELECT count(*)::integer INTO v_active_personal_properties FROM public.properties
+    WHERE billing_account_id=v_personal_account.id AND company_id IS DISTINCT FROM p_company_id
+      AND lower(pg_catalog.btrim(status))='active';
+    v_required_units:=greatest(1,v_active_company_properties+v_active_personal_properties);
+    IF v_required_units>20 THEN
+      RAISE EXCEPTION 'Individual SaaS plans support up to 20 active properties. This company has % active properties and the selected user already has % active personal properties. Reduce the active count before conversion.',
+        v_active_company_properties,v_active_personal_properties;
+    END IF;
+
+    SELECT count(*)::integer INTO v_active_sub_count FROM public.subscriptions
+    WHERE billing_account_id=v_personal_account.id
+      AND status IN ('trialing','active','past_due','grace_period','scheduled','suspended');
+    IF v_active_sub_count>1 THEN RAISE EXCEPTION 'The selected personal account has multiple current or pending subscriptions. Resolve them before conversion.'; END IF;
+    IF v_active_sub_count=1 THEN
+      SELECT s.* INTO v_subscription FROM public.subscriptions s
+      WHERE s.billing_account_id=v_personal_account.id
+        AND s.status IN ('trialing','active','past_due','grace_period','scheduled','suspended')
+      ORDER BY s.created_at DESC LIMIT 1 FOR UPDATE;
+      IF v_subscription.status IN ('active','grace_period')
+         AND v_subscription.current_period_end + interval '7 days'>now()
+         AND v_subscription.unit_count>=v_required_units THEN
+        v_status:='ready_to_finalize';
+      ELSIF v_subscription.status IN ('active','grace_period') THEN
+        RAISE EXCEPTION 'The selected user already has an Individual SaaS subscription, but its capacity is below the combined active property count. Upgrade or resolve that subscription first.';
+      ELSE
+        RAISE EXCEPTION 'The selected personal account has a pending, suspended, or past-due subscription. Resolve it before conversion.';
+      END IF;
+    ELSE
+      v_status:='awaiting_subscription';
+    END IF;
+    v_host_type:='saas_linked';
+  ELSE
+    v_status:='ready_to_finalize';
+    v_host_type:='standalone';
+  END IF;
+
+  SELECT * INTO v_host FROM public.marketplace_host_accounts WHERE user_id=p_recipient_user_id FOR UPDATE;
+  v_old_host:=CASE WHEN FOUND THEN to_jsonb(v_host) ELSE '{}'::jsonb END;
+  IF FOUND THEN
+    UPDATE public.marketplace_host_accounts
+    SET host_type=v_host_type,status='active',approved_at=coalesce(approved_at,now()),
+      approved_by=coalesce(approved_by,v_actor),suspended_at=NULL,suspension_reason=NULL,updated_at=now()
+    WHERE user_id=p_recipient_user_id;
+  ELSE
+    INSERT INTO public.marketplace_host_accounts(user_id,host_type,status,approved_at,approved_by)
+    VALUES(p_recipient_user_id,v_host_type,'active',now(),v_actor);
+  END IF;
+
+  INSERT INTO public.marketplace_host_admin_audit_logs(host_user_id,action,reason,old_values,new_values,performed_by)
+  VALUES(p_recipient_user_id,'company_conversion_prepared',
+    'Platform Admin prepared company conversion to '||p_conversion_type,
+    coalesce(v_old_host,'{}'::jsonb),
+    jsonb_build_object('host_type',v_host_type,'status','active','company_id',p_company_id),v_actor);
+
+  INSERT INTO public.company_account_conversions(
+    company_id,recipient_user_id,conversion_type,status,source_billing_account_id,target_billing_account_id,
+    target_billing_account_created,requested_by,snapshot
+  ) VALUES(
+    p_company_id,p_recipient_user_id,p_conversion_type,v_status,v_source_id,
+    CASE WHEN p_conversion_type='individual_saas' THEN v_personal_account.id ELSE NULL END,
+    v_personal_created,v_actor,
+    jsonb_build_object('active_company_properties',v_active_company_properties,
+      'active_personal_properties',v_active_personal_properties,'required_unit_count',v_required_units,
+      'company_open_purchase_requests',v_open_purchase_requests,'source_open_invoices',v_open_invoices,
+      'source_pending_payments',v_pending_payments,'source_pending_bank_transfers',v_pending_transfers,
+      'source_wallet_balance',v_wallet_balance)
+  ) RETURNING id INTO v_conversion_id;
+
+  INSERT INTO public.company_account_conversion_events(conversion_id,company_id,event_type,details,performed_by)
+  VALUES(v_conversion_id,p_company_id,'conversion_prepared',
+    jsonb_build_object('conversion_type',p_conversion_type,'recipient_user_id',p_recipient_user_id,
+      'status',v_status,'source_billing_account_id',v_source_id,
+      'target_billing_account_id',CASE WHEN p_conversion_type='individual_saas' THEN v_personal_account.id ELSE NULL END,
+      'target_billing_account_created',v_personal_created,'required_unit_count',v_required_units),v_actor);
+
+  IF v_source_id IS NOT NULL THEN
+    INSERT INTO public.billing_audit_logs(billing_account_id,actor_user_id,actor_role,action,entity_type,entity_id,reason,new_values)
+    VALUES(v_source_id,v_actor,'platform_admin','company_conversion_prepared','company_conversion',v_conversion_id,
+      'Company conversion prepared; source billing account remains active until finalization.',
+      jsonb_build_object('conversion_type',p_conversion_type,'recipient_user_id',p_recipient_user_id));
+  END IF;
+
+  IF v_status='ready_to_finalize' THEN
+    v_result:=public.platform_admin_finalize_company_conversion(p_company_id);
+    RETURN v_result||jsonb_build_object('prepared',true,'required_unit_count',v_required_units);
+  END IF;
+
+  RETURN jsonb_build_object('success',true,'prepared',true,'conversion_id',v_conversion_id,
+    'conversion_type',p_conversion_type,'status',v_status,'recipient_user_id',p_recipient_user_id,
+    'target_billing_account_id',v_personal_account.id,'target_billing_account_created',v_personal_created,
+    'required_unit_count',v_required_units,
+    'next_step','The recipient must complete the Individual SaaS subscription checkout. Platform Admin can finalize after XPay confirms payment.');
+END;
+$function$
+;
+
+CREATE OR REPLACE FUNCTION public.platform_admin_update_employee_role(p_target_user_id uuid, p_new_role text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+    v_actor_id uuid;
+    v_target_company_id uuid;
+    v_old_role text;
+BEGIN
+    v_actor_id := auth.uid();
+
+    -- Require an authenticated user
+    IF v_actor_id IS NULL THEN
+        RAISE EXCEPTION 'Authentication required';
+    END IF;
+
+    IF NOT public.hv_has_platform_permission('users_edit') THEN RAISE EXCEPTION 'Platform user edit permission required' USING ERRCODE='42501'; END IF;
+
+    -- Only allow these two roles
+    IF p_new_role NOT IN ('admin', 'employee') THEN
+        RAISE EXCEPTION 'Invalid role. Only admin and employee are allowed';
+    END IF;
+
+    -- Prevent self-modification
+    IF p_target_user_id = v_actor_id THEN
+        RAISE EXCEPTION 'You cannot change your own role';
+    END IF;
+
+    -- Lock and validate the target profile
+    SELECT
+        p.company_id,
+        p.role
+    INTO
+        v_target_company_id,
+        v_old_role
+    FROM public.profiles p
+    WHERE p.id = p_target_user_id
+      AND p.company_id IS NOT NULL
+      AND p.role IN ('admin', 'employee')
+      AND p.is_super_admin = false
+      AND p.is_platform_admin = false
+    FOR UPDATE;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Target user not found or not eligible for role modification';
+    END IF;
+
+    -- Do not create unnecessary audit entries
+    IF v_old_role = p_new_role THEN
+        RETURN jsonb_build_object(
+            'success', true,
+            'changed', false,
+            'message', 'User already has this role'
+        );
+    END IF;
+
+    -- Update only the role field
+    UPDATE public.profiles
+    SET role = p_new_role
+    WHERE id = p_target_user_id;
+
+    -- Record the change
+    INSERT INTO public.platform_role_audit_logs (
+        company_id,
+        target_user_id,
+        changed_by,
+        old_role,
+        new_role
+    )
+    VALUES (
+        v_target_company_id,
+        p_target_user_id,
+        v_actor_id,
+        v_old_role,
+        p_new_role
+    );
+
+    RETURN jsonb_build_object(
+        'success', true,
+        'changed', true,
+        'company_id', v_target_company_id,
+        'user_id', p_target_user_id,
+        'old_role', v_old_role,
+        'new_role', p_new_role
+    );
+END;
+$function$
+;
