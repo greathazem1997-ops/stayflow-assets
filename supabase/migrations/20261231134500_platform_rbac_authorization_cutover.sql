@@ -690,7 +690,7 @@ CREATE OR REPLACE FUNCTION public.sfpm_admin_update_host(p_host_kind text, p_ent
 AS $function$
 declare v_actor uuid := auth.uid(); v_old jsonb; v_new jsonb; v_user_id uuid;
 begin
-  if v_actor is null or not public.hv_has_admin_permission('manage_listings_review') then
+  if v_actor is null or not ((public.hv_has_admin_permission('hosts_view') OR public.hv_has_admin_permission('manage_listings_review')) AND (public.hv_has_admin_permission('manage_listings_review') OR public.hv_has_admin_permission('hosts_edit'))) then
     raise exception 'Not authorized to manage Marketplace Hosts.' using errcode='42501';
   end if;
   if p_entity_id is null or p_host_kind not in ('individual','company') or length(btrim(coalesce(p_display_name,'')))<2 then
