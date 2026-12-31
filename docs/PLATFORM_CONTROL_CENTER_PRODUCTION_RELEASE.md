@@ -60,7 +60,7 @@ Effective permissions are the union of active role grants. Revoking a role or de
 
 ## Edge Function release
 
-Deploy the updated shared helper and both functions together:
+Deploy the updated shared helper and all three permission-aware functions together:
 - `supabase/functions/_shared/platform-company-access.ts`
 - `supabase/functions/platform-company-activity/index.ts`
 - `supabase/functions/platform-company-profile-data/index.ts`
