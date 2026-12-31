@@ -87,15 +87,15 @@ async function updateEmployeeDetails(req: Request, ctx: any) {
   }, { status: 403 });
 }
 
-   if (
-  !isSuperAdmin &&
-  !isPlatformAdmin &&
-  target.role !== "employee"
-) {
-  return Response.json({
-    error: "Only Super Admin or Platform Admin can modify Admin or Owner accounts."
-  }, { status: 403 });
-}
+    if (
+      !isSuperAdmin &&
+      !isPlatformStaffWithPermission &&
+      target.role !== "employee"
+    ) {
+      return Response.json({
+        error: "Only Super Admin or platform staff with company_users_manage can modify Admin or Owner accounts."
+      }, { status: 403 });
+    }
 
     const updates: Record<string, unknown> = {};
 
