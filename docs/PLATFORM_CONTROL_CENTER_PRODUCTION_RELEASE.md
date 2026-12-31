@@ -49,8 +49,9 @@ Deploy the updated shared helper and both functions together:
 - `supabase/functions/_shared/platform-company-access.ts`
 - `supabase/functions/platform-company-activity/index.ts`
 - `supabase/functions/platform-company-profile-data/index.ts`
+- `supabase/functions/paymob-homes-webhook/index.ts` (retired endpoint)
 
-The two functions must be deployed only after the database migrations because they call `hv_has_platform_permission`.
+The two company functions must be deployed only after the database migrations because they call `hv_has_platform_permission`. The retired `paymob-homes-webhook` endpoint is also replaced with a `410 PAYMOB_RETIRED` response; the two Paymob payment methods were already inactive and hidden, and no Paymob payment rows or webhook requests were found in the reviewed 24-hour window.
 
 Company Super Admins remain restricted to their own company. Platform staff must pass the relevant database permission checks before service-role data access.
 
