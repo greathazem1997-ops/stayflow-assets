@@ -628,8 +628,6 @@ BEGIN
   IF NOT FOUND THEN RAISE EXCEPTION 'Host earning not found.' USING ERRCODE='P0002'; END IF;
   IF v_earning.status NOT IN ('pending','available') THEN RAISE EXCEPTION 'Only pending or available earnings can be held.' USING ERRCODE='55000'; END IF;
   UPDATE public.host_earnings SET status='held' WHERE id=p_earning_id;
-  INSERT INTO public.host_earning_audit_logs(earning_id,actor_user_id,event_type,details)
-  VALUES(p_earning_id,v_actor,'earning_held',jsonb_build_object('reason',left(btrim(p_reason),500)));
 END;
 $function$;
 REVOKE ALL ON FUNCTION public.hv_platform_hold_host_earning(uuid,text) FROM PUBLIC,anon;
@@ -655,8 +653,6 @@ BEGIN
     RAISE EXCEPTION 'Cancelled or refunded booking earnings cannot be released.' USING ERRCODE='55000';
   END IF;
   UPDATE public.host_earnings SET status='available' WHERE id=p_earning_id;
-  INSERT INTO public.host_earning_audit_logs(earning_id,actor_user_id,event_type,details)
-  VALUES(p_earning_id,v_actor,'earning_released',jsonb_build_object('reason',left(btrim(p_reason),500)));
 END;
 $function$;
 REVOKE ALL ON FUNCTION public.hv_platform_release_host_earning(uuid,text) FROM PUBLIC,anon;
