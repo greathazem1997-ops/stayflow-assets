@@ -5,3 +5,6 @@ verify_jwt = true
 
 [functions.xpay-webhook]
 verify_jwt = false
+
+[functions.paymob-homes-webhook]
+verify_jwt = false

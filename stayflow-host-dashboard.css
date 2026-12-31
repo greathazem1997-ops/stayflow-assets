@@ -564,3 +564,31 @@
  #sf-host-dashboard .sfh-bottom-more-menu button:hover{background:#eff1e7}
  #sf-host-dashboard .sfh-main{padding-bottom:25px}
 }
+
+
+/* Verified Host Earnings & Payouts */
+.sfh-payout-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:20px 0}
+.sfh-payout-summary article{background:rgba(255,255,255,.78);border:1px solid rgba(89,102,58,.14);border-radius:16px;padding:18px;box-shadow:0 8px 28px rgba(30,35,20,.05)}
+.sfh-payout-summary article span,.sfh-payout-summary article small{display:block;color:#69715d;font-size:12px}
+.sfh-payout-summary article strong{display:block;color:#26301d;font-size:25px;margin:8px 0}
+.sfh-payout-toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:18px 0}
+.sfh-payout-toolbar p{margin:0 auto 0 0;color:#657052;font-size:13px}
+.sfh-payout-toolbar button,.sfh-payout-form-actions button{border:1px solid #59663a;background:#59663a;color:#fff;border-radius:10px;padding:10px 14px;font-weight:700;cursor:pointer}
+.sfh-payout-toolbar button:disabled{opacity:.45;cursor:not-allowed}
+.sfh-payout-toolbar button:first-of-type,.sfh-payout-form-actions button:first-child{background:rgba(255,255,255,.8);color:#59663a}
+.sfh-payout-request{background:rgba(255,255,255,.82);border:1px solid rgba(89,102,58,.2);border-radius:16px;padding:20px;margin:18px 0}
+.sfh-payout-form-heading h2{margin:0 0 6px;color:#26301d;font-size:18px}
+.sfh-payout-form-heading p{margin:0 0 16px;color:#68715f;font-size:13px}
+.sfh-payout-form-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.sfh-payout-form-grid label{display:flex;flex-direction:column;gap:6px;color:#465039;font-size:12px;font-weight:700}
+.sfh-payout-form-grid input,.sfh-payout-form-grid select{width:100%;min-height:42px;border:1px solid #d9dece;border-radius:9px;background:#fff;padding:9px 11px;color:#27301e;font:inherit}
+.sfh-payout-form-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:16px}
+.sfh-payout-table-wrap{background:rgba(255,255,255,.78);border:1px solid rgba(89,102,58,.14);border-radius:16px;padding:18px;margin:16px 0;overflow:hidden}
+.sfh-payout-table-wrap h2{font-size:16px;color:#27301e;margin:0 0 12px}
+.sfh-payout-table{width:100%;border-collapse:collapse;font-size:12px;min-width:680px}
+.sfh-payout-table th,.sfh-payout-table td{padding:11px 9px;border-bottom:1px solid #edf0e8;text-align:left;white-space:nowrap}
+.sfh-payout-table th{color:#64704f;font-weight:700}
+.sfh-payout-table td{color:#3d4632}
+.sfh-payout-table-wrap{overflow-x:auto}
+.sfh-payout-status{display:inline-flex;padding:4px 8px;border-radius:20px;background:#edf1e5;color:#59663a;font-weight:700}
+@media(max-width:760px){.sfh-payout-summary{grid-template-columns:1fr;gap:9px}.sfh-payout-summary article{padding:14px}.sfh-payout-summary article strong{font-size:21px}.sfh-payout-form-grid{grid-template-columns:1fr}.sfh-payout-request{padding:14px}.sfh-payout-table-wrap{margin-left:-2px;margin-right:-2px}}

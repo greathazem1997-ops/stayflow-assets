@@ -477,3 +477,87 @@
 .sfpm-conversion-status.is-awaiting_subscription{border-color:#e5d4ad;background:#fbf4e5;color:#8b6428}
 .sfpm-conversion-status.is-completed{border-color:#cfd8c0;background:#edf2e7;color:#4c6032}
 @media(max-width:640px){.sfpm-conversion-overlay{align-items:flex-end;padding:10px}.sfpm-conversion-dialog{max-height:92vh;border-radius:20px}.sfpm-conversion-header{padding:21px 19px 15px}.sfpm-conversion-body{padding:18px 19px}.sfpm-conversion-actions{padding:15px 19px 20px}.sfpm-conversion-status{width:100%;justify-content:center;order:3}}
+
+/* Platform Staff & RBAC */
+.sfpm-staff-view{display:block;animation:sfpmStaffIn .22s ease both}
+@keyframes sfpmStaffIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+.sfpm-staff-panel{padding:22px;margin-top:18px}
+.sfpm-staff-form{display:grid;grid-template-columns:minmax(160px,1.2fr) auto minmax(180px,1.4fr) minmax(160px,1fr) minmax(180px,1.4fr) auto;gap:12px;align-items:end;padding:18px;background:#f7f4ec;border:1px solid rgba(89,102,58,.15);border-radius:14px;margin:16px 0 20px}
+.sfpm-staff-form label{display:flex;flex-direction:column;gap:7px;color:#59663a;font-size:12px;font-weight:700}
+.sfpm-staff-form input,.sfpm-staff-form select{width:100%;min-height:42px;padding:10px 12px;border:1px solid #d9ddcf;border-radius:9px;background:#fff;color:#293020;font:inherit;font-size:13px;outline:none}
+.sfpm-staff-form input:focus,.sfpm-staff-form select:focus{border-color:#59663a;box-shadow:0 0 0 3px rgba(89,102,58,.12)}
+.sfpm-staff-form button,.sfpm-staff-action{min-height:42px;border:0;border-radius:9px;background:#59663a;color:#fff;padding:0 16px;font-weight:700;cursor:pointer}
+.sfpm-staff-form button:disabled{opacity:.55;cursor:wait}
+.sfpm-staff-table-wrap{width:100%;overflow:auto}
+.sfpm-staff-table{width:100%;border-collapse:collapse;min-width:760px;font-size:13px}
+.sfpm-staff-table th,.sfpm-staff-table td{padding:13px 12px;text-align:left;border-bottom:1px solid #e9e9e3;vertical-align:middle}
+.sfpm-staff-table th{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:#77806a;background:#fbfbf8}
+.sfpm-staff-table td{color:#343a2d}
+.sfpm-staff-table button{border:1px solid #d8ddce;background:#fff;color:#59663a;border-radius:8px;padding:7px 10px;font-size:12px;font-weight:700;cursor:pointer}
+.sfpm-staff-table button:hover{background:#f7f4ec}
+.sfpm-role-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.sfpm-role-card{border:1px solid #e3e6dc;border-radius:12px;padding:16px;background:#fff}
+.sfpm-role-card h3{margin:0 0 6px;color:#293020;font-size:15px}
+.sfpm-role-card p{margin:0 0 10px;color:#78806f;font-size:12px;line-height:1.5}
+.sfpm-role-card small{color:#59663a;font-weight:700}
+.sfpm-protected-pill{display:inline-flex;padding:4px 8px;border-radius:999px;background:#f7f4ec;color:#7b5b22;font-size:10px;font-weight:800}
+.sfpm-role-create{grid-template-columns:1fr 1fr 1.5fr auto}
+@media(max-width:800px){.sfpm-staff-form,.sfpm-role-create{grid-template-columns:1fr}.sfpm-staff-panel{padding:14px}.sfpm-staff-table{min-width:680px}}
+
+.sfpm-role-card-actions{display:flex;justify-content:flex-end;margin-top:12px}.sfpm-role-card-actions button{border:1px solid #d8ddce;background:#fff;color:#59663a;border-radius:8px;padding:7px 11px;font-size:12px;font-weight:700;cursor:pointer}
+
+
+/* Host payouts and commission controls */
+.sfpm-payout-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:18px 0}
+.sfpm-payout-stats article{background:#fff;border:1px solid #e5e9dd;border-radius:13px;padding:16px;box-shadow:0 5px 20px rgba(25,35,15,.04)}
+.sfpm-payout-stats span,.sfpm-payout-stats strong{display:block}.sfpm-payout-stats span{font-size:12px;color:#6b755c}.sfpm-payout-stats strong{font-size:25px;color:#29331f;margin-top:8px}
+.sfpm-payout-toolbar{display:flex;align-items:center;gap:12px;margin:16px 0;color:#6a735e;font-size:13px}
+.sfpm-payout-toolbar select{border:1px solid #dfe4d7;border-radius:9px;background:#fff;padding:9px 12px;color:#303a25}
+.sfpm-payout-table-wrap{overflow:auto}.sfpm-payout-table{width:100%;min-width:1000px;border-collapse:collapse;font-size:12px}
+.sfpm-payout-table th,.sfpm-payout-table td{padding:12px 10px;border-bottom:1px solid #edf0e8;text-align:left;vertical-align:top}
+.sfpm-payout-table th{color:#687356;font-weight:700;white-space:nowrap}.sfpm-payout-table td{color:#3e4732}
+.sfpm-payout-table td small{display:block;color:#7a826f;margin-top:4px;max-width:230px;overflow-wrap:anywhere}
+.sfpm-payout-status-badge{display:inline-flex;padding:4px 9px;border-radius:20px;background:#edf1e5;color:#59663a;font-weight:700}
+.sfpm-payout-note,.sfpm-payout-reference,.sfpm-payout-proof{display:block;width:180px;max-width:100%;margin:5px 0;padding:7px 8px;border:1px solid #dce2d2;border-radius:7px;background:#fff;font-size:11px}
+.sfpm-payout-actions{display:flex;gap:5px;flex-wrap:wrap}.sfpm-payout-actions button{border:1px solid #59663a;border-radius:7px;background:#59663a;color:#fff;padding:7px 9px;font-size:11px;font-weight:700;cursor:pointer}
+.sfpm-payout-actions button[data-payout-reject],.sfpm-payout-actions button[data-payout-failed]{border-color:#b75b4e;background:#fff;color:#a24b40}
+.sfpm-commission-current{padding:18px;margin:18px 0}.sfpm-commission-current .sfpm-panel-head strong{font-size:25px;color:#59663a}.sfpm-commission-current p{font-size:12px;color:#717b65;margin:8px 0 0}
+.sfpm-commission-editor{padding:18px;margin:18px 0}.sfpm-commission-editor h2{margin:0 0 5px;font-size:16px}.sfpm-commission-editor p{font-size:12px;color:#6c765f}.sfpm-commission-editor label{display:flex;flex-direction:column;gap:6px;max-width:220px;font-size:12px;font-weight:700;color:#4d5940;margin:12px 0}
+.sfpm-commission-editor input{border:1px solid #dce2d2;border-radius:8px;padding:10px;background:#fff}.sfpm-commission-editor button{border:0;border-radius:8px;background:#59663a;color:#fff;padding:10px 14px;font-weight:700;cursor:pointer}
+.sfpm-commission-history-row{display:grid;grid-template-columns:100px 1fr 130px;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid #edf0e8;font-size:12px}.sfpm-commission-history-row strong{color:#59663a}.sfpm-commission-history-row small{color:#7b8471}
+@media(max-width:760px){.sfpm-payout-stats{grid-template-columns:1fr;gap:8px}.sfpm-payout-stats article{padding:12px}.sfpm-payout-toolbar{align-items:stretch;flex-direction:column}.sfpm-commission-history-row{grid-template-columns:1fr;gap:4px}}
+
+
+/* Support inbox workflow */
+.sfpm-ticket-row{cursor:pointer}.sfpm-ticket-row:hover{background:#f7f8f3}
+.sfpm-ticket-priority,.sfpm-ticket-status{display:inline-flex;padding:4px 8px;border-radius:18px;background:#edf0e7;color:#59663a;font-size:11px;font-weight:700;text-transform:capitalize}
+.sfpm-ticket-priority.urgent,.sfpm-ticket-priority.high{background:#fbebe7;color:#a14c3d}
+.sfpm-ticket-status.closed,.sfpm-ticket-status.resolved{background:#e7efe7;color:#3f6847}
+.sfpm-ticket-detail{margin-top:18px;padding:20px}
+.sfpm-ticket-detail-head{display:flex;justify-content:space-between;gap:14px;align-items:flex-start}
+.sfpm-ticket-detail-head h2{margin:5px 0;color:#2e3527;font-size:20px}
+.sfpm-ticket-detail-head p,.sfpm-ticket-detail-meta{color:#6f7764;font-size:12px}
+.sfpm-ticket-kicker{font-size:11px;color:#59663a;font-weight:800;letter-spacing:.05em;text-transform:uppercase}
+.sfpm-ticket-detail-meta{display:flex;gap:8px 16px;flex-wrap:wrap;padding:13px 0;border-top:1px solid #e8ebdf;border-bottom:1px solid #e8ebdf;margin:12px 0}
+.sfpm-ticket-description,.sfpm-ticket-messages,.sfpm-ticket-booking-access{margin:16px 0}
+.sfpm-ticket-description h3,.sfpm-ticket-messages h3,.sfpm-ticket-booking-access h3{font-size:14px;color:#303629;margin:0 0 8px}
+.sfpm-ticket-description p{white-space:pre-wrap;color:#414a36;font-size:13px;line-height:1.6}
+.sfpm-ticket-message{margin:9px 0;padding:12px;border:1px solid #e6e8df;border-radius:11px;background:#fff}
+.sfpm-ticket-message.internal{background:#fff8e8;border-color:#ead8a8}
+.sfpm-ticket-message header{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:11px;color:#707965}
+.sfpm-ticket-message header strong{color:#38432d}.sfpm-ticket-message header em{font-style:normal;color:#8b6721;font-weight:800}
+.sfpm-ticket-message p{white-space:pre-wrap;margin:8px 0 0;color:#303629;font-size:13px;line-height:1.55}
+.sfpm-ticket-controls{display:flex;gap:10px;align-items:end;flex-wrap:wrap;padding:14px;background:#f7f4ec;border-radius:12px}
+.sfpm-ticket-controls label{display:flex;flex-direction:column;gap:5px;min-width:150px;flex:1;font-size:11px;color:#566047;font-weight:700}
+.sfpm-ticket-controls select,.sfpm-ticket-reply textarea,.sfpm-ticket-booking-access textarea{border:1px solid #d9dece;border-radius:9px;background:#fff;padding:10px;color:#303629;font:inherit}
+.sfpm-ticket-controls button,.sfpm-ticket-reply button,.sfpm-ticket-booking-access button{border:0;border-radius:9px;background:#59663a;color:#fff;padding:10px 14px;font-weight:700;cursor:pointer}
+.sfpm-ticket-reply{margin-top:16px}.sfpm-ticket-reply>label:first-child{display:block;font-size:12px;font-weight:800;color:#4d5940;margin-bottom:7px}
+.sfpm-ticket-reply textarea,.sfpm-ticket-booking-access textarea{width:100%;box-sizing:border-box;resize:vertical}
+.sfpm-ticket-internal{display:flex;align-items:center;gap:7px;margin:9px 0 12px;color:#7d672b;font-size:12px}
+.sfpm-ticket-internal input{width:auto}
+.sfpm-ticket-booking-access{padding:14px;background:#f7f8f3;border:1px solid #e3e8d9;border-radius:12px}
+.sfpm-ticket-booking-access p{font-size:12px;color:#6f7764}
+.sfpm-ticket-booking-access button{margin-top:8px}
+.sfpm-ticket-booking-access pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:340px;overflow:auto;background:#fff;border:1px solid #e5e8df;border-radius:9px;padding:12px;font-size:11px;color:#303629}
+.sfpm-ticket-loading,.sfpm-ticket-error,.sfpm-ticket-empty{font-size:13px;color:#707965;padding:12px}
+@media(max-width:760px){.sfpm-ticket-detail{padding:13px}.sfpm-ticket-detail-head{align-items:flex-start}.sfpm-ticket-controls>*{width:100%}.sfpm-ticket-detail-meta{flex-direction:column;gap:7px}}

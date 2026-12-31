@@ -16,7 +16,7 @@ async function updateEmployeeDetails(req: Request, ctx: any) {
 
     const { data: creator, error: creatorError } = await ctx.supabase
       .from("profiles")
-      .select("id, company_id, role, is_active, is_super_admin, is_platform_admin")
+      .select("id, company_id, role, is_active, is_super_admin")
       .eq("id", userId)
       .maybeSingle();
 
@@ -26,13 +26,18 @@ async function updateEmployeeDetails(req: Request, ctx: any) {
       return Response.json({ error: "Your account is inactive." }, { status: 403 });
     }
 
-    const isSuperAdmin = creator.is_super_admin === true;
-    const isPlatformAdmin = creator.is_platform_admin === true;
+    const { data: canManageCompanyUsers, error: permissionError } = await ctx.supabase.rpc(
+      "hv_has_platform_permission",
+      { p_permission: "company_users_manage" }
+    );
+    if (permissionError) throw permissionError;
 
+    const isSuperAdmin = creator.is_super_admin === true;
+    const isPlatformStaffWithPermission = canManageCompanyUsers === true;
     const canManage =
-   isPlatformAdmin ||
-   isSuperAdmin ||
-   ["owner", "admin"].includes(creator.role);
+      isPlatformStaffWithPermission ||
+      isSuperAdmin ||
+      ["owner", "admin"].includes(creator.role);
 
     if (!canManage) {
       return Response.json({ error: "You are not allowed to manage employees." }, { status: 403 });
@@ -74,7 +79,7 @@ async function updateEmployeeDetails(req: Request, ctx: any) {
 
     if (
   !isSuperAdmin &&
-  !isPlatformAdmin &&
+  !isPlatformStaffWithPermission &&
   target.company_id !== creator.company_id
 ) {
   return Response.json({
@@ -82,15 +87,15 @@ async function updateEmployeeDetails(req: Request, ctx: any) {
   }, { status: 403 });
 }
 
-   if (
-  !isSuperAdmin &&
-  !isPlatformAdmin &&
-  target.role !== "employee"
-) {
-  return Response.json({
-    error: "Only Super Admin or Platform Admin can modify Admin or Owner accounts."
-  }, { status: 403 });
-}
+    if (
+      !isSuperAdmin &&
+      !isPlatformStaffWithPermission &&
+      target.role !== "employee"
+    ) {
+      return Response.json({
+        error: "Only Super Admin or platform staff with company_users_manage can modify Admin or Owner accounts."
+      }, { status: 403 });
+    }
 
     const updates: Record<string, unknown> = {};
 
@@ -117,7 +122,7 @@ async function updateEmployeeDetails(req: Request, ctx: any) {
     }
 
     if (Object.prototype.hasOwnProperty.call(body, "company_id")) {
-      if (!isSuperAdmin && !isPlatformAdmin) {
+      if (!isSuperAdmin && !isPlatformStaffWithPermission) {
         return Response.json({ error: "Only Super Admin or Platform Admin can change the company." }, { status: 403 });
       }
 

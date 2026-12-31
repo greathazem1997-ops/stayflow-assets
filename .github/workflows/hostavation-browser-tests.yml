@@ -44,13 +44,3 @@ jobs:
           HOSTAVATION_HOST_TEST_PASSWORD: ${{ secrets.HOSTAVATION_HOST_TEST_PASSWORD }}
           HOSTAVATION_EXPECTED_PROFILE_PATH: ${{ vars.HOSTAVATION_EXPECTED_PROFILE_PATH }}
 
-      - name: Upload Playwright report and failure evidence
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: hostavation-playwright-results
-          path: |
-            playwright-report/
-            test-results/
-          if-no-files-found: ignore
-          retention-days: 7
