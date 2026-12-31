@@ -2619,7 +2619,7 @@ begin
   if not found then
     raise exception 'Company not found.' using errcode = 'P0002';
   end if;
-  if p_is_active is distinct from v_old.is_active and not public.hv_has_platform_permission('companies_suspend') then
+  if p_is_active is not null and p_is_active is distinct from v_old.is_active and not public.hv_has_platform_permission('companies_suspend') then
     raise exception 'Company suspension permission required.' using errcode='42501';
   end if;
 
