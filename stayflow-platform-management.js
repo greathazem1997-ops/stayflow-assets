@@ -217,15 +217,15 @@
       ]);
       results.forEach(function(r){if(r.error)throw r.error;});
       var companies=results[0].data||[],properties=results[1].data||[],listings=results[2].data||[],marketBookings=results[3].data||[],guestRequests=results[4].data||[],payments=results[5].data||[],fees=results[6].data||[],audit=results[7].data||[];
-      var bookedMarket=marketBookings.filter(function(r){return dashboardInRange(r.created_at,range);}),combined=bookedMarket.map(function(r){return {created_at:r.created_at,source:r.source||'Marketplace'};});
+      var periodBookings=marketBookings.filter(function(r){return dashboardInRange(r.created_at,range);}),marketplaceBookings=periodBookings.filter(function(r){return String(r.source||'').toLowerCase()==='homes';}),combined=periodBookings.map(function(r){return {created_at:r.created_at,source:r.source||'Marketplace'};});
       var guests={};guestRequests.forEach(function(g){if(g.status==='registered')guests[g.user_id]=true;});
       document.getElementById('sfpm-kpi-companies').textContent=companies.length.toLocaleString();
       document.getElementById('sfpm-kpi-companies-sub').textContent=companies.filter(function(c){return c.is_active;}).length+' active';
       document.getElementById('sfpm-kpi-properties').textContent=properties.length.toLocaleString();
       document.getElementById('sfpm-kpi-listings').textContent=listings.length.toLocaleString();
       document.getElementById('sfpm-kpi-listings-sub').textContent=listings.filter(function(l){return l.publication_status==='published';}).length+' published';
-      document.getElementById('sfpm-kpi-bookings').textContent=combined.length.toLocaleString();
-      document.getElementById('sfpm-kpi-bookings-sub').textContent=range.label+' · Marketplace only';
+      document.getElementById('sfpm-kpi-bookings').textContent=marketplaceBookings.length.toLocaleString();
+      document.getElementById('sfpm-kpi-bookings-sub').textContent=range.label+' · Homes marketplace';
       document.getElementById('sfpm-kpi-guests').textContent=Object.keys(guests).length.toLocaleString();
       document.getElementById('sfpm-kpi-guests-sub').textContent='Registered marketplace guest accounts';
       document.getElementById('sfpm-booking-trend-caption').textContent=range.label;
@@ -237,7 +237,7 @@
       var activity=[];
       companies.filter(function(c){return dashboardInRange(c.created_at,range);}).forEach(function(c){activity.push({date:c.created_at,icon:'building-2',text:'Company registered'});});
       listings.filter(function(l){return dashboardInRange(l.created_at,range);}).forEach(function(l){activity.push({date:l.created_at,icon:'house',text:'Marketplace listing created: '+(l.title||'Untitled listing')});});
-      bookedMarket.forEach(function(r){activity.push({date:r.created_at,icon:'calendar-days',text:'Marketplace booking created · '+(r.source||'Marketplace')});});
+      periodBookings.forEach(function(r){activity.push({date:r.created_at,icon:'calendar-days',text:'Booking created · '+(r.source||'Other')});});
       audit.forEach(function(a){if(dashboardInRange(a.created_at,range))activity.push({date:a.created_at,icon:'shield-check',text:'Company administration: '+String(a.action||'updated').replace(/_/g,' ')});});
       activity.sort(function(a,b){return new Date(b.date)-new Date(a.date);});
       document.getElementById('sfpm-dashboard-activity').innerHTML=activity.length?activity.slice(0,8).map(function(a){return '<div class="sfpm-activity-row"><i data-lucide="'+a.icon+'"></i><span>'+safeText(a.text)+'</span><time>'+safeText(new Date(a.date).toLocaleString())+'</time></div>';}).join(''):'<div class="sfpm-dashboard-empty">No platform activity in '+safeText(range.label.toLowerCase())+'.</div>';
