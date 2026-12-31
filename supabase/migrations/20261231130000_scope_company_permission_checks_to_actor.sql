@@ -55,3 +55,8 @@ $function$;
 
 COMMENT ON FUNCTION public.sf_has_company_permission(uuid,uuid,text,text)
 IS 'Checks company permissions for the authenticated user only; prevents cross-user permission probing.';
+
+-- is_platform_admin() is an authenticated policy helper, not a public API.
+-- Keep it available to signed-in users for existing RLS policies, but not anon.
+REVOKE ALL ON FUNCTION public.is_platform_admin() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.is_platform_admin() TO authenticated;
