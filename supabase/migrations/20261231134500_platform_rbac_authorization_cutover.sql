@@ -883,7 +883,7 @@ CREATE POLICY platform_rbac_housekeeping_tasks_select ON public.housekeeping_tas
 USING (public.hv_has_platform_permission('operations_view'));
 DROP POLICY IF EXISTS platform_rbac_housekeeping_tasks_insert ON public.housekeeping_tasks;
 CREATE POLICY platform_rbac_housekeeping_tasks_insert ON public.housekeeping_tasks FOR INSERT TO authenticated
-WITH CHECK (public.hv_has_platform_permission('operations_manage'));
+WITH CHECK (public.hv_has_platform_permission('operations_manage') AND EXISTS (SELECT 1 FROM public.tasks t WHERE t.id=housekeeping_tasks.task_id AND t.company_id=housekeeping_tasks.company_id));
 DROP POLICY IF EXISTS platform_rbac_housekeeping_tasks_update ON public.housekeeping_tasks;
 CREATE POLICY platform_rbac_housekeeping_tasks_update ON public.housekeeping_tasks FOR UPDATE TO authenticated
 USING (public.hv_has_platform_permission('operations_manage')) WITH CHECK (public.hv_has_platform_permission('operations_manage'));
@@ -896,7 +896,7 @@ CREATE POLICY platform_rbac_housekeeping_photos_select ON public.housekeeping_ta
 USING (public.hv_has_platform_permission('operations_view'));
 DROP POLICY IF EXISTS platform_rbac_housekeeping_photos_insert ON public.housekeeping_task_photos;
 CREATE POLICY platform_rbac_housekeeping_photos_insert ON public.housekeeping_task_photos FOR INSERT TO authenticated
-WITH CHECK (public.hv_has_platform_permission('operations_manage'));
+WITH CHECK (public.hv_has_platform_permission('operations_manage') AND uploaded_by=(SELECT auth.uid()) AND EXISTS (SELECT 1 FROM public.housekeeping_tasks ht JOIN public.tasks t ON t.id=ht.task_id WHERE ht.task_id=housekeeping_task_photos.task_id AND t.company_id=housekeeping_task_photos.company_id));
 DROP POLICY IF EXISTS platform_rbac_housekeeping_photos_delete ON public.housekeeping_task_photos;
 CREATE POLICY platform_rbac_housekeeping_photos_delete ON public.housekeeping_task_photos FOR DELETE TO authenticated
 USING (public.hv_has_platform_permission('operations_manage'));
@@ -906,7 +906,7 @@ CREATE POLICY platform_rbac_tasks_select ON public.tasks FOR SELECT TO authentic
 USING (public.hv_has_platform_permission('operations_view'));
 DROP POLICY IF EXISTS platform_rbac_tasks_insert ON public.tasks;
 CREATE POLICY platform_rbac_tasks_insert ON public.tasks FOR INSERT TO authenticated
-WITH CHECK (public.hv_has_platform_permission('operations_manage'));
+WITH CHECK (public.hv_has_platform_permission('operations_manage') AND created_by=(SELECT auth.uid()));
 DROP POLICY IF EXISTS platform_rbac_tasks_update ON public.tasks;
 CREATE POLICY platform_rbac_tasks_update ON public.tasks FOR UPDATE TO authenticated
 USING (public.hv_has_platform_permission('operations_manage')) WITH CHECK (public.hv_has_platform_permission('operations_manage'));
