@@ -4,7 +4,7 @@ CREATE OR REPLACE FUNCTION public.hv_approve_company_host(p_company_id uuid)
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO ''
-AS $function$
+AS $function$;
 declare
   v_actor uuid := (select auth.uid());
   v_company_name text;
@@ -51,7 +51,7 @@ begin
     'status', 'active'
   );
 end;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.hv_approve_marketplace_listing(p_listing_id uuid)
@@ -59,7 +59,7 @@ CREATE OR REPLACE FUNCTION public.hv_approve_marketplace_listing(p_listing_id uu
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO ''
-AS $function$
+AS $function$;
 declare
   v_actor uuid := (select auth.uid());
   v_listing public.marketplace_listings%rowtype;
@@ -91,7 +91,7 @@ begin
 
   return jsonb_build_object('success', true, 'listing_id', p_listing_id, 'status', 'published');
 end;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.hv_can_read_published_listing_media(p_bucket_id text, p_object_name text)
@@ -99,7 +99,7 @@ CREATE OR REPLACE FUNCTION public.hv_can_read_published_listing_media(p_bucket_i
  LANGUAGE sql
  STABLE SECURITY DEFINER
  SET search_path TO ''
-AS $function$
+AS $function$;
   SELECT CASE
     WHEN p_bucket_id = 'marketplace-listing-media' THEN EXISTS (
       SELECT 1
@@ -133,7 +133,7 @@ AS $function$
     )
     ELSE false
   END;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.hv_create_homes_booking_v2(p_listing_id uuid, p_check_in date, p_check_out date, p_guest_count integer, p_idempotency_key text)
@@ -141,7 +141,7 @@ CREATE OR REPLACE FUNCTION public.hv_create_homes_booking_v2(p_listing_id uuid, 
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO ''
-AS $function$
+AS $function$;
 declare
  v_uid uuid := (select auth.uid());
  v_listing public.marketplace_listings%rowtype;
@@ -275,7 +275,7 @@ begin
  where scope='homes_booking:'||v_uid::text and idempotency_key=p_idempotency_key;
  return v_booking_id;
 end;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.hv_homes_public_availability(p_listing_id uuid)
@@ -283,7 +283,7 @@ CREATE OR REPLACE FUNCTION public.hv_homes_public_availability(p_listing_id uuid
  LANGUAGE sql
  STABLE SECURITY DEFINER
  SET search_path TO ''
-AS $function$
+AS $function$;
  select b.check_in,b.check_out,b.source
  from public.booking_core b
  join public.marketplace_listings l on l.id=b.listing_id
@@ -307,7 +307,7 @@ AS $function$
  from public.marketplace_listings l
  cross join lateral jsonb_array_elements_text(coalesce(l.listing_data->'availability'->'blocked_dates','[]'::jsonb)) d
  where l.id=p_listing_id and l.publication_status='published'
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.hv_host_review_booking(p_booking_id uuid, p_decision text, p_reason text DEFAULT NULL::text)
@@ -315,7 +315,7 @@ CREATE OR REPLACE FUNCTION public.hv_host_review_booking(p_booking_id uuid, p_de
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO ''
-AS $function$
+AS $function$;
 declare
   v_uid uuid := (select auth.uid());
   v_scope jsonb;
@@ -434,7 +434,7 @@ begin
     'reason',case when p_decision='reject' then v_reason else null end
   );
 end;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.hv_host_update_listing_pricing(p_listing_id uuid, p_pricing jsonb, p_availability jsonb, p_included_guest_count integer)
@@ -442,7 +442,7 @@ CREATE OR REPLACE FUNCTION public.hv_host_update_listing_pricing(p_listing_id uu
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO ''
-AS $function$
+AS $function$;
 declare v_listing public.marketplace_listings%rowtype; v_data jsonb; v_basic jsonb;
 begin
   if (select auth.uid()) is null then raise exception 'Authentication required' using errcode='28000'; end if;
@@ -478,7 +478,7 @@ begin
   update public.marketplace_listings set listing_data=v_data,updated_at=now() where id=p_listing_id;
   return jsonb_build_object('listing_id',p_listing_id,'saved',true);
 end;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.hv_public_host_branding(p_listing_id uuid)
@@ -486,7 +486,7 @@ CREATE OR REPLACE FUNCTION public.hv_public_host_branding(p_listing_id uuid)
  LANGUAGE sql
  STABLE SECURITY DEFINER
  SET search_path TO ''
-AS $function$
+AS $function$;
   select
     c.name,
     case when c.logo_url ~* '^https?://' then c.logo_url else null end,
@@ -503,7 +503,7 @@ AS $function$
   where l.id = p_listing_id
     and l.publication_status = 'published'
   limit 1;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.hv_public_published_homes()
@@ -511,7 +511,7 @@ CREATE OR REPLACE FUNCTION public.hv_public_published_homes()
  LANGUAGE sql
  STABLE SECURITY DEFINER
  SET search_path TO ''
-AS $function$
+AS $function$;
  select
    l.id,
    l.title,
@@ -546,7 +546,7 @@ AS $function$
  left join public.property_details pd on pd.property_id=l.source_property_id
  where l.publication_status='published'
  order by l.created_at desc
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.hv_reject_marketplace_listing(p_listing_id uuid, p_reason text)
@@ -554,7 +554,7 @@ CREATE OR REPLACE FUNCTION public.hv_reject_marketplace_listing(p_listing_id uui
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO ''
-AS $function$
+AS $function$;
 declare
   v_actor uuid := (select auth.uid());
   v_listing public.marketplace_listings%rowtype;
@@ -588,7 +588,7 @@ begin
 
   return jsonb_build_object('success', true, 'listing_id', p_listing_id, 'status', 'rejected');
 end;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.hv_suspend_company_host(p_company_id uuid, p_reason text DEFAULT NULL::text)
@@ -596,7 +596,7 @@ CREATE OR REPLACE FUNCTION public.hv_suspend_company_host(p_company_id uuid, p_r
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO ''
-AS $function$
+AS $function$;
 declare
   v_actor uuid := (select auth.uid());
 begin
@@ -624,7 +624,7 @@ begin
 
   return jsonb_build_object('success', true, 'company_id', p_company_id, 'status', 'suspended');
 end;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.platform_admin_list_marketplace_hosts()
@@ -632,7 +632,7 @@ CREATE OR REPLACE FUNCTION public.platform_admin_list_marketplace_hosts()
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO ''
-AS $function$
+AS $function$;
 declare v_actor uuid := auth.uid(); v_hosts jsonb;
 begin
   if v_actor is null or not exists(
@@ -662,7 +662,7 @@ begin
 
   return v_hosts;
 end;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.platform_admin_set_individual_host_status(p_user_id uuid, p_status text, p_reason text DEFAULT NULL::text)
@@ -670,7 +670,7 @@ CREATE OR REPLACE FUNCTION public.platform_admin_set_individual_host_status(p_us
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO ''
-AS $function$
+AS $function$;
 declare
   v_actor uuid := auth.uid();
   v_old public.marketplace_host_accounts%rowtype;
@@ -717,7 +717,7 @@ begin
 
   return jsonb_build_object('success',true,'user_id',p_user_id,'status',v_new.status);
 end;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.sfpm_admin_list_marketplace_audit(p_entity_type text, p_entity_id uuid)
@@ -725,7 +725,7 @@ CREATE OR REPLACE FUNCTION public.sfpm_admin_list_marketplace_audit(p_entity_typ
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO ''
-AS $function$
+AS $function$;
 declare v_actor uuid := auth.uid(); v_rows jsonb;
 begin
   if v_actor is null or not exists(select 1 from public.profiles p where p.id=v_actor and p.is_active and p.is_platform_admin)
@@ -745,7 +745,7 @@ begin
     order by a.created_at desc limit 100
   ) x;
   return v_rows;
-end; $function$
+end; $function$;
 
 
 CREATE OR REPLACE FUNCTION public.sfpm_admin_set_host_status(p_host_kind text, p_entity_id uuid, p_status text, p_reason text DEFAULT NULL::text)
@@ -753,7 +753,7 @@ CREATE OR REPLACE FUNCTION public.sfpm_admin_set_host_status(p_host_kind text, p
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO ''
-AS $function$
+AS $function$;
 declare v_actor uuid:=auth.uid(); v_old jsonb; v_new jsonb;
 begin
  if v_actor is null or not exists(select 1 from public.profiles p where p.id=v_actor and p.is_active and p.is_platform_admin) or not public.hv_has_admin_permission('manage_listings_review') then raise exception 'Not authorized to manage Marketplace Hosts.' using errcode='42501'; end if;
@@ -780,7 +780,7 @@ begin
   insert into public.platform_marketplace_admin_audit_logs(entity_type,entity_id,action,reason,old_values,new_values,performed_by) values('company_host',p_entity_id,'host_status_changed',nullif(btrim(coalesce(p_reason,'')),''),v_old,v_new,v_actor);
  end if;
  return jsonb_build_object('success',true,'host_kind',p_host_kind,'id',p_entity_id,'status',p_status);
-end; $function$
+end; $function$;
 
 
 CREATE OR REPLACE FUNCTION public.sfpm_admin_update_host(p_host_kind text, p_entity_id uuid, p_display_name text, p_email text, p_phone text, p_reason text DEFAULT NULL::text)
@@ -788,7 +788,7 @@ CREATE OR REPLACE FUNCTION public.sfpm_admin_update_host(p_host_kind text, p_ent
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO ''
-AS $function$
+AS $function$;
 declare v_actor uuid := auth.uid(); v_old jsonb; v_new jsonb; v_user_id uuid;
 begin
   if v_actor is null or not exists(select 1 from public.profiles p where p.id=v_actor and p.is_active and p.is_platform_admin)
@@ -825,7 +825,7 @@ begin
       values('company_host',p_entity_id,'company_host_profile_updated',nullif(btrim(coalesce(p_reason,'')),''),coalesce(v_old,'{}'::jsonb),coalesce(v_new,'{}'::jsonb),v_actor);
   end if;
   return jsonb_build_object('success',true,'host_kind',p_host_kind,'id',p_entity_id);
-end; $function$
+end; $function$;
 
 
 CREATE OR REPLACE FUNCTION public.hv_confirm_homes_booking_payment(
@@ -834,7 +834,7 @@ CREATE OR REPLACE FUNCTION public.hv_confirm_homes_booking_payment(
 )
 RETURNS uuid
 LANGUAGE plpgsql SECURITY DEFINER SET search_path TO ''
-AS $function$
+AS $function$;
 DECLARE
   v_booking public.booking_core%ROWTYPE;
   v_existing public.booking_payments%ROWTYPE;
