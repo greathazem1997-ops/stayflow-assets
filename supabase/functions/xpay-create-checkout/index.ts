@@ -102,8 +102,13 @@ Deno.serve(async (req: Request) => {
     if (bookingError || !booking) return json(404, { error: "Homes booking not found" });
     if (booking.guest_user_id !== user.id) return json(403, { error: "Booking owner mismatch" });
     const { data: listing, error: listingError } = await admin.from("marketplace_listings")
-      .select("booking_mode").eq("id", booking.listing_id).maybeSingle();
+      .select("booking_mode,host_user_id").eq("id", booking.listing_id).maybeSingle();
     if (listingError || !listing) return json(404, { error: "Homes listing not found" });
+    const { data: hostActive, error: hostActiveError } = await admin.rpc("hv_is_active_marketplace_host", {
+      p_user_id: listing.host_user_id,
+    });
+    if (hostActiveError) return json(503, { error: "Host eligibility could not be verified; retry checkout shortly." });
+    if (hostActive !== true) return json(409, { error: "This Host account is not currently active. Payment cannot be started." });
     const expectedBookingStatus = listing.booking_mode === "request_to_book" ? "accepted"
       : listing.booking_mode === "instant" ? "pending" : null;
     if (booking.source !== "homes" || !expectedBookingStatus || booking.booking_status !== expectedBookingStatus ||
