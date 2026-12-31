@@ -130,7 +130,14 @@
       if (group) group.classList.add('active');
     } else if (view === 'platform-staff') {
       var staffGroup = root.querySelector('[data-group="staff"]');
-      if (staffGroup) staffGroup.classList.add('active');
+      if (staffGroup) {
+        staffGroup.classList.add('active');
+        var staffNavGroup = staffGroup.closest('.sfpm-nav-group');
+        if (staffNavGroup) staffNavGroup.classList.add('open');
+      }
+      root.querySelectorAll('.sfpm-subnav[data-subnav="staff"] button').forEach(function (button) {
+        button.classList.toggle('active', button.getAttribute('data-page') === 'platform-staff');
+      });
     }
     closeMobile();
     if (view === 'companies') loadCompaniesView();
