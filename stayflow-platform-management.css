@@ -486,3 +486,14 @@
 #sf-platform-app .sfpm-staff-action:hover{background:#46532d}
 #sf-platform-app .sfpm-staff-audit-heading{margin-top:28px}
 @media(max-width:700px){#sf-platform-app .sfpm-staff-audit-heading{margin-top:22px}}
+
+/* Platform branches management */
+#sf-platform-app .sfpm-page-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+#sf-platform-app .sfpm-primary-btn{display:inline-flex;align-items:center;gap:7px;border:1px solid #59663a;background:#59663a;color:#f7f4ec;border-radius:9px;padding:10px 14px;font-size:12px;font-weight:700;cursor:pointer}
+#sf-platform-app .sfpm-primary-btn:hover{background:#46532d}
+#sf-platform-app #sfpm-branches-view .sfpm-mod-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:700px){
+  #sf-platform-app .sfpm-page-actions{width:100%}
+  #sf-platform-app .sfpm-page-actions button{flex:1;justify-content:center}
+  #sf-platform-app #sfpm-branches-view .sfpm-mod-stats{grid-template-columns:1fr}
+}
