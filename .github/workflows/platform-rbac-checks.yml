@@ -44,4 +44,7 @@ jobs:
           deno check --node-modules-dir=auto supabase/functions/platform-company-activity/index.ts
           deno check --node-modules-dir=auto supabase/functions/platform-company-profile-data/index.ts
           deno check --node-modules-dir=auto supabase/functions/manage-super-admin/index.ts
+          deno check --node-modules-dir=auto supabase/functions/create-employee/index.ts
+          deno check --node-modules-dir=auto supabase/functions/manage-employee-departments/index.ts
+          deno check --node-modules-dir=auto supabase/functions/update-employee-details/index.ts
           deno check --node-modules-dir=auto supabase/functions/paymob-homes-webhook/index.ts
