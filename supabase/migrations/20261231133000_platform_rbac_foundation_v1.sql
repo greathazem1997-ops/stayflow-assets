@@ -620,3 +620,27 @@ BEFORE UPDATE OF is_active,is_platform_admin OR DELETE ON public.profiles
 FOR EACH ROW EXECUTE FUNCTION private.hv_protect_platform_owner_profile();
 
 REVOKE ALL ON FUNCTION private.hv_protect_platform_owner_profile() FROM PUBLIC,anon,authenticated,service_role;
+
+CREATE OR REPLACE FUNCTION public.hv_platform_find_users(p_query text,p_limit integer DEFAULT 20)
+RETURNS TABLE(user_id uuid,full_name text,email text,company_id uuid,profile_role text,is_active boolean)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO ''
+AS $function$
+  SELECT p.id,p.full_name,u.email,p.company_id,p.role,p.is_active
+  FROM public.profiles p
+  JOIN auth.users u ON u.id=p.id
+  WHERE private.hv_is_platform_owner((SELECT auth.uid()))
+    AND p.is_active=true
+    AND length(btrim(coalesce(p_query,'')))>=2
+    AND (
+      coalesce(p.full_name,'') ILIKE '%'||btrim(p_query)||'%'
+      OR coalesce(u.email,'') ILIKE '%'||btrim(p_query)||'%'
+      OR p.id::text=btrim(p_query)
+    )
+  ORDER BY
+    CASE WHEN lower(coalesce(u.email,''))=lower(btrim(p_query)) THEN 0 ELSE 1 END,
+    coalesce(p.full_name,u.email),p.id
+  LIMIT greatest(1,least(coalesce(p_limit,20),50));
+$function$;
+
+REVOKE ALL ON FUNCTION public.hv_platform_find_users(text,integer) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.hv_platform_find_users(text,integer) TO authenticated;
