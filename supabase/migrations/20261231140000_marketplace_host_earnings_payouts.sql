@@ -274,7 +274,7 @@ LANGUAGE plpgsql SECURITY DEFINER SET search_path TO ''
 AS $function$
 DECLARE v_actor uuid := (SELECT auth.uid()); v_payout public.host_payouts%ROWTYPE;
 BEGIN
-  IF v_actor IS NULL OR p_approve IS NULL OR NOT (
+  IF v_actor IS NULL OR p_approve IS NULL OR NOT public.hv_has_platform_permission('payouts_view') OR NOT (
     public.hv_has_platform_permission('approve_payouts')
     OR public.hv_has_platform_permission('payouts_approve')
   ) THEN RAISE EXCEPTION 'Payout approval permission required.' USING ERRCODE='42501'; END IF;
@@ -312,7 +312,7 @@ LANGUAGE plpgsql SECURITY DEFINER SET search_path TO ''
 AS $function$
 DECLARE v_actor uuid := (SELECT auth.uid()); v_payout public.host_payouts%ROWTYPE;
 BEGIN
-  IF v_actor IS NULL OR NOT (
+  IF v_actor IS NULL OR NOT public.hv_has_platform_permission('payouts_view') OR NOT (
     public.hv_has_platform_permission('execute_payouts')
     OR public.hv_has_platform_permission('payouts_execute')
   ) THEN RAISE EXCEPTION 'Payout execution permission required.' USING ERRCODE='42501'; END IF;
@@ -385,7 +385,7 @@ LANGUAGE plpgsql SECURITY DEFINER SET search_path TO ''
 AS $function$
 DECLARE v_actor uuid := (SELECT auth.uid()); v_old public.hv_commission_rules%ROWTYPE; v_new_id uuid;
 BEGIN
-  IF v_actor IS NULL OR NOT public.hv_has_platform_permission('commissions_manage') THEN
+  IF v_actor IS NULL OR NOT public.hv_has_platform_permission('commissions_view') OR NOT public.hv_has_platform_permission('commissions_manage') THEN
     RAISE EXCEPTION 'Commission management permission required.' USING ERRCODE='42501';
   END IF;
   IF p_channel IS NULL OR p_channel NOT IN ('homes','direct','airbnb','booking_com') OR
@@ -573,3 +573,59 @@ CREATE TRIGGER host_payout_items_immutable
 BEFORE UPDATE OR DELETE ON public.host_payout_items
 FOR EACH ROW EXECUTE FUNCTION private.hv_reject_host_payout_item_mutation();
 REVOKE ALL ON FUNCTION private.hv_reject_host_payout_item_mutation() FROM PUBLIC,anon,authenticated,service_role;
+
+
+CREATE OR REPLACE FUNCTION public.hv_platform_hold_host_earning(p_earning_id uuid,p_reason text)
+RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER SET search_path TO ''
+AS $function$
+DECLARE v_actor uuid := (SELECT auth.uid()); v_earning public.host_earnings%ROWTYPE;
+BEGIN
+  IF v_actor IS NULL OR NOT public.hv_has_platform_permission('payouts_view') OR NOT (
+    public.hv_has_platform_permission('approve_payouts') OR public.hv_has_platform_permission('payouts_approve')
+  ) THEN RAISE EXCEPTION 'Payout approval permission required.' USING ERRCODE='42501'; END IF;
+  IF length(btrim(coalesce(p_reason,'')))<4 THEN RAISE EXCEPTION 'A hold reason is required.' USING ERRCODE='22023'; END IF;
+  SELECT * INTO v_earning FROM public.host_earnings WHERE id=p_earning_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Host earning not found.' USING ERRCODE='P0002'; END IF;
+  IF v_earning.status NOT IN ('pending','available') THEN RAISE EXCEPTION 'Only pending or available earnings can be held.' USING ERRCODE='55000'; END IF;
+  UPDATE public.host_earnings SET status='held' WHERE id=p_earning_id;
+  INSERT INTO public.host_payout_audit_logs(payout_id,actor_user_id,event_type,details)
+  SELECT hp.id,v_actor,'earning_held',jsonb_build_object('earning_id',p_earning_id,'reason',left(btrim(p_reason),500))
+  FROM public.host_payout_items i JOIN public.host_payouts hp ON hp.id=i.payout_id
+  WHERE i.earning_id=p_earning_id
+  ORDER BY hp.requested_at DESC LIMIT 1;
+END;
+$function$;
+REVOKE ALL ON FUNCTION public.hv_platform_hold_host_earning(uuid,text) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.hv_platform_hold_host_earning(uuid,text) TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.hv_platform_release_host_earning(p_earning_id uuid,p_reason text)
+RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER SET search_path TO ''
+AS $function$
+DECLARE v_actor uuid := (SELECT auth.uid()); v_earning public.host_earnings%ROWTYPE;
+BEGIN
+  IF v_actor IS NULL OR NOT public.hv_has_platform_permission('payouts_view') OR NOT (
+    public.hv_has_platform_permission('approve_payouts') OR public.hv_has_platform_permission('payouts_approve')
+  ) THEN RAISE EXCEPTION 'Payout approval permission required.' USING ERRCODE='42501'; END IF;
+  IF length(btrim(coalesce(p_reason,'')))<4 THEN RAISE EXCEPTION 'A release reason is required.' USING ERRCODE='22023'; END IF;
+  SELECT * INTO v_earning FROM public.host_earnings WHERE id=p_earning_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Host earning not found.' USING ERRCODE='P0002'; END IF;
+  IF v_earning.status<>'held' OR v_earning.release_at>now() THEN
+    RAISE EXCEPTION 'Only held earnings past their release date can be released.' USING ERRCODE='55000';
+  END IF;
+  IF EXISTS (SELECT 1 FROM public.booking_core b WHERE b.id=v_earning.booking_id
+    AND (b.booking_status IN ('cancelled','rejected','expired','no_show') OR b.payment_status='refunded')) THEN
+    RAISE EXCEPTION 'Cancelled or refunded booking earnings cannot be released.' USING ERRCODE='55000';
+  END IF;
+  UPDATE public.host_earnings SET status='available' WHERE id=p_earning_id;
+  -- Audit this release without creating a payout record.
+  INSERT INTO public.host_payout_audit_logs(payout_id,actor_user_id,event_type,details)
+  SELECT hp.id,v_actor,'earning_released',jsonb_build_object('earning_id',p_earning_id,'reason',left(btrim(p_reason),500))
+  FROM public.host_payout_items i JOIN public.host_payouts hp ON hp.id=i.payout_id
+  WHERE i.earning_id=p_earning_id
+  ORDER BY hp.requested_at DESC LIMIT 1;
+END;
+$function$;
+REVOKE ALL ON FUNCTION public.hv_platform_release_host_earning(uuid,text) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.hv_platform_release_host_earning(uuid,text) TO authenticated;
