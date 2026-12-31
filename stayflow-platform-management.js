@@ -1076,6 +1076,7 @@
   var platformRoleCache = [];
   var platformPermissionCache = [];
   var platformStaffCache = [];
+  var platformUserSearchCache = [];
 
   function platformIsOwner() { return platformCurrentRoles.indexOf('platform_owner') !== -1; }
   function platformOption(value,label){return '<option value="'+safeText(value)+'">'+safeText(label)+'</option>';}
@@ -1143,17 +1144,36 @@
     }
   }
 
+
+  var staffSearchButton=document.getElementById('sfpm-staff-user-search-btn');
+  if(staffSearchButton)staffSearchButton.addEventListener('click',async function(){
+    if(!platformIsOwner())return hvAlert('Only Platform Owner can search and onboard platform staff.','Permission denied');
+    var query=(document.getElementById('sfpm-staff-user-search').value||'').trim();
+    if(query.length<2)return hvAlert('Enter at least two characters to search by name or email.','Search user');
+    staffSearchButton.disabled=true;
+    try{
+      var db=await getClient();var result=await db.rpc('hv_platform_find_users',{p_query:query,p_limit:25});
+      if(result.error)throw result.error;
+      platformUserSearchCache=Array.isArray(result.data)?result.data:[];
+      var select=document.getElementById('sfpm-staff-user-select');
+      if(select)select.innerHTML=platformOption('','Select an active user')+platformUserSearchCache.map(function(user){
+        return platformOption(user.user_id,(user.full_name||'Unnamed user')+' · '+(user.email||user.user_id));
+      }).join('');
+      if(!platformUserSearchCache.length)hvAlert('No active user matched this search.','No results');
+    }catch(error){hvAlert(error.message||'User search failed.','Search failed');}
+    finally{staffSearchButton.disabled=false;}
+  });
   var staffAssignButton=document.getElementById('sfpm-staff-assign');
   if(staffAssignButton)staffAssignButton.addEventListener('click',async function(){
     if(!platformIsOwner())return hvAlert('Only Platform Owner can assign platform roles.','Permission denied');
-    var userId=(document.getElementById('sfpm-staff-user-id').value||'').trim();
+    var userId=(document.getElementById('sfpm-staff-user-select').value||'').trim();
     var roleKey=document.getElementById('sfpm-staff-role-select').value;
     var reason=(document.getElementById('sfpm-staff-reason').value||'').trim();
     if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userId)||!roleKey)
-      return hvAlert('Enter a valid existing user ID and select a role.','Check assignment');
+      return hvAlert('Search for an active user, select the result, and choose a role.','Check assignment');
     staffAssignButton.disabled=true;
     try{var db=await getClient();var result=await db.rpc('hv_platform_assign_role',{p_user_id:userId,p_role_key:roleKey,p_reason:reason||null});if(result.error)throw result.error;
-      await hvAlert('The role assignment is saved.','Role assigned');document.getElementById('sfpm-staff-reason').value='';await loadPlatformStaffViews('staff');
+      await hvAlert('The role assignment is saved.','Role assigned');document.getElementById('sfpm-staff-reason').value='';document.getElementById('sfpm-staff-user-select').value='';await loadPlatformStaffViews('staff');
     }catch(error){hvAlert(error.message||'Could not assign the role.','Assignment failed');}
     finally{staffAssignButton.disabled=false;}
   });
