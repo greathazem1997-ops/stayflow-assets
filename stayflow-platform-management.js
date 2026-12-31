@@ -71,7 +71,8 @@
     'marketplace-guests': 'marketplace-guests',
     'host-payouts': 'host-payouts',
     'commission-rules': 'commission-rules',
-    'support-inbox': 'support-inbox'
+    'support-inbox': 'support-inbox',
+    'audit-logs': 'audit-logs'
   };
   var platformViewStorageKey = 'hostavation.platformManagement.currentView';
   function platformViewFromHash() {
@@ -113,6 +114,7 @@
     var hostPayoutsView = document.getElementById('sfpm-host-payouts-view');
     var commissionRulesView = document.getElementById('sfpm-commission-rules-view');
     var supportInboxView = document.getElementById('sfpm-support-inbox-view');
+    var auditLogsView = document.getElementById('sfpm-audit-logs-view');
     if (overview) overview.hidden = view !== 'overview';
     if (companiesView) companiesView.hidden = view !== 'companies';
     if (profileView) profileView.hidden = true;
@@ -130,6 +132,7 @@
     if (hostPayoutsView) hostPayoutsView.hidden = view !== 'host-payouts';
     if (commissionRulesView) commissionRulesView.hidden = view !== 'commission-rules';
     if (supportInboxView) supportInboxView.hidden = view !== 'support-inbox';
+    if (auditLogsView) auditLogsView.hidden = view !== 'audit-logs';
     root.querySelectorAll('.sfpm-nav-item').forEach(function (item) { item.classList.remove('active'); });
     if (view === 'overview') {
       var dash = root.querySelector('.sfpm-nav-item[data-page="overview"]');
@@ -143,7 +146,7 @@
     } else if (view === 'listing-moderation' || view === 'all-listings' || view === 'marketplace-hosts' || view === 'reviews-moderation' || view === 'marketplace-guests') {
       var marketplaceGroup = root.querySelector('[data-group="marketplace"]');
       if (marketplaceGroup) marketplaceGroup.classList.add('active');
-    } else if (view === 'support-inbox') {
+    } else if (view === 'support-inbox' || view === 'audit-logs') {
       var operationsGroup = root.querySelector('[data-group="operations"]');
       if (operationsGroup) operationsGroup.classList.add('active');
     } else if (view === 'bank-transfers' || view === 'host-payouts' || view === 'commission-rules') {
@@ -170,6 +173,7 @@
     if (view === 'host-payouts') loadPlatformHostPayouts();
     if (view === 'commission-rules') loadPlatformCommissionRules();
     if (view === 'support-inbox') loadPlatformSupportTickets(true);
+    if (view === 'audit-logs') loadPlatformSupportAudit();
     icons();
   }
   root.querySelectorAll('.sfpm-nav-item[data-page="overview"]').forEach(function (button) {
@@ -187,6 +191,7 @@
   root.querySelectorAll('.sfpm-subnav button[data-page="reviews-moderation"]').forEach(function(button){button.addEventListener('click',function(){showPlatformView('reviews-moderation');});});
   root.querySelectorAll('.sfpm-subnav button[data-page="host-payouts"]').forEach(function(button){button.addEventListener('click',function(){showPlatformView('host-payouts');});});
   root.querySelectorAll('.sfpm-subnav button[data-page="commission-rules"]').forEach(function(button){button.addEventListener('click',function(){showPlatformView('commission-rules');});});
+  root.querySelectorAll('.sfpm-subnav button[data-page="audit-logs"]').forEach(function(button){button.addEventListener('click',function(){showPlatformView('audit-logs');});});
   root.querySelectorAll('.sfpm-subnav button[data-page="support-inbox"]').forEach(function(button){button.addEventListener('click',function(){showPlatformView('support-inbox');});});
   root.querySelectorAll('.sfpm-subnav button[data-page="bank-transfer-reviews"]').forEach(function(button){
     button.addEventListener('click',function(){showPlatformView('bank-transfers');});
@@ -1520,6 +1525,30 @@
     }
   });
 
+
+  async function loadPlatformSupportAudit(){
+    var body=document.getElementById('sfpm-audit-rows');
+    if(body)body.innerHTML='<tr><td colspan="4">Loading audit records…</td></tr>';
+    try{
+      var db=await getClient();
+      var result=await db.rpc('hv_support_list_access_audit',{p_limit:250});
+      if(result.error)throw result.error;
+      var rows=Array.isArray(result.data)?result.data:[];
+      if(!body)return;
+      body.innerHTML=rows.length?rows.map(function(a){
+        return '<tr><td>'+safeText(formatDate(a.accessed_at))+'</td>'+
+          '<td>'+safeText(a.actor_name||'Platform staff')+'</td>'+
+          '<td><code>'+safeText(a.booking_id||'—')+'</code></td>'+
+          '<td>'+safeText(a.access_reason||'—')+'</td></tr>';
+      }).join(''):'<tr><td colspan="4">No booking-detail access events recorded.</td></tr>';
+    }catch(error){
+      if(body)body.innerHTML='<tr><td colspan="4">Audit records are unavailable.</td></tr>';
+      hvAlert(error.message||'Could not load support access audit.','Audit Logs');
+    }
+  }
+  var supportAuditRefresh=document.getElementById('sfpm-audit-refresh');
+  if(supportAuditRefresh)supportAuditRefresh.addEventListener('click',loadPlatformSupportAudit);
+
   async function authorize() {
     try {
       var db = await getClient();
@@ -1601,6 +1630,7 @@
         if(view==='host-payouts')return can('payouts_view');
         if(view==='commission-rules')return can('commissions_view');
         if(view==='support-inbox')return can('support_manage_tickets');
+        if(view==='audit-logs')return can('support_view_booking_details')||can('audit_logs_view');
         if(view==='listing-moderation'||view==='all-listings'||view==='marketplace-hosts')return can('manage_listings_review');
         if(view==='reviews-moderation')return can('marketplace_moderate');
         if(view==='marketplace-guests')return can('guests_view');
