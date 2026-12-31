@@ -61,6 +61,18 @@ Apply these migrations in timestamp order, after taking a schema/ACL/RLS and rol
 
 Effective permissions are the union of active role grants. Revoking a role or deactivating a custom role removes its permissions immediately. Legacy permission rows remain as a rollback snapshot, while runtime authorization reads only assigned roles; revoking the compatibility role removes those migrated grants.
 
+## Permission dependencies
+
+The permission checks intentionally separate visibility from mutation:
+- **Companies:** profile changes require `companies_edit`; suspend/reactivate requires `companies_suspend`. Company records must be visible before the UI exposes them.
+- **Marketplace hosts:** list access requires `hosts_view` (or the broader `manage_listings_review`). Host edits require `hosts_view` plus `hosts_edit`; approval and suspension require `hosts_view` plus `hosts_approve` or `hosts_suspend`, respectively.
+- **Marketplace guests:** edits require `guests_view` plus `guests_edit`.
+- **Marketplace listings:** the moderation queue requires `manage_listings_review`; approve and reject actions separately require `marketplace_approve` and `marketplace_reject`.
+- **Support:** booking lists require `bookings_view` (or `manage_bookings` / `support_view_booking_details`); booking details accept `bookings_view`, `manage_bookings`, or `support_view_booking_details`. Access-audit views require `audit_logs_view` or `support_view_booking_details`.
+- **Host payouts:** the payout workflow requires `payouts_view` plus the relevant `payouts_approve` or `payouts_execute` permission. Earnings refresh remains available without payout-action permissions.
+
+A role with an action permission but without the corresponding view permission is denied by design. Assign the view and action permissions together when the role needs to perform that workflow.
+
 ## Edge Function release
 
 Deploy the updated shared helper and all permission-aware functions together, plus the XPay checkout guard:
@@ -90,11 +102,10 @@ The merged GitHub assets served through raw.githack include `stayflow-auth.js`, 
 
 ## Validation performed during preparation
 
-- Full migration chain executed inside a transaction and rolled back successfully.
-- Full migration plus all three rollback scripts rehearsed in order inside one transaction and rolled back successfully.
+- Full migration chain (company permission scope, RBAC foundation/cutover, host earnings/payouts, and host-status enforcement) executed inside a transaction; permission, company-host scope, payout-readiness, and function-grant assertions passed, then the transaction was rolled back.
+- Rollback scripts were rehearsed in dependency order in rollback-only transactions: RBAC cutover after the RBAC migrations, host-status rollback after payout/host-status migrations, and payout rollback after the payout migration. Each rollback assertion passed; no production changes were committed.
 - Legacy permissive RLS policies were checked after cutover; remaining `is_platform_admin` references are limited to identity/conversion-target protection checks and company-lease tenant policies that explicitly exclude platform admins. No remaining platform permission check relies on the legacy flag or legacy direct-permission table.
 - Anonymous SECURITY DEFINER access was classified: remaining public execution is limited to Homes feed/availability/branding/media helpers and tokenized direct-booking RPCs; trigger-only functions are not directly executable by anon or authenticated roles, and direct anon execution of `is_platform_admin()` is revoked.
-- Combined release + rollback SQL executed inside a transaction and rolled back successfully.
 - RBAC lifecycle exercised in a rollback-only transaction: custom role creation, permission grant, assignment, multiple-role union, custom-role deactivation/reactivation, and role revocation.
 - Security checks exercised: protected permission denial, non-owner management denial, self-assignment denial, owner profile protection, immutable audit log, and cross-user company permission probe denial.
 - Permission checks exercised for Platform Super Admin, Platform Admin, Marketplace Moderator and Support Agent.
@@ -103,7 +114,7 @@ The merged GitHub assets served through raw.githack include `stayflow-auth.js`, 
 - Existing direct legacy grants migrated into isolated per-user compatibility roles; no runtime function remains dependent on the legacy permission table.
 - RLS and RPC access exercised for marketplace listings/reviews and support ticket access.
 - Shared tenant guard tests: 7 cases passed in GitHub Actions.
-- Platform Management and Host payout JavaScript syntax checks passed in GitHub Actions.
+- Platform RBAC and XPay checks passed in GitHub Actions for the latest branch commit; the Platform RBAC workflow includes syntax checks for the shared auth, Platform Management and host-payout scripts.
 
 ## Rollback
 
@@ -115,7 +126,7 @@ The RBAC rollback:
 - Retains RBAC tables, role assignments and audit history for reconciliation.
 - Does not re-enable anon execution of `is_platform_admin()`.
 
-For a full release rollback, run the marketplace host-status rollback first, then the payout rollback, then the Platform RBAC authorization-cutover rollback. Also revert all changed Edge Function source files and the six Ucoz host/platform assets to their pre-release versions. Do not delete the new RBAC tables or staff audit history.
+For a full release rollback, run the marketplace host-status rollback first, then the payout rollback, then the Platform RBAC authorization-cutover rollback. Also revert all changed Edge Function source files and all listed Ucoz page/template HTML files to their pre-release versions. Do not delete the new RBAC tables or staff audit history.
 
 For the marketplace payout and host-status additions, the separate rollback files are:
 - `supabase/rollback/ROLLBACK_marketplace_host_earnings_payouts.sql`
