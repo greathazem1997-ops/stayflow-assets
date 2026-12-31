@@ -505,3 +505,24 @@
 @media(max-width:800px){.sfpm-staff-form,.sfpm-role-create{grid-template-columns:1fr}.sfpm-staff-panel{padding:14px}.sfpm-staff-table{min-width:680px}}
 
 .sfpm-role-card-actions{display:flex;justify-content:flex-end;margin-top:12px}.sfpm-role-card-actions button{border:1px solid #d8ddce;background:#fff;color:#59663a;border-radius:8px;padding:7px 11px;font-size:12px;font-weight:700;cursor:pointer}
+
+
+/* Host payouts and commission controls */
+.sfpm-payout-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:18px 0}
+.sfpm-payout-stats article{background:#fff;border:1px solid #e5e9dd;border-radius:13px;padding:16px;box-shadow:0 5px 20px rgba(25,35,15,.04)}
+.sfpm-payout-stats span,.sfpm-payout-stats strong{display:block}.sfpm-payout-stats span{font-size:12px;color:#6b755c}.sfpm-payout-stats strong{font-size:25px;color:#29331f;margin-top:8px}
+.sfpm-payout-toolbar{display:flex;align-items:center;gap:12px;margin:16px 0;color:#6a735e;font-size:13px}
+.sfpm-payout-toolbar select{border:1px solid #dfe4d7;border-radius:9px;background:#fff;padding:9px 12px;color:#303a25}
+.sfpm-payout-table-wrap{overflow:auto}.sfpm-payout-table{width:100%;min-width:1000px;border-collapse:collapse;font-size:12px}
+.sfpm-payout-table th,.sfpm-payout-table td{padding:12px 10px;border-bottom:1px solid #edf0e8;text-align:left;vertical-align:top}
+.sfpm-payout-table th{color:#687356;font-weight:700;white-space:nowrap}.sfpm-payout-table td{color:#3e4732}
+.sfpm-payout-table td small{display:block;color:#7a826f;margin-top:4px;max-width:230px;overflow-wrap:anywhere}
+.sfpm-payout-status-badge{display:inline-flex;padding:4px 9px;border-radius:20px;background:#edf1e5;color:#59663a;font-weight:700}
+.sfpm-payout-note,.sfpm-payout-reference,.sfpm-payout-proof{display:block;width:180px;max-width:100%;margin:5px 0;padding:7px 8px;border:1px solid #dce2d2;border-radius:7px;background:#fff;font-size:11px}
+.sfpm-payout-actions{display:flex;gap:5px;flex-wrap:wrap}.sfpm-payout-actions button{border:1px solid #59663a;border-radius:7px;background:#59663a;color:#fff;padding:7px 9px;font-size:11px;font-weight:700;cursor:pointer}
+.sfpm-payout-actions button[data-payout-reject],.sfpm-payout-actions button[data-payout-failed]{border-color:#b75b4e;background:#fff;color:#a24b40}
+.sfpm-commission-current{padding:18px;margin:18px 0}.sfpm-commission-current .sfpm-panel-head strong{font-size:25px;color:#59663a}.sfpm-commission-current p{font-size:12px;color:#717b65;margin:8px 0 0}
+.sfpm-commission-editor{padding:18px;margin:18px 0}.sfpm-commission-editor h2{margin:0 0 5px;font-size:16px}.sfpm-commission-editor p{font-size:12px;color:#6c765f}.sfpm-commission-editor label{display:flex;flex-direction:column;gap:6px;max-width:220px;font-size:12px;font-weight:700;color:#4d5940;margin:12px 0}
+.sfpm-commission-editor input{border:1px solid #dce2d2;border-radius:8px;padding:10px;background:#fff}.sfpm-commission-editor button{border:0;border-radius:8px;background:#59663a;color:#fff;padding:10px 14px;font-weight:700;cursor:pointer}
+.sfpm-commission-history-row{display:grid;grid-template-columns:100px 1fr 130px;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid #edf0e8;font-size:12px}.sfpm-commission-history-row strong{color:#59663a}.sfpm-commission-history-row small{color:#7b8471}
+@media(max-width:760px){.sfpm-payout-stats{grid-template-columns:1fr;gap:8px}.sfpm-payout-stats article{padding:12px}.sfpm-payout-toolbar{align-items:stretch;flex-direction:column}.sfpm-commission-history-row{grid-template-columns:1fr;gap:4px}}
