@@ -46,6 +46,7 @@ DROP POLICY IF EXISTS platform_rbac_task_comments_select ON public.task_comments
 DROP POLICY IF EXISTS platform_rbac_task_comments_insert ON public.task_comments;
 DROP POLICY IF EXISTS platform_rbac_task_comments_delete ON public.task_comments;
 DROP POLICY IF EXISTS platform_rbac_task_comments_update ON public.task_comments;
+DROP POLICY IF EXISTS platform_rbac_cohosts_select ON public.marketplace_listing_cohosts;
 DROP POLICY IF EXISTS platform_rbac_housekeeping_storage_select ON storage.objects;
 DROP POLICY IF EXISTS platform_rbac_housekeeping_storage_insert ON storage.objects;
 DROP POLICY IF EXISTS platform_rbac_housekeeping_storage_delete ON storage.objects;
