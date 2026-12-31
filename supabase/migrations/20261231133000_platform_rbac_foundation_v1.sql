@@ -210,16 +210,8 @@ JOIN public.profiles p ON p.id=up.user_id AND p.is_active=true
 GROUP BY up.user_id,r.id,up.granted_by
 ON CONFLICT DO NOTHING;
 
--- Translate existing legacy permission codes into the granular catalogue.
-INSERT INTO private.platform_role_permissions(role_id,permission_id)
-SELECT r.id,p.id
-FROM private.platform_roles r
-JOIN private.platform_permissions p ON
- (r.role_key='legacy_permission_bridge' AND p.permission_code IN (
-   'marketplace_approve','support_booking_details_view','support_view',
-   'support_assign','support_reply','support_resolve'
- ))
-ON CONFLICT DO NOTHING;
+-- Legacy direct permission rows remain user-scoped and are checked individually
+-- by hv_has_platform_permission; never turn them into a shared role-wide grant.
 
 CREATE OR REPLACE FUNCTION public.hv_has_platform_permission(p_permission text)
 RETURNS boolean
