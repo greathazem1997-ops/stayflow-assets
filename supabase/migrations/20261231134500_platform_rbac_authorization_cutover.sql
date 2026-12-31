@@ -1546,3 +1546,96 @@ BEGIN
 END;
 $function$
 ;
+
+
+DROP POLICY IF EXISTS platform_rbac_maintenance_photos_insert ON public.maintenance_request_photos;
+CREATE POLICY platform_rbac_maintenance_photos_insert ON public.maintenance_request_photos FOR INSERT TO authenticated
+WITH CHECK (public.hv_has_platform_permission('operations_manage'));
+DROP POLICY IF EXISTS platform_rbac_maintenance_photos_delete ON public.maintenance_request_photos;
+CREATE POLICY platform_rbac_maintenance_photos_delete ON public.maintenance_request_photos FOR DELETE TO authenticated
+USING (public.hv_has_platform_permission('operations_manage'));
+
+DROP POLICY IF EXISTS platform_rbac_task_comments_update ON public.task_comments;
+CREATE POLICY platform_rbac_task_comments_update ON public.task_comments FOR UPDATE TO authenticated
+USING (public.hv_has_platform_permission('operations_manage'))
+WITH CHECK (public.hv_has_platform_permission('operations_manage'));
+
+DROP POLICY IF EXISTS platform_rbac_housekeeping_storage_select ON storage.objects;
+CREATE POLICY platform_rbac_housekeeping_storage_select ON storage.objects FOR SELECT TO authenticated
+USING (
+ bucket_id='housekeeping-photos'
+ AND array_length(storage.foldername(name),1)=3
+ AND (storage.foldername(name))[3]=ANY(ARRAY['Before','During','After'])
+ AND EXISTS (
+   SELECT 1 FROM public.housekeeping_tasks ht JOIN public.tasks t ON t.id=ht.task_id
+   WHERE t.id::text=(storage.foldername(objects.name))[2]
+     AND t.company_id::text=(storage.foldername(objects.name))[1]
+     AND public.hv_has_platform_permission('operations_view')
+ )
+);
+DROP POLICY IF EXISTS platform_rbac_housekeeping_storage_insert ON storage.objects;
+CREATE POLICY platform_rbac_housekeeping_storage_insert ON storage.objects FOR INSERT TO authenticated
+WITH CHECK (
+ bucket_id='housekeeping-photos'
+ AND array_length(storage.foldername(name),1)=3
+ AND (storage.foldername(name))[3]=ANY(ARRAY['Before','During','After'])
+ AND EXISTS (
+   SELECT 1 FROM public.housekeeping_tasks ht JOIN public.tasks t ON t.id=ht.task_id
+   WHERE t.id::text=(storage.foldername(objects.name))[2]
+     AND t.company_id::text=(storage.foldername(objects.name))[1]
+     AND public.hv_has_platform_permission('operations_manage')
+ )
+);
+DROP POLICY IF EXISTS platform_rbac_housekeeping_storage_delete ON storage.objects;
+CREATE POLICY platform_rbac_housekeeping_storage_delete ON storage.objects FOR DELETE TO authenticated
+USING (
+ bucket_id='housekeeping-photos'
+ AND array_length(storage.foldername(name),1)=3
+ AND (storage.foldername(name))[3]=ANY(ARRAY['Before','During','After'])
+ AND EXISTS (
+   SELECT 1 FROM public.housekeeping_tasks ht JOIN public.tasks t ON t.id=ht.task_id
+   WHERE t.id::text=(storage.foldername(objects.name))[2]
+     AND t.company_id::text=(storage.foldername(objects.name))[1]
+     AND public.hv_has_platform_permission('operations_manage')
+ )
+);
+
+DROP POLICY IF EXISTS platform_rbac_maintenance_storage_select ON storage.objects;
+CREATE POLICY platform_rbac_maintenance_storage_select ON storage.objects FOR SELECT TO authenticated
+USING (
+ bucket_id='maintenance-photos'
+ AND array_length(storage.foldername(name),1)=3
+ AND lower((storage.foldername(name))[3])=ANY(ARRAY['before','during','after'])
+ AND EXISTS (
+   SELECT 1 FROM public.maintenance_requests mr
+   WHERE mr.id::text=(storage.foldername(objects.name))[2]
+     AND mr.company_id::text=(storage.foldername(objects.name))[1]
+     AND public.hv_has_platform_permission('operations_view')
+ )
+);
+DROP POLICY IF EXISTS platform_rbac_maintenance_storage_insert ON storage.objects;
+CREATE POLICY platform_rbac_maintenance_storage_insert ON storage.objects FOR INSERT TO authenticated
+WITH CHECK (
+ bucket_id='maintenance-photos'
+ AND array_length(storage.foldername(name),1)=3
+ AND lower((storage.foldername(name))[3])=ANY(ARRAY['before','during','after'])
+ AND EXISTS (
+   SELECT 1 FROM public.maintenance_requests mr
+   WHERE mr.id::text=(storage.foldername(objects.name))[2]
+     AND mr.company_id::text=(storage.foldername(objects.name))[1]
+     AND public.hv_has_platform_permission('operations_manage')
+ )
+);
+DROP POLICY IF EXISTS platform_rbac_maintenance_storage_delete ON storage.objects;
+CREATE POLICY platform_rbac_maintenance_storage_delete ON storage.objects FOR DELETE TO authenticated
+USING (
+ bucket_id='maintenance-photos'
+ AND array_length(storage.foldername(name),1)=3
+ AND lower((storage.foldername(name))[3])=ANY(ARRAY['before','during','after'])
+ AND EXISTS (
+   SELECT 1 FROM public.maintenance_requests mr
+   WHERE mr.id::text=(storage.foldername(objects.name))[2]
+     AND mr.company_id::text=(storage.foldername(objects.name))[1]
+     AND public.hv_has_platform_permission('operations_manage')
+ )
+);
