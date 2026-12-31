@@ -81,10 +81,13 @@ Deploy the updated shared helper and all permission-aware functions together, pl
 - `supabase/functions/platform-company-activity/index.ts`
 - `supabase/functions/platform-company-profile-data/index.ts`
 - `supabase/functions/manage-super-admin/index.ts`
+- `supabase/functions/manage-employee-departments/index.ts`
+- `supabase/functions/update-employee-details/index.ts`
+- `supabase/functions/create-employee/index.ts` (**do not deploy until the legacy `is_platform_admin` check is replaced with `company_users_manage`**)
 - `supabase/functions/paymob-homes-webhook/index.ts` (retired endpoint)
 - `supabase/functions/xpay-create-checkout/index.ts` (active-host eligibility check)
 
-The permission-aware platform Edge Functions must be deployed only after the database migrations because they call `hv_has_platform_permission`. The XPay checkout function must also follow the migrations because it calls `hv_is_active_marketplace_host`. The retired `paymob-homes-webhook` endpoint is replaced with a `410 PAYMOB_RETIRED` response; the two Paymob payment methods were already inactive and hidden, and no Paymob payment rows or webhook requests were found in the reviewed 24-hour window.
+The permission-aware platform Edge Functions must be deployed only after the database migrations because they call `hv_has_platform_permission`. The XPay checkout function must also follow the migrations because it calls `hv_is_active_marketplace_host`. Do not deploy `create-employee` until its legacy platform-admin gate is replaced with `company_users_manage`. The retired `paymob-homes-webhook` endpoint is replaced with a `410 PAYMOB_RETIRED` response; the two Paymob payment methods were already inactive and hidden, and no Paymob payment rows or webhook requests were found in the reviewed 24-hour window.
 
 Company Super Admins remain restricted to their own company. Platform staff must pass the relevant database permission checks before service-role data access.
 
@@ -105,7 +108,7 @@ The merged GitHub assets served through raw.githack include `stayflow-auth.js`, 
 
 - Full migration chain (company permission scope, RBAC foundation/cutover, host earnings/payouts, and host-status enforcement) executed inside a transaction; permission, company-host scope, payout-readiness, and function-grant assertions passed, then the transaction was rolled back.
 - Rollback scripts were rehearsed in dependency order in rollback-only transactions: RBAC cutover after the RBAC migrations, host-status rollback after payout/host-status migrations, and payout rollback after the payout migration. Each rollback assertion passed; no production changes were committed.
-- Legacy permissive RLS policies were checked after cutover; remaining `is_platform_admin` references are limited to identity/conversion-target protection checks and company-lease tenant policies that explicitly exclude platform admins. No remaining platform permission check relies on the legacy flag or legacy direct-permission table.
+- Legacy permissive RLS policies were checked after cutover. SQL/RPC authorization and the updated company-management Edge Functions use RBAC; however, `supabase/functions/create-employee/index.ts` still uses the legacy `is_platform_admin` flag for platform staff authorization and remains a release blocker. Other audited references are limited to identity/conversion-target protection and company-lease tenant policies.
 - Anonymous SECURITY DEFINER access was classified: remaining public execution is limited to Homes feed/availability/branding/media helpers and tokenized direct-booking RPCs; trigger-only functions are not directly executable by anon or authenticated roles, and direct anon execution of `is_platform_admin()` is revoked.
 - RBAC lifecycle exercised in a rollback-only transaction: custom role creation, permission grant, assignment, multiple-role union, custom-role deactivation/reactivation, and role revocation.
 - Security checks exercised: protected permission denial, non-owner management denial, self-assignment denial, owner profile protection, immutable audit log, and cross-user company permission probe denial.
