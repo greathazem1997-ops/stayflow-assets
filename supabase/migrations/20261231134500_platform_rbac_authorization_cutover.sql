@@ -3355,3 +3355,171 @@ BEGIN
 END;
 $function$
 ;
+
+
+-- Cross-company notification creation requires explicit platform operations permission.
+CREATE OR REPLACE FUNCTION public.stayflow_create_notification(p_company_id uuid, p_source_module text, p_event_type text, p_title text, p_message text, p_severity text DEFAULT 'Info'::text, p_entity_type text DEFAULT NULL::text, p_entity_id uuid DEFAULT NULL::uuid, p_action_url text DEFAULT NULL::text, p_dedupe_key text DEFAULT NULL::text, p_expires_at timestamp with time zone DEFAULT NULL::timestamp with time zone, p_metadata jsonb DEFAULT '{}'::jsonb, p_recipient_user_id uuid DEFAULT NULL::uuid)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+
+DECLARE
+    v_notification_id UUID;
+    v_created_by UUID;
+    v_recipient_count INTEGER;
+
+BEGIN
+  IF p_recipient_user_id IS NOT NULL AND EXISTS (
+    SELECT 1 FROM public.profiles recipient
+    WHERE recipient.id=p_recipient_user_id
+      AND recipient.company_id=p_company_id
+      AND recipient.is_active=true
+      AND recipient.company_saas_access=false
+      AND coalesce(recipient.is_platform_admin,false)=false
+  ) THEN
+    RETURN NULL;
+  END IF;
+  IF auth.uid() IS NOT NULL AND NOT public.sf_company_saas_access_enabled(p_company_id,auth.uid()) AND NOT public.hv_has_platform_permission('operations_manage') THEN RAISE EXCEPTION 'Company SaaS access is disabled for this company.' USING ERRCODE='42501'; END IF;
+
+    -- Validate required inputs
+    IF p_company_id IS NULL
+       OR NULLIF(BTRIM(p_source_module), '') IS NULL
+       OR NULLIF(BTRIM(p_event_type), '') IS NULL
+       OR NULLIF(BTRIM(p_title), '') IS NULL
+       OR NULLIF(BTRIM(p_message), '') IS NULL
+    THEN
+        RAISE EXCEPTION 'Required notification fields are missing';
+    END IF;
+
+    IF p_severity NOT IN ('Info', 'Warning', 'Urgent') THEN
+        RAISE EXCEPTION 'Invalid notification severity';
+    END IF;
+
+    -- Ensure company exists and is active
+    IF NOT EXISTS (
+        SELECT 1
+        FROM public.companies c
+        WHERE c.id = p_company_id
+          AND c.is_active = TRUE
+    ) THEN
+        RAISE EXCEPTION 'Company does not exist or is inactive';
+    END IF;
+
+    -- Validate personal recipient if supplied
+    IF p_recipient_user_id IS NOT NULL
+       AND NOT EXISTS (
+            SELECT 1
+            FROM public.profiles p
+            WHERE p.id = p_recipient_user_id
+              AND p.company_id = p_company_id
+              AND p.is_active = TRUE AND p.company_saas_access = TRUE
+       )
+    THEN
+        RAISE EXCEPTION 'Invalid or inactive notification recipient';
+    END IF;
+
+    v_created_by := auth.uid();
+
+    -- Create notification, avoiding duplicate events
+    INSERT INTO public.notifications (
+        company_id,
+        source_module,
+        event_type,
+        title,
+        message,
+        severity,
+        entity_type,
+        entity_id,
+        action_url,
+        created_by,
+        expires_at,
+        dedupe_key,
+        metadata
+    )
+    VALUES (
+        p_company_id,
+        BTRIM(p_source_module),
+        BTRIM(p_event_type),
+        BTRIM(p_title),
+        BTRIM(p_message),
+        p_severity,
+        p_entity_type,
+        p_entity_id,
+        p_action_url,
+        v_created_by,
+        p_expires_at,
+        p_dedupe_key,
+        COALESCE(p_metadata, '{}'::JSONB)
+    )
+    ON CONFLICT (company_id, dedupe_key)
+    WHERE dedupe_key IS NOT NULL
+    DO NOTHING
+    RETURNING id INTO v_notification_id;
+
+    -- If duplicate, reuse existing notification
+    IF v_notification_id IS NULL AND p_dedupe_key IS NOT NULL THEN
+
+        SELECT n.id
+        INTO v_notification_id
+        FROM public.notifications n
+        WHERE n.company_id = p_company_id
+          AND n.dedupe_key = p_dedupe_key
+        LIMIT 1;
+
+    END IF;
+
+    IF v_notification_id IS NULL THEN
+        RAISE EXCEPTION 'Unable to create or retrieve notification';
+    END IF;
+
+    -- Distribute to active company members
+    INSERT INTO public.notification_recipients (
+        notification_id,
+        company_id,
+        user_id
+    )
+    SELECT
+        v_notification_id,
+        p_company_id,
+        p.id
+    FROM public.profiles p
+
+    LEFT JOIN public.notification_preferences cp
+        ON cp.company_id = p_company_id
+       AND cp.user_id IS NULL
+       AND cp.source_module = p_source_module
+       AND cp.event_type = p_event_type
+
+    LEFT JOIN public.notification_preferences up
+        ON up.company_id = p_company_id
+       AND up.user_id = p.id
+       AND up.source_module = p_source_module
+       AND up.event_type = p_event_type
+
+    WHERE p.company_id = p_company_id
+      AND p.is_active = TRUE AND p.company_saas_access = TRUE
+
+      -- Personal or shared notification
+      AND (
+          p_recipient_user_id IS NULL
+          OR p.id = p_recipient_user_id
+      )
+
+      -- Company-level setting
+      AND COALESCE(cp.is_enabled, TRUE) = TRUE
+
+      -- Individual user setting
+      AND COALESCE(up.is_enabled, TRUE) = TRUE
+
+    ON CONFLICT (notification_id, user_id)
+    DO NOTHING;
+
+    GET DIAGNOSTICS v_recipient_count = ROW_COUNT;
+
+    RETURN v_notification_id;
+
+END;
+$function$
+;
