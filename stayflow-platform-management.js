@@ -1244,18 +1244,51 @@
       });
       var overviewButton=root.querySelector('.sfpm-nav-item[data-page="overview"]');
       if(overviewButton)overviewButton.hidden=!can('dashboard_view');
-      root.querySelectorAll('.sfpm-subnav button[data-page="platform-staff"],.sfpm-subnav button[data-page="role-management"],.sfpm-subnav button[data-page="access-control"]').forEach(function(b){b.hidden=!can('staff_view');});
-      root.querySelectorAll('.sfpm-subnav button[data-page="staff-activity"]').forEach(function(b){b.hidden=!can('staff_view_audit')&&!platformIsOwner();});
+      var pageRules={
+        'companies-list':function(){return can('companies_view');},
+        'subscription-management':function(){return can('saas_view');},
+        'all-listings':function(){return can('manage_listings_review');},
+        'marketplace-hosts':function(){return can('manage_listings_review');},
+        'marketplace-guests':function(){return can('guests_view');},
+        'listing-moderation':function(){return can('manage_listings_review');},
+        'reviews-moderation':function(){return can('marketplace_moderate');},
+        'bank-transfer-reviews':function(){return platformIsOwner();},
+        'support-inbox':function(){return can('support_view');},
+        'all-bookings':function(){return can('manage_bookings')||can('support_view_booking_details');},
+        'audit-logs':function(){return can('support_view_booking_details')||can('audit_logs_view');},
+        'platform-staff':function(){return can('staff_view');},
+        'role-management':function(){return can('staff_view');},
+        'access-control':function(){return can('staff_view');},
+        'staff-activity':function(){return can('staff_view_audit');}
+      };
+      root.querySelectorAll('.sfpm-subnav button[data-page]').forEach(function(button){
+        var rule=pageRules[button.dataset.page];if(rule)button.hidden=!rule();
+      });
       root.classList.add('sfpm-authorized');
+      function canOpen(view){
+        if(view==='overview')return can('dashboard_view');
+        if(view==='companies')return can('companies_view');
+        if(view==='subscriptions')return can('saas_view');
+        if(view==='bank-transfers')return platformIsOwner();
+        if(view==='listing-moderation'||view==='all-listings'||view==='marketplace-hosts')return can('manage_listings_review');
+        if(view==='reviews-moderation')return can('marketplace_moderate');
+        if(view==='marketplace-guests')return can('guests_view');
+        if(view==='platform-staff'||view==='role-management'||view==='access-control')return can('staff_view');
+        if(view==='staff-activity')return can('staff_view_audit');
+        return false;
+      }
       var initial=platformViewFromHash();
-      if(initial==='overview'&&!can('dashboard_view')){
-        initial=can('support_view')?'support-inbox':can('marketplace_moderate')?'listing-moderation':can('staff_view')?'platform-staff':can('companies_view')?'companies':'';
+      if(!canOpen(initial)){
+        initial=can('dashboard_view')?'overview':
+          can('support_view')?'support-inbox':
+          can('manage_listings_review')?'listing-moderation':
+          can('staff_view')?'platform-staff':
+          can('companies_view')?'companies':'';
       }
       if(!initial){window.location.replace('/dashboard');return;}
       if(initial==='support-inbox'){
         var supportButton=root.querySelector('[data-page="support-inbox"]');
-        if(supportButton)supportButton.click();
-        else window.location.replace('/dashboard');
+        if(supportButton)supportButton.click();else window.location.replace('/dashboard');
       }else{
         showPlatformView(initial,{fromHash:true});
       }
