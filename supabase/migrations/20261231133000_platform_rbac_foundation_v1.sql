@@ -119,6 +119,7 @@ VALUES
  ('marketplace_reject','marketplace','reject','Reject marketplace listings and hosts.',false),
  ('hosts_view','hosts','view','View marketplace hosts.',false),
  ('hosts_edit','hosts','edit','Edit host records.',false),
+ ('hosts_approve','hosts','approve','Approve marketplace host accounts.',false),
  ('hosts_suspend','hosts','suspend','Suspend marketplace hosts.',false),
  ('guests_view','guests','view','View marketplace guests.',false),
  ('guests_edit','guests','edit','Edit guest records.',false),
