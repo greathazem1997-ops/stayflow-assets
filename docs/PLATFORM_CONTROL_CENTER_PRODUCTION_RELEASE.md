@@ -77,15 +77,16 @@ Company Super Admins remain restricted to their own company. Platform staff must
 
 ## Web/UI release
 
-After the migrations and Edge Functions are live, merge the reviewed PR to main (existing Ucoz pages load some JavaScript from main), then publish these Ucoz assets from the merged branch:
-- `stayflow-platform-management.html`
-- `stayflow-platform-management.js`
-- `stayflow-platform-management.css`
+After the migrations and Edge Functions are live, merge the reviewed PR to main (existing Ucoz pages load some JavaScript from main), then publish these Ucoz page/template HTML files from the merged branch:
+- `ucoz-sitepages.html` (shared template and auth script cache key)
+- `index.html`
+- `guest-dashboard.html`
+- `stayflow-account-settings.html`
+- `stayflow-calendar.html`
 - `stayflow-host-dashboard.html`
-- `stayflow-host-dashboard.css`
-- `stayflow-host-payouts.js`
+- `stayflow-platform-management.html`
 
-The HTML asset references the updated JS/CSS cache versions. Do not publish the Ucoz HTML before the database functions are available.
+The merged GitHub assets served through raw.githack include `stayflow-auth.js`, `stayflow-platform-management.js`, `stayflow-platform-management.css`, `stayflow-host-dashboard.css`, and `stayflow-host-payouts.js`; do not paste those scripts/styles into Ucoz if the HTML already references them. The updated HTML files bump cache keys so browsers load the new RBAC/auth and payout code. Do not publish the Ucoz HTML before the database functions are available.
 
 ## Validation performed during preparation
 
