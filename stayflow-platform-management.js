@@ -501,8 +501,10 @@
           }
         }
 
-        document.getElementById('sfpm-company-edit').addEventListener('click',function(){renderCompanyEditForm();});
-        document.getElementById('sfpm-company-toggle').addEventListener('click',async function(){var next=!selectedCompany.is_active;if(!await hvConfirm((next?'Reactivate':'Deactivate')+' this company? Deactivation may block company users from normal SaaS operations.'))return;this.disabled=true;try{var change=await db.rpc('platform_admin_update_company',{p_company_id:selectedCompany.id,p_name:selectedCompany.name,p_email:selectedCompany.email,p_phone:selectedCompany.phone,p_address:selectedCompany.address,p_is_active:next});if(change.error)throw change.error;selectedCompany.is_active=next;companyRowsCache=companyRowsCache.map(function(c){return c.id===selectedCompany.id?Object.assign({},c,{is_active:next}):c;});await renderCompanyProfileTab();}catch(e){hvAlert(e.message||'Company status update failed.');this.disabled=false;}});
+        var companyEditButton=document.getElementById('sfpm-company-edit');
+        if(companyEditButton)companyEditButton.addEventListener('click',function(){renderCompanyEditForm();});
+        var companyToggleButton=document.getElementById('sfpm-company-toggle');
+        if(companyToggleButton)companyToggleButton.addEventListener('click',async function(){var next=!selectedCompany.is_active;if(!await hvConfirm((next?'Reactivate':'Deactivate')+' this company? Deactivation may block company users from normal SaaS operations.'))return;this.disabled=true;try{var change=await db.rpc('platform_admin_update_company',{p_company_id:selectedCompany.id,p_name:selectedCompany.name,p_email:selectedCompany.email,p_phone:selectedCompany.phone,p_address:selectedCompany.address,p_is_active:next});if(change.error)throw change.error;selectedCompany.is_active=next;companyRowsCache=companyRowsCache.map(function(c){return c.id===selectedCompany.id?Object.assign({},c,{is_active:next}):c;});await renderCompanyProfileTab();}catch(e){hvAlert(e.message||'Company status update failed.');this.disabled=false;}});
 
         var hostAction=content.querySelector('[data-company-host-action]');
         if(hostAction) hostAction.addEventListener('click',async function(){
