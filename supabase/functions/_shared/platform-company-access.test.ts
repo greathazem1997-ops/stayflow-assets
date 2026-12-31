@@ -18,8 +18,11 @@ Deno.test("company Super Admin cannot access another company", () => {
 Deno.test("inactive platform admin is denied", () => {
   assertEquals(canAccessCompany({ ...companySuperAdmin, is_active: false, is_platform_admin: true }, "company-b"), false);
 });
-Deno.test("active legacy platform admin can access any company", () => {
-  assertEquals(canAccessCompany({ ...companySuperAdmin, is_platform_admin: true }, "company-b"), true);
+Deno.test("legacy platform admin flag does not bypass granular permission checks", () => {
+  assertEquals(canAccessCompany({ ...companySuperAdmin, is_platform_admin: true, is_super_admin: false }, "company-b"), false);
+});
+Deno.test("legacy platform admin with explicit cross-company permission can access another company", () => {
+  assertEquals(canAccessCompany({ ...companySuperAdmin, is_platform_admin: true, is_super_admin: false }, "company-b", true), true);
 });
 Deno.test("company Super Admin without a company is denied", () => {
   assertEquals(canAccessCompany({ ...companySuperAdmin, company_id: null }, "company-a"), false);
