@@ -812,11 +812,16 @@ declare
   v_new public.marketplace_host_accounts%rowtype;
   v_reason text := nullif(btrim(coalesce(p_reason,'')),'');
 begin
-  if v_actor is null or not public.hv_has_platform_permission('hosts_suspend') then
-    raise exception 'Platform permission hosts_suspend required' using errcode='42501';
+  if v_actor is null then
+    raise exception 'Authentication required.' using errcode='42501';
   end if;
   if p_user_id is null or p_status not in ('active','suspended') then
     raise exception 'Invalid Host or status.' using errcode='22023';
+  end if;
+  if p_status='active' and not public.hv_has_platform_permission('hosts_approve') then
+    raise exception 'Platform permission hosts_approve required' using errcode='42501';
+  elsif p_status='suspended' and not public.hv_has_platform_permission('hosts_suspend') then
+    raise exception 'Platform permission hosts_suspend required' using errcode='42501';
   end if;
   if p_status='suspended' and length(coalesce(v_reason,''))<3 then
     raise exception 'A suspension reason of at least 3 characters is required.' using errcode='22023';
@@ -864,10 +869,15 @@ CREATE OR REPLACE FUNCTION public.sfpm_admin_set_host_status(p_host_kind text, p
 AS $function$
 declare v_actor uuid:=auth.uid(); v_old jsonb; v_new jsonb;
 begin
- if v_actor is null or not public.hv_has_platform_permission('hosts_suspend') then
-    raise exception 'Platform permission hosts_suspend required' using errcode='42501';
+ if v_actor is null then
+    raise exception 'Authentication required.' using errcode='42501';
   end if;
  if p_entity_id is null or p_host_kind not in ('individual','company') or p_status not in ('active','suspended') then raise exception 'Invalid Host or status.' using errcode='22023'; end if;
+ if p_status='active' and not public.hv_has_platform_permission('hosts_approve') then
+    raise exception 'Platform permission hosts_approve required' using errcode='42501';
+ elsif p_status='suspended' and not public.hv_has_platform_permission('hosts_suspend') then
+    raise exception 'Platform permission hosts_suspend required' using errcode='42501';
+ end if;
  if p_status='suspended' and length(btrim(coalesce(p_reason,'')))<3 then raise exception 'A suspension reason of at least 3 characters is required.' using errcode='22023'; end if;
  if p_host_kind='individual' then
   if p_status='active' and not exists(select 1 from public.profiles p where p.id=p_entity_id and p.is_active=true) then
