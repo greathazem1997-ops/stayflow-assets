@@ -424,7 +424,7 @@
         var hostStatus=companyHost ? companyHost.status : 'not_approved';
         var companyActionButtons=(platformCan('companies_edit')?'<button type="button" class="sfpm-sub-create-btn" id="sfpm-company-edit">Edit Company Details</button>':'')+
           (platformCan('companies_suspend')?'<button type="button" class="sfpm-sub-secondary-btn" id="sfpm-company-toggle">'+(selectedCompany.is_active?'Deactivate Company':'Reactivate Company')+'</button>':'');
-        var hostActionButton=selectedCompany.is_active?(hostStatus==='active'
+        var hostActionButton=selectedCompany.is_active&&(platformCan('hosts_view')||platformCan('manage_listings_review'))?(hostStatus==='active'
           ?(platformCan('hosts_suspend')?'<button type="button" data-company-host-action="suspend">Suspend Marketplace Host</button>':'')
           :(platformCan('hosts_approve')?'<button type="button" data-company-host-action="approve">Approve as Marketplace Host</button>':'')):'';
         content.innerHTML='<div class="sfpm-profile-actions">'+companyActionButtons+'</div><div class="sfpm-profile-kpis"><div class="sfpm-profile-kpi"><span>Total Users</span><strong>'+users.length+'</strong></div><div class="sfpm-profile-kpi"><span>Active Users</span><strong>'+users.filter(function(u){return u.is_active;}).length+'</strong></div><div class="sfpm-profile-kpi"><span>Total Properties</span><strong>'+props.length+'</strong></div><div class="sfpm-profile-kpi"><span>Active Properties</span><strong>'+activeProps+'</strong></div></div><div class="sfpm-profile-grid"><article class="sfpm-profile-card"><h2>Company Information</h2><div class="sfpm-profile-details"><div><span>Company Name</span><strong>'+safeText(selectedCompany.name||'—')+'</strong></div><div><span>Email</span><strong>'+safeText(selectedCompany.email||'—')+'</strong></div><div><span>Phone</span><strong>'+safeText(selectedCompany.phone||'—')+'</strong></div><div><span>Address</span><strong>'+safeText(selectedCompany.address||'—')+'</strong></div><div><span>Registration Date</span><strong>'+formatDate(selectedCompany.created_at)+'</strong></div><div><span>Company ID</span><strong>'+safeText(selectedCompany.id)+'</strong></div></div></article><article class="sfpm-profile-card"><h2>Account Summary</h2><div class="sfpm-profile-details"><div><span>Account Status</span><strong>'+(selectedCompany.is_active?'Active':'Inactive')+'</strong></div><div><span>Active Users</span><strong>'+users.filter(function(u){return u.is_active;}).length+' / '+users.length+'</strong></div><div><span>Active Properties</span><strong>'+activeProps+' / '+props.length+'</strong></div><div><span>Marketplace Host Status</span><strong>'+safeText(hostStatus)+'</strong></div><div class="sfpm-host-actions">'+hostActionButton+'</div>'+(companyHost&&companyHost.approved_at?'<div><span>Approved At</span><strong>'+formatDate(companyHost.approved_at)+'</strong></div>':'')+'</div></article></div>';
@@ -1611,7 +1611,7 @@
       ];
       groupRules.forEach(function(rule){
         var node=root.querySelector('[data-group="'+rule[0]+'"]');
-        if(node)node.hidden=!can(rule[1]) && !(rule[0]==='marketplace'&&(can('marketplace_moderate')||can('hosts_view')||can('hosts_approve')||can('hosts_suspend')||can('guests_view'))) &&
+        if(node)node.hidden=!can(rule[1]) && !(rule[0]==='marketplace'&&(can('marketplace_moderate')||can('hosts_view')||can('guests_view'))) &&
           !(rule[0]==='operations'&&(can('support_view_booking_details')||can('audit_logs_view'))) &&
           !(rule[0]==='bookings'&&(can('manage_bookings')||can('payouts_view')||can('commissions_view')||can('support_view_booking_details'))) && !(rule[0]==='staff'&&can('staff_view_audit'));
       });
@@ -1621,7 +1621,7 @@
         'companies-list':function(){return can('companies_view');},
         'subscription-management':function(){return can('saas_view');},
         'all-listings':function(){return can('manage_listings_review');},
-        'marketplace-hosts':function(){return can('hosts_view')||can('hosts_approve')||can('hosts_suspend')||can('manage_listings_review');},
+        'marketplace-hosts':function(){return can('hosts_view')||can('manage_listings_review');},
         'marketplace-guests':function(){return can('guests_view');},
         'listing-moderation':function(){return can('manage_listings_review');},
         'reviews-moderation':function(){return can('marketplace_moderate');},
@@ -1650,7 +1650,7 @@
         if(view==='support-inbox')return can('support_manage_tickets');
         if(view==='audit-logs')return can('support_view_booking_details')||can('audit_logs_view');
         if(view==='listing-moderation'||view==='all-listings')return can('manage_listings_review');
-        if(view==='marketplace-hosts')return can('hosts_view')||can('hosts_approve')||can('hosts_suspend')||can('manage_listings_review');
+        if(view==='marketplace-hosts')return can('hosts_view')||can('manage_listings_review');
         if(view==='reviews-moderation')return can('marketplace_moderate');
         if(view==='marketplace-guests')return can('guests_view');
         if(view==='platform-staff'||view==='role-management'||view==='access-control')return can('staff_view');
@@ -1664,7 +1664,7 @@
           can('support_view_booking_details')?'all-bookings':
           can('audit_logs_view')?'audit-logs':
           can('manage_listings_review')?'listing-moderation':
-          (can('hosts_view')||can('hosts_approve')||can('hosts_suspend'))?'marketplace-hosts':
+          can('hosts_view')?'marketplace-hosts':
           can('staff_view')?'platform-staff':
           can('staff_view_audit')?'staff-activity':
           can('companies_view')?'companies':
