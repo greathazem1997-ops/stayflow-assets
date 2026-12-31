@@ -9,7 +9,7 @@
     <button class="sfpm-mobile-close" id="sfpm-mobile-close" aria-label="Close menu"><i data-lucide="x"></i></button>
     <nav class="sfpm-nav" aria-label="Platform navigation">
       <button class="sfpm-nav-item active" data-page="overview"><i data-lucide="layout-dashboard"></i><span>Dashboard</span></button>
-      <div class="sfpm-nav-group"><button class="sfpm-nav-item" data-group="companies"><i data-lucide="building-2"></i><span>Companies &amp; SaaS</span><i data-lucide="chevron-down" class="sfpm-chevron"></i></button><div class="sfpm-subnav" data-subnav="companies"><button data-page="companies-list">All Companies</button><button data-page="subscription-management">Subscription Management</button><button>Company Users</button><button>Branches</button><button>Individuals</button></div></div>
+      <div class="sfpm-nav-group"><button class="sfpm-nav-item" data-group="companies"><i data-lucide="building-2"></i><span>Companies &amp; SaaS</span><i data-lucide="chevron-down" class="sfpm-chevron"></i></button><div class="sfpm-subnav" data-subnav="companies"><button data-page="companies-list">All Companies</button><button data-page="subscription-management">Subscription Management</button><button data-page="company-users">Company Users</button><button>Branches</button><button>Individuals</button></div></div>
       <div class="sfpm-nav-group"><button class="sfpm-nav-item" data-group="marketplace"><i data-lucide="store"></i><span>Marketplace</span><i data-lucide="chevron-down" class="sfpm-chevron"></i></button><div class="sfpm-subnav" data-subnav="marketplace"><button data-page="all-listings">All Listings</button><button data-page="marketplace-hosts">Hosts</button><button data-page="marketplace-guests">Guests</button><button data-page="listing-moderation">Listing Moderation</button><button data-page="reviews-moderation">Reviews &amp; Reports</button><button>Categories &amp; Amenities</button><button>Co-hosts</button></div></div>
       <div class="sfpm-nav-group"><button class="sfpm-nav-item" data-group="bookings"><i data-lucide="calendar-days"></i><span>Bookings &amp; Revenue</span><i data-lucide="chevron-down" class="sfpm-chevron"></i></button><div class="sfpm-subnav" data-subnav="bookings"><button data-page="all-bookings">All Bookings</button><button>Payments</button><button data-page="bank-transfer-reviews">Bank Transfer Reviews</button><button>Refunds &amp; Disputes</button><button>Platform Commissions</button><button>Payouts to Hosts</button><button>Financial Reports</button></div></div>
       <div class="sfpm-nav-group"><button class="sfpm-nav-item" data-group="operations"><i data-lucide="layers-3"></i><span>Operations</span><i data-lucide="chevron-down" class="sfpm-chevron"></i></button><div class="sfpm-subnav" data-subnav="operations"><button data-page="support-inbox">Support Inbox</button><button>Internal Chat</button><button>Maintenance Requests</button><button>System Health</button><button data-page="audit-logs">Audit Logs</button></div></div>
@@ -171,6 +171,28 @@
             <tbody id="sfpm-platform-staff-audit-rows"><tr><td colspan="6">Loading staff activity…</td></tr></tbody>
           </table></div>
         </article>
+      <section class="sfpm-support-view" id="sfpm-company-users-view" hidden>
+        <div class="sfpm-page-heading">
+          <div><h1>Company Users</h1><p>Platform-wide directory of company-linked accounts, roles and SaaS access status.</p></div>
+          <button type="button" class="sfpm-support-refresh" id="sfpm-company-users-refresh"><i data-lucide="refresh-cw"></i> Refresh</button>
+        </div>
+        <div class="sfpm-mod-stats">
+          <article><span>Company users</span><strong id="sfpm-company-users-total">—</strong></article>
+          <article><span>Active accounts</span><strong id="sfpm-company-users-active">—</strong></article>
+          <article><span>SaaS access enabled</span><strong id="sfpm-company-users-saas">—</strong></article>
+        </div>
+        <div class="sfpm-support-toolbar">
+          <input id="sfpm-company-users-search" type="search" placeholder="Search user, phone, company or employee number">
+          <span id="sfpm-company-users-count">Loading…</span>
+        </div>
+        <article class="sfpm-panel sfpm-support-panel">
+          <div class="sfpm-support-table-wrap"><table class="sfpm-support-table">
+            <thead><tr><th>User</th><th>Company</th><th>Company role</th><th>Account status</th><th>SaaS access</th><th>Employee no.</th><th>Joined</th></tr></thead>
+            <tbody id="sfpm-company-users-rows"><tr><td colspan="7">Loading company users…</td></tr></tbody>
+          </table></div>
+        </article>
+        <div class="sfpm-support-note">This directory is read-only in this release. Role, account and SaaS access changes will be enabled through separately audited, company-scoped controls.</div>
+      </section>
       </section>
     </section>
   </main>
@@ -181,3 +203,4 @@
 <script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-platform-management.js?v=20261231-platform-staff-routing-v3"></script>
 <script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-platform-support.js?v=20261220-inbox-design-v3"></script>
 <script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-platform-staff.js?v=20261231-staff-module-v3"></script>
+<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-platform-company-users.js?v=20261231-company-users-v1"></script>
