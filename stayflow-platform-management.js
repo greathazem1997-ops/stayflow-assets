@@ -1610,7 +1610,7 @@
       ];
       groupRules.forEach(function(rule){
         var node=root.querySelector('[data-group="'+rule[0]+'"]');
-        if(node)node.hidden=!can(rule[1]) && !(rule[0]==='marketplace'&&can('marketplace_moderate')) &&
+        if(node)node.hidden=!can(rule[1]) && !(rule[0]==='marketplace'&&(can('marketplace_moderate')||can('hosts_view')||can('guests_view')||can('manage_listings_review'))) &&
           !(rule[0]==='operations'&&(can('operations_view')||can('support_view_booking_details'))) && !(rule[0]==='staff'&&can('staff_view_audit'));
       });
       var overviewButton=root.querySelector('.sfpm-nav-item[data-page="overview"]');
@@ -1619,7 +1619,7 @@
         'companies-list':function(){return can('companies_view');},
         'subscription-management':function(){return can('saas_view');},
         'all-listings':function(){return can('manage_listings_review');},
-        'marketplace-hosts':function(){return can('manage_listings_review');},
+        'marketplace-hosts':function(){return can('hosts_view')||can('manage_listings_review');},
         'marketplace-guests':function(){return can('guests_view');},
         'listing-moderation':function(){return can('manage_listings_review');},
         'reviews-moderation':function(){return can('marketplace_moderate');},
@@ -1647,7 +1647,8 @@
         if(view==='commission-rules')return can('commissions_view');
         if(view==='support-inbox')return can('support_manage_tickets');
         if(view==='audit-logs')return can('support_view_booking_details')||can('audit_logs_view');
-        if(view==='listing-moderation'||view==='all-listings'||view==='marketplace-hosts')return can('manage_listings_review');
+        if(view==='listing-moderation'||view==='all-listings')return can('manage_listings_review');
+        if(view==='marketplace-hosts')return can('hosts_view')||can('manage_listings_review');
         if(view==='reviews-moderation')return can('marketplace_moderate');
         if(view==='marketplace-guests')return can('guests_view');
         if(view==='platform-staff'||view==='role-management'||view==='access-control')return can('staff_view');
@@ -1659,6 +1660,7 @@
         initial=can('dashboard_view')?'overview':
           can('support_manage_tickets')?'support-inbox':
           can('manage_listings_review')?'listing-moderation':
+          can('hosts_view')?'marketplace-hosts':
           can('staff_view')?'platform-staff':
           can('companies_view')?'companies':
           can('guests_view')?'marketplace-guests':
