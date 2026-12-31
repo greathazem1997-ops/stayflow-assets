@@ -1202,18 +1202,60 @@
         return;
       }
       var profileResult = await db.from('profiles')
-        .select('is_active,is_platform_admin,is_super_admin,role')
+        .select('is_active')
         .eq('id', session.user.id).maybeSingle();
       if (profileResult.error) throw profileResult.error;
-      var p = profileResult.data;
-      if (!p || p.is_active !== true || p.is_platform_admin !== true) {
+      if (!profileResult.data || profileResult.data.is_active !== true) {
+        window.location.replace('/dashboard');
+        return;
+      }
+      var [rolesResult, permissionsResult] = await Promise.all([
+        db.rpc('hv_current_platform_roles'),
+        db.rpc('hv_current_platform_permissions')
+      ]);
+      if (rolesResult.error) throw rolesResult.error;
+      if (permissionsResult.error) throw permissionsResult.error;
+      platformCurrentRoles = Array.isArray(rolesResult.data) ? rolesResult.data : [];
+      platformCurrentPermissions = Array.isArray(permissionsResult.data) ? permissionsResult.data : [];
+      if (!platformCurrentRoles.length || !platformCurrentPermissions.length) {
         window.location.replace('/dashboard');
         return;
       }
       var roleLabel = document.getElementById('sfpm-role-label');
-      if (roleLabel) roleLabel.textContent = 'Platform Admin';
+      if (roleLabel) {
+        roleLabel.textContent = platformIsOwner() ? 'Platform Owner' :
+          platformCurrentRoles.indexOf('platform_super_admin') !== -1 ? 'Platform Super Admin' :
+          platformCurrentRoles.indexOf('platform_admin') !== -1 ? 'Platform Admin' :
+          platformCurrentRoles.map(function(x){return x.replace(/_/g,' ');}).join(' · ');
+      }
+      function can(permission){return platformIsOwner() || platformCurrentPermissions.indexOf(permission)!==-1;}
+      var groupRules = [
+        ['overview','dashboard_view'],['companies','companies_view'],['marketplace','marketplace_view'],
+        ['bookings','bookings_view'],['operations','support_view'],['growth','analytics_view'],
+        ['staff','staff_view'],['settings','settings_view']
+      ];
+      groupRules.forEach(function(rule){
+        var node=root.querySelector('[data-group="'+rule[0]+'"]');
+        if(node)node.hidden=!can(rule[1]) && !(rule[0]==='marketplace'&&can('marketplace_moderate')) &&
+          !(rule[0]==='operations'&&can('operations_view')) && !(rule[0]==='staff'&&can('staff_view_audit'));
+      });
+      var overviewButton=root.querySelector('.sfpm-nav-item[data-page="overview"]');
+      if(overviewButton)overviewButton.hidden=!can('dashboard_view');
+      root.querySelectorAll('.sfpm-subnav button[data-page="platform-staff"],.sfpm-subnav button[data-page="role-management"],.sfpm-subnav button[data-page="access-control"]').forEach(function(b){b.hidden=!can('staff_view');});
+      root.querySelectorAll('.sfpm-subnav button[data-page="staff-activity"]').forEach(function(b){b.hidden=!can('staff_view_audit')&&!platformIsOwner();});
       root.classList.add('sfpm-authorized');
-      showPlatformView(platformViewFromHash(), { fromHash: true });
+      var initial=platformViewFromHash();
+      if(initial==='overview'&&!can('dashboard_view')){
+        initial=can('support_view')?'support-inbox':can('marketplace_moderate')?'listing-moderation':can('staff_view')?'platform-staff':can('companies_view')?'companies':'';
+      }
+      if(!initial){window.location.replace('/dashboard');return;}
+      if(initial==='support-inbox'){
+        var supportButton=root.querySelector('[data-page="support-inbox"]');
+        if(supportButton)supportButton.click();
+        else window.location.replace('/dashboard');
+      }else{
+        showPlatformView(initial,{fromHash:true});
+      }
     } catch (error) {
       console.error('Platform Management authorization error:', error);
       window.location.replace('/login');
