@@ -55,7 +55,7 @@ Deno.serve(async (req: Request) => {
     let users: any[] = [];
     if (canViewUsers === true) {
       const { data: userRows, error: usersError } = await admin.from("profiles")
-        .select("id,full_name,role,is_active,phone,job_title,department,created_at")
+        .select("id,full_name,role,is_active,is_platform_admin,is_super_admin,phone,job_title,department,created_at")
         .eq("company_id", companyId).order("created_at", { ascending: false });
       if (usersError) throw new Error("profiles: " + usersError.message);
       users = userRows || [];
