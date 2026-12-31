@@ -567,6 +567,20 @@ BEGIN
   END IF;
   SELECT * INTO v_booking FROM public.booking_core WHERE id=p_booking_id FOR UPDATE;
   IF NOT FOUND OR v_booking.source<>'homes' THEN RAISE EXCEPTION 'Homes booking not found' USING ERRCODE='P0002'; END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.profiles p
+    WHERE p.id=v_booking.host_user_id AND p.is_active=true
+      AND (
+        EXISTS (SELECT 1 FROM public.marketplace_host_accounts h WHERE h.user_id=p.id AND h.status='active')
+        OR EXISTS (
+          SELECT 1 FROM public.companies c
+          JOIN public.marketplace_company_host_accounts h ON h.company_id=c.id
+          WHERE c.id=p.company_id AND c.is_active=true AND h.status='active'
+        )
+      )
+  ) THEN
+    RAISE EXCEPTION 'Host account is not active; payment requires manual reconciliation.' USING ERRCODE='55000';
+  END IF;
   SELECT l.booking_mode INTO v_booking_mode FROM public.marketplace_listings l WHERE l.id=v_booking.listing_id;
   SELECT * INTO v_existing FROM public.booking_payments WHERE idempotency_key=p_idempotency_key FOR UPDATE;
   IF FOUND THEN
