@@ -7,12 +7,16 @@ export type PlatformActor = {
 };
 
 /**
- * Service-role Edge Functions must enforce tenant scope explicitly because
- * service_role bypasses RLS. Only an active platform administrator may cross
- * company boundaries; a company Super Admin remains tenant-scoped.
+ * Service-role Edge Functions bypass RLS. The caller must pass the result of a
+ * permission check made with that caller's JWT; never infer cross-tenant access
+ * from a client-supplied company ID.
  */
-export function canAccessCompany(actor: PlatformActor, requestedCompanyId: string): boolean {
+export function canAccessCompany(
+  actor: PlatformActor,
+  requestedCompanyId: string,
+  hasCrossCompanyPermission = false,
+): boolean {
   if (!actor || actor.is_active !== true || !requestedCompanyId) return false;
-  if (actor.is_platform_admin === true) return true;
+  if (actor.is_platform_admin === true || hasCrossCompanyPermission === true) return true;
   return actor.is_super_admin === true && actor.company_id === requestedCompanyId;
 }
