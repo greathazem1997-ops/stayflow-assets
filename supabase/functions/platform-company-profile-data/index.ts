@@ -29,8 +29,8 @@ Deno.serve(async (req: Request) => {
     const { data: canViewUsers, error: usersPermissionError } = await authClient.rpc("hv_has_platform_permission", { p_permission: "users_view" });
     if (companyPermissionError) throw companyPermissionError;
     if (usersPermissionError) throw usersPermissionError;
-    const hasCrossCompanyPermission = canViewCompanies === true && canViewUsers === true;
-    if (!actor || actor.is_active !== true || (actor.is_platform_admin !== true && actor.is_super_admin !== true && !hasCrossCompanyPermission))
+    const hasCrossCompanyPermission = canViewCompanies === true;
+    if (!actor || actor.is_active !== true || (actor.is_super_admin !== true && !hasCrossCompanyPermission))
       return Response.json({ error: "Platform company profile permission required." }, { status: 403, headers: cors });
     const body = await req.json();
     const companyId = typeof body.company_id === "string" ? body.company_id.trim() : "";
@@ -48,15 +48,24 @@ Deno.serve(async (req: Request) => {
     const { data: company, error: companyError } = await admin.from("companies").select("id").eq("id", companyId).maybeSingle();
     if (companyError) throw companyError;
     if (!company) return Response.json({ error: "Company not found." }, { status: 404, headers: cors });
-    const [propertiesResult, usersResult] = await Promise.all([
-      admin.from("properties").select("id,property_name,property_type,location,status,occupancy_status,created_at")
-        .eq("company_id", companyId).order("property_name", { ascending: true }),
-      admin.from("profiles").select("id,full_name,role,is_active,is_platform_admin,is_super_admin,phone,job_title,department,created_at")
-        .eq("company_id", companyId).order("created_at", { ascending: false })
-    ]);
-    if (propertiesResult.error) throw new Error("properties: " + propertiesResult.error.message);
-    if (usersResult.error) throw new Error("profiles: " + usersResult.error.message);
-    return Response.json({ success: true, properties: propertiesResult.data || [], users: usersResult.data || [] }, { headers: cors });
+    const { data: properties, error: propertiesError } = await admin.from("properties")
+      .select("id,property_name,property_type,location,status,occupancy_status,created_at")
+      .eq("company_id", companyId).order("property_name", { ascending: true });
+    if (propertiesError) throw new Error("properties: " + propertiesError.message);
+    let users: any[] = [];
+    if (canViewUsers === true) {
+      const { data: userRows, error: usersError } = await admin.from("profiles")
+        .select("id,full_name,role,is_active,is_platform_admin,is_super_admin,phone,job_title,department,created_at")
+        .eq("company_id", companyId).order("created_at", { ascending: false });
+      if (usersError) throw new Error("profiles: " + usersError.message);
+      users = userRows || [];
+    }
+    return Response.json({
+      success: true,
+      properties: properties || [],
+      users,
+      permissions: { can_view_users: canViewUsers === true }
+    }, { headers: cors });
   } catch (error) {
     console.error("Platform company profile data error:", error);
     return Response.json({ error: error instanceof Error ? error.message : "Unexpected error." }, { status: 500, headers: cors });
