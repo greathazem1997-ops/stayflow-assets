@@ -191,18 +191,16 @@ JOIN private.platform_permissions p ON
    'analytics_view','audit_logs_view','integrations_view','settings_view'
  ))
  OR (r.role_key='marketplace_moderator' AND p.permission_code IN (
-   'dashboard_view','marketplace_view','marketplace_moderate','marketplace_approve',
+   'marketplace_view','marketplace_moderate','marketplace_approve',
    'marketplace_reject','hosts_view','hosts_edit','guests_view','bookings_view',
    'payments_view','support_view','audit_logs_view'
  ))
  OR (r.role_key='support_agent' AND p.permission_code IN (
-   'dashboard_view','support_view','support_assign','support_reply','support_resolve',
+   'support_view','support_assign','support_reply','support_resolve',
    'support_booking_details_view'
  ))
   OR (r.role_key='platform_admin' AND p.permission_code IN (
-    'manage_bookings','approve_refunds','approve_payouts','execute_payouts',
-    'manage_commissions','manage_tax_rules','view_financial_reports','manage_listings_review',
-    'support_view_booking_details','support_manage_tickets'
+    'manage_bookings','manage_listings_review','support_view_booking_details','support_manage_tickets'
   ))
   OR (r.role_key='marketplace_moderator' AND p.permission_code IN ('manage_listings_review'))
   OR (r.role_key='support_agent' AND p.permission_code IN ('support_manage_tickets','support_view_booking_details'))
