@@ -25,7 +25,7 @@
         var role = row.staff_role || 'Not assigned';
         var permissionCount = Array.isArray(row.effective_permissions) ? row.effective_permissions.length : 0;
         return '<tr>' +
-          '<td><strong>' + esc(row.full_name || 'Unnamed user') + '</strong><small class="sfpm-staff-subline">' + esc(row.phone || row.user_id) + '</small></td>' +
+          '<td><strong>' + esc(row.full_name || 'Unnamed user') + '</strong><small class="sfpm-staff-subline">' + esc(row.phone || 'No phone number provided') + '</small></td>' +
           '<td>' + (row.is_active ? '<span class="sfpm-staff-status is-active">Active</span>' : '<span class="sfpm-staff-status">Inactive</span>') + '</td>' +
           '<td>' + esc(role.replace(/_/g, ' ')) + '</td>' +
           '<td>' + permissionCount + ' permissions</td>' +
