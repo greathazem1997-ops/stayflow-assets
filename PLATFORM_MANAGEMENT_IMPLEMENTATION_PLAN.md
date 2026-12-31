@@ -147,3 +147,9 @@ The first implementation pass inspected the current HTML/JS/support modules and 
 4. Run authorized and unauthorized tests for the new permission RPCs before exposing staff/role controls.
 
 Do not mark the platform staff/roles module ready until these acceptance checks pass.
+### Additional authorization detail confirmed
+
+- `private.is_platform_staff(text[])` is the existing server-side role-membership helper and defaults to `platform_owner` / `platform_super_admin`. `sf_billing_is_platform_owner()` delegates to it with `platform_owner` only.
+- `private.platform_staff_roles` is not directly granted to browser roles through table privileges; keep it server-side and expose only narrowly scoped RPC results.
+- This confirms that two authorization paths already coexist: role membership through `private.is_platform_staff` and granular permission checks through `public.hv_has_admin_permission`. The implementation must preserve the distinction between Platform Owner-only financial controls and delegated granular operational permissions.
+- Do not solve this by granting authenticated SELECT/INSERT/UPDATE on the private role table, or by making every platform admin a Platform Owner. The safe implementation is an explicit permission catalogue and role mapping enforced inside narrowly scoped SECURITY DEFINER RPCs, with direct exceptions retained only where already intentional.
