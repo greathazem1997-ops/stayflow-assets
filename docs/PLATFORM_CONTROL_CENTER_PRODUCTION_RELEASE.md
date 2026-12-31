@@ -1,0 +1,99 @@
+# Platform Control Center — Production Release Checklist
+
+## Scope
+
+This release introduces a database-first Platform RBAC foundation, permission-scoped platform RPCs and RLS policies, staff/role management UI, and tenant-boundary hardening for company activity/profile Edge Functions.
+
+Production target:
+- Supabase project: `lgqqdtbctaabhvokztmh`
+- GitHub repository: `greathazem1997-ops/stayflow-assets`
+- Release branch: `platform-control-center-hardening`
+
+No Production migration or Edge Function deployment is performed by this branch preparation.
+
+## Migration order
+
+Apply these migrations in timestamp order, after taking a schema/ACL/RLS and role-assignment snapshot:
+
+1. `20261231130000_scope_company_permission_checks_to_actor.sql`
+   - Restricts company permission checks to the authenticated actor.
+   - Restricts direct execution of the platform-admin helper from anon.
+   - Removes anon direct execution from internal trigger functions.
+
+2. `20261231133000_platform_rbac_foundation_v1.sql`
+   - Adds private roles, permissions, role-permission links, multiple staff assignments and append-only staff audit logs.
+   - Backfills existing legacy staff roles and preserves legacy direct permissions.
+   - Adds owner-only role/permission/assignment RPCs and safe staff search.
+   - Keeps legacy tables and compatibility helpers.
+
+3. `20261231134500_platform_rbac_authorization_cutover.sql`
+   - Applies granular permissions to marketplace and support RPCs.
+   - Adds permission-scoped RLS policies for platform modules.
+   - Keeps support booking access behind a specific permission and audits it.
+   - Separates company editing from company suspension permissions.
+
+## Role model
+
+- Platform Owner: full access; sole authority to create custom roles, grant permissions, and assign/revoke staff roles.
+- Platform Super Admin: broad operational access, without owner-only protected permissions or baseline payout/refund execution/approval permissions.
+- Platform Admin: operational permissions according to the seeded baseline and any later Owner-approved changes.
+- Marketplace Moderator: listings, hosts, guests, reviews and audited booking-detail access; no support inbox or finance permissions by default.
+- Support Agent: support tickets and audited booking-detail access; no finance, marketplace moderation or general dashboard permissions by default.
+- Custom roles: Owner-created, composable, and unable to receive protected owner-only permissions.
+
+Effective permissions are the union of active role grants. Revoking a role or deactivating a custom role removes its permissions immediately. Existing direct legacy permissions remain user-scoped during compatibility.
+
+## Edge Function release
+
+Deploy the updated shared helper and both functions together:
+- `supabase/functions/_shared/platform-company-access.ts`
+- `supabase/functions/platform-company-activity/index.ts`
+- `supabase/functions/platform-company-profile-data/index.ts`
+
+The two functions must be deployed only after the database migrations because they call `hv_has_platform_permission`.
+
+Company Super Admins remain restricted to their own company. Platform staff must pass the relevant database permission checks before service-role data access.
+
+## Web/UI release
+
+After the migrations and Edge Functions are live, publish these Ucoz assets from the merged branch:
+- `stayflow-platform-management.html`
+- `stayflow-platform-management.js`
+- `stayflow-platform-management.css`
+
+The HTML asset references the updated JS/CSS cache versions. Do not publish the Ucoz HTML before the database functions are available.
+
+## Validation performed during preparation
+
+- Full migration chain executed inside a transaction and rolled back successfully.
+- Combined release + rollback SQL executed inside a transaction and rolled back successfully.
+- RBAC lifecycle exercised in a rollback-only transaction: custom role creation, permission grant, assignment, multiple-role union, custom-role deactivation/reactivation, and role revocation.
+- Security checks exercised: protected permission denial, non-owner management denial, self-assignment denial, owner profile protection, immutable audit log, and cross-user company permission probe denial.
+- Permission checks exercised for Platform Super Admin, Platform Admin, Marketplace Moderator and Support Agent.
+- RLS and RPC access exercised for marketplace listings/reviews and support ticket access.
+- Shared tenant guard tests: 7 cases passed in GitHub Actions.
+- Platform Management JavaScript syntax check passed in GitHub Actions.
+
+## Rollback
+
+Use `supabase/rollback/ROLLBACK_platform_rbac_authorization_cutover.sql` only if the authorization cutover must be reverted.
+
+The rollback:
+- Drops only the new RBAC RLS policies.
+- Restores the pre-cutover function definitions.
+- Retains RBAC tables, role assignments and audit history for reconciliation.
+- Does not re-enable anon execution of `is_platform_admin()`.
+
+For a full release rollback, also revert the two Edge Functions and the three Ucoz assets to their pre-release versions. Do not delete the new RBAC tables or staff audit history.
+
+## Remaining platform-wide advisory work
+
+These findings are broader than this RBAC release and are not silently mass-modified:
+- 94 multiple-permissive-policy warnings.
+- 21 auth RLS init-plan warnings.
+- 245 unindexed foreign-key warnings.
+- 49 unused-index notices.
+- One extension-in-public warning.
+- Leaked-password protection is currently disabled in Supabase Auth and should be enabled in Auth security settings before general public growth.
+
+Do not bulk-remove policies or indexes without table-by-table workload and access-path validation.
