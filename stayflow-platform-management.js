@@ -325,7 +325,12 @@
     var status = document.getElementById('sfpm-profile-status');
     status.textContent = selectedCompany.is_active ? 'Active' : 'Inactive';
     status.className = 'sfpm-company-status ' + (selectedCompany.is_active ? 'active' : 'inactive');
-    root.querySelectorAll('[data-profile-tab]').forEach(function (button) { button.classList.toggle('active', button.dataset.profileTab === 'overview'); });
+    root.querySelectorAll('[data-profile-tab]').forEach(function (button) {
+      var tab = button.dataset.profileTab;
+      var allowed = tab === 'users' ? platformCan('users_view') : tab === 'activity' ? platformCan('audit_logs_view') : tab === 'subscription' ? platformCan('saas_view') : true;
+      button.hidden = !allowed;
+      button.classList.toggle('active', tab === 'overview');
+    });
     renderCompanyProfileTab();
     closeMobile();
     icons();
@@ -336,7 +341,7 @@
   function renderCompanyEditForm(){var c=selectedCompany,content=document.getElementById('sfpm-profile-content');content.innerHTML='<article class="sfpm-profile-card sfpm-company-edit-card"><h2>Edit Company Details</h2><div class="sfpm-sub-form"><label>Company Name<input id="sfpm-edit-name" maxlength="160" value="'+safeText(c.name||'')+'"></label><label>Contact Email<input id="sfpm-edit-email" type="email" maxlength="254" value="'+safeText(c.email||'')+'"></label><label>Phone<input id="sfpm-edit-phone" maxlength="40" value="'+safeText(c.phone||'')+'"></label><label>Address<textarea id="sfpm-edit-address" rows="3" maxlength="500">'+safeText(c.address||'')+'</textarea></label><div class="sfpm-sub-form-actions"><button type="button" class="sfpm-sub-create-btn" id="sfpm-edit-save">Save Changes</button><button type="button" class="sfpm-sub-secondary-btn" id="sfpm-edit-cancel">Cancel</button></div><p class="sfpm-profile-note">Changes are recorded in the platform company audit log.</p></div></article>';document.getElementById('sfpm-edit-cancel').addEventListener('click',renderCompanyProfileTab);document.getElementById('sfpm-edit-save').addEventListener('click',async function(){var btn=this,name=document.getElementById('sfpm-edit-name').value.trim(),email=document.getElementById('sfpm-edit-email').value.trim(),phone=document.getElementById('sfpm-edit-phone').value.trim(),address=document.getElementById('sfpm-edit-address').value.trim();if(!name){hvAlert('Company name is required.');return;}if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){hvAlert('Enter a valid email address.');return;}btn.disabled=true;try{var db=await getClient(),r=await db.rpc('platform_admin_update_company',{p_company_id:c.id,p_name:name,p_email:email||null,p_phone:phone||null,p_address:address||null,p_is_active:c.is_active});if(r.error)throw r.error;Object.assign(c,{name:name,email:email||null,phone:phone||null,address:address||null});companyRowsCache=companyRowsCache.map(function(x){return x.id===c.id?Object.assign({},x,c):x;});document.getElementById('sfpm-profile-name').textContent=name;document.getElementById('sfpm-profile-subtitle').textContent=email||phone||'Company details and platform activity';await renderCompanyProfileTab();}catch(e){hvAlert(e.message||'Company details could not be saved.');btn.disabled=false;}});}
 
   function openCompanyConversionModal(users, activeProperties) {
-    if(!platformCan('company_conversions_manage') || !platformCan('users_edit')) return hvAlert('Company conversion requires company_conversions_manage and users_edit permissions.','Permission denied');
+    if(!platformCan('company_conversions_manage') || !platformCan('users_edit') || !platformCan('users_view')) return hvAlert('Company conversion requires company_conversions_manage, users_view and users_edit permissions.','Permission denied');
     var existing = document.getElementById('sfpm-company-conversion-modal');
     if (existing) existing.remove();
     var eligible = (users || []).filter(function (u) {
@@ -416,7 +421,7 @@
       if (selectedCompanyTab === 'overview') {
         var profileData=await db.functions.invoke('platform-company-profile-data',{body:{company_id:selectedCompany.id}});
         if(profileData.error) throw profileData.error;
-        var users=profileData.data.users||[], props=profileData.data.properties||[];
+        var canViewCompanyUsers=!!(profileData.data.permissions&&profileData.data.permissions.can_view_users); var users=canViewCompanyUsers?(profileData.data.users||[]):[], props=profileData.data.properties||[]; var totalUsersText=canViewCompanyUsers?String(users.length):'Restricted'; var activeUsersText=canViewCompanyUsers?String(users.filter(function(u){return u.is_active;}).length):'Restricted';
         var activeProps=props.filter(function(p){return p.status==='Active';}).length;
         var hostResult=await db.from('marketplace_company_host_accounts').select('status,approved_at,approved_by,suspended_at,suspension_reason').eq('company_id',selectedCompany.id).maybeSingle();
         if(hostResult.error) throw hostResult.error;
@@ -427,7 +432,7 @@
         var hostActionButton=selectedCompany.is_active&&(platformCan('hosts_view')||platformCan('manage_listings_review'))?(hostStatus==='active'
           ?(platformCan('hosts_suspend')?'<button type="button" data-company-host-action="suspend">Suspend Marketplace Host</button>':'')
           :(platformCan('hosts_approve')?'<button type="button" data-company-host-action="approve">Approve as Marketplace Host</button>':'')):'';
-        content.innerHTML='<div class="sfpm-profile-actions">'+companyActionButtons+'</div><div class="sfpm-profile-kpis"><div class="sfpm-profile-kpi"><span>Total Users</span><strong>'+users.length+'</strong></div><div class="sfpm-profile-kpi"><span>Active Users</span><strong>'+users.filter(function(u){return u.is_active;}).length+'</strong></div><div class="sfpm-profile-kpi"><span>Total Properties</span><strong>'+props.length+'</strong></div><div class="sfpm-profile-kpi"><span>Active Properties</span><strong>'+activeProps+'</strong></div></div><div class="sfpm-profile-grid"><article class="sfpm-profile-card"><h2>Company Information</h2><div class="sfpm-profile-details"><div><span>Company Name</span><strong>'+safeText(selectedCompany.name||'—')+'</strong></div><div><span>Email</span><strong>'+safeText(selectedCompany.email||'—')+'</strong></div><div><span>Phone</span><strong>'+safeText(selectedCompany.phone||'—')+'</strong></div><div><span>Address</span><strong>'+safeText(selectedCompany.address||'—')+'</strong></div><div><span>Registration Date</span><strong>'+formatDate(selectedCompany.created_at)+'</strong></div><div><span>Company ID</span><strong>'+safeText(selectedCompany.id)+'</strong></div></div></article><article class="sfpm-profile-card"><h2>Account Summary</h2><div class="sfpm-profile-details"><div><span>Account Status</span><strong>'+(selectedCompany.is_active?'Active':'Inactive')+'</strong></div><div><span>Active Users</span><strong>'+users.filter(function(u){return u.is_active;}).length+' / '+users.length+'</strong></div><div><span>Active Properties</span><strong>'+activeProps+' / '+props.length+'</strong></div><div><span>Marketplace Host Status</span><strong>'+safeText(hostStatus)+'</strong></div><div class="sfpm-host-actions">'+hostActionButton+'</div>'+(companyHost&&companyHost.approved_at?'<div><span>Approved At</span><strong>'+formatDate(companyHost.approved_at)+'</strong></div>':'')+'</div></article></div>';
+        content.innerHTML='<div class="sfpm-profile-actions">'+companyActionButtons+'</div><div class="sfpm-profile-kpis"><div class="sfpm-profile-kpi"><span>Total Users</span><strong>'+totalUsersText+'</strong></div><div class="sfpm-profile-kpi"><span>Active Users</span><strong>'+activeUsersText+'</strong></div><div class="sfpm-profile-kpi"><span>Total Properties</span><strong>'+props.length+'</strong></div><div class="sfpm-profile-kpi"><span>Active Properties</span><strong>'+activeProps+'</strong></div></div><div class="sfpm-profile-grid"><article class="sfpm-profile-card"><h2>Company Information</h2><div class="sfpm-profile-details"><div><span>Company Name</span><strong>'+safeText(selectedCompany.name||'—')+'</strong></div><div><span>Email</span><strong>'+safeText(selectedCompany.email||'—')+'</strong></div><div><span>Phone</span><strong>'+safeText(selectedCompany.phone||'—')+'</strong></div><div><span>Address</span><strong>'+safeText(selectedCompany.address||'—')+'</strong></div><div><span>Registration Date</span><strong>'+formatDate(selectedCompany.created_at)+'</strong></div><div><span>Company ID</span><strong>'+safeText(selectedCompany.id)+'</strong></div></div></article><article class="sfpm-profile-card"><h2>Account Summary</h2><div class="sfpm-profile-details"><div><span>Account Status</span><strong>'+(selectedCompany.is_active?'Active':'Inactive')+'</strong></div><div><span>Active Users</span><strong>'+users.filter(function(u){return u.is_active;}).length+' / '+users.length+'</strong></div><div><span>Active Properties</span><strong>'+activeProps+' / '+props.length+'</strong></div><div><span>Marketplace Host Status</span><strong>'+safeText(hostStatus)+'</strong></div><div class="sfpm-host-actions">'+hostActionButton+'</div>'+(companyHost&&companyHost.approved_at?'<div><span>Approved At</span><strong>'+formatDate(companyHost.approved_at)+'</strong></div>':'')+'</div></article></div>';
         var conversionResult = await db.from('company_account_conversions')
           .select('id,conversion_type,status,recipient_user_id,target_billing_account_id,snapshot,created_at,completed_at')
           .eq('company_id', selectedCompany.id).maybeSingle();
@@ -459,7 +464,7 @@
               (conversion.status === 'completed' ? 'Company Host suspended after conversion.' : 'Company Host will be suspended when conversion is finalized.') +
               '</span>';
           }
-          if (conversion.status === 'ready_to_finalize' && platformCan('company_conversions_manage') && platformCan('users_edit')) {
+          if (conversion.status === 'ready_to_finalize' && platformCan('company_conversions_manage') && platformCan('users_view') && platformCan('users_edit')) {
             var finalizeButton = document.createElement('button');
             finalizeButton.type = 'button';
             finalizeButton.className = 'sfpm-sub-create-btn';
@@ -489,7 +494,7 @@
           }
         } else {
           var actionBar = content.querySelector('.sfpm-profile-actions');
-          if (actionBar && platformCan('company_conversions_manage') && platformCan('users_edit') && !content.querySelector('#sfpm-company-convert')) {
+          if (actionBar && platformCan('company_conversions_manage') && platformCan('users_view') && platformCan('users_edit') && !content.querySelector('#sfpm-company-convert')) {
             var convertButton = document.createElement('button');
             convertButton.type = 'button';
             convertButton.className = 'sfpm-sub-secondary-btn';
@@ -528,6 +533,7 @@
           }catch(error){hvAlert('Could not update Marketplace Host status: '+(error.message||'Unknown error'));hostAction.disabled=false;}
         });
       } else if (selectedCompanyTab === 'users') {
+        if (!platformCan('users_view')) { content.innerHTML='<div class="sfpm-profile-note">User visibility permission required.</div>'; return; }
         var userData=await db.functions.invoke('platform-company-profile-data',{body:{company_id:selectedCompany.id}});
         if(userData.error) throw userData.error;
         var userRows=userData.data.users||[];
@@ -538,6 +544,7 @@
         var propertyRows=propertyData.data.properties||[];
         content.innerHTML='<h2>Company Properties</h2>'+profileTable(['Property','Type','Location','Status','Occupancy'],propertyRows.map(function(p){return '<tr><td><strong>'+safeText(p.property_name||'Unnamed property')+'</strong></td><td>'+safeText(p.property_type||'—')+'</td><td>'+safeText(p.location||'—')+'</td><td>'+safeText(p.status||'—')+'</td><td>'+safeText(p.occupancy_status||'—')+'</td></tr>';}));
       } else if (selectedCompanyTab === 'activity') {
+        if (!platformCan('audit_logs_view')) { content.innerHTML='<div class="sfpm-profile-note">Audit log permission required.</div>'; return; }
         var activityResult=await db.functions.invoke('platform-company-activity',{body:{company_id:selectedCompany.id}});
         if(activityResult.error) throw activityResult.error;
         var events=activityResult.data&&activityResult.data.events||[];
@@ -550,6 +557,7 @@
         var refresh=document.getElementById('sfpm-activity-refresh');
         if(refresh) refresh.addEventListener('click',renderCompanyProfileTab);
       } else if (selectedCompanyTab === 'subscription') {
+        if (!platformCan('saas_view')) { content.innerHTML='<div class="sfpm-profile-note">Subscription visibility permission required.</div>'; return; }
         var accountResult=await db.from('billing_accounts').select('id,account_name,account_type,status,created_at').eq('company_id',selectedCompany.id).order('created_at',{ascending:false});
         if(accountResult.error)throw accountResult.error;
         var accounts=accountResult.data||[],accountIds=accounts.map(function(a){return a.id;}),subs=[];
