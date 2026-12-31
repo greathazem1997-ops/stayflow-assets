@@ -1313,7 +1313,9 @@
           can('support_view')?'support-inbox':
           can('manage_listings_review')?'listing-moderation':
           can('staff_view')?'platform-staff':
-          can('companies_view')?'companies':'';
+          can('companies_view')?'companies':
+          can('guests_view')?'marketplace-guests':
+          (can('bookings_view')||can('manage_bookings'))?'all-bookings':'';
       }
       if(!initial){window.location.replace('/dashboard');return;}
       if(initial==='support-inbox'){
