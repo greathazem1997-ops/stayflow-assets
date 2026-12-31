@@ -152,9 +152,11 @@ BEGIN
   IF v_user_id IS NULL THEN RAISE EXCEPTION 'Authentication required.' USING ERRCODE='42501'; END IF;
   IF NOT EXISTS (
     SELECT 1 FROM public.marketplace_host_accounts h
+    JOIN public.profiles p ON p.id=h.user_id AND p.is_active=true
     WHERE h.user_id=v_user_id AND h.status='approved'
   ) AND NOT EXISTS (
     SELECT 1 FROM public.profiles p
+    JOIN public.companies c ON c.id=p.company_id AND c.is_active=true
     JOIN public.marketplace_company_host_accounts h ON h.company_id=p.company_id
     WHERE p.id=v_user_id AND p.is_active=true AND h.status='approved'
   ) THEN
@@ -199,9 +201,10 @@ BEGIN
   IF p_currency_code IS NULL OR NOT EXISTS (SELECT 1 FROM public.hv_supported_currencies c WHERE c.code=p_currency_code) THEN
     RAISE EXCEPTION 'Unsupported payout currency.' USING ERRCODE='22023';
   END IF;
-  IF NOT EXISTS (SELECT 1 FROM public.marketplace_host_accounts h WHERE h.user_id=v_user_id AND h.status='approved')
+  IF NOT EXISTS (SELECT 1 FROM public.marketplace_host_accounts h JOIN public.profiles p ON p.id=h.user_id AND p.is_active=true WHERE h.user_id=v_user_id AND h.status='approved')
      AND NOT EXISTS (
-       SELECT 1 FROM public.profiles p JOIN public.marketplace_company_host_accounts h ON h.company_id=p.company_id
+       SELECT 1 FROM public.profiles p JOIN public.companies c ON c.id=p.company_id AND c.is_active=true
+       JOIN public.marketplace_company_host_accounts h ON h.company_id=p.company_id
        WHERE p.id=v_user_id AND p.is_active=true AND h.status='approved'
      ) THEN
     RAISE EXCEPTION 'An approved Marketplace Host account is required.' USING ERRCODE='42501';
@@ -250,7 +253,7 @@ BEGIN
   INSERT INTO public.host_payout_items(payout_id,earning_id,amount,currency_code)
   SELECT v_payout_id,e.id,e.host_net_amount,e.currency_code
   FROM public.host_earnings e
-  WHERE e.host_user_id=v_user_id AND e.currency_code=p_currency_code AND e.status='available';
+  WHERE e.host_user_id=v_user_id AND e.currency_code=p_currency_code AND e.status='available' AND e.host_net_amount>0;
 
   UPDATE public.host_earnings e SET status='pending_payout'
   WHERE e.host_user_id=v_user_id AND e.currency_code=p_currency_code AND e.status='available' AND e.host_net_amount>0;
