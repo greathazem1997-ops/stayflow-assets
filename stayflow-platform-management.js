@@ -1229,7 +1229,7 @@
         roleLabel.textContent = platformIsOwner() ? 'Platform Owner' :
           platformCurrentRoles.indexOf('platform_super_admin') !== -1 ? 'Platform Super Admin' :
           platformCurrentRoles.indexOf('platform_admin') !== -1 ? 'Platform Admin' :
-          platformCurrentRoles.map(function(x){return x.replace(/_/g,' ');}).join(' · ');
+          platformCurrentRoles.filter(function(x){return x!=='legacy_permission_bridge';}).map(function(x){return x.replace(/_/g,' ');}).join(' · ');
       }
       function can(permission){return platformIsOwner() || platformCurrentPermissions.indexOf(permission)!==-1;}
       var groupRules = [
