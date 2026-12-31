@@ -138,7 +138,7 @@ WITH CHECK (
   AND EXISTS (
     SELECT 1 FROM public.host_payouts hp
     WHERE hp.id::text=(storage.foldername(objects.name))[1]
-      AND hp.status='active'
+      AND hp.status='approved'
       AND (public.hv_has_platform_permission('execute_payouts') OR public.hv_has_platform_permission('payouts_execute'))
   )
 );
@@ -323,7 +323,7 @@ BEGIN
   IF v_payout.host_user_id=v_actor THEN RAISE EXCEPTION 'You cannot approve your own payout.' USING ERRCODE='42501'; END IF;
 
   IF p_approve THEN
-    UPDATE public.host_payouts SET status='active',approved_by=v_actor,
+    UPDATE public.host_payouts SET status='approved',approved_by=v_actor,
       notes=coalesce(nullif(left(btrim(coalesce(p_notes,'')),500),''),notes),updated_at=now()
     WHERE id=p_payout_id;
     INSERT INTO public.host_payout_audit_logs(payout_id,actor_user_id,event_type,details)
@@ -689,7 +689,7 @@ USING (
   AND EXISTS (
     SELECT 1 FROM public.host_payouts hp
     WHERE hp.id::text=(storage.foldername(objects.name))[1]
-      AND hp.status='active'
+      AND hp.status='approved'
       AND (public.hv_has_platform_permission('execute_payouts') OR public.hv_has_platform_permission('payouts_execute'))
   )
 );
