@@ -336,6 +336,7 @@
   function renderCompanyEditForm(){var c=selectedCompany,content=document.getElementById('sfpm-profile-content');content.innerHTML='<article class="sfpm-profile-card sfpm-company-edit-card"><h2>Edit Company Details</h2><div class="sfpm-sub-form"><label>Company Name<input id="sfpm-edit-name" maxlength="160" value="'+safeText(c.name||'')+'"></label><label>Contact Email<input id="sfpm-edit-email" type="email" maxlength="254" value="'+safeText(c.email||'')+'"></label><label>Phone<input id="sfpm-edit-phone" maxlength="40" value="'+safeText(c.phone||'')+'"></label><label>Address<textarea id="sfpm-edit-address" rows="3" maxlength="500">'+safeText(c.address||'')+'</textarea></label><div class="sfpm-sub-form-actions"><button type="button" class="sfpm-sub-create-btn" id="sfpm-edit-save">Save Changes</button><button type="button" class="sfpm-sub-secondary-btn" id="sfpm-edit-cancel">Cancel</button></div><p class="sfpm-profile-note">Changes are recorded in the platform company audit log.</p></div></article>';document.getElementById('sfpm-edit-cancel').addEventListener('click',renderCompanyProfileTab);document.getElementById('sfpm-edit-save').addEventListener('click',async function(){var btn=this,name=document.getElementById('sfpm-edit-name').value.trim(),email=document.getElementById('sfpm-edit-email').value.trim(),phone=document.getElementById('sfpm-edit-phone').value.trim(),address=document.getElementById('sfpm-edit-address').value.trim();if(!name){hvAlert('Company name is required.');return;}if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){hvAlert('Enter a valid email address.');return;}btn.disabled=true;try{var db=await getClient(),r=await db.rpc('platform_admin_update_company',{p_company_id:c.id,p_name:name,p_email:email||null,p_phone:phone||null,p_address:address||null,p_is_active:c.is_active});if(r.error)throw r.error;Object.assign(c,{name:name,email:email||null,phone:phone||null,address:address||null});companyRowsCache=companyRowsCache.map(function(x){return x.id===c.id?Object.assign({},x,c):x;});document.getElementById('sfpm-profile-name').textContent=name;document.getElementById('sfpm-profile-subtitle').textContent=email||phone||'Company details and platform activity';await renderCompanyProfileTab();}catch(e){hvAlert(e.message||'Company details could not be saved.');btn.disabled=false;}});}
 
   function openCompanyConversionModal(users, activeProperties) {
+    if(!platformCan('company_conversions_manage')) return hvAlert('Company conversion permission required.','Permission denied');
     var existing = document.getElementById('sfpm-company-conversion-modal');
     if (existing) existing.remove();
     var eligible = (users || []).filter(function (u) {
@@ -458,7 +459,7 @@
               (conversion.status === 'completed' ? 'Company Host suspended after conversion.' : 'Company Host will be suspended when conversion is finalized.') +
               '</span>';
           }
-          if (conversion.status === 'ready_to_finalize') {
+          if (conversion.status === 'ready_to_finalize' && platformCan('company_conversions_manage')) {
             var finalizeButton = document.createElement('button');
             finalizeButton.type = 'button';
             finalizeButton.className = 'sfpm-sub-create-btn';
@@ -488,7 +489,7 @@
           }
         } else {
           var actionBar = content.querySelector('.sfpm-profile-actions');
-          if (actionBar && !content.querySelector('#sfpm-company-convert')) {
+          if (actionBar && platformCan('company_conversions_manage') && !content.querySelector('#sfpm-company-convert')) {
             var convertButton = document.createElement('button');
             convertButton.type = 'button';
             convertButton.className = 'sfpm-sub-secondary-btn';
