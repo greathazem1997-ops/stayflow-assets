@@ -24,13 +24,45 @@ $function$;
 REVOKE ALL ON FUNCTION public.hv_is_active_marketplace_host(uuid) FROM PUBLIC,anon;
 GRANT EXECUTE ON FUNCTION public.hv_is_active_marketplace_host(uuid) TO authenticated, service_role;
 
+-- Listing-scoped check: company listings must use their own active company host
+-- account; an unrelated active individual host account cannot keep them public.
+CREATE OR REPLACE FUNCTION private.hv_is_active_marketplace_host(p_user_id uuid,p_company_id uuid)
+RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO ''
+AS $function$
+  SELECT p_user_id IS NOT NULL AND EXISTS (
+    SELECT 1 FROM public.profiles p
+    WHERE p.id=p_user_id AND p.is_active=true
+      AND (
+        (p_company_id IS NULL AND EXISTS (
+          SELECT 1 FROM public.marketplace_host_accounts h
+          WHERE h.user_id=p.id AND h.status='active'
+        ))
+        OR
+        (p_company_id IS NOT NULL AND p.company_id=p_company_id AND EXISTS (
+          SELECT 1 FROM public.companies c
+          JOIN public.marketplace_company_host_accounts h ON h.company_id=c.id
+          WHERE c.id=p_company_id AND c.is_active=true AND h.status='active'
+        ))
+      )
+  );
+$function$;
+REVOKE ALL ON FUNCTION private.hv_is_active_marketplace_host(uuid,uuid) FROM PUBLIC,anon,authenticated,service_role;
+
+CREATE OR REPLACE FUNCTION public.hv_is_active_marketplace_host(p_user_id uuid,p_company_id uuid)
+RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO ''
+AS $function$
+  SELECT private.hv_is_active_marketplace_host(p_user_id,p_company_id);
+$function$;
+REVOKE ALL ON FUNCTION public.hv_is_active_marketplace_host(uuid,uuid) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.hv_is_active_marketplace_host(uuid,uuid) TO authenticated,service_role;
+
 
 -- Keep direct authenticated listing reads aligned with the public feed's active-host rule.
 DROP POLICY IF EXISTS hv_listings_read ON public.marketplace_listings;
 CREATE POLICY hv_listings_read ON public.marketplace_listings
 FOR SELECT TO authenticated
 USING (
-  (publication_status='published' AND public.hv_is_active_marketplace_host(host_user_id))
+  (publication_status='published' AND public.hv_is_active_marketplace_host(host_user_id,company_id))
   OR host_user_id=(SELECT auth.uid())
   OR public.hv_is_listing_cohost(id)
   OR public.hv_has_platform_permission('marketplace_view')
@@ -47,14 +79,14 @@ CREATE POLICY hv_listings_update ON public.marketplace_listings
 FOR UPDATE TO authenticated
 USING (
   host_user_id=(SELECT auth.uid())
-  AND public.hv_is_active_marketplace_host(host_user_id)
+  AND public.hv_is_active_marketplace_host(host_user_id,company_id)
   AND company_id IS NOT DISTINCT FROM (
     SELECT p.company_id FROM public.profiles p WHERE p.id=(SELECT auth.uid()) AND p.is_active=true
   )
 )
 WITH CHECK (
   host_user_id=(SELECT auth.uid())
-  AND public.hv_is_active_marketplace_host(host_user_id)
+  AND public.hv_is_active_marketplace_host(host_user_id,company_id)
   AND company_id IS NOT DISTINCT FROM (
     SELECT p.company_id FROM public.profiles p WHERE p.id=(SELECT auth.uid()) AND p.is_active=true
   )
@@ -164,7 +196,7 @@ begin
   for update;
 
   if not found then raise exception 'Listing not found'; end if;
-  if not private.hv_is_active_marketplace_host(v_listing.host_user_id) then raise exception 'Host account is not active.' using errcode='42501'; end if;
+  if not private.hv_is_active_marketplace_host(v_listing.host_user_id,v_listing.company_id) then raise exception 'Host account is not active.' using errcode='42501'; end if;
   if v_listing.publication_status <> 'pending_review' then
     raise exception 'Only pending listings can be approved';
   end if;
@@ -192,7 +224,7 @@ AS $function$
       SELECT 1
       FROM public.marketplace_listings l
       WHERE l.publication_status = 'published'
-        AND private.hv_is_active_marketplace_host(l.host_user_id)
+        AND private.hv_is_active_marketplace_host(l.host_user_id,l.company_id)
         AND EXISTS (
           SELECT 1
           FROM jsonb_array_elements(
@@ -205,7 +237,7 @@ AS $function$
       SELECT 1
       FROM public.marketplace_listings l
       WHERE (
-          (l.publication_status = 'published' AND private.hv_is_active_marketplace_host(l.host_user_id))
+          (l.publication_status = 'published' AND private.hv_is_active_marketplace_host(l.host_user_id,l.company_id))
           OR (
             l.publication_status = 'pending_review'
             AND public.hv_has_platform_permission('marketplace_moderate')
@@ -252,13 +284,13 @@ DECLARE
   v_company_admin boolean := false;
 BEGIN
   IF OLD.publication_status IS DISTINCT FROM NEW.publication_status THEN
-    v_host_owner := OLD.host_user_id=v_actor AND private.hv_is_active_marketplace_host(OLD.host_user_id);
+    v_host_owner := OLD.host_user_id=v_actor AND private.hv_is_active_marketplace_host(OLD.host_user_id,OLD.company_id);
     IF OLD.company_id IS NOT NULL THEN
       SELECT EXISTS (
         SELECT 1 FROM public.profiles p
         WHERE p.id=v_actor AND p.company_id=OLD.company_id
           AND p.is_active=true AND p.role IN ('owner','admin')
-      ) AND private.hv_is_active_marketplace_host(OLD.host_user_id)
+      ) AND private.hv_is_active_marketplace_host(OLD.host_user_id,OLD.company_id)
       INTO v_company_admin;
     END IF;
     IF NEW.publication_status='published' THEN
@@ -338,7 +370,7 @@ begin
  if not found or v_listing.publication_status<>'published' then
    raise exception 'Listing is not available for booking' using errcode='P0002';
  end if;
- if not private.hv_is_active_marketplace_host(v_listing.host_user_id) then
+ if not private.hv_is_active_marketplace_host(v_listing.host_user_id,v_listing.company_id) then
    raise exception 'Host account is not active for bookings' using errcode='55000';
  end if;
  if v_listing.host_user_id=v_uid then raise exception 'Hosts cannot book their own listing' using errcode='42501'; end if;
@@ -446,7 +478,7 @@ AS $function$
  join public.marketplace_listings l on l.id=b.listing_id
  where l.id=p_listing_id
    and l.publication_status='published'
-   and private.hv_is_active_marketplace_host(l.host_user_id)
+   and private.hv_is_active_marketplace_host(l.host_user_id,l.company_id)
    and (
      (b.booking_status in ('confirmed','checked_in') or (b.booking_status='accepted' and b.pending_expires_at>now()))
      or (b.booking_status='pending' and (b.pending_expires_at is null or b.pending_expires_at>now()))
@@ -457,7 +489,7 @@ AS $function$
  join public.reservations r on r.property_id=l.source_property_id
  where l.id=p_listing_id
    and l.publication_status='published'
-   and private.hv_is_active_marketplace_host(l.host_user_id)
+   and private.hv_is_active_marketplace_host(l.host_user_id,l.company_id)
    and l.source_property_id is not null
    and r.archived_at is null
    and r.reservation_status in ('Confirmed','Checked In')
@@ -466,8 +498,8 @@ AS $function$
  from public.marketplace_listings l
  cross join lateral jsonb_array_elements_text(coalesce(l.listing_data->'availability'->'blocked_dates','[]'::jsonb)) d
  where l.id=p_listing_id and l.publication_status='published'
-   and private.hv_is_active_marketplace_host(l.host_user_id)
-   and private.hv_is_active_marketplace_host(l.host_user_id)
+   and private.hv_is_active_marketplace_host(l.host_user_id,l.company_id)
+   and private.hv_is_active_marketplace_host(l.host_user_id,l.company_id)
 $function$
 ;
 
@@ -521,7 +553,7 @@ begin
   if not found or v_listing.booking_mode<>'request_to_book' then
     raise exception 'This listing does not use Request to Book' using errcode='22023';
   end if;
-  if not private.hv_is_active_marketplace_host(v_listing.host_user_id) then
+  if not private.hv_is_active_marketplace_host(v_listing.host_user_id,v_listing.company_id) then
     raise exception 'Host account is not active for booking decisions' using errcode='42501';
   end if;
 
@@ -666,7 +698,7 @@ AS $function$
   left join auth.users u on u.id = l.host_user_id
   where l.id = p_listing_id
     and l.publication_status = 'published'
-    and private.hv_is_active_marketplace_host(l.host_user_id)
+    and private.hv_is_active_marketplace_host(l.host_user_id,l.company_id)
   limit 1;
 $function$
 ;
@@ -710,7 +742,7 @@ AS $function$
  left join public.profiles hp on hp.id=l.host_user_id and hp.is_active=true
  left join public.property_details pd on pd.property_id=l.source_property_id
  where l.publication_status='published'
-   and private.hv_is_active_marketplace_host(l.host_user_id)
+   and private.hv_is_active_marketplace_host(l.host_user_id,l.company_id)
  order by l.created_at desc
 $function$
 ;
