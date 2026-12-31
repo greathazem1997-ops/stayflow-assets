@@ -526,3 +526,38 @@
 .sfpm-commission-editor input{border:1px solid #dce2d2;border-radius:8px;padding:10px;background:#fff}.sfpm-commission-editor button{border:0;border-radius:8px;background:#59663a;color:#fff;padding:10px 14px;font-weight:700;cursor:pointer}
 .sfpm-commission-history-row{display:grid;grid-template-columns:100px 1fr 130px;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid #edf0e8;font-size:12px}.sfpm-commission-history-row strong{color:#59663a}.sfpm-commission-history-row small{color:#7b8471}
 @media(max-width:760px){.sfpm-payout-stats{grid-template-columns:1fr;gap:8px}.sfpm-payout-stats article{padding:12px}.sfpm-payout-toolbar{align-items:stretch;flex-direction:column}.sfpm-commission-history-row{grid-template-columns:1fr;gap:4px}}
+
+
+/* Support inbox workflow */
+.sfpm-ticket-row{cursor:pointer}.sfpm-ticket-row:hover{background:#f7f8f3}
+.sfpm-ticket-priority,.sfpm-ticket-status{display:inline-flex;padding:4px 8px;border-radius:18px;background:#edf0e7;color:#59663a;font-size:11px;font-weight:700;text-transform:capitalize}
+.sfpm-ticket-priority.urgent,.sfpm-ticket-priority.high{background:#fbebe7;color:#a14c3d}
+.sfpm-ticket-status.closed,.sfpm-ticket-status.resolved{background:#e7efe7;color:#3f6847}
+.sfpm-ticket-detail{margin-top:18px;padding:20px}
+.sfpm-ticket-detail-head{display:flex;justify-content:space-between;gap:14px;align-items:flex-start}
+.sfpm-ticket-detail-head h2{margin:5px 0;color:#2e3527;font-size:20px}
+.sfpm-ticket-detail-head p,.sfpm-ticket-detail-meta{color:#6f7764;font-size:12px}
+.sfpm-ticket-kicker{font-size:11px;color:#59663a;font-weight:800;letter-spacing:.05em;text-transform:uppercase}
+.sfpm-ticket-detail-meta{display:flex;gap:8px 16px;flex-wrap:wrap;padding:13px 0;border-top:1px solid #e8ebdf;border-bottom:1px solid #e8ebdf;margin:12px 0}
+.sfpm-ticket-description,.sfpm-ticket-messages,.sfpm-ticket-booking-access{margin:16px 0}
+.sfpm-ticket-description h3,.sfpm-ticket-messages h3,.sfpm-ticket-booking-access h3{font-size:14px;color:#303629;margin:0 0 8px}
+.sfpm-ticket-description p{white-space:pre-wrap;color:#414a36;font-size:13px;line-height:1.6}
+.sfpm-ticket-message{margin:9px 0;padding:12px;border:1px solid #e6e8df;border-radius:11px;background:#fff}
+.sfpm-ticket-message.internal{background:#fff8e8;border-color:#ead8a8}
+.sfpm-ticket-message header{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:11px;color:#707965}
+.sfpm-ticket-message header strong{color:#38432d}.sfpm-ticket-message header em{font-style:normal;color:#8b6721;font-weight:800}
+.sfpm-ticket-message p{white-space:pre-wrap;margin:8px 0 0;color:#303629;font-size:13px;line-height:1.55}
+.sfpm-ticket-controls{display:flex;gap:10px;align-items:end;flex-wrap:wrap;padding:14px;background:#f7f4ec;border-radius:12px}
+.sfpm-ticket-controls label{display:flex;flex-direction:column;gap:5px;min-width:150px;flex:1;font-size:11px;color:#566047;font-weight:700}
+.sfpm-ticket-controls select,.sfpm-ticket-reply textarea,.sfpm-ticket-booking-access textarea{border:1px solid #d9dece;border-radius:9px;background:#fff;padding:10px;color:#303629;font:inherit}
+.sfpm-ticket-controls button,.sfpm-ticket-reply button,.sfpm-ticket-booking-access button{border:0;border-radius:9px;background:#59663a;color:#fff;padding:10px 14px;font-weight:700;cursor:pointer}
+.sfpm-ticket-reply{margin-top:16px}.sfpm-ticket-reply>label:first-child{display:block;font-size:12px;font-weight:800;color:#4d5940;margin-bottom:7px}
+.sfpm-ticket-reply textarea,.sfpm-ticket-booking-access textarea{width:100%;box-sizing:border-box;resize:vertical}
+.sfpm-ticket-internal{display:flex;align-items:center;gap:7px;margin:9px 0 12px;color:#7d672b;font-size:12px}
+.sfpm-ticket-internal input{width:auto}
+.sfpm-ticket-booking-access{padding:14px;background:#f7f8f3;border:1px solid #e3e8d9;border-radius:12px}
+.sfpm-ticket-booking-access p{font-size:12px;color:#6f7764}
+.sfpm-ticket-booking-access button{margin-top:8px}
+.sfpm-ticket-booking-access pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:340px;overflow:auto;background:#fff;border:1px solid #e5e8df;border-radius:9px;padding:12px;font-size:11px;color:#303629}
+.sfpm-ticket-loading,.sfpm-ticket-error,.sfpm-ticket-empty{font-size:13px;color:#707965;padding:12px}
+@media(max-width:760px){.sfpm-ticket-detail{padding:13px}.sfpm-ticket-detail-head{align-items:flex-start}.sfpm-ticket-controls>*{width:100%}.sfpm-ticket-detail-meta{flex-direction:column;gap:7px}}
