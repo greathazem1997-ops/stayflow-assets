@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { canAccessCompany } from "../_shared/platform-company-access.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -30,7 +31,7 @@ Deno.serve(async (req: Request) => {
     if (!companyId) return Response.json({ error: "Company ID is required." }, { status: 400, headers: cors });
     // Platform administrators may inspect any company. A company Super Admin is
     // strictly limited to their own company, even though service_role bypasses RLS.
-    if (actor.is_platform_admin !== true && actor.company_id !== companyId) {
+    if (!canAccessCompany(actor, companyId)) {
       console.warn("Blocked cross-company platform data access attempt", {
         actor_id: actor.id,
         actor_company_id: actor.company_id,
