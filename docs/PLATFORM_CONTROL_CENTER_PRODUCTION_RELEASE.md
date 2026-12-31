@@ -106,7 +106,7 @@ The RBAC rollback:
 - Retains RBAC tables, role assignments and audit history for reconciliation.
 - Does not re-enable anon execution of `is_platform_admin()`.
 
-For a full release rollback, run the marketplace host-status rollback first, then the payout rollback, then the Platform RBAC authorization-cutover rollback. Also revert all four changed/deployed Edge Function assets and the six Ucoz host/platform assets to their pre-release versions. Do not delete the new RBAC tables or staff audit history.
+For a full release rollback, run the marketplace host-status rollback first, then the payout rollback, then the Platform RBAC authorization-cutover rollback. Also revert all changed Edge Function source files and the six Ucoz host/platform assets to their pre-release versions. Do not delete the new RBAC tables or staff audit history.
 
 For the marketplace payout and host-status additions, the separate rollback files are:
 - `supabase/rollback/ROLLBACK_marketplace_host_earnings_payouts.sql`
