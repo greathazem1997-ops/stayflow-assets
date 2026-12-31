@@ -64,7 +64,7 @@ Effective permissions are the union of active role grants. Revoking a role or de
 ## Permission dependencies
 
 The permission checks intentionally separate visibility from mutation:
-- **Companies:** profile changes require `companies_edit`; suspend/reactivate requires `companies_suspend`. Company conversions require both `company_conversions_manage` and `users_edit`. Company records must be visible before the UI exposes them.
+- **Companies:** profile changes require `companies_edit`; suspend/reactivate requires `companies_suspend`. Company conversions require `company_conversions_manage`, `users_view`, and `users_edit`. Company records must be visible before the UI exposes them.
 - **Marketplace hosts:** list access requires `hosts_view` (or the broader `manage_listings_review`). Host edits require `hosts_view` plus `hosts_edit`; approval and suspension require `hosts_view` plus `hosts_approve` or `hosts_suspend`, respectively.
 - **Marketplace guests:** edits require `guests_view` plus `guests_edit`.
 - **Marketplace listings:** the moderation queue requires `manage_listings_review`; approve and reject actions separately require `marketplace_approve` and `marketplace_reject`.
