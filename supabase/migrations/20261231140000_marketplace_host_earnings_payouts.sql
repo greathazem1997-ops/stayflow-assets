@@ -567,6 +567,16 @@ BEGIN
   END IF;
   SELECT * INTO v_booking FROM public.booking_core WHERE id=p_booking_id FOR UPDATE;
   IF NOT FOUND OR v_booking.source<>'homes' THEN RAISE EXCEPTION 'Homes booking not found' USING ERRCODE='P0002'; END IF;
+  SELECT l.booking_mode INTO v_booking_mode FROM public.marketplace_listings l WHERE l.id=v_booking.listing_id;
+  SELECT * INTO v_existing FROM public.booking_payments WHERE idempotency_key=p_idempotency_key FOR UPDATE;
+  IF FOUND THEN
+    IF v_existing.booking_id<>p_booking_id OR v_existing.provider<>p_provider OR
+       v_existing.provider_transaction_id IS DISTINCT FROM p_provider_transaction_id OR
+       v_existing.amount<>p_amount OR v_existing.currency_code<>p_currency_code OR v_existing.status<>'succeeded' THEN
+      RAISE EXCEPTION 'Payment idempotency key conflicts with existing payment' USING ERRCODE='23505';
+    END IF;
+    IF v_booking.booking_status='confirmed' AND v_booking.payment_status='paid' THEN RETURN v_booking.id; END IF;
+  END IF;
   IF NOT EXISTS (
     SELECT 1 FROM public.profiles p
     WHERE p.id=v_booking.host_user_id AND p.is_active=true
@@ -580,16 +590,6 @@ BEGIN
       )
   ) THEN
     RAISE EXCEPTION 'Host account is not active; payment requires manual reconciliation.' USING ERRCODE='55000';
-  END IF;
-  SELECT l.booking_mode INTO v_booking_mode FROM public.marketplace_listings l WHERE l.id=v_booking.listing_id;
-  SELECT * INTO v_existing FROM public.booking_payments WHERE idempotency_key=p_idempotency_key FOR UPDATE;
-  IF FOUND THEN
-    IF v_existing.booking_id<>p_booking_id OR v_existing.provider<>p_provider OR
-       v_existing.provider_transaction_id IS DISTINCT FROM p_provider_transaction_id OR
-       v_existing.amount<>p_amount OR v_existing.currency_code<>p_currency_code OR v_existing.status<>'succeeded' THEN
-      RAISE EXCEPTION 'Payment idempotency key conflicts with existing payment' USING ERRCODE='23505';
-    END IF;
-    IF v_booking.booking_status='confirmed' AND v_booking.payment_status='paid' THEN RETURN v_booking.id; END IF;
   END IF;
   IF NOT ((v_booking_mode='instant' AND v_booking.booking_status='pending')
        OR (v_booking_mode='request_to_book' AND v_booking.booking_status='accepted')) THEN
