@@ -66,10 +66,7 @@
   }
 
   async function manageStaffRole(userId, currentRole) {
-    if (!window.HostavationModal) {
-      window.alert && window.alert('Hostavation modal is unavailable.');
-      return;
-    }
+    if (!window.HostavationModal) return;
     var response = await window.HostavationModal.show({
       title: 'Manage platform access',
       description: 'Changing a staff role replaces the user’s direct permission overrides. Every change is recorded with the reason below.',
