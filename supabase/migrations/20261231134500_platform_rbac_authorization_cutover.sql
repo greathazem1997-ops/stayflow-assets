@@ -28,7 +28,7 @@ REVOKE ALL ON FUNCTION public.hv_has_platform_permission(text) FROM PUBLIC,anon;
 GRANT EXECUTE ON FUNCTION public.hv_has_platform_permission(text) TO authenticated;
 
 DROP POLICY IF EXISTS platform_rbac_companies_select ON public.companies;
-CREATE POLICY platform_rbac_companies_select ON public.companies FOR SELECT TO authenticated USING (public.hv_has_platform_permission('companies_view'));
+CREATE POLICY platform_rbac_companies_select ON public.companies FOR SELECT TO authenticated USING (public.hv_has_platform_permission('companies_view') OR (public.hv_has_platform_permission('manage_listings_review') AND EXISTS (SELECT 1 FROM public.marketplace_company_host_accounts h WHERE h.company_id=companies.id)));
 DROP POLICY IF EXISTS platform_rbac_companies_insert ON public.companies;
 CREATE POLICY platform_rbac_companies_insert ON public.companies FOR INSERT TO authenticated WITH CHECK (public.hv_has_platform_permission('companies_create'));
 DROP POLICY IF EXISTS platform_rbac_companies_update ON public.companies;
