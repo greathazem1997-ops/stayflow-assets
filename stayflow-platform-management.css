@@ -477,3 +477,12 @@
 .sfpm-conversion-status.is-awaiting_subscription{border-color:#e5d4ad;background:#fbf4e5;color:#8b6428}
 .sfpm-conversion-status.is-completed{border-color:#cfd8c0;background:#edf2e7;color:#4c6032}
 @media(max-width:640px){.sfpm-conversion-overlay{align-items:flex-end;padding:10px}.sfpm-conversion-dialog{max-height:92vh;border-radius:20px}.sfpm-conversion-header{padding:21px 19px 15px}.sfpm-conversion-body{padding:18px 19px}.sfpm-conversion-actions{padding:15px 19px 20px}.sfpm-conversion-status{width:100%;justify-content:center;order:3}}
+
+
+#sf-platform-app .sfpm-staff-subline{display:block;margin-top:4px;color:#77786e;font-size:10px;overflow-wrap:anywhere}
+#sf-platform-app .sfpm-staff-status{display:inline-flex;align-items:center;border-radius:20px;padding:5px 9px;background:#eee9df;color:#6d6254;font-size:10px;font-weight:700;white-space:nowrap}
+#sf-platform-app .sfpm-staff-status.is-active{background:#e8efe0;color:#43552d}
+#sf-platform-app .sfpm-staff-action{background:#59663a;color:#f7f4ec;border:0;border-radius:8px;padding:9px 12px;font-size:11px;font-weight:700;white-space:nowrap}
+#sf-platform-app .sfpm-staff-action:hover{background:#46532d}
+#sf-platform-app .sfpm-staff-audit-heading{margin-top:28px}
+@media(max-width:700px){#sf-platform-app .sfpm-staff-audit-heading{margin-top:22px}}
