@@ -24,6 +24,20 @@ REVOKE ALL ON FUNCTION private.hv_user_has_platform_permission(uuid,text) FROM P
 REVOKE ALL ON FUNCTION public.hv_has_platform_permission(text) FROM PUBLIC,anon;
 GRANT EXECUTE ON FUNCTION public.hv_has_platform_permission(text) TO authenticated;
 
+-- Keep legacy RPC callers on the new role-based authorization source.
+-- The legacy permission table is retained only as a rollback snapshot.
+CREATE OR REPLACE FUNCTION public.hv_has_admin_permission(p_permission text)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path TO ''
+AS $function$
+  SELECT public.hv_has_platform_permission(p_permission);
+$function$;
+REVOKE ALL ON FUNCTION public.hv_has_admin_permission(text) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.hv_has_admin_permission(text) TO authenticated;
+
 DROP POLICY IF EXISTS platform_rbac_companies_select ON public.companies;
 CREATE POLICY platform_rbac_companies_select ON public.companies FOR SELECT TO authenticated USING (public.hv_has_platform_permission('companies_view') OR (public.hv_has_platform_permission('manage_listings_review') AND EXISTS (SELECT 1 FROM public.marketplace_company_host_accounts h WHERE h.company_id=companies.id)));
 DROP POLICY IF EXISTS platform_rbac_companies_insert ON public.companies;
