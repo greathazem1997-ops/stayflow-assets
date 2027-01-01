@@ -823,10 +823,15 @@ var occupancyCount = function (status) {
       return String(item.id) === String(id);
     });
 
-    if (!p) return;
+    if (!p) {
+      notice('This property could not be found. Refresh the page and try again.', 'error');
+      return;
+    }
 
     editingId = id;
+    isSaving = false;
 
+    // Populate the fields available in the property list immediately.
     get('sf-name').value = p.property_name || '';
     get('sf-type').value = p.property_type || '';
     get('sf-location').value = p.location || '';
@@ -834,28 +839,52 @@ var occupancyCount = function (status) {
     get('sf-building').value = p.building || '';
     get('sf-apartment').value = p.apartment || '';
     get('sf-status').value = p.status || 'Active';
-    get('sf-operating-model').value =
-      p.operating_model || 'Unclassified';
+    get('sf-operating-model').value = p.operating_model || 'Unclassified';
+
     selectedPropertyPhotos = [];
     var photoInput = get('sf-property-photos');
     if (photoInput) { photoInput.value = ''; photoInput.disabled = false; }
-    try { await loadPropertyFormDetails(id); } catch(error) { notice('Could not load property details: '+error.message,'error','sf-notice'); return; }
 
-    var title = root.querySelector(
-      '#sf-add-modal .sf-modal-header h2'
-    );
-
+    var title = root.querySelector('#sf-add-modal .sf-modal-header h2');
     if (title) title.textContent = 'Edit Property';
-
     if (saveButton) {
-      saveButton.textContent = 'Save Changes';
+      saveButton.textContent = 'Loading property…';
+      saveButton.disabled = true;
     }
 
     var box = get('sf-notice');
-    if (box) box.style.display = 'none';
+    if (box) {
+      box.textContent = 'Loading property details…';
+      box.className = 'sf-notice';
+      box.style.display = 'block';
+    }
 
+    // Open first so a slow or failing detail query never makes Edit look unresponsive.
     switchPropertyTab('overview');
     get('sf-add-modal').classList.add('open');
+
+    try {
+      await loadPropertyFormDetails(id);
+      if (editingId !== id) return;
+      if (saveButton) {
+        saveButton.textContent = 'Save Changes';
+        saveButton.disabled = false;
+      }
+      if (box) box.style.display = 'none';
+    } catch (error) {
+      console.error('StayFlow property edit loading error:', error);
+      if (editingId !== id) return;
+      if (saveButton) {
+        saveButton.textContent = 'Details failed to load';
+        saveButton.disabled = true;
+      }
+      notice(
+        'The property opened, but its additional details could not be loaded. No changes can be saved until this is resolved. ' +
+        (error && error.message ? error.message : 'Please refresh and try again.'),
+        'error',
+        'sf-notice'
+      );
+    }
   }
 
   async function deleteProperty(id) {
@@ -1810,7 +1839,11 @@ if (copyBookingExportButton) {
 
       
 if (action === 'edit') {
-  editProperty(id);
+  editProperty(id).catch(function(error) {
+    console.error('StayFlow Edit Property click error:', error);
+    notice('Could not open property editor: ' + (error && error.message ? error.message : 'Unknown error'), 'error');
+  });
+  return;
 }
 
 if (action === 'delete') {
