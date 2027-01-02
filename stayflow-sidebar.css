@@ -1096,7 +1096,7 @@ html[dir="rtl"] .sf-ltr-logo-bar .sf-language-switch-fixed {
 @media (min-width: 1px) {
   body:has(.sf-shared-layout) {
     background-color: #F7F4EC !important;
-    background-image: url("https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/hostavation-saas-organic-glass-bg.svg") !important;
+    background-image: url("https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/hostavation-saas-organic-glass-bg.svg?v=olive-strong-v2") !important;
     background-repeat: no-repeat !important;
     background-position: center center !important;
     background-size: cover !important;
