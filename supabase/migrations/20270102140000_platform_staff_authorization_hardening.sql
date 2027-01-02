@@ -98,10 +98,13 @@ BEGIN
     );
 
     IF v_updated = v_definition THEN
-      RAISE EXCEPTION 'Expected authorization predicate was not found in %; aborting migration.', v_signature;
+      IF pg_catalog.position('private.is_platform_staff(ARRAY[''platform_owner''::text])' in v_definition) = 0 THEN
+        RAISE EXCEPTION 'Expected authorization predicate was not found in %; aborting migration.', v_signature;
+      END IF;
+    ELSE
+      EXECUTE v_updated;
     END IF;
 
-    EXECUTE v_updated;
     v_count := v_count + 1;
   END LOOP;
 
