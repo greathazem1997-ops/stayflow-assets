@@ -248,3 +248,14 @@ Phase B remains **partially complete** until the browser-level dashboard route a
 - Added the Categories & Amenities Platform Management route and read-only inventory screen with search, type filter and usage counts.
 - Deliberately did not create new taxonomy tables or mutate listing data. The current public marketplace and listing editor still use text/JSON values. Safe create/rename/disable/merge controls require a coordinated migration to stable taxonomy IDs across listing creation, drafts, edit flows, public rendering, search/filtering and existing records.
 - Browser/Ucoz verification remains pending after the updated HTML is transferred.
+
+
+## 10. Phase E — Maintenance operational directory (2027-01-02)
+
+- Payments/XPay administration is intentionally deferred because payment processing is not active. No payment, subscription, payout, refund, commission or billing records were changed.
+- Added a read-only Platform Management directory combining the maintenance work-order and purchase-request records.
+- Added hv_platform_maintenance_admin_list(text,text,text,integer,integer). The function is SECURITY DEFINER with an empty search_path, requires an active Platform Owner or Platform Super Admin profile and role, validates the request-kind filter, bounds pagination to 500 rows, and exposes only operational summary fields. PUBLIC and anon EXECUTE are revoked; authenticated EXECUTE is granted for server-side authorization.
+- Production checks: function metadata confirms SECURITY DEFINER, empty search_path, anon EXECUTE=false and authenticated EXECUTE=true. Platform Owner and Platform Super Admin test contexts each returned the current four records (two maintenance work orders and two purchase requests). A non-staff test identity was denied with SQLSTATE 42501. The critical issue query returned no critical findings; security, performance and health checks completed.
+- Added search, request-type and status filters, summary counts, and a read-only table. No approval, assignment, payment, status update or delete controls were added.
+- GitHub files: stayflow-platform-maintenance.js, stayflow-platform-management.html, stayflow-platform-management.js, stayflow-platform-management.css, and supabase/migrations/20270102150000_platform_maintenance_admin_readonly_directory.sql.
+- Browser/Ucoz verification remains pending. The latest HTML must be transferred manually into Ucoz before the route can be tested in the signed-in production UI.
