@@ -181,15 +181,36 @@
       return;
     }
 
-    var result = await db
-      .from('employee_departments')
-      .select('id, name')
-      .eq('company_id', companyId)
-      .eq('is_active', true)
-      .order('name', { ascending: true });
+    var result;
+    try {
+      result = await db
+        .from('employee_departments')
+        .select('id, name')
+        .eq('company_id', companyId)
+        .eq('is_active', true)
+        .order('name', { ascending: true });
+    } catch (error) {
+      if (requestToken === departmentLoadToken) {
+        select.innerHTML = '';
+        var failedOption = document.createElement('option');
+        failedOption.value = '';
+        failedOption.textContent = 'Unable to load departments. Reopen to retry.';
+        select.appendChild(failedOption);
+        select.disabled = true;
+      }
+      throw error;
+    }
 
     if (requestToken !== departmentLoadToken) return;
-    if (result.error) throw result.error;
+    if (result.error) {
+      select.innerHTML = '';
+      var failedOption = document.createElement('option');
+      failedOption.value = '';
+      failedOption.textContent = 'Unable to load departments. Reopen to retry.';
+      select.appendChild(failedOption);
+      select.disabled = true;
+      throw result.error;
+    }
 
     var rows = result.data || [];
     select.innerHTML = '';
