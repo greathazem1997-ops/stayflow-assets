@@ -259,3 +259,14 @@ Phase B remains **partially complete** until the browser-level dashboard route a
 - Added search, request-type and status filters, summary counts, and a read-only table. No approval, assignment, payment, status update or delete controls were added.
 - GitHub files: stayflow-platform-maintenance.js, stayflow-platform-management.html, stayflow-platform-management.js, stayflow-platform-management.css, and supabase/migrations/20270102150000_platform_maintenance_admin_readonly_directory.sql.
 - Browser/Ucoz verification remains pending. The latest HTML must be transferred manually into Ucoz before the route can be tested in the signed-in production UI.
+
+
+## 11. Phase F — System Health & Audit Explorer (2027-01-02)
+
+- Added `hv_platform_system_health_snapshot()` for active Platform Owner and Platform Super Admin. It returns a read-only 24-hour operational snapshot for iCal sync, XPay webhooks, support, maintenance, purchase approvals, notifications and subscription statuses.
+- Production snapshot at implementation time: iCal sync 2,880/2,880 successful in the last 24 hours, zero partial or failed; XPay webhook activity 0; one open support ticket; one open maintenance work order; one open purchase request with one pending approval; 15 urgent and 2 warning notifications in the last 24 hours; 2 complimentary subscriptions.
+- Added `hv_platform_audit_explorer_list()`, owner-only, returning summary events from platform staff, company user, branch, billing, company, marketplace administration, listing moderation, support ticket and booking-access audit sources. Raw before/after payloads and guest documents are not exposed. Search and category filtering are available in the UI.
+- Both RPCs are SECURITY DEFINER with empty search_path; PUBLIC and anon EXECUTE are revoked; authenticated EXECUTE is granted and authorization is enforced inside each function. The health RPC was verified for Platform Owner and Platform Super Admin. The audit explorer was verified under Platform Owner; Super Admin access is denied by design.
+- The Supabase issue check returned no critical findings after the changes. The dashboard is explicitly a database-backed operational snapshot, not a replacement for Supabase infrastructure logs.
+- GitHub adds `stayflow-platform-health.js` and updates `stayflow-platform-management.html`, `stayflow-platform-management.js`, and `stayflow-platform-management.css`. Production migrations: `platform_system_health_and_audit_explorer` (twice applied with identical function definitions) and `platform_audit_explorer_column_alias_fix`. The migration history is recorded in Production and must be mirrored by exact-version migration files in the repository.
+- Ucoz/browser verification remains pending until the updated HTML is manually transferred into Ucoz.
