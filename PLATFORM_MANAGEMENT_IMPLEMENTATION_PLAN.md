@@ -206,3 +206,25 @@ Phase B remains **partially complete** until the browser-level dashboard route a
 - Corrected the integration: the existing `showPlatformView` controller now owns staff visibility, route/hash restoration, active navigation state and module loading. The staff module exports its loader instead of registering a competing view controller.
 - The staff navigation group is expanded when the staff route is loaded directly. The HTML script cache-buster was advanced to load the corrected main and staff modules.
 - This is a code-level correction only; it has not yet been browser-verified in the user's Ucoz session. The updated HTML must be transferred once more before the live route test.
+## 9. Phase A/B continuation — central routing and Individuals directory (2027-01-02)
+
+### Central routing correction
+- Consolidated Support Inbox, All Bookings and booking-access Audit Logs under the main showPlatformView controller.
+- The support module now exposes only its data loaders and no longer runs an independent view switcher or registers competing route handlers.
+- Added these routes to the central hash/history map and made the central controller own their visibility, active navigation state and data loading.
+- Loaded the support/staff/company-users/branches/individuals modules before the main controller so deep-link initialization can call the modules after they are available.
+- Replaced the remaining native browser alert() calls in the support module with Hostavation branded modal alerts.
+- Static integration checks confirmed all three support routes, their view elements, module exports, event handlers and script order. Browser-level Ucoz verification remains pending.
+
+### Individuals directory
+- Added the Individuals route under Companies & SaaS.
+- Added a read-only Individual SaaS Accounts directory showing personal billing account owner/contact details, property counts, latest subscription status/plan/period and account status, with search and status filtering.
+- Added sf_billing_admin_list_personal_accounts(text,text,integer) as a SECURITY DEFINER RPC with an empty search_path. It is Platform Owner-only, bounded to 500 rows, returns only the required account fields, and has EXECUTE revoked from PUBLIC and anon; authenticated EXECUTE is granted so the server-side owner check can run.
+- Applied Production migration 20270102143000_platform_individual_accounts_admin_list and committed the migration file to supabase/migrations.
+- Production verification: the function returned a JSON array with 2 personal billing accounts for the active Platform Owner. A rollback-only authorization test confirmed Platform Super Admin is denied. Function metadata confirms SECURITY DEFINER, empty search_path, anon EXECUTE=false and authenticated EXECUTE=true.
+- The Individuals UI and route passed static integration checks. Browser-level Ucoz verification remains pending.
+
+### Current next gaps
+- Marketplace Co-hosts tables exist, but no dedicated platform-admin management RPC was found in the inspected public function catalogue. Do not expose write controls until a server-enforced authorization and audit workflow is designed.
+- No dedicated XPay/payment administration RPC was found in the inspected public function catalogue. Payments, refunds/disputes, payouts and commission controls therefore remain unimplemented as operational modules; do not build them as direct browser table writes.
+- No dedicated marketplace listing category/amenity catalogue tables were found by the initial schema inventory. Confirm whether these are intended global marketplace taxonomies or listing-level metadata before designing that module.
