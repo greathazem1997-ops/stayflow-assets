@@ -72,6 +72,7 @@
     'audit-logs': 'audit-logs',
     'individuals': 'individuals',
     'cohosts': 'cohosts',
+    'categories-amenities': 'categories-amenities',
     'company-users': 'company-users',
     'branches': 'branches'
   };
@@ -117,6 +118,7 @@
     var auditLogsView = document.getElementById('sfpm-audit-logs-view');
     var individualsView = document.getElementById('sfpm-individuals-view');
     var cohostsView = document.getElementById('sfpm-cohosts-view');
+    var taxonomyView = document.getElementById('sfpm-taxonomy-view');
     if (overview) overview.hidden = view !== 'overview';
     if (companiesView) companiesView.hidden = view !== 'companies';
     if (profileView) profileView.hidden = true;
@@ -136,6 +138,7 @@
     if (auditLogsView) auditLogsView.hidden = view !== 'audit-logs';
     if (individualsView) individualsView.hidden = view !== 'individuals';
     if (cohostsView) cohostsView.hidden = view !== 'cohosts';
+    if (taxonomyView) taxonomyView.hidden = view !== 'categories-amenities';
     root.querySelectorAll('.sfpm-nav-item').forEach(function (item) { item.classList.remove('active'); });
     if (view === 'overview') {
       var dash = root.querySelector('.sfpm-nav-item[data-page="overview"]');
@@ -146,7 +149,7 @@
     } else if (view === 'subscriptions') {
       var sg = root.querySelector('[data-group="companies"]');
       if (sg) sg.classList.add('active');
-    } else if (view === 'listing-moderation' || view === 'all-listings' || view === 'marketplace-hosts' || view === 'reviews-moderation' || view === 'marketplace-guests' || view === 'cohosts') {
+    } else if (view === 'listing-moderation' || view === 'all-listings' || view === 'marketplace-hosts' || view === 'reviews-moderation' || view === 'marketplace-guests' || view === 'cohosts' || view === 'categories-amenities') {
       var marketplaceGroup = root.querySelector('[data-group="marketplace"]');
       if (marketplaceGroup) marketplaceGroup.classList.add('active');
       root.querySelectorAll('.sfpm-subnav[data-subnav="marketplace"] button').forEach(function (button) { button.classList.toggle('active', button.getAttribute('data-page') === view); });
@@ -207,6 +210,7 @@
     if (view === 'audit-logs' && window.HostavationPlatformSupport) window.HostavationPlatformSupport.loadAudit();
     if (view === 'individuals' && window.HostavationPlatformIndividuals) window.HostavationPlatformIndividuals.load();
     if (view === 'cohosts' && window.HostavationPlatformCohosts) window.HostavationPlatformCohosts.load();
+    if (view === 'categories-amenities' && window.HostavationPlatformTaxonomy) window.HostavationPlatformTaxonomy.load();
     if (view === 'overview') loadPlatformDashboard();
     icons();
   }
@@ -223,7 +227,7 @@
   root.querySelectorAll('.sfpm-subnav button[data-page="marketplace-guests"]').forEach(function(button){button.addEventListener('click',function(){showPlatformView('marketplace-guests');});});
   root.querySelectorAll('.sfpm-subnav button[data-page="platform-staff"]').forEach(function(button){button.addEventListener('click',function(){showPlatformView('platform-staff');});});
   root.querySelectorAll('.sfpm-subnav button[data-page="platform-staff-audit"]').forEach(function(button){button.addEventListener('click',function(){showPlatformView('platform-staff-audit');});});
-  ['support-inbox','all-bookings','audit-logs','individuals','cohosts'].forEach(function (route) { root.querySelectorAll('.sfpm-subnav button[data-page="'+route+'"]').forEach(function (button) { button.addEventListener('click', function () { showPlatformView(route); }); }); });
+  ['support-inbox','all-bookings','audit-logs','individuals','cohosts','categories-amenities'].forEach(function (route) { root.querySelectorAll('.sfpm-subnav button[data-page="'+route+'"]').forEach(function (button) { button.addEventListener('click', function () { showPlatformView(route); }); }); });
   root.querySelectorAll('.sfpm-subnav button[data-page="listing-moderation"]').forEach(function(button){
     button.addEventListener('click',function(){showPlatformView('listing-moderation');});
   });
