@@ -237,3 +237,14 @@ Phase B remains **partially complete** until the browser-level dashboard route a
 - Verified function metadata: SECURITY DEFINER, empty search_path, anon EXECUTE=false and authenticated EXECUTE=true. Ran the RPC as the active Platform Owner inside a rollback-only transaction; it returned 0 rows, matching the current empty co-host data set. The Super Admin role includes `manage_listings_review`, so this directory is intentionally available to both Owner and Super Admin.
 - Added a Platform Management Co-hosts directory with search, status filtering and counts. It is explicitly read-only for now. Do not add invitation, permission-edit or revoke controls until an auditable server-side write workflow and lifecycle rules are designed.
 - Browser/Ucoz verification is still required after the updated HTML is transferred.
+
+
+### Categories & Amenities inventory — 2027-01-02
+
+- Inspected live listing JSON: `marketplace_listings.listing_data.basic_information.property_type` is the current category source; `listing_data.amenities` is the current amenity source. `property_amenities` is a separate SaaS property-level table and currently has no rows. No dedicated global marketplace taxonomy tables exist.
+- Current Production inventory: 13 published listings, with 2 category values (Apartment: 11; Studio: 2) and 19 amenity values. The 19 amenities are currently present on one listing; the other 12 listings have empty amenity arrays.
+- Added `hv_platform_listing_taxonomy_admin_list(text,text)`, a read-only SECURITY DEFINER RPC with empty search_path. It requires an active profile and `manage_listings_review`, validates filters and returns distinct values with total and published listing counts. PUBLIC and anon EXECUTE are revoked.
+- Verified RPC metadata: SECURITY DEFINER, empty search_path, anon EXECUTE=false and authenticated EXECUTE=true. Rollback-only tests returned the 21 taxonomy values for both the active Platform Owner and Platform Super Admin.
+- Added the Categories & Amenities Platform Management route and read-only inventory screen with search, type filter and usage counts.
+- Deliberately did not create new taxonomy tables or mutate listing data. The current public marketplace and listing editor still use text/JSON values. Safe create/rename/disable/merge controls require a coordinated migration to stable taxonomy IDs across listing creation, drafts, edit flows, public rendering, search/filtering and existing records.
+- Browser/Ucoz verification remains pending after the updated HTML is transferred.
