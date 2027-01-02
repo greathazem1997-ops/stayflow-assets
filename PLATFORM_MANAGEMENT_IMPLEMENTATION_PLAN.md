@@ -270,3 +270,14 @@ Phase B remains **partially complete** until the browser-level dashboard route a
 - The Supabase issue check returned no critical findings after the changes. The dashboard is explicitly a database-backed operational snapshot, not a replacement for Supabase infrastructure logs.
 - GitHub adds `stayflow-platform-health.js` and updates `stayflow-platform-management.html`, `stayflow-platform-management.js`, and `stayflow-platform-management.css`. Production migrations: `platform_system_health_and_audit_explorer` (twice applied with identical function definitions) and `platform_audit_explorer_column_alias_fix`. The migration history is recorded in Production and must be mirrored by exact-version migration files in the repository.
 - Ucoz/browser verification remains pending until the updated HTML is manually transferred into Ucoz.
+
+
+### Phase F verification addendum
+
+- Production migration versions mirrored in GitHub:
+  - `20270102135554_platform_system_health_and_audit_explorer.sql`
+  - `20270102135649_platform_system_health_and_audit_explorer.sql`
+  - `20270102135701_platform_audit_explorer_column_alias_fix.sql`
+- Corrected the prior maintenance migration filename in GitHub to match the actual Production migration version `20270102134728`; removed the mismatched `20270102150000` filename. No database migration was rerun for this filename-only correction.
+- Static verification: both new JavaScript modules parse successfully; health/audit routes, view toggling, navigation handlers, module script order and cache-busting were confirmed from the committed files.
+- Observability review found 104 PostgreSQL errors with the message `No active Hostavation workspace is available`. They originate from `hv_get_workspace_context()`, which deliberately raises when an authenticated account has no guest, host or SaaS workspace. This is an access-boundary outcome, not enough evidence to weaken the guard. The remaining PostgreSQL errors include a short cluster of statement timeouts and permission/validation errors; no Edge API 4xx/5xx events were returned by the inspected log query. Supabase infrastructure logs remain outside the in-app dashboard's data path.
