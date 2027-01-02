@@ -149,6 +149,7 @@
     } else if (view === 'listing-moderation' || view === 'all-listings' || view === 'marketplace-hosts' || view === 'reviews-moderation' || view === 'marketplace-guests' || view === 'cohosts') {
       var marketplaceGroup = root.querySelector('[data-group="marketplace"]');
       if (marketplaceGroup) marketplaceGroup.classList.add('active');
+      root.querySelectorAll('.sfpm-subnav[data-subnav="marketplace"] button').forEach(function (button) { button.classList.toggle('active', button.getAttribute('data-page') === view); });
     } else if (view === 'bank-transfers' || view === 'all-bookings') {
       var group = root.querySelector('[data-group="bookings"]');
       if (group) { group.classList.add('active'); var bookingsNavGroup = group.closest('.sfpm-nav-group'); if (bookingsNavGroup) bookingsNavGroup.classList.add('open'); }
