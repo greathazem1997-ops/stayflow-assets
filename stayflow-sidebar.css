@@ -1113,3 +1113,31 @@ html[dir="rtl"] .sf-ltr-logo-bar .sf-language-switch-fixed {
     background-size: auto 100vh !important;
   }
 }
+
+
+/* GLOBAL PAGE CANVAS — reveal the approved Organic Glass wallpaper */
+body:has(.sf-shared-layout) {
+  background-color: #F7F4EC !important;
+  background-image: url("https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/hostavation-saas-organic-glass-bg.svg") !important;
+  background-repeat: no-repeat !important;
+  background-position: center top !important;
+  background-size: cover !important;
+  background-attachment: fixed !important;
+}
+body:has(.sf-shared-layout) #content,
+body:has(.sf-shared-layout) #content-wrap,
+body:has(.sf-shared-layout) .content,
+body:has(.sf-shared-layout) .site-content,
+body:has(.sf-shared-layout) main,
+body:has(.sf-shared-layout) .sf-shared-layout,
+body:has(.sf-shared-layout) .sf-shared-mobile-header {
+  background-color: transparent !important;
+  background-image: none !important;
+}
+@media (max-width: 900px) {
+  body:has(.sf-shared-layout) {
+    background-attachment: scroll !important;
+    background-position: center top !important;
+    background-size: auto 100vh !important;
+  }
+}
