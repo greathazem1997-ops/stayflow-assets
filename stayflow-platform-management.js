@@ -66,6 +66,7 @@
     'reviews-moderation': 'reviews-moderation',
     'marketplace-guests': 'marketplace-guests',
     'platform-staff': 'platform-staff',
+    'platform-staff-audit': 'platform-staff-audit',
     'company-users': 'company-users',
     'branches': 'branches'
   };
@@ -103,6 +104,7 @@
     var reviewsView = document.getElementById('sfpm-reviews-view');
     var guestsView = document.getElementById('sfpm-guests-view');
     var staffView = document.getElementById('sfpm-platform-staff-view');
+    var staffAuditView = document.getElementById('sfpm-platform-staff-audit-view');
     var companyUsersView = document.getElementById('sfpm-company-users-view');
     var branchesView = document.getElementById('sfpm-branches-view');
     if (overview) overview.hidden = view !== 'overview';
@@ -116,6 +118,7 @@
     if (reviewsView) reviewsView.hidden = view !== 'reviews-moderation';
     if (guestsView) guestsView.hidden = view !== 'marketplace-guests';
     if (staffView) staffView.hidden = view !== 'platform-staff';
+    if (staffAuditView) staffAuditView.hidden = view !== 'platform-staff-audit';
     if (companyUsersView) companyUsersView.hidden = view !== 'company-users';
     if (branchesView) branchesView.hidden = view !== 'branches';
     root.querySelectorAll('.sfpm-nav-item').forEach(function (item) { item.classList.remove('active'); });
@@ -154,7 +157,7 @@
       root.querySelectorAll('.sfpm-subnav[data-subnav="companies"] button').forEach(function (button) {
         button.classList.toggle('active', button.getAttribute('data-page') === 'company-users');
       });
-    } else if (view === 'platform-staff') {
+    } else if (view === 'platform-staff' || view === 'platform-staff-audit') {
       var staffGroup = root.querySelector('[data-group="staff"]');
       if (staffGroup) {
         staffGroup.classList.add('active');
@@ -162,7 +165,7 @@
         if (staffNavGroup) staffNavGroup.classList.add('open');
       }
       root.querySelectorAll('.sfpm-subnav[data-subnav="staff"] button').forEach(function (button) {
-        button.classList.toggle('active', button.getAttribute('data-page') === 'platform-staff');
+        button.classList.toggle('active', button.getAttribute('data-page') === view);
       });
     }
     closeMobile();
@@ -175,6 +178,7 @@
     if (view === 'reviews-moderation') loadMarketplaceReviewsModeration();
     if (view === 'marketplace-guests') loadMarketplaceGuests();
     if (view === 'platform-staff' && window.HostavationPlatformStaff) window.HostavationPlatformStaff.load();
+    if (view === 'platform-staff-audit' && window.HostavationPlatformStaff) window.HostavationPlatformStaff.loadAudit();
     if (view === 'company-users' && window.HostavationPlatformCompanyUsers) window.HostavationPlatformCompanyUsers.load();
     if (view === 'branches' && window.HostavationPlatformBranches) window.HostavationPlatformBranches.load();
     if (view === 'overview') loadPlatformDashboard();
@@ -191,7 +195,8 @@
   root.querySelectorAll('.sfpm-subnav button[data-page="all-listings"]').forEach(function(button){button.addEventListener('click',function(){showPlatformView('all-listings');});});
   root.querySelectorAll('.sfpm-subnav button[data-page="marketplace-hosts"]').forEach(function(button){button.addEventListener('click',function(){showPlatformView('marketplace-hosts');});});
   root.querySelectorAll('.sfpm-subnav button[data-page="marketplace-guests"]').forEach(function(button){button.addEventListener('click',function(){showPlatformView('marketplace-guests');});});
-  root.querySelectorAll('.sfpm-subnav button[data-page="platform-staff"], .sfpm-subnav button[data-page="platform-staff-audit"]').forEach(function(button){button.addEventListener('click',function(){showPlatformView('platform-staff');});});
+  root.querySelectorAll('.sfpm-subnav button[data-page="platform-staff"]').forEach(function(button){button.addEventListener('click',function(){showPlatformView('platform-staff');});});
+  root.querySelectorAll('.sfpm-subnav button[data-page="platform-staff-audit"]').forEach(function(button){button.addEventListener('click',function(){showPlatformView('platform-staff-audit');});});
   root.querySelectorAll('.sfpm-subnav button[data-page="listing-moderation"]').forEach(function(button){
     button.addEventListener('click',function(){showPlatformView('listing-moderation');});
   });
