@@ -10,7 +10,7 @@
     <nav class="sfpm-nav" aria-label="Platform navigation">
       <button class="sfpm-nav-item active" data-page="overview"><i data-lucide="layout-dashboard"></i><span>Dashboard</span></button>
       <div class="sfpm-nav-group"><button class="sfpm-nav-item" data-group="companies"><i data-lucide="building-2"></i><span>Companies &amp; SaaS</span><i data-lucide="chevron-down" class="sfpm-chevron"></i></button><div class="sfpm-subnav" data-subnav="companies"><button data-page="companies-list">All Companies</button><button data-page="subscription-management">Subscription Management</button><button data-page="company-users">Company Users</button><button data-page="branches">Branches</button><button data-page="individuals">Individuals</button></div></div>
-      <div class="sfpm-nav-group"><button class="sfpm-nav-item" data-group="marketplace"><i data-lucide="store"></i><span>Marketplace</span><i data-lucide="chevron-down" class="sfpm-chevron"></i></button><div class="sfpm-subnav" data-subnav="marketplace"><button data-page="all-listings">All Listings</button><button data-page="marketplace-hosts">Hosts</button><button data-page="marketplace-guests">Guests</button><button data-page="listing-moderation">Listing Moderation</button><button data-page="reviews-moderation">Reviews &amp; Reports</button><button>Categories &amp; Amenities</button><button>Co-hosts</button></div></div>
+      <div class="sfpm-nav-group"><button class="sfpm-nav-item" data-group="marketplace"><i data-lucide="store"></i><span>Marketplace</span><i data-lucide="chevron-down" class="sfpm-chevron"></i></button><div class="sfpm-subnav" data-subnav="marketplace"><button data-page="all-listings">All Listings</button><button data-page="marketplace-hosts">Hosts</button><button data-page="marketplace-guests">Guests</button><button data-page="listing-moderation">Listing Moderation</button><button data-page="reviews-moderation">Reviews &amp; Reports</button><button>Categories &amp; Amenities</button><button data-page="cohosts">Co-hosts</button></div></div>
       <div class="sfpm-nav-group"><button class="sfpm-nav-item" data-group="bookings"><i data-lucide="calendar-days"></i><span>Bookings &amp; Revenue</span><i data-lucide="chevron-down" class="sfpm-chevron"></i></button><div class="sfpm-subnav" data-subnav="bookings"><button data-page="all-bookings">All Bookings</button><button>Payments</button><button data-page="bank-transfer-reviews">Bank Transfer Reviews</button><button>Refunds &amp; Disputes</button><button>Platform Commissions</button><button>Payouts to Hosts</button><button>Financial Reports</button></div></div>
       <div class="sfpm-nav-group"><button class="sfpm-nav-item" data-group="operations"><i data-lucide="layers-3"></i><span>Operations</span><i data-lucide="chevron-down" class="sfpm-chevron"></i></button><div class="sfpm-subnav" data-subnav="operations"><button data-page="support-inbox">Support Inbox</button><button>Internal Chat</button><button>Maintenance Requests</button><button>System Health</button><button data-page="audit-logs">Audit Logs</button></div></div>
       <div class="sfpm-nav-group"><button class="sfpm-nav-item" data-group="growth"><i data-lucide="chart-no-axes-combined"></i><span>Growth &amp; Analytics</span><i data-lucide="chevron-down" class="sfpm-chevron"></i></button><div class="sfpm-subnav" data-subnav="growth"><button>Acquisition</button><button>User Growth</button><button>Marketplace Performance</button><button>SaaS Performance</button><button>Revenue Analytics</button><button>Reports &amp; Exports</button></div></div>
@@ -240,6 +240,30 @@
         </article>
         <div class="sfpm-support-note">Company Owner accounts are protected from changes here. Ownership changes must use the dedicated ownership workflow.</div>
       </section>
+      <section class="sfpm-support-view" id="sfpm-cohosts-view" hidden>
+        <div class="sfpm-page-heading">
+          <div><h1>Marketplace Co-hosts</h1><p>Review co-host access across marketplace listings.</p></div>
+          <button type="button" class="sfpm-support-refresh" id="sfpm-cohosts-refresh"><i data-lucide="refresh-cw"></i> Refresh</button>
+        </div>
+        <div class="sfpm-mod-stats">
+          <article><span>Total relationships</span><strong id="sfpm-cohosts-total">—</strong></article>
+          <article><span>Active</span><strong id="sfpm-cohosts-active">—</strong></article>
+          <article><span>Invited</span><strong id="sfpm-cohosts-invited">—</strong></article>
+          <article><span>Revoked</span><strong id="sfpm-cohosts-revoked">—</strong></article>
+        </div>
+        <div class="sfpm-support-toolbar">
+          <input id="sfpm-cohosts-search" type="search" placeholder="Search listing, host or co-host">
+          <select id="sfpm-cohosts-status" aria-label="Filter co-host status"><option value="all">All statuses</option><option value="invited">Invited</option><option value="active">Active</option><option value="revoked">Revoked</option></select>
+          <span id="sfpm-cohosts-count">Loading…</span>
+        </div>
+        <article class="sfpm-panel sfpm-support-panel">
+          <div class="sfpm-support-table-wrap"><table class="sfpm-support-table">
+            <thead><tr><th>Listing</th><th>Primary host</th><th>Co-host</th><th>Status</th><th>Permissions</th><th>Added</th></tr></thead>
+            <tbody id="sfpm-cohosts-rows"><tr><td colspan="6">Loading co-hosts…</td></tr></tbody>
+          </table></div>
+        </article>
+        <div class="sfpm-support-note">Read-only administrative directory. Invitations, permission changes and revocations require a separate audited server-side workflow.</div>
+      </section>
       <section class="sfpm-support-view" id="sfpm-individuals-view" hidden>
         <div class="sfpm-page-heading">
           <div><h1>Individual SaaS Accounts</h1><p>Manage visibility of personal billing accounts, property counts and subscription status.</p></div>
@@ -274,4 +298,5 @@
 <script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-platform-company-users.js?v=20261231-company-users-v2"></script>
 <script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-platform-branches.js?v=20261231-branches-v2"></script>
 <script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-platform-individuals.js?v=20270102-individuals-v1"></script>
+<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-platform-cohosts.js?v=20270102-cohosts-v1"></script>
 <script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-platform-management.js?v=20270102-individuals-v1"></script>
