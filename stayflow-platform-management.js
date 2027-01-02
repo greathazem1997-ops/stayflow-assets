@@ -149,7 +149,7 @@
     } else if (view === 'subscriptions') {
       var sg = root.querySelector('[data-group="companies"]');
       if (sg) sg.classList.add('active');
-    } else if (view === 'listing-moderation' || view === 'all-listings' || view === 'marketplace-hosts' || view === 'reviews-moderation' || view === 'marketplace-guests' || view === 'cohosts' || view === 'categories-amenities' || view === 'maintenance-requests') {
+    } else if (view === 'listing-moderation' || view === 'all-listings' || view === 'marketplace-hosts' || view === 'reviews-moderation' || view === 'marketplace-guests' || view === 'cohosts' || view === 'categories-amenities') {
       var marketplaceGroup = root.querySelector('[data-group="marketplace"]');
       if (marketplaceGroup) marketplaceGroup.classList.add('active');
       root.querySelectorAll('.sfpm-subnav[data-subnav="marketplace"] button').forEach(function (button) { button.classList.toggle('active', button.getAttribute('data-page') === view); });
@@ -157,7 +157,7 @@
       var group = root.querySelector('[data-group="bookings"]');
       if (group) { group.classList.add('active'); var bookingsNavGroup = group.closest('.sfpm-nav-group'); if (bookingsNavGroup) bookingsNavGroup.classList.add('open'); }
       root.querySelectorAll('.sfpm-subnav[data-subnav="bookings"] button').forEach(function (button) { button.classList.toggle('active', button.getAttribute('data-page') === (view === 'all-bookings' ? 'all-bookings' : 'bank-transfer-reviews')); });
-    } else if (view === 'support-inbox' || view === 'audit-logs') {
+    } else if (view === 'support-inbox' || view === 'audit-logs' || view === 'maintenance-requests') {
       var operationsGroup = root.querySelector('[data-group="operations"]');
       if (operationsGroup) { operationsGroup.classList.add('active'); var operationsNavGroup = operationsGroup.closest('.sfpm-nav-group'); if (operationsNavGroup) operationsNavGroup.classList.add('open'); }
       root.querySelectorAll('.sfpm-subnav[data-subnav="operations"] button').forEach(function (button) { button.classList.toggle('active', button.getAttribute('data-page') === view); });
