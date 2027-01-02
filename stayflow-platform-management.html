@@ -197,13 +197,20 @@
             <tbody id="sfpm-platform-staff-rows"><tr><td colspan="5">Loading platform staff…</td></tr></tbody>
           </table></div>
         </article>
-        <div class="sfpm-page-heading sfpm-staff-audit-heading"><div><h2>Staff activity</h2><p>Role changes, access revocations and reasons recorded by the platform.</p></div></div>
+      </section>
+      <section class="sfpm-support-view" id="sfpm-platform-staff-audit-view" hidden>
+        <div class="sfpm-page-heading">
+          <div><h1>Platform Staff Activity</h1><p>Auditable history of platform role assignments, changes and access revocations.</p></div>
+          <button type="button" class="sfpm-support-refresh" id="sfpm-platform-staff-audit-refresh"><i data-lucide="refresh-cw"></i> Refresh</button>
+        </div>
+        <div class="sfpm-support-note">Every entry identifies the administrator, affected staff member, role change and recorded reason. This log is read-only.</div>
         <article class="sfpm-panel sfpm-support-panel">
           <div class="sfpm-support-table-wrap"><table class="sfpm-support-table">
             <thead><tr><th>Time</th><th>Changed by</th><th>Staff member</th><th>Action</th><th>Role change</th><th>Reason</th></tr></thead>
             <tbody id="sfpm-platform-staff-audit-rows"><tr><td colspan="6">Loading staff activity…</td></tr></tbody>
           </table></div>
         </article>
+      </section>
       <section class="sfpm-support-view" id="sfpm-company-users-view" hidden>
         <div class="sfpm-page-heading">
           <div><h1>Company Users</h1><p>Platform-wide directory of company-linked accounts, roles and SaaS access status.</p></div>
@@ -232,7 +239,6 @@
           </table></div>
         </article>
         <div class="sfpm-support-note">Company Owner accounts are protected from changes here. Ownership changes must use the dedicated ownership workflow.</div>
-      </section>
       </section>
     </section>
   </main>
