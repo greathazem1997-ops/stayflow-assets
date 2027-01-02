@@ -75,7 +75,9 @@
     'categories-amenities': 'categories-amenities',
     'company-users': 'company-users',
     'branches': 'branches',
-    'maintenance-requests': 'maintenance-requests'
+    'maintenance-requests': 'maintenance-requests',
+    'system-health': 'system-health',
+    'audit-explorer': 'audit-explorer'
   };
   var platformViewStorageKey = 'hostavation.platformManagement.currentView';
   function platformViewFromHash() {
@@ -121,6 +123,8 @@
     var cohostsView = document.getElementById('sfpm-cohosts-view');
     var taxonomyView = document.getElementById('sfpm-taxonomy-view');
     var maintenanceView = document.getElementById('sfpm-maintenance-view');
+    var systemHealthView = document.getElementById('sfpm-system-health-view');
+    var auditExplorerView = document.getElementById('sfpm-audit-explorer-view');
     if (overview) overview.hidden = view !== 'overview';
     if (companiesView) companiesView.hidden = view !== 'companies';
     if (profileView) profileView.hidden = true;
@@ -142,6 +146,8 @@
     if (cohostsView) cohostsView.hidden = view !== 'cohosts';
     if (taxonomyView) taxonomyView.hidden = view !== 'categories-amenities';
     if (maintenanceView) maintenanceView.hidden = view !== 'maintenance-requests';
+    if (systemHealthView) systemHealthView.hidden = view !== 'system-health';
+    if (auditExplorerView) auditExplorerView.hidden = view !== 'audit-explorer';
     root.querySelectorAll('.sfpm-nav-item').forEach(function (item) { item.classList.remove('active'); });
     if (view === 'overview') {
       var dash = root.querySelector('.sfpm-nav-item[data-page="overview"]');
@@ -160,7 +166,7 @@
       var group = root.querySelector('[data-group="bookings"]');
       if (group) { group.classList.add('active'); var bookingsNavGroup = group.closest('.sfpm-nav-group'); if (bookingsNavGroup) bookingsNavGroup.classList.add('open'); }
       root.querySelectorAll('.sfpm-subnav[data-subnav="bookings"] button').forEach(function (button) { button.classList.toggle('active', button.getAttribute('data-page') === (view === 'all-bookings' ? 'all-bookings' : 'bank-transfer-reviews')); });
-    } else if (view === 'support-inbox' || view === 'audit-logs' || view === 'maintenance-requests') {
+    } else if (view === 'support-inbox' || view === 'audit-logs' || view === 'maintenance-requests' || view === 'system-health' || view === 'audit-explorer') {
       var operationsGroup = root.querySelector('[data-group="operations"]');
       if (operationsGroup) { operationsGroup.classList.add('active'); var operationsNavGroup = operationsGroup.closest('.sfpm-nav-group'); if (operationsNavGroup) operationsNavGroup.classList.add('open'); }
       root.querySelectorAll('.sfpm-subnav[data-subnav="operations"] button').forEach(function (button) { button.classList.toggle('active', button.getAttribute('data-page') === view); });
@@ -213,6 +219,8 @@
     if (view === 'audit-logs' && window.HostavationPlatformSupport) window.HostavationPlatformSupport.loadAudit();
     if (view === 'individuals' && window.HostavationPlatformIndividuals) window.HostavationPlatformIndividuals.load();
     if (view === 'maintenance-requests' && window.HostavationPlatformMaintenance) window.HostavationPlatformMaintenance.load();
+    if (view === 'system-health' && window.HostavationPlatformHealth) window.HostavationPlatformHealth.load();
+    if (view === 'audit-explorer' && window.HostavationPlatformHealth) window.HostavationPlatformHealth.loadAudit();
     if (view === 'cohosts' && window.HostavationPlatformCohosts) window.HostavationPlatformCohosts.load();
     if (view === 'categories-amenities' && window.HostavationPlatformTaxonomy) window.HostavationPlatformTaxonomy.load();
     if (view === 'overview') loadPlatformDashboard();
@@ -231,7 +239,7 @@
   root.querySelectorAll('.sfpm-subnav button[data-page="marketplace-guests"]').forEach(function(button){button.addEventListener('click',function(){showPlatformView('marketplace-guests');});});
   root.querySelectorAll('.sfpm-subnav button[data-page="platform-staff"]').forEach(function(button){button.addEventListener('click',function(){showPlatformView('platform-staff');});});
   root.querySelectorAll('.sfpm-subnav button[data-page="platform-staff-audit"]').forEach(function(button){button.addEventListener('click',function(){showPlatformView('platform-staff-audit');});});
-  ['support-inbox','all-bookings','audit-logs','individuals','cohosts','categories-amenities','maintenance-requests'].forEach(function (route) { root.querySelectorAll('.sfpm-subnav button[data-page="'+route+'"]').forEach(function (button) { button.addEventListener('click', function () { showPlatformView(route); }); }); });
+  ['support-inbox','all-bookings','audit-logs','individuals','cohosts','categories-amenities','maintenance-requests','system-health','audit-explorer'].forEach(function (route) { root.querySelectorAll('.sfpm-subnav button[data-page="'+route+'"]').forEach(function (button) { button.addEventListener('click', function () { showPlatformView(route); }); }); });
   root.querySelectorAll('.sfpm-subnav button[data-page="listing-moderation"]').forEach(function(button){
     button.addEventListener('click',function(){showPlatformView('listing-moderation');});
   });
