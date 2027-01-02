@@ -7,20 +7,6 @@ function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){retur
 function dt(v){if(!v)return '—';var d=new Date(v);return isNaN(d)?'—':d.toLocaleString();}
 function money(v,c){try{return new Intl.NumberFormat(undefined,{style:'currency',currency:c||'EGP'}).format(Number(v||0));}catch(e){return String(v||0)+' '+(c||'');}}
 function db(){if(!window.StayFlowSupabase)throw new Error('Platform database client is not initialized. Reload and sign in again.');return window.StayFlowSupabase;}
-function show(view){
- root.querySelectorAll('.sfpm-content > .sfpm-overview-view, .sfpm-content > section').forEach(function(s){s.hidden=true;});
- ['overview','companies','company-profile','subscriptions','moderation','bt','support-inbox','all-bookings','audit-logs'].forEach(function(k){var x=el('sfpm-'+k+'-view');if(x)x.hidden=(k!==view);});
- root.querySelectorAll('.sfpm-nav-item').forEach(function(x){x.classList.remove('active');});
- var group=root.querySelector('[data-group="'+(view==='all-bookings'?'bookings':'operations')+'"]');if(group)group.classList.add('active');
- root.querySelectorAll('.sfpm-subnav button').forEach(function(x){x.classList.toggle('active',x.dataset.page===view);});
- root.classList.remove('sfpm-mobile-open');
- if(view==='support-inbox')loadTickets();
- if(view==='all-bookings')loadBookings();
- if(view==='audit-logs')loadAudit();
-}
-root.querySelectorAll('[data-page="support-inbox"]').forEach(function(b){b.addEventListener('click',function(){show('support-inbox');});});
-root.querySelectorAll('[data-page="all-bookings"]').forEach(function(b){b.addEventListener('click',function(){show('all-bookings');});});
-root.querySelectorAll('[data-page="audit-logs"]').forEach(function(b){b.addEventListener('click',function(){show('audit-logs');});});
 
 async function loadTickets(){
  var body=el('sfpm-ticket-rows');if(!body)return;body.innerHTML='<tr><td colspan="9">Loading tickets…</td></tr>';
@@ -55,8 +41,8 @@ async function openTicket(id){
   function setMode(v){internal=v;el('sfpm-compose-reply').classList.toggle('active',!v);el('sfpm-compose-note').classList.toggle('active',v);el('sfpm-ticket-reply').placeholder=v?'Write an internal note for support staff…':'Write a response to the requester…';el('sfpm-compose-hint').textContent=v?'Internal note — hidden from the requester.':'Your reply will be visible to the requester.';el('sfpm-ticket-send').innerHTML=v?'<i data-lucide="lock"></i> Add Internal Note':'<i data-lucide="send"></i> Send Reply';if(window.lucide&&window.lucide.createIcons)window.lucide.createIcons();}
   el('sfpm-ticket-close').onclick=function(){panel.hidden=true;};
   el('sfpm-compose-reply').onclick=function(){setMode(false);};el('sfpm-compose-note').onclick=function(){setMode(true);};
-  el('sfpm-ticket-save').onclick=async function(){var raw=el('sfpm-ticket-assignee').value.trim();if(raw&&!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(raw)){alert('Enter a valid Admin user UUID, or leave blank to unassign.');return;}var btn=el('sfpm-ticket-save');btn.disabled=true;try{var z=await db().rpc('hv_support_admin_update_ticket',{p_ticket_id:id,p_status:el('sfpm-ticket-edit-status').value,p_priority:el('sfpm-ticket-edit-priority').value,p_assigned_to:raw||null,p_update_assignment:true});if(z.error)throw z.error;await openTicket(id);await loadTickets();}catch(e){btn.disabled=false;alert(e.message||'Could not update ticket.');}};
-  el('sfpm-ticket-send').onclick=async function(){var msg=el('sfpm-ticket-reply').value.trim();if(!msg)return;var btn=el('sfpm-ticket-send');btn.disabled=true;try{var z=await db().rpc('hv_support_admin_reply',{p_ticket_id:id,p_message:msg,p_is_internal_note:internal});if(z.error)throw z.error;await openTicket(id);await loadTickets();}catch(e){btn.disabled=false;alert(e.message||'Could not send response.');}};
+  el('sfpm-ticket-save').onclick=async function(){var raw=el('sfpm-ticket-assignee').value.trim();if(raw&&!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(raw)){window.HostavationModal.alert({title:'Invalid assignment',message:'Enter a valid Admin user UUID, or leave blank to unassign.'});return;}var btn=el('sfpm-ticket-save');btn.disabled=true;try{var z=await db().rpc('hv_support_admin_update_ticket',{p_ticket_id:id,p_status:el('sfpm-ticket-edit-status').value,p_priority:el('sfpm-ticket-edit-priority').value,p_assigned_to:raw||null,p_update_assignment:true});if(z.error)throw z.error;await openTicket(id);await loadTickets();}catch(e){btn.disabled=false;window.HostavationModal.alert({title:'Ticket update failed',message:e.message||'Could not update ticket.'});}};
+  el('sfpm-ticket-send').onclick=async function(){var msg=el('sfpm-ticket-reply').value.trim();if(!msg)return;var btn=el('sfpm-ticket-send');btn.disabled=true;try{var z=await db().rpc('hv_support_admin_reply',{p_ticket_id:id,p_message:msg,p_is_internal_note:internal});if(z.error)throw z.error;await openTicket(id);await loadTickets();}catch(e){btn.disabled=false;window.HostavationModal.alert({title:'Reply failed',message:e.message||'Could not send response.'});}};
  }catch(e){panel.innerHTML='<p class="sfpm-error">'+esc(e.message||'Could not open ticket.')+'</p><button type="button" id="sfpm-ticket-close">Close</button>';el('sfpm-ticket-close').onclick=function(){panel.hidden=true;};}
 }
 el('sfpm-tickets-refresh').addEventListener('click',loadTickets);
@@ -88,4 +74,5 @@ function askSupportReason(){
 async function openBooking(id){var reason=await askSupportReason();if(!reason)return;var panel=el('sfpm-booking-detail');panel.hidden=false;panel.innerHTML='<p>Verifying access…</p>';try{var r=await db().rpc('hv_support_get_booking_details',{p_booking_id:id,p_access_reason:reason.trim()});if(r.error)throw r.error;var d=r.data,b=d.booking||{},g=d.guest||{},h=d.host||{},l=d.listing||{};panel.innerHTML='<h2>Booking details</h2><p>Guest: '+esc(g.full_name)+' · '+esc(g.phone)+'</p><p>Host: '+esc(h.full_name)+' · '+esc(h.phone)+'</p><p>Listing: '+esc(l.title)+'</p><p>'+dateOnly(b.check_in)+' – '+dateOnly(b.check_out)+' · '+esc(b.booking_status)+'</p><button id="sfpm-booking-detail-close">Close</button>';el('sfpm-booking-detail-close').onclick=function(){panel.hidden=true;};loadAudit();}catch(e){panel.innerHTML='<p>'+esc(e.message)+'</p>';}}
 async function loadAudit(){var body=el('sfpm-audit-rows');body.innerHTML='<tr><td colspan="4">Loading…</td></tr>';try{var r=await db().rpc('hv_support_list_access_audit',{p_limit:200});if(r.error)throw r.error;var rows=Array.isArray(r.data)?r.data:[];body.innerHTML=rows.length?rows.map(function(x){return '<tr><td>'+dt(x.accessed_at)+'</td><td>'+esc(x.actor_name||x.actor_user_id)+'</td><td>'+esc(x.booking_id)+'</td><td>'+esc(x.access_reason)+'</td></tr>';}).join(''):'<tr><td colspan="4">No records.</td></tr>';}catch(e){body.innerHTML='<tr><td colspan="4">'+esc(e.message)+'</td></tr>';}}
 el('sfpm-bookings-refresh').addEventListener('click',loadBookings);el('sfpm-booking-search').addEventListener('input',renderBookings);el('sfpm-audit-refresh').addEventListener('click',loadAudit);
+window.HostavationPlatformSupport={loadTickets:loadTickets,loadBookings:loadBookings,loadAudit:loadAudit};
 })();
