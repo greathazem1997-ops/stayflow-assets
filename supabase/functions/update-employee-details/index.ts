@@ -72,15 +72,15 @@ async function updateEmployeeDetails(req: Request, ctx: any) {
       }, { status: 403 });
     }
 
+    // Super Admin is company-scoped. Only Platform Admin may cross company boundaries.
     if (
-  !isSuperAdmin &&
-  !isPlatformAdmin &&
-  target.company_id !== creator.company_id
-) {
-  return Response.json({
-    error: "You cannot manage users from another company."
-  }, { status: 403 });
-}
+      !isPlatformAdmin &&
+      target.company_id !== creator.company_id
+    ) {
+      return Response.json({
+        error: "You can only manage users within your own company."
+      }, { status: 403 });
+    }
 
    if (
   !isSuperAdmin &&
@@ -117,8 +117,8 @@ async function updateEmployeeDetails(req: Request, ctx: any) {
     }
 
     if (Object.prototype.hasOwnProperty.call(body, "company_id")) {
-      if (!isSuperAdmin && !isPlatformAdmin) {
-        return Response.json({ error: "Only Super Admin or Platform Admin can change the company." }, { status: 403 });
+      if (!isPlatformAdmin) {
+        return Response.json({ error: "Only Platform Admin can change an employee's company." }, { status: 403 });
       }
 
       if (typeof body.company_id !== "string" || !body.company_id.trim()) {
