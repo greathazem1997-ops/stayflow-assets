@@ -625,10 +625,13 @@ async function initializeWorkspaceUserName(layout) {
 
         sidebar.innerHTML = `
             <div class="sf-shared-brand">
-                <div class="sf-shared-brand-name">HOSTAVATION</div>
-                <div class="sf-shared-brand-subtitle">
-                    PROPERTY MANAGEMENT SYSTEM
+                <div class="sf-shared-brand-copy">
+                    <div class="sf-shared-brand-name">HOSTAVATION</div>
+                    <div class="sf-shared-brand-subtitle">PROPERTY MANAGEMENT SYSTEM</div>
                 </div>
+                <button type="button" class="sf-sidebar-collapse-toggle"
+                    aria-label="Collapse sidebar" aria-expanded="true"
+                    title="Collapse sidebar">‹</button>
             </div>
 
             <div class="sf-notification-center" id="sf-notification-center">
@@ -688,6 +691,8 @@ async function initializeWorkspaceUserName(layout) {
                         return `
                             <a
                                 href="${item.url}"
+                                title="${item.name}"
+                                aria-label="${item.name}"
                                 class="sf-shared-nav-link
                                     ${active ? 'active' : ''}
                                     ${item.soon ? 'disabled' : ''}"
@@ -713,7 +718,7 @@ async function initializeWorkspaceUserName(layout) {
 
             <div
                 class="sf-shared-logout-area"
-                style="padding:14px 16px 10px; margin-top:auto;"
+                style="padding:14px 16px 10px; margin-top:12px;"
             >
                 <button
                     type="button"
@@ -801,6 +806,26 @@ async function initializeLayout(layout) {
         const sidebar = createSidebar(false);
 
         layout.insertBefore(sidebar, layout.firstChild);
+
+        /* Desktop compact mode changes presentation only; navigation order,
+           destinations, permissions and mobile navigation remain untouched. */
+        const collapseToggle = sidebar.querySelector('.sf-sidebar-collapse-toggle');
+        const sidebarPreferenceKey = 'hostavation-saas-sidebar-collapsed';
+        const applySidebarState = collapsed => {
+            sidebar.classList.toggle('sf-sidebar-collapsed', collapsed);
+            collapseToggle.setAttribute('aria-expanded', String(!collapsed));
+            collapseToggle.setAttribute('aria-label', collapsed ? 'Expand sidebar' : 'Collapse sidebar');
+            collapseToggle.setAttribute('title', collapsed ? 'Expand sidebar' : 'Collapse sidebar');
+            collapseToggle.textContent = collapsed ? '›' : '‹';
+        };
+        let sidebarCollapsed = false;
+        try { sidebarCollapsed = window.localStorage.getItem(sidebarPreferenceKey) === '1'; } catch (error) {}
+        applySidebarState(sidebarCollapsed);
+        collapseToggle.addEventListener('click', () => {
+            sidebarCollapsed = !sidebarCollapsed;
+            applySidebarState(sidebarCollapsed);
+            try { window.localStorage.setItem(sidebarPreferenceKey, sidebarCollapsed ? '1' : '0'); } catch (error) {}
+        });
 
         /* Workspace switching is handled by the global Hostavation header/workspace switcher. */
 
