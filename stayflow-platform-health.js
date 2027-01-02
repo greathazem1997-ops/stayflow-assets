@@ -20,12 +20,14 @@
       var syncState=Number(sync.total||0)===0?'No recent activity':Number(sync.failed||0)>0?'Failures detected':Number(sync.partial||0)>0?'Partial results':'Healthy';
       var syncKind=Number(sync.failed||0)>0?'warning':'success';
       var xpayState=Number(xpay.total||0)===0?'No webhook activity':'Events received';
+      var supportStale=!!support.latest_update && (Date.now()-new Date(support.latest_update).getTime())>72*60*60*1000;
+      var purchaseStale=!!purchase.oldest_pending_at && (Date.now()-new Date(purchase.oldest_pending_at).getTime())>72*60*60*1000;
       var cards=[
         {icon:'calendar-sync',label:'iCal sync · last 24h',value:n(sync.success)+' / '+n(sync.total),state:syncState,kind:syncKind,detail:'Partial: '+n(sync.partial)+' · Failed: '+n(sync.failed)+' · Latest: '+dt(sync.latest_at)},
         {icon:'credit-card',label:'XPay webhooks · last 24h',value:n(xpay.total),state:xpayState,kind:Number(xpay.failed||0)>0?'warning':'neutral',detail:'Failed events: '+n(xpay.failed)+' · Latest: '+dt(xpay.latest_at)},
-        {icon:'life-buoy',label:'Open support tickets',value:n(support.open)+' / '+n(support.total),state:Number(support.urgent_open||0)>0?'Urgent attention':'Queue status',kind:Number(support.urgent_open||0)>0?'warning':'neutral',detail:'Urgent open: '+n(support.urgent_open)+' · Latest update: '+dt(support.latest_update)},
+        {icon:'life-buoy',label:'Open support tickets',value:n(support.open)+' / '+n(support.total),state:Number(support.urgent_open||0)>0?'Urgent attention':supportStale?'No recent update':'Queue status',kind:Number(support.urgent_open||0)>0||supportStale?'warning':'neutral',detail:'Urgent open: '+n(support.urgent_open)+' · Latest update: '+dt(support.latest_update)},
         {icon:'wrench',label:'Open maintenance work orders',value:n(maintenance.open_work_orders),state:Number(maintenance.urgent_work_orders||0)>0?'Urgent attention':'Operational queue',kind:Number(maintenance.urgent_work_orders||0)>0?'warning':'neutral',detail:'Urgent work orders: '+n(maintenance.urgent_work_orders)},
-        {icon:'shopping-cart',label:'Purchase requests',value:n(purchase.open),state:n(purchase.pending_approval)+' pending approval',kind:Number(purchase.pending_approval||0)>0?'warning':'neutral',detail:'Open purchase requests across accounts'},
+        {icon:'shopping-cart',label:'Purchase requests',value:n(purchase.open),state:purchaseStale?'Approval overdue':n(purchase.pending_approval)+' pending approval',kind:purchaseStale?'warning':Number(purchase.pending_approval||0)>0?'warning':'neutral',detail:'Pending since: '+dt(purchase.oldest_pending_at)+' · Open purchase requests'},
         {icon:'bell',label:'Notifications · last 24h',value:n(notes.Urgent||0)+' urgent',state:n(notes.Warning||0)+' warnings',kind:Number(notes.Urgent||0)>0?'warning':'neutral',detail:n(notes.Info||0)+' informational notifications'},
         {icon:'badge-check',label:'Subscriptions',value:Object.values(subs).reduce(function(a,b){return a+Number(b||0);},0).toLocaleString(),state:Object.keys(subs).length?Object.keys(subs).map(function(k){return k+': '+n(subs[k]);}).join(' · '):'No subscription records',kind:'neutral',detail:'Current subscription statuses'}
       ];
