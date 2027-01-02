@@ -130,8 +130,11 @@
   }
 
   var refresh = el('sfpm-platform-staff-refresh');
-  if (refresh) refresh.addEventListener('click', function () { loadStaff(); loadAudit(); });
+  var auditRefresh = el('sfpm-platform-staff-audit-refresh');
+  if (refresh) refresh.addEventListener('click', function () { loadStaff(); });
+  if (auditRefresh) auditRefresh.addEventListener('click', loadAudit);
   window.HostavationPlatformStaff = {
-    load: function () { loadStaff(); loadAudit(); }
+    load: function () { loadStaff(); },
+    loadAudit: function () { loadAudit(); }
   };
 })();
