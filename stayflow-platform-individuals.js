@@ -22,7 +22,7 @@ function render(){
  var body=el('sfpm-individuals-rows');
  body.innerHTML=rows.length?rows.map(function(x){
   var sub=x.subscription_status?esc(x.plan_name||'Subscription')+' · '+esc(x.subscription_status.replace(/_/g,' ')):'No subscription';
-  return '<tr><td><strong>'+esc(x.owner_name||x.account_name||'Individual')+'</strong><small>'+esc(x.account_name||'Personal account')+'</small></td><td>'+esc(x.owner_email||'—')+'<small>'+esc(x.owner_phone||'')+'</small></td><td>'+Number(x.property_count||0)+' total <small>'+Number(x.active_property_count||0)+' active</small></td><td>'+sub+'<small>'+ (x.current_period_end?'Until '+date(x.current_period_end):'')+'</small></td><td>'+money(x.total_snapshot,x.currency)+'</td><td><span class="sfpm-status-pill '+(x.status==='active'?'active':'inactive')+'">'+esc(x.status||'unknown')+'</span></td><td>'+date(x.created_at)+'</td></tr>';
+  return '<tr><td><strong>'+esc(x.owner_name||x.account_name||'Individual')+'</strong><small>'+esc(x.account_name||'Personal account')+'</small></td><td>'+esc(x.owner_email||'—')+'<small>'+esc(x.owner_phone||'')+'</small></td><td>'+Number(x.property_count||0)+' total <small>'+Number(x.active_property_count||0)+' active</small></td><td>'+sub+'<small>'+ (x.current_period_end?'Until '+date(x.current_period_end):'')+'</small></td><td>'+money(x.total_snapshot,x.currency)+'</td><td><span class="sfpm-company-status '+(x.status==='active'?'active':'inactive')+'">'+esc(x.status||'unknown')+'</span></td><td>'+date(x.created_at)+'</td></tr>';
  }).join(''):'<tr><td colspan="7" class="sfpm-company-empty">No individual accounts found.</td></tr>';
 }
 async function load(){
