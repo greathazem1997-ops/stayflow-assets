@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1200" viewBox="0 0 1920 1200">
+<defs>
+ <linearGradient id="base" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#F7F4EC"/><stop offset=".52" stop-color="#FBF9F3"/><stop offset="1" stop-color="#F1EEDF"/></linearGradient>
+ <linearGradient id="oliveA" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#AAB47A" stop-opacity=".48"/><stop offset=".48" stop-color="#78894A" stop-opacity=".30"/><stop offset="1" stop-color="#59663A" stop-opacity=".12"/></linearGradient>
+ <linearGradient id="oliveB" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#59663A" stop-opacity=".28"/><stop offset=".55" stop-color="#B8C28B" stop-opacity=".22"/><stop offset="1" stop-color="#E8E9D7" stop-opacity=".08"/></linearGradient>
+ <linearGradient id="shine" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff" stop-opacity=".0"/><stop offset=".48" stop-color="#fff" stop-opacity=".72"/><stop offset="1" stop-color="#fff" stop-opacity=".0"/></linearGradient>
+ <filter id="soft"><feGaussianBlur stdDeviation="24"/></filter>
+</defs>
+<rect width="1920" height="1200" fill="url(#base)"/>
+<path d="M-100 0H690C570 135 455 195 270 240C120 278 15 370-100 465Z" fill="url(#oliveA)"/>
+<path d="M-90 0H520C405 150 300 220 120 295C15 340-35 390-90 455Z" fill="url(#oliveB)"/>
+<path d="M-80 0C185 105 330 150 505 100C690 45 760-30 950-55" fill="none" stroke="#fff" stroke-opacity=".78" stroke-width="5"/>
+<path d="M-60 370C220 170 420 120 640 175C820 220 945 145 1110 55" fill="none" stroke="#DCE2C2" stroke-opacity=".65" stroke-width="3"/>
+<path d="M-100 860C120 720 290 735 475 835C650 930 825 970 1035 890C1265 800 1420 700 1610 710C1770 720 1855 635 2020 530V1300H-100Z" fill="url(#oliveB)"/>
+<path d="M-100 950C160 785 330 810 520 925C710 1040 880 1055 1080 970C1300 875 1440 760 1635 775C1800 790 1900 685 2020 600V1300H-100Z" fill="url(#oliveA)"/>
+<path d="M-80 865C165 705 315 745 500 845C690 950 870 1005 1075 910C1280 815 1450 690 1645 720C1810 745 1910 630 2010 555" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width="5"/>
+<path d="M-80 1020C155 855 340 870 525 980C715 1090 895 1115 1100 1020C1320 915 1480 805 1660 830C1810 850 1915 745 2010 680" fill="none" stroke="#E2E7C8" stroke-opacity=".8" stroke-width="3"/>
+<path d="M1530 -80C1635 90 1745 160 1940 190V-80Z" fill="#8C9A58" opacity=".16" filter="url(#soft)"/>
+<path d="M0 0H1920V1200H0Z" fill="url(#shine)" opacity=".18"/>
+</svg>
