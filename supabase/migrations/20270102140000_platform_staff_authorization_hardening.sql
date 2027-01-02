@@ -98,7 +98,7 @@ BEGIN
     );
 
     IF v_updated = v_definition THEN
-      IF pg_catalog.position('private.is_platform_staff(ARRAY[''platform_owner''::text])' in v_definition) = 0 THEN
+      IF pg_catalog.strpos(v_definition, 'private.is_platform_staff(ARRAY[''platform_owner''::text])') = 0 THEN
         RAISE EXCEPTION 'Expected authorization predicate was not found in %; aborting migration.', v_signature;
       END IF;
     ELSE
