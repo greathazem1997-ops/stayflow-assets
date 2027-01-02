@@ -310,6 +310,26 @@
         </article>
         <div class="sfpm-support-note">This directory is read-only. Billing and subscription changes remain in Subscription Management and are enforced by Platform Owner permissions.</div>
       </section>
+      <section class="sfpm-support-view" id="sfpm-maintenance-view" hidden>
+        <div class="sfpm-page-heading"><div><h1>Maintenance &amp; Purchase Requests</h1><p>Read-only operational overview of maintenance work orders and purchase requests across platform accounts.</p></div>
+          <button type="button" class="sfpm-support-refresh" id="sfpm-maintenance-refresh"><i data-lucide="refresh-cw"></i> Refresh</button></div>
+        <div class="sfpm-mod-stats">
+          <article><span>Total requests</span><strong id="sfpm-maintenance-total">—</strong></article>
+          <article><span>Open requests</span><strong id="sfpm-maintenance-open">—</strong></article>
+          <article><span>Maintenance work orders</span><strong id="sfpm-maintenance-workorders">—</strong></article>
+          <article><span>Purchase requests</span><strong id="sfpm-maintenance-purchases">—</strong></article>
+        </div>
+        <div class="sfpm-support-toolbar">
+          <input id="sfpm-maintenance-search" type="search" placeholder="Search request, company or property">
+          <select id="sfpm-maintenance-kind" aria-label="Request type"><option value="all">All request types</option><option value="maintenance">Maintenance</option><option value="purchase">Purchases</option></select>
+          <select id="sfpm-maintenance-status" aria-label="Request status"><option value="">All statuses</option><option value="new">New</option><option value="assigned">Assigned</option><option value="in_progress">In progress</option><option value="waiting_for_parts">Waiting for parts</option><option value="completed">Completed</option><option value="closed">Closed</option><option value="cancelled">Cancelled</option><option value="draft">Draft</option><option value="pending_approval">Pending approval</option><option value="approved">Approved</option><option value="rejected">Rejected</option><option value="partially_received">Partially received</option><option value="received">Received</option></select>
+        </div>
+        <article class="sfpm-panel sfpm-support-panel"><div class="sfpm-support-table-wrap">
+          <table class="sfpm-support-table"><thead><tr><th>Type</th><th>Request</th><th>Company / Property</th><th>Status</th><th>Priority</th><th>Amount</th><th>Last updated</th><th>Activity</th></tr></thead>
+          <tbody id="sfpm-maintenance-rows"><tr><td colspan="8">Loading operational requests…</td></tr></tbody></table>
+        </div><div class="sfpm-support-note" id="sfpm-maintenance-count">Loading…</div></article>
+        <div class="sfpm-support-note">Read-only view. No maintenance, purchase, approval, payment or expense records are changed from this screen.</div>
+      </section>
     </section>
   </main>
   </div>
@@ -323,4 +343,5 @@
 <script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-platform-individuals.js?v=20270102-individuals-v1"></script>
 <script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-platform-cohosts.js?v=20270102-cohosts-v2"></script>
 <script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-platform-taxonomy.js?v=20270102-taxonomy-v1"></script>
-<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-platform-maintenance.js?v=20270102-maintenance-v1"></script>\n<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-platform-management.js?v=20270102-taxonomy-v1"></script>
+<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-platform-maintenance.js?v=20270102-maintenance-v1"></script>
+<script src="https://raw.githack.com/greathazem1997-ops/stayflow-assets/main/stayflow-platform-management.js?v=20270102-taxonomy-v1"></script>
