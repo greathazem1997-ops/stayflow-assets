@@ -228,3 +228,12 @@ Phase B remains **partially complete** until the browser-level dashboard route a
 - Marketplace Co-hosts tables exist, but no dedicated platform-admin management RPC was found in the inspected public function catalogue. Do not expose write controls until a server-enforced authorization and audit workflow is designed.
 - No dedicated XPay/payment administration RPC was found in the inspected public function catalogue. Payments, refunds/disputes, payouts and commission controls therefore remain unimplemented as operational modules; do not build them as direct browser table writes.
 - No dedicated marketplace listing category/amenity catalogue tables were found by the initial schema inventory. Confirm whether these are intended global marketplace taxonomies or listing-level metadata before designing that module.
+
+### Marketplace Co-hosts directory — 2027-01-02
+
+- Inspected the Production co-host model: listing-level co-host relationships use statuses `invited`, `active`, and `revoked`; permission codes are constrained to `manage_listing_content`, `manage_availability`, `manage_pricing`, `manage_bookings`, and `manage_guest_messages`.
+- Confirmed existing RLS read policies support listing hosts, co-hosts and administrators with `manage_listings_review`; no dedicated platform-admin co-host management workflow or co-host audit table was present.
+- Added `hv_platform_cohosts_admin_list(text,text,integer)`, a bounded read-only SECURITY DEFINER RPC with empty search_path. It requires an active profile and `manage_listings_review`, returns listing/host/co-host identity, status and permission codes, and has PUBLIC/anon EXECUTE revoked.
+- Verified function metadata: SECURITY DEFINER, empty search_path, anon EXECUTE=false and authenticated EXECUTE=true. Ran the RPC as the active Platform Owner inside a rollback-only transaction; it returned 0 rows, matching the current empty co-host data set. The Super Admin role includes `manage_listings_review`, so this directory is intentionally available to both Owner and Super Admin.
+- Added a Platform Management Co-hosts directory with search, status filtering and counts. It is explicitly read-only for now. Do not add invitation, permission-edit or revoke controls until an auditable server-side write workflow and lifecycle rules are designed.
+- Browser/Ucoz verification is still required after the updated HTML is transferred.
