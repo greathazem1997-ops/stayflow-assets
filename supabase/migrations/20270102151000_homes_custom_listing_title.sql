@@ -1,21 +1,9 @@
--- Hostavation: custom Homes listing title for company property publishing
--- Keeps the existing 8-argument RPC intact for backward compatibility.
-create or replace function public.hv_publish_company_property_to_homes(
-  p_property_id uuid,
-  p_nightly_price numeric,
-  p_currency text,
-  p_weekend_price numeric,
-  p_cleaning_fee numeric,
-  p_minimum_nights integer,
-  p_maximum_nights integer,
-  p_booking_mode text,
-  p_listing_title text
-)
-returns jsonb
-language plpgsql
-security definer
-set search_path = ''
-as $function$
+CREATE OR REPLACE FUNCTION public.hv_publish_company_property_to_homes(p_property_id uuid, p_nightly_price numeric, p_currency text, p_weekend_price numeric, p_cleaning_fee numeric, p_minimum_nights integer, p_maximum_nights integer, p_booking_mode text, p_listing_title text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
 declare
   v_actor uuid := (select auth.uid());
   v_company_id uuid;
@@ -24,7 +12,8 @@ declare
   v_listing_id uuid;
   v_previous_title text;
   v_status text;
-begin
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM public.properties p WHERE p.id=p_property_id AND public.sf_company_saas_access_enabled(p.company_id,auth.uid())) THEN RAISE EXCEPTION 'Company SaaS access is disabled for this property.' USING ERRCODE='42501'; END IF;
   if v_actor is null then
     raise exception 'Authentication required' using errcode='42501';
   end if;
@@ -67,5 +56,5 @@ begin
   return v_result || jsonb_build_object('publication_status',v_status,'listing_title',v_title);
 end;
 $function$;
-revoke all on function public.hv_publish_company_property_to_homes(uuid,numeric,text,numeric,numeric,integer,integer,text,text) from public, anon;
-grant execute on function public.hv_publish_company_property_to_homes(uuid,numeric,text,numeric,numeric,integer,integer,text,text) to authenticated;
+REVOKE ALL ON FUNCTION public.hv_publish_company_property_to_homes(uuid,numeric,text,numeric,numeric,integer,integer,text,text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.hv_publish_company_property_to_homes(uuid,numeric,text,numeric,numeric,integer,integer,text,text) TO authenticated;
