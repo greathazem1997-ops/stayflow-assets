@@ -74,7 +74,8 @@
     'cohosts': 'cohosts',
     'categories-amenities': 'categories-amenities',
     'company-users': 'company-users',
-    'branches': 'branches',\n    'maintenance-requests': 'maintenance-requests'
+    'branches': 'branches',
+    'maintenance-requests': 'maintenance-requests'
   };
   var platformViewStorageKey = 'hostavation.platformManagement.currentView';
   function platformViewFromHash() {
@@ -118,7 +119,8 @@
     var auditLogsView = document.getElementById('sfpm-audit-logs-view');
     var individualsView = document.getElementById('sfpm-individuals-view');
     var cohostsView = document.getElementById('sfpm-cohosts-view');
-    var taxonomyView = document.getElementById('sfpm-taxonomy-view');\n    var maintenanceView = document.getElementById('sfpm-maintenance-view');
+    var taxonomyView = document.getElementById('sfpm-taxonomy-view');
+    var maintenanceView = document.getElementById('sfpm-maintenance-view');
     if (overview) overview.hidden = view !== 'overview';
     if (companiesView) companiesView.hidden = view !== 'companies';
     if (profileView) profileView.hidden = true;
@@ -138,7 +140,8 @@
     if (auditLogsView) auditLogsView.hidden = view !== 'audit-logs';
     if (individualsView) individualsView.hidden = view !== 'individuals';
     if (cohostsView) cohostsView.hidden = view !== 'cohosts';
-    if (taxonomyView) taxonomyView.hidden = view !== 'categories-amenities';\n    if (maintenanceView) maintenanceView.hidden = view !== 'maintenance-requests';
+    if (taxonomyView) taxonomyView.hidden = view !== 'categories-amenities';
+    if (maintenanceView) maintenanceView.hidden = view !== 'maintenance-requests';
     root.querySelectorAll('.sfpm-nav-item').forEach(function (item) { item.classList.remove('active'); });
     if (view === 'overview') {
       var dash = root.querySelector('.sfpm-nav-item[data-page="overview"]');
@@ -208,7 +211,8 @@
     if (view === 'support-inbox' && window.HostavationPlatformSupport) window.HostavationPlatformSupport.loadTickets();
     if (view === 'all-bookings' && window.HostavationPlatformSupport) window.HostavationPlatformSupport.loadBookings();
     if (view === 'audit-logs' && window.HostavationPlatformSupport) window.HostavationPlatformSupport.loadAudit();
-    if (view === 'individuals' && window.HostavationPlatformIndividuals) window.HostavationPlatformIndividuals.load();\n    if (view === 'maintenance-requests' && window.HostavationPlatformMaintenance) window.HostavationPlatformMaintenance.load();
+    if (view === 'individuals' && window.HostavationPlatformIndividuals) window.HostavationPlatformIndividuals.load();
+    if (view === 'maintenance-requests' && window.HostavationPlatformMaintenance) window.HostavationPlatformMaintenance.load();
     if (view === 'cohosts' && window.HostavationPlatformCohosts) window.HostavationPlatformCohosts.load();
     if (view === 'categories-amenities' && window.HostavationPlatformTaxonomy) window.HostavationPlatformTaxonomy.load();
     if (view === 'overview') loadPlatformDashboard();
