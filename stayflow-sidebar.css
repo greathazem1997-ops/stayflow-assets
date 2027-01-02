@@ -1141,3 +1141,21 @@ body:has(.sf-shared-layout) .sf-shared-mobile-header {
     background-size: auto 100vh !important;
   }
 }
+
+
+/* Transparent module canvases — keep component cards and controls intact */
+body:has(.sf-shared-layout) #sf-dashboard,
+body:has(.sf-shared-layout) #sf-properties,
+body:has(.sf-shared-layout) #sf-reservations,
+body:has(.sf-shared-layout) #sf-guests,
+body:has(.sf-shared-layout) #sf-calendar-page,
+body:has(.sf-shared-layout) #sf-financial,
+body:has(.sf-shared-layout) #sf-host-dashboard,
+body:has(.sf-shared-layout) #sf-housekeeping,
+body:has(.sf-shared-layout) #sf-maintenance,
+body:has(.sf-shared-layout) #sf-tasks,
+body:has(.sf-shared-layout) #sf-account-settings,
+body:has(.sf-shared-layout) #sf-billing {
+  background: transparent !important;
+  background-color: transparent !important;
+}
